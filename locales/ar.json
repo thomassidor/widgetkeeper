@@ -1761,6 +1761,7 @@
     "builderEditReady": "تعديل الجاهز",
     "builderDetach": "فصل",
     "builderDeleteReady": "حذف __name__",
+    "builderReadyRepeated": "يكرِّره مكرِّر في __designs__: أزل ذلك المكرِّر أولًا.",
     "builderUseDeviceHint": "يُعرض حيثما يستخدم الجاهز جهاز الأداة. فارغ: جهاز الأداة.",
     "builderAnyDevice": "جهاز الأداة",
     "builderAnyDeviceHint": "يستخدم الجهاز المختار حيث وُضعت الأداة، أو كل جهاز في المكرِّر.",

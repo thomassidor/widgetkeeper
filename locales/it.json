@@ -1761,6 +1761,7 @@
     "builderEditReady": "Modifica il pronto",
     "builderDetach": "Scollega",
     "builderDeleteReady": "Elimina __name__",
+    "builderReadyRepeated": "Un Ripetitore in __designs__ lo ripete: rimuovi prima quel Ripetitore.",
     "builderUseDeviceHint": "Mostrato ovunque il pronto usa il dispositivo del widget. Vuoto: quello del widget.",
     "builderAnyDevice": "Dispositivo del widget",
     "builderAnyDeviceHint": "Usa il dispositivo scelto dove il widget è posizionato, o ogni dispositivo di un Ripetitore.",

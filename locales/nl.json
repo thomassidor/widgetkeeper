@@ -1761,6 +1761,7 @@
     "builderEditReady": "Kant-en-klare bewerken",
     "builderDetach": "Ontkoppelen",
     "builderDeleteReady": "__name__ verwijderen",
+    "builderReadyRepeated": "Een Herhaler in __designs__ herhaalt het: verwijder die Herhaler eerst.",
     "builderUseDeviceHint": "Getoond waar het kant-en-klare component het apparaat van de widget gebruikt. Leeg: dat van de widget.",
     "builderAnyDevice": "Apparaat van de widget",
     "builderAnyDeviceHint": "Gebruikt het apparaat dat gekozen is waar de widget staat, of elk apparaat van een Herhaler.",

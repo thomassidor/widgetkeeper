@@ -233,6 +233,8 @@ describe('moods', () => {
     expect(routeKeyUse('lights', 'POST', '/mood', { id: 'm1' })).toBe('moods');
     expect(routeKeyUse('stack', 'POST', '/call', { type: 'lights', method: 'POST', path: '/mood' })).toBe('moods');
     expect(routeKeyUse('lights', 'POST', '/set', {})).toBe(null);
+    // A Widget Builder action: a Flow input's value needs no key (1.4.x review).
+    expect(['set', 'input', 'variable', 'flow', 'x'].map(d => routeKeyUse('custom', 'POST', '/action', { do: d }))).toEqual([null, null, 'variables', 'flows', 'flows']);
   });
 });
 

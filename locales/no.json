@@ -1761,6 +1761,7 @@
     "builderEditReady": "Rediger den ferdige",
     "builderDetach": "Koble fra",
     "builderDeleteReady": "Slett __name__",
+    "builderReadyRepeated": "En Gjentaker i __designs__ gjentar den: fjern den Gjentakeren først.",
     "builderUseDeviceHint": "Vises overalt der den ferdige bruker widgetens enhet. Tom: widgetens egen.",
     "builderAnyDevice": "Widgetens enhet",
     "builderAnyDeviceHint": "Bruker enheten valgt der widgeten er plassert, eller hver enhet i en Gjentaker.",

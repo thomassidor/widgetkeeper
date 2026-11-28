@@ -1761,6 +1761,7 @@
     "builderEditReady": "Fertigteil bearbeiten",
     "builderDetach": "Trennen",
     "builderDeleteReady": "__name__ löschen",
+    "builderReadyRepeated": "Ein Wiederholer in __designs__ wiederholt es: entferne zuerst diesen Wiederholer.",
     "builderUseDeviceHint": "Wird überall gezeigt, wo das Fertigteil das Gerät des Widgets nutzt. Leer: das des Widgets.",
     "builderAnyDevice": "Gerät des Widgets",
     "builderAnyDeviceHint": "Nutzt das Gerät, das beim platzierten Widget gewählt ist, oder jedes Gerät eines Wiederholers.",

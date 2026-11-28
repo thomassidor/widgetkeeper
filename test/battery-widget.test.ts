@@ -94,6 +94,10 @@ describe('createBatteryWidget', () => {
     const { root, cells } = widget([{ id: 'a', name: 'A', level: 90, low: null, offline: true }, { id: 'b', name: 'B', level: 50, low: null }]);
     expect(cells()[1].classList.contains('wk-offline')).toBe(true);
     expect(root.querySelector('.bt-summary')!.textContent).toBe('0 low · 1 fine · 1 unavailable');
+    // Not tinted fine either; a low level it last reported stays shown (1.4.x review).
+    expect(cells()[1].dataset.tone).toBeUndefined();
+    const low = widget([{ id: 'a', name: 'A', level: 5, low: null, offline: true }]);
+    expect(low.cells()[0].dataset.tone).toBe('alert');
   });
 
   it('takes a realtime change and sorts again', () => {
