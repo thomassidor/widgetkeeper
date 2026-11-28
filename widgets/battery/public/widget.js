@@ -159,6 +159,19 @@
       glyph(top, fillOf(d));
       el('div', { class: 'bt-label', dir: 'auto', text: nameOf(d) }, node);
       node.setAttribute('aria-label', `${nameOf(d)}: ${num}${pct ? ' %' : ''}`);
+      if (tone && root.classList.contains('bt-fill')) inks(node);
+    }
+
+    /**
+     * Fill to the level in Vivid's dark mode: the cell's text again, twice, one clipped to the fill in the colour on it
+     * and one to the rest in the tile's (the bright yellow fill took no white text). The CSS shows them only there.
+     */
+    function inks(node) {
+      const parts = [...node.querySelectorAll(':scope > .bt-top, :scope > .bt-label')];
+      for (const side of ['on', 'off']) {
+        const ink = el('div', { class: `bt-ink ${side}`, 'aria-hidden': 'true' }, node);
+        for (const part of parts) ink.append(part.cloneNode(true));
+      }
     }
 
     /** The heading's count: how many are low, how many fine, and how many can't be read. */
