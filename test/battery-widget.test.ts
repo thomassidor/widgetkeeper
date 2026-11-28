@@ -67,6 +67,17 @@ describe('createBatteryWidget', () => {
     expect(cells().map(c => c.style.getPropertyValue('--bt-lvl'))).toEqual(['0.1', '0.08', '0.14', '0.81', '1', '']);
   });
 
+  it('draws a toned cell\'s text twice for the fill\'s edge, hidden from screen readers, only with the fill', () => {
+    const { cells } = widget(devices(), { fillLevel: true });
+    const inks = (c: HTMLElement) => [...c.querySelectorAll<HTMLElement>('.bt-ink')];
+    expect(inks(cells()[1]).map(i => i.className)).toEqual(['bt-ink on', 'bt-ink off']);
+    expect(inks(cells()[1]).map(i => [i.getAttribute('aria-hidden'), i.querySelector('.bt-num')!.textContent, i.querySelector('.bt-label')!.textContent]))
+      .toEqual([['true', '8%', 'Back door'], ['true', '8%', 'Back door']]);
+    expect(inks(cells()[5])).toEqual([]); // the missing one has no tone
+    document.body.innerHTML = '';
+    expect(widget(devices()).root.querySelector('.bt-ink')).toBeNull();
+  });
+
   it('tones by the limits, green when fine unless turned off', () => {
     expect(widget(devices()).tones()).toEqual(['alert', 'alert', 'warn', 'fine', 'fine', null]);
     document.body.innerHTML = '';
