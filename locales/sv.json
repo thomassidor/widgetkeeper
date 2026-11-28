@@ -1761,6 +1761,7 @@
     "builderEditReady": "Redigera den färdiga",
     "builderDetach": "Koppla loss",
     "builderDeleteReady": "Ta bort __name__",
+    "builderReadyRepeated": "En Upprepare i __designs__ upprepar den: ta bort den Upprepare först.",
     "builderUseDeviceHint": "Visas överallt där den färdiga använder widgetens enhet. Tom: widgetens egen.",
     "builderAnyDevice": "Widgetens enhet",
     "builderAnyDeviceHint": "Använder enheten som valts där widgeten är placerad, eller varje enhet i en Upprepare.",

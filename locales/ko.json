@@ -1761,6 +1761,7 @@
     "builderEditReady": "기성 구성 요소 편집",
     "builderDetach": "연결 해제",
     "builderDeleteReady": "__name__ 삭제",
+    "builderReadyRepeated": "__designs__의 반복기가 이것을 반복합니다. 먼저 그 반복기를 제거하세요.",
     "builderUseDeviceHint": "기성 구성 요소가 위젯의 기기를 쓰는 곳에 이 기기가 표시됩니다. 비우면 위젯의 기기입니다.",
     "builderAnyDevice": "위젯의 기기",
     "builderAnyDeviceHint": "위젯을 놓은 곳에서 고른 기기, 또는 반복기의 각 기기를 씁니다.",

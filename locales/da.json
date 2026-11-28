@@ -1761,6 +1761,7 @@
     "builderEditReady": "Rediger den færdige",
     "builderDetach": "Frakobl",
     "builderDeleteReady": "Slet __name__",
+    "builderReadyRepeated": "En Gentager i __designs__ gentager den: fjern den Gentager først.",
     "builderUseDeviceHint": "Vises overalt, hvor den færdige bruger widgettens enhed. Tom: widgettens egen.",
     "builderAnyDevice": "Widgettens enhed",
     "builderAnyDeviceHint": "Bruger enheden valgt, hvor widgetten er placeret, eller hver enhed i en Gentager.",

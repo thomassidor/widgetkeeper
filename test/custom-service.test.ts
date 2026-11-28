@@ -408,6 +408,9 @@ describe('CustomWidgetService: the widget', () => {
     await service.setVariable('bed', 'vs', 14);
     await service.setVariable('bed', 'vv', -1);
     expect(deps.variables.set.mock.calls.slice(-2)).toEqual([['v1', 10], ['v1', 2]]);
+    // A read-only Variable is only shown (1.4.x review).
+    service.save({ ...DESIGN, parts: [...DESIGN.parts, part('ro', 'variable', { variable: 'v1', readOnly: true })] });
+    await expect(service.setVariable('bed', 'ro', 3)).rejects.toThrow('read only');
     await service.startFlow('bed', 'movie');
     expect(deps.flows.trigger).toHaveBeenCalledWith('flow:f1');
     await service.tap('bed', 'ring', 'web-home-w1');
@@ -488,6 +491,8 @@ describe('CustomWidgetService: Flow inputs', () => {
     expect(() => service.setInput({ id: 'gone' }, 'text', 'x')).toThrow('No such Widget Builder Flow input');
     // A device only for an input kept per device.
     expect(() => service.setInput({ id: 'note' }, 'text', 'x', { id: 'heat' })).toThrow("isn't kept per device");
+    // A device id a widget could never read back (1.4.x review).
+    for (const id of ['abc:def', '@', 'a b']) expect(() => service.setInput({ id: 'away' }, 'yesno', true, { id })).toThrow('Not a device');
     await vi.advanceTimersByTimeAsync(2100);
     expect(homey.settings.get(CUSTOM_INPUT_VALUES_SETTING)).toMatchObject({ note: { all: { value: 'Parcel here' } }, price: { all: { value: 42.5, units: 'kr' } } });
     const state = await service.getState('bed') as any;
@@ -915,6 +920,19 @@ describe('CustomWidgetService: any device, Repeaters and ready-mades (2026-11-24
     await expect(service.setValue('any', 'sw/sw', true, undefined, 'l1')).rejects.toThrow('No such part');
   });
 
+  it("acts on a sorted Repeater's copy the widget still shows after the order changed (1.4.x review)", async () => {
+    const devices = [lamp('l1', 'Lamp B', true), lamp('l2', 'Lamp A', false)];
+    const TOP = { id: 'top', name: 'Top', parts: [part('first', 'each', { ready: 'tile', capability: 'onoff', sort: 'down', limit: 1 })] };
+    const { service } = setup([READY, TOP], devices);
+    expect(((await service.getState('top')) as any).each.first.devices).toEqual(['l1']);
+    // l2 comes on before the widget reads again: a tap on the l1 the widget shows still acts.
+    (devices[0] as any).capabilitiesObj.onoff.value = false;
+    (devices[1] as any).capabilitiesObj.onoff.value = true;
+    await service.setValue('top', 'first/sw', true, undefined, 'l1');
+    expect((devices[0] as any).sent).toEqual(['onoff=true']);
+    await expect(service.setValue('top', 'first/sw', true, undefined, 'nope')).rejects.toThrow('No such part');
+  });
+
   it("shows the builder's preview with its preview device", async () => {
     const { service } = setup([READY], [lamp('l1', 'Lamp', true)]);
     const state: any = await service.previewState({ ...ANY, sample: 'l1' });
@@ -970,6 +988,17 @@ describe('linked ready-mades (2026-11-24, the user: delete your own, and detach 
     await service.setValue('own', 'u/sw', true, undefined, 'l2');
     expect((devices[1] as any).sent).toEqual(['onoff=true']);
     await expect(service.setValue('own', 'u/sw', true, undefined, 'l1')).rejects.toThrow('No such part');
+  });
+
+  it('keeps a ready-made a Repeater repeats, naming the designs (1.4.x review)', () => {
+    const REP = { id: 'rep', name: 'Doors', parts: [part('r', 'each', { ready: 'tile', devices: ['l1'] })] };
+    const { service } = setup([READY, HOST, REP]);
+    expect(service.remove('tile')).toEqual({ removed: false, reason: 'repeated', designs: ['Doors'] });
+    expect(service.get('tile')).toBeDefined();
+    expect(service.get('host')!.parts[0].kind).toBe('use');
+    // A design that isn't a ready-made goes, whatever names it.
+    expect(service.remove('rep')).toEqual({ removed: true });
+    expect(service.remove('tile')).toEqual({ removed: true });
   });
 
   it("turns a deleted ready-made's linked instances into copies of their own, except a container inside a container", () => {

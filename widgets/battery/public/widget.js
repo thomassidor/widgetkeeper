@@ -148,7 +148,8 @@
         return;
       }
       const level = batteryLevel(d, limits);
-      const tone = level === 'fine' && !green ? null : level;
+      // An unavailable device is never fine; a low level it last reported stays shown, as a last-known alarm.
+      const tone = level === 'fine' && (!green || d.offline) ? null : level;
       if (tone) node.dataset.tone = tone;
       markOffline(node, d.offline, t('unavailable'));
       node.style.setProperty('--bt-lvl', String(Math.max(0, Math.min(1, fillOf(d)))));

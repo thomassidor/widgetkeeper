@@ -1761,6 +1761,7 @@
     "builderEditReady": "Edytuj gotowy",
     "builderDetach": "Odłącz",
     "builderDeleteReady": "Usuń __name__",
+    "builderReadyRepeated": "Powtarza go Powielacz w __designs__: najpierw usuń ten Powielacz.",
     "builderUseDeviceHint": "Pokazywane wszędzie, gdzie gotowy używa urządzenia widżetu. Puste: urządzenie widżetu.",
     "builderAnyDevice": "Urządzenie widżetu",
     "builderAnyDeviceHint": "Używa urządzenia wybranego tam, gdzie umieszczono widżet, lub każdego urządzenia Powielacza.",

@@ -183,9 +183,17 @@ export default class CustomWidgetService {
     return design;
   }
 
-  remove(id: string): { removed: boolean } {
+  /**
+   * Deletes a design. A ready-made a Repeater repeats is kept (`reason: 'repeated'`, with those designs' names): a
+   * Repeater can't become a copy, so deleting it would leave the Repeater empty without a word.
+   */
+  remove(id: string): { removed: boolean, reason?: 'repeated', designs?: string[] } {
     const i = this.designs.findIndex(d => d.id === id);
     if (i < 0) return { removed: false };
+    if (this.designs[i].ready) {
+      const repeating = this.designs.filter(d => d.id !== id && allParts(d).some(p => p.kind === 'each' && p.ready === id));
+      if (repeating.length) return { removed: false, reason: 'repeated', designs: repeating.map(d => d.name) };
+    }
     const [gone] = this.designs.splice(i, 1);
     // A ready-made's linked instances become copies of it, so no design loses them.
     const source = gone.ready ? gone.parts[0] : undefined;
@@ -380,6 +388,15 @@ export default class CustomWidgetService {
     return ids.slice(0, part.limit ?? MAX_EACH);
   }
 
+  /**
+   * Every device a Repeater's copy may act for: those picked, or every one with its capability (in its room), without
+   * the sort and the limit. Those follow the values now, so a copy the widget still shows could have dropped out of them
+   * since its last `/state`.
+   */
+  private async eachCandidates(part: Part): Promise<string[]> {
+    return part.capability ? this.devicesWith(part, Infinity) : part.devices ?? [];
+  }
+
   /** The ready-made component a Repeater repeats: the first part of a design saved as one. */
   private readyPart(part: Part): Part | null {
     const d = part.ready ? this.get(part.ready) : undefined;
@@ -499,7 +516,7 @@ export default class CustomWidgetService {
     if (inner !== undefined) {
       const ready = part?.kind === 'each' || part?.kind === 'use' ? this.readyPart(part) : null;
       // A Repeater's copy acts for one of its devices; a linked ready-made for the widget's, as the design's own parts.
-      if (!part || !ready || !dev || (part.kind === 'each' && !(await this.eachDevices(part)).includes(dev))
+      if (!part || !ready || !dev || (part.kind === 'each' && !(await this.eachCandidates(part)).includes(dev))
         || (part.kind === 'use' && part.device && dev !== part.device)) throw new Error('No such part');
       owner = part.ready ?? owner;
       const copy = bindDevice({ id: '', name: '', updatedAt: 0, parts: [ready] } as Design, dev);
@@ -663,6 +680,7 @@ export default class CustomWidgetService {
   async setVariable(designId: unknown, partId: unknown, value: unknown, device?: unknown) {
     const { part, owner } = await this.partFor(designId, partId, ['variable', 'slider', 'stepper', 'choice'], device);
     if (!part.variable) throw new Error('The part has no variable');
+    if (part.kind === 'variable' && part.readOnly) throw new Error('The variable is read only');
     let v = value;
     if (part.kind === 'choice') {
       const choice = part.choices?.find(c => c.value === String(value));
@@ -765,7 +783,8 @@ export default class CustomWidgetService {
     const id = arg?.id;
     if (!id || id === EVERY_DEVICE) return undefined;
     if (!input.perDevice) throw new Error(`${input.name} isn't kept per device: pick Every device, or switch on Per device in the Widget Builder`);
-    if (isReservedKey(id) || /\s/.test(id)) throw new Error('Not a device');
+    // As `runAction()` takes a widget's device: `@` is no device, and an id with `:` could never be read back.
+    if (id === '@' || isReservedKey(id) || /[\s:]/.test(id)) throw new Error('Not a device');
     return id;
   }
 

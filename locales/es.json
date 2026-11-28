@@ -1761,6 +1761,7 @@
     "builderEditReady": "Editar el prediseñado",
     "builderDetach": "Desvincular",
     "builderDeleteReady": "Eliminar __name__",
+    "builderReadyRepeated": "Un Repetidor en __designs__ lo repite: quita primero ese Repetidor.",
     "builderUseDeviceHint": "Se muestra donde el prediseñado usa el dispositivo del widget. Vacío: el del widget.",
     "builderAnyDevice": "Dispositivo del widget",
     "builderAnyDeviceHint": "Usa el dispositivo elegido donde se coloca el widget, o cada dispositivo de un Repetidor.",

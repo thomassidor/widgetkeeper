@@ -1542,6 +1542,7 @@
       try {
         const res = await request('DELETE', `/web/designs/${encodeURIComponent(d.id)}`);
         wd.designs = res.designs;
+        if (refusedRepeated(res)) return;
         const fresh = res.designs.find(x => x.id === b.design.id);
         if (fresh && JSON.stringify(fresh.parts) !== JSON.stringify(b.design.parts)) {
           b.design = clone(fresh);
@@ -1554,6 +1555,13 @@
       } catch (err) { failed(err); }
     }
 
+    /** A ready-made a Repeater repeats isn't deleted (`remove()`): says which designs, and whether it was refused. */
+    function refusedRepeated(res) {
+      if (!res || res.reason !== 'repeated') return false;
+      toast(t('builderReadyRepeated', { designs: (res.designs || []).join(', ') }));
+      return true;
+    }
+
     async function deleteDesign() {
       clearTimeout(b.saveTimer);
       b.saveTimer = null;
@@ -1561,6 +1569,7 @@
       try {
         const res = await request('DELETE', `/web/designs/${encodeURIComponent(b.design.id)}`);
         wd.designs = res.designs;
+        if (refusedRepeated(res)) return;
         b = null;
         location.hash = '#/builder';
       } catch (err) { failed(err); }

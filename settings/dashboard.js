@@ -387,6 +387,7 @@
     builderEditReady: "Edit the ready-made",
     builderDetach: "Detach",
     builderDeleteReady: "Delete __name__",
+    builderReadyRepeated: "A Repeater in __designs__ repeats it: remove that Repeater first.",
     builderUseDeviceHint: "Shown wherever the ready-made uses the widget's device. Empty: the widget's own.",
     builderAnyDevice: "The widget's device",
     builderAnyDeviceHint: "Uses the device picked where the widget is placed, or each device of a Repeater.",

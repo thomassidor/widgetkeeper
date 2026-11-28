@@ -1761,6 +1761,7 @@
     "builderEditReady": "Modifier le composant prêt",
     "builderDetach": "Détacher",
     "builderDeleteReady": "Supprimer __name__",
+    "builderReadyRepeated": "Un Répéteur dans __designs__ le répète : supprimez d'abord ce Répéteur.",
     "builderUseDeviceHint": "Affiché partout où le composant prêt utilise l'appareil du widget. Vide : celui du widget.",
     "builderAnyDevice": "Appareil du widget",
     "builderAnyDeviceHint": "Utilise l'appareil choisi là où le widget est placé, ou chaque appareil d'un Répéteur.",
