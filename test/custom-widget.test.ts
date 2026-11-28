@@ -1132,3 +1132,100 @@ describe('Flow inputs (2026-11-25)', () => {
     await vi.waitFor(() => expect(calls).toEqual(['b:0:input']));
   });
 });
+
+describe("the 1.4.2 review's fixes", () => {
+  const power = (slot: string, v: number) => value(slot, v, { units: 'W', decimals: 0 });
+  // A ready-made tile: a sum of the copy's own device's power, a text showing it, and a state with a switch for it.
+  const tile = () => part('box', 'container', { mode: 'free', at: { x: 0, y: 0, w: 12, h: 6 }, parts: [
+    part('sum', 'calc', { op: 'sum', inputs: [{ slot: '@:measure_power' }] }),
+    part('t', 'text', { text: 'P {1}', refs: [{ part: 'sum' }], at: { x: 0, y: 0, w: 100, h: 50 } }),
+    part('st', 'state', { stateType: 'toggle', initial: 'false', at: { x: 0, y: 50, w: 100, h: 50 } }),
+    part('on', 'text', { text: '{1}', refs: [{ part: 'st' }], at: { x: 0, y: 50, w: 100, h: 50 } }),
+  ] });
+
+  it('reads the calculated values and widget states inside a linked ready-made', () => {
+    const { root } = widget(state([part('u', 'use', { ready: 'r', at: { x: 0, y: 0, w: 12, h: 6 } })],
+      [power('l1:measure_power', 40)], { each: { u: { part: tile(), devices: ['l1'] } } }));
+    expect(root.querySelector('[data-part="u/t"]')!.textContent).toBe('P 40 W');
+  });
+
+  it("keeps each Repeater copy's calculated values, states and Lists its own", () => {
+    const list = part('ls', 'repeat', { capability: 'onoff', at: { x: 0, y: 0, w: 100, h: 100 } });
+    const ready: any = tile();
+    ready.parts.push(list);
+    const { w, root } = widget(state([part('rep', 'each', { ready: 'r', at: { x: 0, y: 0, w: 12, h: 12 } })],
+      [power('l1:measure_power', 40), power('l2:measure_power', 7), { ...value('k:onoff', true, { type: 'boolean' }), name: 'Kettle' }],
+      { each: { rep: { part: ready, devices: ['l1', 'l2'] } }, repeats: { 'rep/ls': ['k:onoff'] } }));
+    const items = [...root.querySelectorAll('.wb-each-item')];
+    expect(items.map(n => n.querySelector('[data-part="rep/t"]')!.textContent)).toEqual(['P 40 W', 'P 7 W']);
+    expect(items.map(n => n.querySelectorAll('[data-part="rep/ls"] .wb-rep-item').length)).toEqual([1, 1]);
+    // One copy's state switches on its own.
+    (items[1].querySelector('[data-part="rep/st"]') as HTMLElement).click();
+    expect(items.map(n => n.querySelector('[data-part="rep/on"]')!.textContent)).toEqual(['Off', 'On']);
+    // A new value reaches its own copy only.
+    w.pushValue({ deviceId: 'l1', capabilityId: 'measure_power', value: 41 });
+    expect(items.map(n => n.querySelector('[data-part="rep/t"]')!.textContent)).toEqual(['P 41 W', 'P 7 W']);
+  });
+
+  it('vibrates as a tap lands, not once Homey has answered', () => {
+    const onHaptic = vi.fn();
+    const never = () => new Promise(() => {});
+    const { at } = widget(state([
+      part('s', 'switch', { slot: 'a:onoff' }),
+      part('b', 'button', { name: 'Go', actions: [{ do: 'flow', flowId: 'f' }], at: { x: 0, y: 3, w: 6, h: 3 } }),
+    ], [value('a:onoff', false, { type: 'boolean', units: null })]), { onHaptic, onSet: never, onAction: never });
+    at('s').click();
+    expect(onHaptic).toHaveBeenCalledTimes(1);
+    at('b').click();
+    expect(onHaptic).toHaveBeenCalledTimes(2);
+  });
+
+  it("vibrates on each − / + tap of a stepper, not when its burst is sent", async () => {
+    vi.useFakeTimers();
+    const onHaptic = vi.fn();
+    const onSet = vi.fn(async () => {});
+    const { at } = widget(state([part('st', 'stepper', { slot: 'a:target_temperature', step: 1 })], [value('a:target_temperature', 20)]), { onHaptic, onSet });
+    const [minus, plus] = [...at('st').querySelectorAll<HTMLElement>('.wb-step')];
+    plus.click();
+    plus.click();
+    expect(onHaptic).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(800);
+    expect(onSet).toHaveBeenCalledTimes(1);
+    expect(onHaptic).toHaveBeenCalledTimes(2);
+    expect(minus).toBeTruthy();
+  });
+
+  it("stops a Repeater copy's picture refresh when its copies are built again", async () => {
+    vi.useFakeTimers();
+    const onImage = vi.fn(async () => ({ type: 'image/png', data: 'AAAA' }));
+    const cam = part('img', 'image', { image: { kind: 'device', device: '@' }, refresh: 1 });
+    const s = (devices: string[]) => state([part('rep', 'each', { ready: 'r', at: { x: 0, y: 0, w: 12, h: 12 } })], [], { each: { rep: { part: cam, devices } } });
+    const { w } = widget(s(['c1', 'c2']), { onImage });
+    w.setState(s(['c2', 'c1'])); // sorted by value: the order changed
+    onImage.mockClear();
+    await vi.advanceTimersByTimeAsync(60e3 + 10);
+    expect(onImage).toHaveBeenCalledTimes(2); // the two copies shown, not four
+  });
+
+  it('draws only what changes with the clock on its tick, and keeps a chart whose history is the same', async () => {
+    vi.useFakeTimers();
+    const hist = [[Date.now() - 3600e3, 1], [Date.now(), 2]];
+    const { w, at } = widget(state([
+      part('clock', 'text', { text: '{1}', refs: [{ time: 'seconds' }] }),
+      part('c', 'chart', { series: [{ slot: 'a:measure_power' }], span: '24h', at: { x: 0, y: 3, w: 12, h: 6 } }),
+      part('sp', 'sparkline', { slot: 'a:measure_power', span: '24h', at: { x: 0, y: 9, w: 12, h: 3 } }),
+    ], [power('a:measure_power', 2), power('b:measure_power', 5)], { histories: { '24h\na:measure_power': hist } }));
+    const chart = at('c').querySelector('.wb-chart-svg');
+    const spark = at('sp').querySelector('svg');
+    const before = at('clock').textContent;
+    await vi.advanceTimersByTimeAsync(1100);
+    expect(at('clock').textContent).not.toBe(before);
+    w.pushValue({ deviceId: 'b', capabilityId: 'measure_power', value: 6 }); // another value: everything updates
+    expect([at('c').querySelector('.wb-chart-svg'), at('sp').querySelector('svg')]).toEqual([chart, spark]);
+  });
+
+  it("reads the same yes/no words as lib/customDesigns.ts", async () => {
+    const { YES_WORDS, NO_WORDS } = await import('../lib/customDesigns.js');
+    expect(win.customYesNoWords).toEqual([[...YES_WORDS], [...NO_WORDS]]);
+  });
+});

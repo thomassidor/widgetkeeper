@@ -588,7 +588,7 @@ export function inputValue(type: InputType, v: unknown): string | number | boole
     case 'yesno': {
       if (typeof v === 'boolean') return v;
       const s = String(v ?? '').trim().toLowerCase();
-      return ['on', 'yes', 'true', 'open', '1'].includes(s) ? true : ['off', 'no', 'false', 'closed', '0'].includes(s) ? false : undefined;
+      return yesNo(s);
     }
     case 'color': return color(v) ?? undefined;
     case 'icon': return typeof v === 'string' && /^[a-z0-9-]{1,40}$/.test(v) && v !== 'none' ? v : undefined;
@@ -1209,6 +1209,21 @@ export function partLabel(design: Design, part: Part): string {
  * compare numbers (a boolean as 1/0), `between` too (from `value` to `to`, both included), `is`/`isNot` compare as text, case and spaces aside, with `on`/`yes`/`true`
  * and `off`/`no`/`false` meaning a boolean's.
  */
+/**
+ * The words read as a yes or a no, in any case: a rule's *is*, a Flow input's yes/no, a typed action value and a widget
+ * state's. The widget's copy is `window.customYesNoWords` (a test checks they agree).
+ */
+export const YES_WORDS = ['on', 'yes', 'true', 'open', '1'] as const;
+export const NO_WORDS = ['off', 'no', 'false', 'closed', '0'] as const;
+
+/** A typed word as a yes or a no (`YES_WORDS`, `NO_WORDS`; trimmed, any case), else undefined. */
+export function yesNo(text: unknown): boolean | undefined {
+  const s = String(text ?? '').trim().toLowerCase();
+  if ((YES_WORDS as readonly string[]).includes(s)) return true;
+  if ((NO_WORDS as readonly string[]).includes(s)) return false;
+  return undefined;
+}
+
 export function ruleHolds(rule: Rule | Test, value: unknown): boolean {
   if (value === null || value === undefined) return false;
   const n = (x: unknown) => Number(String(x ?? '').replace(',', '.'));
@@ -1227,9 +1242,8 @@ export function ruleHolds(rule: Rule | Test, value: unknown): boolean {
   }
   const norm = (x: unknown) => {
     const s = String(x).trim().toLowerCase();
-    if (['on', 'yes', 'true', 'open'].includes(s)) return 'true';
-    if (['off', 'no', 'false', 'closed'].includes(s)) return 'false';
-    return s;
+    const b = yesNo(s);
+    return b === undefined ? s : String(b);
   };
   const same = typeof value === 'number'
     ? Number(String(rule.value).replace(',', '.')) === value

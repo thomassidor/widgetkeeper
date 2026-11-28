@@ -313,11 +313,32 @@ describe('CustomWidgetService: the library', () => {
     const copy = service.duplicate(saved.id);
     expect(copy).toMatchObject({ name: 'Hall (copy)' });
     expect(copy.id).not.toBe(saved.id);
-    expect(copy.parts[0].id).not.toBe('a');
+    expect(copy.parts[0].id).toBe('a'); // a part's id is the design's own: its references keep working
     expect(service.list().map(d => d.name)).toEqual(['Hall', 'Hall (copy)']);
     expect(service.designItems('cop').map(i => i.name)).toEqual(['Hall (copy)']);
     expect(service.remove(saved.id)).toEqual({ removed: true });
     expect(service.remove(saved.id)).toEqual({ removed: false });
+  });
+
+  it("duplicates a design with its references to its calculated values and states (1.4.2's review)", () => {
+    const { service } = setup();
+    const saved = service.save({ name: 'Hall', parts: [
+      part('sum', 'calc', { op: 'sum', inputs: [{ slot: 'heat:target_temperature' }] }),
+      part('mode', 'state', { stateType: 'toggle', initial: 'false' }),
+      part('t', 'text', { text: '{1}', refs: [{ part: 'sum' }], rules: [{ op: 'above', value: '20', look: 'red', of: { part: 'sum' } }] }),
+      part('b', 'button', { name: 'Go', actions: [{ do: 'state', part: 'mode', value: 'toggle' }] }),
+      part('box', 'container', { mode: 'pages', nav: 'state', pageBy: { part: 'mode' }, pages: [{ name: 'A' }, { name: 'B' }], parts: [] }),
+    ] });
+    const copy = service.duplicate(saved.id);
+    expect(copy.id).not.toBe(saved.id);
+    const byId = Object.fromEntries(copy.parts.map(p => [p.id, p]));
+    expect(byId.t.refs).toEqual([{ part: 'sum' }]);
+    expect(byId.t.rules).toHaveLength(1);
+    expect(byId.b.actions).toEqual([expect.objectContaining({ do: 'state', part: 'mode' })]);
+    expect(byId.box).toMatchObject({ nav: 'state', pageBy: { part: 'mode' } });
+    // The copy is its own: changing it leaves the original as it was.
+    byId.t.text = 'changed';
+    expect(service.get(saved.id)!.parts.find(p => p.id === 't')!.text).toBe('{1}');
   });
 
   it('reads the designs saved before, leaving out what is broken', () => {
@@ -327,6 +348,15 @@ describe('CustomWidgetService: the library', () => {
 });
 
 describe('CustomWidgetService: the widget', () => {
+  it("sends a List inside a linked ready-made its devices, by the id its copy has (1.4.2's review)", async () => {
+    const ready = { id: 'r', name: 'Tile', ready: true, parts: [part('box', 'container', { mode: 'free', parts: [part('ls', 'repeat', { capability: 'onoff', deviceIcon: true, at: { x: 0, y: 0, w: 100, h: 100 } })] })] };
+    const { service } = setup([ready, { id: 'd', name: 'D', parts: [part('u', 'use', { ready: 'r' })] }]);
+    const state: any = await service.getState('d', 'heat');
+    expect(state.repeats).toEqual({ 'u/ls': ['heat:onoff'] });
+    expect(Object.keys(state.icons)).toEqual(['heat']);
+    expect(Object.keys(state.values)).toContain('heat:onoff');
+  });
+
   it("gathers a design's values, variables, Flows and histories, and says when it's gone", async () => {
     const { service, deps } = setup([DESIGN]);
     const state: any = await service.getState('bed');
