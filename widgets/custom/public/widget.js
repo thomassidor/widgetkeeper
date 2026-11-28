@@ -43,6 +43,11 @@
     ok: 'OK',
   };
 
+  /** The words read as a yes or a no: lib/customDesigns.ts' `YES_WORDS`/`NO_WORDS` (a test checks they agree). */
+  const YES_WORDS = ['on', 'yes', 'true', 'open', '1'];
+  const NO_WORDS = ['off', 'no', 'false', 'closed', '0'];
+  window.customYesNoWords = [YES_WORDS, NO_WORDS];
+
   /** lib/customDesigns.ts' `ruleHolds()` (a test checks they agree). */
   function ruleHolds(rule, value) {
     if (value === null || value === undefined) return false;
@@ -63,8 +68,8 @@
     }
     const norm = (x) => {
       const s = String(x).trim().toLowerCase();
-      if (['on', 'yes', 'true', 'open'].includes(s)) return 'true';
-      if (['off', 'no', 'false', 'closed'].includes(s)) return 'false';
+      if (YES_WORDS.includes(s)) return 'true';
+      if (NO_WORDS.includes(s)) return 'false';
       return s;
     };
     const same = typeof value === 'number'
@@ -224,13 +229,19 @@
    * kids' `<repeater>/<id>` (so a request names the copy), and the device kept for its requests.
    */
   function bindPart(part, deviceId, prefix) {
+    // Its own components' ids: a `{part}` source or a state action naming one names this copy's (`<repeater>/<id>#<device>`,
+    // `uid()`), so a calculated value, a widget state or a List inside it works per copy.
+    const own = new Set();
+    (function ids(p) { own.add(p.id); for (const k of p.parts || []) ids(k); })(part);
     const walk = (x, key) => {
       if (typeof x === 'string') return /^@:/.test(x) ? `${deviceId}${x.slice(1)}` : key === 'device' && x === '@' ? deviceId : x;
       if (Array.isArray(x)) return x.map(y => walk(y, ''));
+      if (!x || typeof x !== 'object') return x;
+      const out = Object.fromEntries(Object.entries(x).map(([k, y]) => [k, walk(y, k)]));
+      if (typeof x.part === 'string' && own.has(x.part)) out.part = `${prefix}/${x.part}#${deviceId}`;
       // A Flow input it reads is this device's (a per-device input's own value).
-      if (x && typeof x === 'object' && typeof x.input === 'string' && !x.device) return { ...Object.fromEntries(Object.entries(x).map(([k, y]) => [k, walk(y, k)])), device: deviceId };
-      if (x && typeof x === 'object') return Object.fromEntries(Object.entries(x).map(([k, y]) => [k, walk(y, k)]));
-      return x;
+      if (typeof x.input === 'string' && !x.device) out.device = deviceId;
+      return out;
     };
     const copy = walk(part, '');
     const rename = (p) => { p.id = `${prefix}/${p.id}`; p.device = deviceId; for (const k of p.parts || []) rename(k); };
@@ -238,6 +249,12 @@
     return copy;
   }
   window.customBindPart = bindPart;
+
+  /**
+   * A part's key in the widget's own maps (values hoped for, states, pages, calculated values): its id, and for a
+   * Repeater's or linked copy (`<repeater>/<id>`, the same for every device) its device too.
+   */
+  const uid = p => (p.id.includes('/') ? `${p.id}#${p.device || ''}` : p.id);
 
   function icon(id, cls) {
     const ic = id && K.icons[id];
@@ -432,7 +449,7 @@
     /** The page a Flow input last said, per pages container: a new one turns the page. */
     const flowPage = new Map();
     const forcedPage = new Map();
-    /** Images' refresh timers, stopped when the parts are built again. */
+    /** Images' refresh timers (`{node, timer}`), stopped when their parts are built again. */
     let imageTimers = [];
     const formulas = new Map();
     let ticker = null;
@@ -609,21 +626,22 @@
 
     // ------------------------------------------------------------ widget states
 
-    const stateKey = part => (opts.storeKey ? `widgetkeeper.custom.${opts.storeKey}.${part.id}` : '');
+    const stateKey = part => (opts.storeKey ? `widgetkeeper.custom.${opts.storeKey}.${uid(part)}` : '');
     /** A widget state's value: set on this screen (kept for its next load), else what it starts as. */
     function stateValue(part) {
-      if (stateStarts.has(part.id) && stateStarts.get(part.id) !== part.initial) stateValues.delete(part.id);
-      stateStarts.set(part.id, part.initial);
-      if (stateValues.has(part.id)) return stateValues.get(part.id);
+      const key = uid(part);
+      if (stateStarts.has(key) && stateStarts.get(key) !== part.initial) stateValues.delete(key);
+      stateStarts.set(key, part.initial);
+      if (stateValues.has(key)) return stateValues.get(key);
       let v = part.initial;
       try {
-        const key = stateKey(part);
-        const kept = key && window.localStorage ? window.localStorage.getItem(key) : null;
+        const stored = stateKey(part);
+        const kept = stored && window.localStorage ? window.localStorage.getItem(stored) : null;
         if (kept !== null && kept !== undefined) v = kept;
       } catch (e) { /* this page only */ }
       if (part.stateType === 'choice' && !(part.choices || []).some(c => c.value === v)) v = part.choices && part.choices[0] ? part.choices[0].value : '';
       const value = part.stateType === 'choice' ? v : v === 'true';
-      stateValues.set(part.id, value);
+      stateValues.set(key, value);
       return value;
     }
     function stateEntry(part) {
@@ -635,9 +653,9 @@
       let v = text;
       if (part.stateType !== 'choice') {
         const l = String(text).trim().toLowerCase();
-        v = l === 'toggle' ? stateValue(part) !== true : ['on', 'yes', 'true', '1', 'open'].includes(l) || text === true;
+        v = l === 'toggle' ? stateValue(part) !== true : YES_WORDS.includes(l) || text === true;
       } else if (!(part.choices || []).some(c => c.value === v)) return;
-      stateValues.set(part.id, v);
+      stateValues.set(uid(part), v);
       try {
         const key = stateKey(part);
         if (key && window.localStorage) window.localStorage.setItem(key, String(v));
@@ -696,8 +714,8 @@
       if (part.kind === 'repeat') return { value: repeatItems(part).length, cap: { type: 'number', decimals: 0 } };
       if (part.kind === 'segments') return segmentsValue(part);
 
-      const h = hoped.get(part.id);
-      const p = pending.get(part.id);
+      const h = hoped.get(uid(part));
+      const p = pending.get(uid(part));
       const s = slotEntry(part);
       if (s) {
         if (s.missing) return { missing: true };
@@ -725,12 +743,21 @@
     };
     const language = () => (state && state.language) || (typeof navigator !== 'undefined' && navigator.language) || 'en';
 
+    /** Intl's relative time format for a language, made once (every time in every text asked for one). */
+    const relativeFormats = new Map();
+    function relativeFormat(lang) {
+      if (!relativeFormats.has(lang)) {
+        let rtf;
+        try { rtf = new Intl.RelativeTimeFormat(lang, { numeric: 'auto', style: 'short' }); } catch (e) { rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto', style: 'short' }); }
+        relativeFormats.set(lang, rtf);
+      }
+      return relativeFormats.get(lang);
+    }
     /** `4 min ago`, `in 2 hr.`, `now` in Homey's language (Intl's own words: no strings of ours). */
     function relative(at, now) {
       const diff = at - now;
       const abs = Math.abs(diff);
-      let rtf;
-      try { rtf = new Intl.RelativeTimeFormat(language(), { numeric: 'auto', style: 'short' }); } catch (e) { rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto', style: 'short' }); }
+      const rtf = relativeFormat(language());
       const whole = x => (diff < 0 ? -Math.floor(x) : Math.ceil(x));
       if (abs < 60e3) return rtf.format(0, 'second');
       if (abs < 120 * 60e3) return rtf.format(whole(abs / 60e3), 'minute');
@@ -818,22 +845,26 @@
       return vs.length ? [Math.min(...vs), Math.max(...vs)] : null;
     }
     function hope(part, value) {
-      hoped.set(part.id, { value, until: Date.now() + HOPE_MS });
+      hoped.set(uid(part), { value, until: Date.now() + HOPE_MS });
       setTimeout(update, HOPE_MS + 50);
     }
 
     // ------------------------------------------------------------ acting
 
-    async function act(part, node, value, slot) {
+    /**
+     * Sends a part's new value, shown at once. It vibrates as it's sent, while the touch is fresh (Homey's vibration
+     * throws more than 500 ms after one, and an answer takes longer); `haptic: false` where the tap already did.
+     */
+    async function act(part, node, value, slot, { haptic = true } = {}) {
       if (!opts.onSet) return;
-      const before = hoped.get(part.id);
+      const before = hoped.get(uid(part));
       if (value !== undefined && !slot) { hope(part, value); update(); }
+      if (haptic && opts.onHaptic) opts.onHaptic();
       try {
         await (slot ? opts.onSet(part, value, slot) : opts.onSet(part, value)); // a repeater names its device
-        if (opts.onHaptic) opts.onHaptic();
       } catch (err) {
         console.error(err);
-        if (before) hoped.set(part.id, before); else hoped.delete(part.id);
+        if (before) hoped.set(uid(part), before); else hoped.delete(uid(part));
         update();
         K.shake(node);
         msg.set(err && K.KEY_PROBLEMS.includes(err.reason) ? t(err.reason) : t('setFailed', { name: nameOf(part) }), true);
@@ -896,7 +927,7 @@
         node.classList.add('wb-tappable');
         wirePress(part, node, null);
       }
-      const view = { part, node, update: () => {
+      const view = { part, node, every: clockEvery(part), update: () => {
         const c = current(part);
         const flow = flowOf(part);
         const value = c ? c.value : undefined;
@@ -1044,22 +1075,23 @@
       const say = (what) => {
         node.dataset.say = what || '';
         node.classList.toggle('confirm', what === 'tapAgain');
-        update();
+        redraw(node); // only this component says it
       };
       async function press() {
         if (run) { if (!opts.preview) run(); return; }
         if (node.classList.contains('running')) return;
         if (opts.preview && !actions.some(a => a.do === 'state')) return;
         node.classList.add('running');
+        // Felt as it's pressed, not once the actions are done (Homey's vibration only works just after a touch).
+        if (opts.onHaptic) opts.onHaptic();
         try {
           await runActions(part);
-          if (opts.onHaptic) opts.onHaptic();
           node.classList.add('done');
           setTimeout(() => node.classList.remove('done'), 400);
         } catch (err) {
           console.error(err);
           K.shake(node);
-          msg.set(err && K.KEY_PROBLEMS.includes(err.reason) ? t(err.reason) : t('setFailed', { name: part.name || '' }), true);
+          msg.set(err && K.KEY_PROBLEMS.includes(err.reason) ? t(err.reason) : t('setFailed', { name: nameOf(part) }), true);
         } finally {
           node.classList.remove('running');
         }
@@ -1112,10 +1144,12 @@
         const s = step();
         const v = Number(Math.min(hi, Math.max(lo, Math.round((base + dir * s) / s) * s)).toFixed(4));
         if (v === base) return;
-        const p = pending.get(part.id);
+        const p = pending.get(uid(part));
         if (p) clearTimeout(p.timer);
-        const timer = setTimeout(() => { pending.delete(part.id); act(part, node, v); }, STEP_SEND_MS);
-        pending.set(part.id, { value: v, timer });
+        const timer = setTimeout(() => { pending.delete(uid(part)); act(part, node, v, undefined, { haptic: false }); }, STEP_SEND_MS);
+        pending.set(uid(part), { value: v, timer });
+        // Felt as it's tapped: Homey's vibration only works just after a touch, not 700 ms later.
+        if (opts.onHaptic) opts.onHaptic();
         update();
       };
       K.onTap(minus, () => go(-1), { guard, keys: false, stop: true });
@@ -1229,7 +1263,7 @@
           img.src = src.url;
           // A web address read again (a camera's still): asked past the browser's cache.
           const again = () => { img.src = `${src.url}${src.url.includes('?') ? '&' : '?'}wk=${Date.now()}`; };
-          if (part.refresh > 0 && !opts.preview) imageTimers.push(setInterval(() => { if (typeof document === 'undefined' || !document.hidden) again(); }, part.refresh * 60e3));
+          if (part.refresh > 0 && !opts.preview) imageTimers.push({ node, timer: setInterval(() => { if (typeof document === 'undefined' || !document.hidden) again(); }, part.refresh * 60e3) });
         }
         else if (opts.onImage) {
           const read = () => Promise.resolve(opts.onImage(part)).then((r) => {
@@ -1237,7 +1271,7 @@
             else empty();
           }, (err) => { console.error(err); empty(); });
           read();
-          if (part.refresh > 0 && !opts.preview) imageTimers.push(setInterval(() => { if (typeof document === 'undefined' || !document.hidden) read(); }, part.refresh * 60e3));
+          if (part.refresh > 0 && !opts.preview) imageTimers.push({ node, timer: setInterval(() => { if (typeof document === 'undefined' || !document.hidden) read(); }, part.refresh * 60e3) });
         } else empty();
         return () => {};
       },
@@ -1285,11 +1319,16 @@
         // A donut lists its values beside it only where there's room.
         const legend = part.legend !== false && (!donut || size.wide) ? el('div', { class: 'wb-seg-legend' }, body) : null;
         const paint = (n, c) => { const v = K.isCustomColor(c) ? c : `var(--wk-${c}, var(--wk-c))`; if (n.namespaceURI === SVG_NS) n.style.stroke = v; else n.style.background = v; };
+        let shown = '';
         return (c, flow) => {
           name.textContent = (flow && flow.text) || part.name || '';
           total.textContent = textOf(part, c, flow);
           const segs = c.segs || [];
           const whole = part.scale === 'max' ? (part.max || 100) : c.value || 0;
+          // Drawn again only when a share, a colour or the legend's text changed.
+          const key = JSON.stringify([whole, segs.map(x => [x.n, x.color, x.label || (x.entry && x.entry.name) || '', x.entry && !x.entry.missing ? fmt(x.entry.cap, x.entry.value) : '–'])]);
+          if (key === shown) return;
+          shown = key;
           bar.textContent = '';
           if (donut) {
             const r = 38;
@@ -1371,7 +1410,7 @@
         let last = { cap: {} };
         if (!opts.preview) {
           K.wireBar(node, {
-            id: part.id, drags, guard, render: update,
+            id: uid(part), drags, guard, render: update,
             commit: (id, x) => {
               const [lo, hi] = range(part, last.cap);
               const step = part.step || (last.cap && last.cap.step) || ((hi - lo) <= 1 ? 0.01 : 1);
@@ -1384,10 +1423,10 @@
           last = c;
           const [lo, hi] = range(part, c.cap);
           const v = Number(c.value);
-          const x = drags.has(part.id) ? drags.get(part.id) : Number.isFinite(v) ? (v - lo) / (hi - lo) : 0;
+          const x = drags.has(uid(part)) ? drags.get(uid(part)) : Number.isFinite(v) ? (v - lo) / (hi - lo) : 0;
           const f = Math.min(1, Math.max(0, x));
           node.style.setProperty('--wb-x', String(f));
-          node.classList.toggle('dragging', drags.has(part.id));
+          node.classList.toggle('dragging', drags.has(uid(part)));
           node.setAttribute('aria-valuenow', String(v));
           node.setAttribute('aria-label', part.name || c.name || '');
         };
@@ -1395,28 +1434,39 @@
       sparkline(part, node) {
         // A line of a device value's history over its span, filling the box.
         let svg = null;
+        let drawn;
         return () => {
+          // Its history comes with `/state` only: drawn again when a new one came.
+          const pts = state.histories && state.histories[`${part.span}\n${part.slot}`];
+          if (svg && pts === drawn) return;
+          drawn = pts;
           if (svg) svg.remove();
-          svg = sparkline(state.histories && state.histories[`${part.span}\n${part.slot}`], node, part.min, part.max, part.smooth);
+          svg = sparkline(pts, node, part.min, part.max, part.smooth);
         };
       },
       arc(part, node) {
         // Chart · Gauge's dial of its value between its range: its zones, the span's range and the knob.
         let svg = null;
+        let shown = '';
         node.classList.toggle('wb-zoned', !!part.zones);
         return (c) => {
           const [lo, hi] = range(part, c.cap);
           const v = Number(K.scaled(c.cap || {}, c.value));
           const span = spanRange(part, c.cap);
           const frac = x => (x - lo) / (hi - lo);
-          if (svg) svg.remove();
-          svg = gaugeArc(node, {
+          const look = {
             frac: Number.isFinite(v) ? frac(v) : null,
             width: part.thickness || 12,
             zones: part.zones ? zoneCuts(part, lo, hi) : null,
             level: part.zones ? zoneOf(v, part) : null,
             range: span ? [Math.max(0, frac(span[0])), Math.min(1, frac(span[1]))] : null,
-          });
+          };
+          // Drawn again only when it looks different.
+          const key = JSON.stringify(look);
+          if (svg && key === shown) return;
+          shown = key;
+          if (svg) svg.remove();
+          svg = gaugeArc(node, look);
         };
       },
       bar(part, node) {
@@ -1643,14 +1693,25 @@
         const xAxis = el('div', { class: 'wb-chart-x' }, node);
         const chipsBelow = legendAt === 'below' ? el('div', { class: 'wb-chart-chips' }, node) : null;
         const chips = chipsAbove || chipsBelow;
+        let drawn = null;
+        let shown = '';
         return (c, flow) => {
           // One series' chip says the chart's name; more each say their own (a title, else the device's).
           const one = (part.series || []).length === 1;
+          const raw = (part.series || []).map(s => state.histories && state.histories[`${part.span}\n${s.slot}`]);
+          const names = (part.series || []).map((s) => {
+            const v = state.values && state.values[s.slot];
+            return [s.title || (one && ((flow && flow.text) || part.name)) || (v && !v.missing ? v.name : '') || '', v && !v.missing ? v.value : null];
+          });
+          // Its histories come with `/state` only; a new value now only shows in the header and the names in the chips.
+          const key = JSON.stringify(part.header ? names : names.map(n => n[0]));
+          if (drawn && key === shown && raw.every((r, i) => r === drawn[i])) return;
+          drawn = raw;
+          shown = key;
           const list = (part.series || []).map((s, i) => {
             const v = state.values && state.values[s.slot];
-            const pts = ((state.histories && state.histories[`${part.span}\n${s.slot}`]) || []).filter(p => Array.isArray(p) && Number.isFinite(p[1]));
-            const name = s.title || (one && ((flow && flow.text) || part.name)) || (v && !v.missing ? v.name : '') || '';
-            return { ...s, points: pts, entry: v, name, css: chartColor(s.color || (i === 0 && part.color) || SERIES_COLORS[i % SERIES_COLORS.length]) };
+            const pts = (raw[i] || []).filter(p => Array.isArray(p) && Number.isFinite(p[1]));
+            return { ...s, points: pts, entry: v, name: names[i][0], css: chartColor(s.color || (i === 0 && part.color) || SERIES_COLORS[i % SERIES_COLORS.length]) };
           });
           const all = list.flatMap(s => s.points);
           const first = list.find(s => s.entry && !s.entry.missing);
@@ -1725,8 +1786,10 @@
           const key = JSON.stringify([devices, e && e.part]);
           if (key === shown) return;
           shown = key;
-          // The copies' views go with them.
+          // The copies' views, sources and image timers go with them.
           views = views.filter(v => !list.contains(v.node));
+          imageTimers = imageTimers.filter((x) => { if (!list.contains(x.node)) return true; clearInterval(x.timer); return false; });
+          for (const m of [calcs, states, repeaters]) for (const k of [...m.keys()]) if (k.startsWith(`${part.id}/`)) m.delete(k);
           list.textContent = '';
           const h = e && e.part && e.part.at ? Math.max(1, e.part.at.h) : 1;
           list.style.gridAutoRows = single ? '1fr' : `${h * 16 + (h - 1) * 8}px`; // the top grid's rows
@@ -1734,7 +1797,9 @@
           for (const dev of devices) {
             const cell = el('div', { class: 'wb-each-item' }, list);
             const before = views.length;
-            cell.appendChild(build(bindPart(e.part, dev, part.id), 'item'));
+            const copy = bindPart(e.part, dev, part.id);
+            register(copy);
+            cell.appendChild(build(copy, 'item'));
             fresh.push(...views.slice(before));
           }
           for (const v of fresh) v.update();
@@ -1751,7 +1816,7 @@
             (part.pages || []).forEach((pg, i) => {
               const b = el('button', { type: 'button', class: 'wb-pagebtn', role: 'tab', text: part.nav === 'dots' ? '' : pg.name || String(i + 1) }, nav);
               b.setAttribute('aria-label', pg.name || t('page', { n: i + 1 }));
-              K.onTap(b, () => { pageNow.set(part.id, i); forcedPage.delete(part.id); update(); }, { guard, keys: false, stop: true });
+              K.onTap(b, () => { pageNow.set(uid(part), i); forcedPage.delete(uid(part)); update(); }, { guard, keys: false, stop: true });
             });
           }
         }
@@ -1812,17 +1877,18 @@
      */
     function pageOf(part, flow) {
       const n = (part.pages || []).length || 1;
-      let page = pageNow.get(part.id) || 0;
+      const key = uid(part);
+      let page = pageNow.get(key) || 0;
       // A Flow input's new value turns the page, as a tap would: a tap after it still turns it.
       const said = flow && flow.page !== undefined ? String(flow.page) : null;
-      if (said !== null && said !== flowPage.get(part.id)) {
-        flowPage.set(part.id, said);
+      if (said !== null && said !== flowPage.get(key)) {
+        flowPage.set(key, said);
         const named = (part.pages || []).findIndex(pg => pg.name && pg.name.trim().toLowerCase() === said.trim().toLowerCase());
         const num = Number(said.replace(',', '.'));
         if (named >= 0) page = named;
         else if (Number.isFinite(num)) page = Math.round(num) - 1;
-        pageNow.set(part.id, Math.min(n - 1, Math.max(0, page)));
-      } else if (said === null) flowPage.delete(part.id);
+        pageNow.set(key, Math.min(n - 1, Math.max(0, page)));
+      } else if (said === null) flowPage.delete(key);
       if (part.nav === 'state' && part.pageBy && part.pageBy.part) {
         const st = states.get(part.pageBy.part);
         if (st) {
@@ -1830,11 +1896,20 @@
           page = st.stateType === 'choice' ? Math.max(0, (st.choices || []).findIndex(c => c.value === v)) : v === true ? 1 : 0;
         }
       }
-      if (forcedPage.has(part.id)) page = forcedPage.get(part.id);
+      if (forcedPage.has(key)) page = forcedPage.get(key);
       return Math.min(n - 1, Math.max(0, page));
     }
 
     // ------------------------------------------------------------ drawing
+
+    /** A part's (and a container's parts') calculated values, widget states and Lists, by `uid()`, as `{part}` sources. */
+    function register(part) {
+      for (const p of [part, ...(part.parts || [])]) {
+        if (p.kind === 'calc') calcs.set(uid(p), p);
+        if (p.kind === 'state') states.set(uid(p), p);
+        if (p.kind === 'repeat') repeaters.set(uid(p), p);
+      }
+    }
 
     function rebuild() {
       grid.textContent = '';
@@ -1843,45 +1918,73 @@
       calcs = new Map();
       states = new Map();
       repeaters = new Map();
-      for (const timer of imageTimers) clearInterval(timer);
+      for (const { timer } of imageTimers) clearInterval(timer);
       imageTimers = [];
       if (!builtFor) { tick(); return; }
-      for (const part of builtFor.parts) {
-        for (const p of [part, ...(part.parts || [])]) {
-          if (p.kind === 'calc') calcs.set(p.id, p);
-          if (p.kind === 'state') states.set(p.id, p);
-          if (p.kind === 'repeat') repeaters.set(p.id, p);
-        }
-      }
+      for (const part of builtFor.parts) register(part);
       for (const part of builtFor.parts) grid.appendChild(build(part, 'top'));
       tick();
     }
 
-    /** What changes with the clock: a Time component, or a text with the time in it. Every second with seconds shown. */
-    function timed() {
-      let any = false;
-      let seconds = false;
-      for (const v of views) {
-        for (const r of v.part.refs || []) {
-          if (r && (r.time || r.since || r.until)) any = true;
-          if (r && r.time === 'seconds') seconds = true;
-        }
-        if (v.part.kind === 'calc' && v.part.op === 'since') any = true;
-      }
-      return any ? (seconds ? 1000 : 60e3) : 0;
+    /** The `{part}` sources a part reads itself (its own fields, not its container's parts). */
+    function partRefs(part) {
+      const out = [];
+      const walk = (x, key) => {
+        if (key === 'parts' || !x || typeof x !== 'object') return;
+        if (Array.isArray(x)) { for (const y of x) walk(y, ''); return; }
+        if (typeof x.part === 'string') out.push(x.part);
+        for (const [k, y] of Object.entries(x)) walk(y, k);
+      };
+      walk(part, '');
+      return out;
     }
-    /** Draws the times again on the second or minute, while the page shows. */
+    /**
+     * How often a part changes with the clock: every second for a text with the seconds, every minute for one with the
+     * time, a time since or until, a calculated *time since*, or anything reading one; 0 when it doesn't.
+     */
+    function clockEvery(part) {
+      let every = 0;
+      for (const r of part.refs || []) {
+        if (r && r.time === 'seconds') return 1000;
+        if (r && (r.time || r.since || r.until)) every = 60e3;
+      }
+      if (part.kind === 'calc' && part.op === 'since') every = 60e3;
+      for (const id of partRefs(part)) {
+        const c = calcs.get(id);
+        if (c && c.op === 'since') every = every || 60e3;
+      }
+      return every;
+    }
+    /** Whether anything changes with the clock, and how often (the shortest). */
+    function timed() {
+      let every = 0;
+      for (const v of views) if (v.every && (!every || v.every < every)) every = v.every;
+      return every;
+    }
+    /**
+     * Draws the times again on the second or minute, while the page shows: only the parts that change with the clock
+     * (a seconds clock in a text used to rebuild every chart each second).
+     */
     function tick() {
       clearTimeout(ticker);
       ticker = null;
       const every = timed();
       if (!every) return;
       ticker = setTimeout(() => {
-        if (typeof document === 'undefined' || !document.hidden) update();
-        else tick();
+        if (typeof document === 'undefined' || !document.hidden) {
+          if (state && state.design) for (const v of views) if (v.every) v.update();
+          report();
+        }
+        tick();
       }, every - (Date.now() % every) + 20);
     }
     if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden && timed()) update(); });
+
+    /** Draws one component again (its press hint), not the whole widget. */
+    function redraw(node) {
+      const v = views.find(x => x.node === node);
+      if (v) { v.update(); report(); } else update();
+    }
 
     function update() {
       if (!state || !state.design) { report(); return; }
@@ -1931,7 +2034,7 @@
         if (!s || s.missing) return;
         if (s.value !== value) s.updatedAt = Date.now();
         s.value = value;
-        for (const v of views) if (v.part.slot === key) { const h = hoped.get(v.part.id); if (h && h.value === value) hoped.delete(v.part.id); }
+        for (const v of views) if (v.part.slot === key) { const h = hoped.get(uid(v.part)); if (h && h.value === value) hoped.delete(uid(v.part)); }
         update();
       },
       /** Realtime `variables:state`. */

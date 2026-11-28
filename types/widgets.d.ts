@@ -230,6 +230,7 @@ interface Window {
   createCustomWidget:(root: HTMLElement, opts?: object) => any;
   /** The Widget Builder's rule check and look (lib/customDesigns.ts' twins), for the tests and the builder page. */
   customRuleHolds: (rule: any, value: unknown) => boolean;
+  customYesNoWords: [string[], string[]];
   customLookOf: (part: any, value: unknown, flow: any, valueOf?: (source: any) => unknown) => { color: string | null, tint: boolean, hidden: boolean };
   customFormula: (src: string) => ((inputs: Record<string, number>) => number) | null;
   customBindPart: (part: any, deviceId: string, prefix: string) => any;

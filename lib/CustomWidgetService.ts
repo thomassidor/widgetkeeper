@@ -4,7 +4,7 @@ import { byName, devicesAndZones, listDevicesWhere, matches, withNone, type Auto
 import { deviceImage, fetchDeviceIcon, fetchImageBase64 } from './deviceIcon.js';
 import {
   INPUT_TYPES, MAX_DESIGNS, MAX_EACH, MAX_FLOW_INPUTS, MAX_REPEAT_CANDIDATES, SERVER_ACTIONS, TAP_KINDS, allParts, bindDevice, designCharts, designFlows, designInputs,
-  designDeviceIcons, designRooms, designSlots, designVariables, detachUses, findPart, inputValue, newId, partLabel, readDesign, readInputs, ruleHolds,
+  designDeviceIcons, designRooms, designSlots, designVariables, detachUses, findPart, inputValue, newId, partLabel, readDesign, readInputs, ruleHolds, yesNo,
   type Design, type Input, type InputReset, type InputType, type Part,
 } from './customDesigns.js';
 import { DebouncedSetting, isReservedKey } from './storedSetting.js';
@@ -196,12 +196,14 @@ export default class CustomWidgetService {
     return { removed: true };
   }
 
-  /** A copy of a design, named `<name> (copy)`, with new ids for it and its parts. */
+  /**
+   * A copy of a design, named `<name> (copy)`, with an id of its own. Its parts keep theirs: a part's id is only unique
+   * within its design (a trigger names `<design>/<part>`), and every `{part}` source, page and state action points at them.
+   */
   duplicate(id: string): Design {
     const d = this.get(id);
     if (!d) throw new Error('No such design');
-    const strip = (p: Part): Part => ({ ...p, id: '', ...(p.parts ? { parts: p.parts.map(strip) } : {}) });
-    return this.save({ ...d, id: '', name: `${d.name} (copy)`.slice(0, 40), parts: d.parts.map(strip) });
+    return this.save({ ...structuredClone(d), id: '', name: `${d.name} (copy)`.slice(0, 40) });
   }
 
   /** The designs' new order (ids; ones left out keep their place at the end). */
@@ -396,11 +398,6 @@ export default class CustomWidgetService {
   }
 
   private async stateOf(design: Design, device?: string) {
-    const repeaters = allParts(design).filter(p => p.kind === 'repeat');
-    const repeats = Object.fromEntries(await Promise.all(repeaters.map(async p => [p.id, await this.repeatSlots(p).catch((err) => {
-      this.log('Widget Builder: a list\'s devices failed:', err);
-      return [] as string[];
-    })] as const)));
     // A Repeater's component and devices; what each copy reads is read with the design's own.
     const eaches = allParts(design).filter(p => p.kind === 'each');
     const each = Object.fromEntries(await Promise.all(eaches.map(async (p) => {
@@ -413,6 +410,17 @@ export default class CustomWidgetService {
       const part = this.readyPart(p);
       each[p.id] = { part, devices: part ? [p.device ?? usable(device)] : [] };
     }
+    // Its Lists by the id the widget gives them: a design's own, and one inside a ready-made as its copies name it
+    // (`<repeater>/<list>`; the same for every device, as a List's capability and room don't take the widget's device).
+    const lists = new Map<string, Part>(allParts(design).filter(p => p.kind === 'repeat').map(p => [p.id, p]));
+    for (const [id, e] of Object.entries(each)) {
+      if (!e.part || !e.devices.length) continue;
+      for (const p of allParts({ ...design, parts: [e.part] })) if (p.kind === 'repeat') lists.set(`${id}/${p.id}`, p);
+    }
+    const repeats = Object.fromEntries(await Promise.all([...lists].map(async ([id, p]) => [id, await this.repeatSlots(p).catch((err) => {
+      this.log('Widget Builder: a list\'s devices failed:', err);
+      return [] as string[];
+    })] as const)));
     const reads: Design = {
       ...design,
       parts: [...design.parts, ...Object.values(each).flatMap(e => (e.part ? e.devices.map(id => bindDevice(e.part!, id)) : []))],
@@ -427,7 +435,7 @@ export default class CustomWidgetService {
     // The devices whose own icon it shows: its switches' and icons', and its Lists' items'.
     const iconIds = [...new Set([
       ...designDeviceIcons(reads),
-      ...allParts(reads).filter(p => p.kind === 'repeat' && p.deviceIcon).flatMap(p => (repeats[p.id] ?? []).map(s => s.slice(0, s.indexOf(':')))),
+      ...[...lists].filter(([, p]) => p.deviceIcon).flatMap(([id]) => (repeats[id] ?? []).map(s => s.slice(0, s.indexOf(':')))),
     ])];
     const [values, vars, flowList, histories, icons] = await Promise.all([
       slots.length ? this.deps.values.getState(slots, [], { rooms: designRooms(reads) }) : [],
@@ -564,9 +572,9 @@ export default class CustomWidgetService {
     if (type === 'boolean') {
       const l = s.toLowerCase();
       if (l === 'toggle') return current !== true;
-      if (['on', 'yes', 'true', '1', 'open'].includes(l)) return true;
-      if (['off', 'no', 'false', '0', 'closed'].includes(l)) return false;
-      throw new Error(`Not a yes/no: ${s}`);
+      const b = yesNo(l);
+      if (b === undefined) throw new Error(`Not a yes/no: ${s}`);
+      return b;
     }
     if (type === 'number') {
       const n = Number(s.replace(',', '.'));
