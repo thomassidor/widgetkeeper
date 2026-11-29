@@ -251,6 +251,77 @@ describe('Web Page widget', () => {
     expect(check).toHaveBeenCalledWith('http://192.168.1.5:3000/d/x');
   });
 
+  it('reads the dashboard a page asks for: an id or an address, nothing else', () => {
+    const asked = win.webPageDashboardAsked;
+    expect(asked({ widgetkeeper: 'open', dashboard: 'lights-2' })).toBe('lights-2');
+    expect(asked({ widgetkeeper: 'open', dashboard: ' http://192.168.1.5/app/x/settings/dashboard.html#/d/tv_1 ' })).toBe('tv_1');
+    expect(asked({ widgetkeeper: 'open', dashboard: '#/d/tv/' })).toBe('tv');
+    for (const v of [null, 'tv', { dashboard: 'tv' }, { widgetkeeper: 'close', dashboard: 'tv' }, { widgetkeeper: 'open' },
+      { widgetkeeper: 'open', dashboard: 'https://example.com/' }, { widgetkeeper: 'open', dashboard: '#/d/tv/edit' },
+      { widgetkeeper: 'open', dashboard: 'javascript:alert(1)' }, { widgetkeeper: 'open', dashboard: '' }]) {
+      expect(asked(v)).toBeNull();
+    }
+  });
+
+  // happy-dom loads no page, so a frame has no window: one of its own, as a message's source.
+  function pageWindow(f: HTMLIFrameElement) {
+    const w = {};
+    Object.defineProperty(f, 'contentWindow', { configurable: true, get: () => w });
+    return w;
+  }
+
+  it("opens the dashboard the shown page's message asks for, only when the page may be tapped", () => {
+    const post = (source: unknown, data: unknown) => {
+      const e: any = new window.Event('message');
+      e.data = data;
+      e.source = source;
+      window.dispatchEvent(e);
+    };
+    const onOpen = vi.fn();
+    const { frames } = create({ url: 'https://example.com', interactive: true, onOpen });
+    const ask = { widgetkeeper: 'open', dashboard: 'https://homey.local/x/dashboard.html#/d/climate' };
+    const page = pageWindow(frames()[0]);
+    post(window, ask); // not from the page
+    post(null, ask);
+    post(page, { some: 'other message' });
+    expect(onOpen).not.toHaveBeenCalled();
+    post(page, ask);
+    expect(onOpen).toHaveBeenCalledWith('climate');
+
+    const shielded = vi.fn();
+    const other = create({ url: 'https://example.com', onOpen: shielded });
+    post(pageWindow(other.frames()[0]), ask);
+    expect(shielded).not.toHaveBeenCalled();
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens it through the web dashboards page, and not at all on a Homey dashboard', async () => {
+    const post = (root: HTMLElement) => {
+      const e: any = new window.Event('message');
+      e.data = { widgetkeeper: 'open', dashboard: 'tv' };
+      e.source = pageWindow(root.querySelector('iframe')!);
+      window.dispatchEvent(e);
+    };
+    const make = (instance: string) => {
+      const root = document.createElement('div');
+      document.body.append(root);
+      const Homey = {
+        getSettings: () => ({ url: 'https://example.com', interactive: true }), getWidgetInstanceId: () => instance,
+        api: vi.fn(async () => ({})), ready: vi.fn(), setHeight: vi.fn(), on: vi.fn(), popup: vi.fn(), __: (k: string) => k,
+      };
+      win.mountWebPageWidget(Homey, { root, frame: document.body });
+      return { root, Homey };
+    };
+    const web = make('web-start-w1');
+    const native = make('0b1c2d3e');
+    post(web.root);
+    post(native.root);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(web.Homey.popup).toHaveBeenCalledTimes(1);
+    expect(web.Homey.popup).toHaveBeenCalledWith('#/d/tv');
+    expect(native.Homey.popup).not.toHaveBeenCalled();
+  });
+
   it('mounts with the settings, asks for the location only when an address uses it, and has the app check the page', async () => {
     const root = document.createElement('div');
     document.body.append(root);

@@ -1,6 +1,8 @@
 /*
  * Wires createWebPageWidget to Homey: the settings, Homey's location for an address with {lat} or {lon}, and the
- * app's check of whether a page's site refuses frames.
+ * app's check of whether a page's site refuses frames. On a web dashboard (a frame of settings/dashboard.html, whose
+ * widget instances are `web-<dashboard>-<widget>`) a page that may be tapped can open another one, as Dashboard
+ * Shortcuts does: the page takes `popup('#/d/<id>')`. In the Homey app that would open a browser, so nothing happens.
  * index.html calls it with the frame's own Homey and body. `frame` is the element whose height Homey gets.
  */
 window.mountWebPageWidget = function (Homey, { root, frame }) {
@@ -11,6 +13,10 @@ window.mountWebPageWidget = function (Homey, { root, frame }) {
   const settings = Homey.getSettings() || {};
   const buttons = [1, 2, 3, 4].map(n => ({ name: settings[`b${n}Name`], url: settings[`b${n}Url`] }));
 
+  let instance = '';
+  try { instance = typeof Homey.getWidgetInstanceId === 'function' ? Homey.getWidgetInstanceId() : ''; } catch (e) { /* not on the web */ }
+  const web = Promise.resolve(instance).then(id => typeof id === 'string' && id.startsWith('web-'), () => false);
+
   const widget = window.createWebPageWidget(root, {
     t: (key, tokens) => Homey.__(key, tokens),
     url: settings.url,
@@ -20,6 +26,12 @@ window.mountWebPageWidget = function (Homey, { root, frame }) {
     refresh: settings.refresh,
     buttons,
     check: url => Homey.api('GET', `/check?url=${encodeURIComponent(url)}${link.perfParam('&')}`),
+    onOpen: (id) => {
+      web.then((yes) => {
+        if (!yes) return;
+        try { Homey.popup(`#/d/${encodeURIComponent(id)}`); } catch (e) { console.error(e); }
+      });
+    },
     onHeight: link.setHeight,
   });
 
