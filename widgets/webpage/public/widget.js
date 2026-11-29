@@ -2,7 +2,8 @@
  * Web Page: a page the user picks, in a frame, drawn at a set width and scaled to fill the widget (a gadget with
  * fixed pixel sizes, such as a map gadget, then fills it at any size without borders), optionally with a
  * row of buttons that switch between addresses (a map's zoom levels). Links never open (the sandbox has no popups or
- * top navigation), and unless the page may be tapped a layer over it takes the taps. A page that can't be shown (its
+ * top navigation), and unless the page may be tapped a layer over it takes the taps. A page that may be tapped can
+ * ask for another web dashboard with a message (`dashboardAsked()`). A page that can't be shown (its
  * site refuses frames, or an http:// page in an https:// frame) says so over it, rather than staying blank. Plain
  * browser JS (served as-is).
  */
@@ -49,6 +50,17 @@
     return { url: url.href };
   }
 
+  /**
+   * The web dashboard a page's message asks for, or null: `{widgetkeeper: 'open', dashboard}`, where `dashboard` is a
+   * dashboard's id or its address (anything with `#/d/<id>` in it), as the page's script posts to `window.parent`.
+   */
+  function dashboardAsked(data) {
+    if (!data || typeof data !== 'object' || data.widgetkeeper !== 'open' || typeof data.dashboard !== 'string') return null;
+    const s = data.dashboard.trim();
+    const m = s.match(/#\/d\/([A-Za-z0-9_-]+)(?:\/)?$/) || s.match(/^([A-Za-z0-9_-]+)$/);
+    return m ? m[1] : null;
+  }
+
   /** A setting's number, rounded and kept within [min, max]; `fallback` for anything that isn't a number. */
   function settingNumber(v, fallback, min, max) {
     const n = typeof v === 'number' || (typeof v === 'string' && v.trim()) ? Number(v) : NaN;
@@ -70,9 +82,11 @@
    * @param {HTMLElement} root
    * @param {{ t?: (key: string, tokens?: object) => string, url?: string, pageWidth?: any, pageHeight?: any,
    *   interactive?: boolean, refresh?: any, buttons?: {name?: string, url?: string}[],
-   *   check?: (url: string) => Promise<{refused?: boolean}>, onHeight?: (h: number) => void }} opts `refresh` is in
+   *   check?: (url: string) => Promise<{refused?: boolean}>, onOpen?: (dashboardId: string) => void,
+   *   onHeight?: (h: number) => void }} opts `refresh` is in
    *   minutes (0: never). With an address that uses `{lat}`/`{lon}`, nothing loads until `setLocation()`. `check`
-   *   asks whether an address's site refuses frames, once per address.
+   *   asks whether an address's site refuses frames, once per address. `onOpen` gets the web dashboard an
+   *   `interactive` page asked for.
    */
   function createWebPageWidget(root, opts = {}) {
     const t = window.WidgetkeeperKit.translator('webpage', DEFAULT_STRINGS, opts);
@@ -212,6 +226,14 @@
       dueWhileHidden = false;
       reload();
     });
+    // A page that may be tapped can't navigate the dashboard (the sandbox), so it asks: only the page shown counts.
+    if (opts.interactive && opts.onOpen) {
+      window.addEventListener('message', (e) => {
+        if (!frame || !e.source || e.source !== frame.contentWindow) return;
+        const id = dashboardAsked(e.data);
+        if (id) opts.onOpen(id);
+      });
+    }
     if (typeof ResizeObserver === 'function') new ResizeObserver(() => { if (root.clientWidth !== width) layout(); }).observe(root);
     else window.addEventListener('resize', layout);
 
@@ -233,4 +255,5 @@
   window.createWebPageWidget = createWebPageWidget;
   window.webPageAddress = pageAddress;
   window.webPageBox = pageBox;
+  window.webPageDashboardAsked = dashboardAsked;
 })();

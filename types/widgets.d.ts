@@ -263,6 +263,7 @@ interface Window {
   createWebPageWidget: (root: HTMLElement, opts?: object) => any;
   webPageAddress: (raw: unknown, loc?: { lat: number, lon: number } | null) => { url?: string, error?: string };
   webPageBox: (width: number, pageWidth: number, pageHeight: number) => { width: number, height: number, scale: number, boxHeight: number };
+  webPageDashboardAsked: (data: unknown) => string | null;
   mediaSource: (caps: object) => 'tv' | 'lineIn' | null;
   mediaButtonsFromSettings: (settings: object) => { id: string, name: string, icon: string | null }[];
   mediaShortcutIndex: (settings: object) => number;
