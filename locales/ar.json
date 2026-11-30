@@ -1909,6 +1909,8 @@
     "builderExportDownload": "تنزيل",
     "builderCodeCopied": "تم نسخ الرمز",
     "builderImport": "استيراد",
+    "builderImportDesign": "استيراد تصميم",
+    "builderArrangeHint": "اسحب التصاميم لتغيير ترتيبها.",
     "builderImportHint": "الصق رمز تصميم أو افتح ملفه. ستتم إضافته كتصميم جديد.",
     "builderImportFile": "فتح ملف",
     "builderImportBad": "هذا ليس تصميم Widgetkeeper.",

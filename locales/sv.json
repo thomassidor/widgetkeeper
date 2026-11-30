@@ -1909,6 +1909,8 @@
     "builderExportDownload": "Ladda ned",
     "builderCodeCopied": "Koden kopierad",
     "builderImport": "Importera",
+    "builderImportDesign": "Importera design",
+    "builderArrangeHint": "Dra designerna för att ändra ordningen.",
     "builderImportHint": "Klistra in en designs kod eller öppna dess fil. Den läggs till som en ny design.",
     "builderImportFile": "Öppna fil",
     "builderImportBad": "Det är ingen Widgetkeeper-design.",

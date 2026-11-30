@@ -1909,6 +1909,8 @@
     "builderExportDownload": "Pobierz",
     "builderCodeCopied": "Skopiowano kod",
     "builderImport": "Importuj",
+    "builderImportDesign": "Importuj projekt",
+    "builderArrangeHint": "Przeciągnij projekty, aby zmienić ich kolejność.",
     "builderImportHint": "Wklej kod projektu lub otwórz jego plik. Zostanie dodany jako nowy projekt.",
     "builderImportFile": "Otwórz plik",
     "builderImportBad": "To nie jest projekt Widgetkeeper.",

@@ -121,6 +121,10 @@
       "method": "POST",
       "path": "/web/designs/:id/copy"
     },
+    "putWebDesignOrder": {
+      "method": "PUT",
+      "path": "/web/designs/order"
+    },
     "postWebDesignPreview": {
       "method": "POST",
       "path": "/web/designs/preview"

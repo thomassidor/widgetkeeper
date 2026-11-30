@@ -174,6 +174,14 @@ const api = {
     return { design, designs: app.custom.all() };
   },
 
+  /** The Widget Builder's home, edit mode: the designs' new order (`{order: ids}`; ones left out keep theirs, last). */
+  async putWebDesignOrder({ homey, query, body }: { homey: Homey, query?: Record<string, string>, body: { order?: unknown } }) {
+    const app = homey.app as WidgetkeeperApp;
+    assertWebSession(app, query);
+    app.custom.reorder(body?.order);
+    return { designs: app.custom.all() };
+  },
+
   /** The Widget Builder's Flow inputs: each with its value now, how many devices have one, and the designs using it. */
   async getWebInputs({ homey, query }: { homey: Homey, query?: Record<string, string> }) {
     const app = homey.app as WidgetkeeperApp;

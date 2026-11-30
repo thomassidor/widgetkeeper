@@ -36,6 +36,21 @@ describe('web dashboards: the Widget Builder', () => {
     expect(gone.designs.map(d => d.name)).toEqual(['Hall (copy)']);
   });
 
+  it("reorders the designs from the builder home's edit mode; ids left out keep their order, last", async () => {
+    const { homey } = setup();
+    const ids: string[] = [];
+    for (const name of ['A', 'B', 'C']) ids.push((await api.putWebDesign({ homey, body: { name, parts: [] } })).design.id);
+    const res = await api.putWebDesignOrder({ homey, body: { order: [ids[2], ids[0]] } });
+    expect(res.designs.map(d => d.name)).toEqual(['C', 'A', 'B']);
+    await expect(api.putWebDesignOrder({ homey, body: { order: 'x' } })).rejects.toThrow('Not a list');
+  });
+
+  it("the page's design limit is the app's", async () => {
+    const { MAX_DESIGNS } = await import('../lib/customDesigns.js');
+    const { readFileSync } = await import('node:fs');
+    expect(readFileSync('settings/dashboard-builder.js', 'utf8')).toContain(`const MAX_DESIGNS = ${MAX_DESIGNS};`);
+  });
+
   it("previews a design that isn't saved, reading only what it shows", async () => {
     const { homey, deps, custom } = setup();
     const state: any = await api.postWebDesignPreview({ homey, body: { design: { name: 'Draft', parts: [{ kind: 'text', text: '{1}', refs: [{ slot: 'd1:measure_temperature' }], at: { x: 0, y: 0, w: 2, h: 1 } }] } } });
@@ -62,6 +77,7 @@ describe('web dashboards: the Widget Builder', () => {
       () => api.putWebDesign({ homey, body: { name: 'X', parts: [] } }),
       () => api.deleteWebDesign({ homey, params: { id: 'x' } }),
       () => api.postWebDesignCopy({ homey, params: { id: 'x' } }),
+      () => api.putWebDesignOrder({ homey, body: { order: [] } }),
       () => api.postWebDesignPreview({ homey, body: { design: { parts: [] } } }),
       () => api.postWebDesignPick({ homey, body: { what: 'flow' } }),
     ]) await expect(call()).rejects.toThrow(/password required/);

@@ -347,6 +347,11 @@ function mockWebApi({ lang = 'en', dashboards = [], front: frontIn = {}, zones =
       if (i >= 0) designs[i] = saved; else designs.push(saved);
       return { design: saved, designs };
     }
+    if (p === '/web/designs/order' && method === 'PUT') {
+      const rank = new Map(body.order.map((id, i) => [id, i]));
+      designs.sort((a, b) => (rank.get(a.id) ?? 1e9) - (rank.get(b.id) ?? 1e9));
+      return { designs };
+    }
     if (/^\/web\/designs\/[^/]+$/.test(p) && method === 'DELETE') {
       const i = designs.findIndex(d => d.id === p.split('/')[3]);
       const gone = i >= 0 ? designs.splice(i, 1)[0] : null;
