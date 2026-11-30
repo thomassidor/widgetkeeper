@@ -876,6 +876,13 @@
       b.sizer = sizer;
       if (window.ResizeObserver) new ResizeObserver(() => fitSizer()).observe(canvas);
       // Ctrl or ⌘ with the wheel (a trackpad's pinch too) zooms the canvas, not the page.
+      // A tap on the stage around the canvas (not on its tools) lets go of everything, as one on the canvas's empty
+      // cells does (the user's ask, 2026-11-30).
+      node.addEventListener('click', (e) => {
+        if (!b.selected || e.shiftKey || !(e.target instanceof Element)) return;
+        if (e.target.closest('.wdb-canvas, .wdb-tools, .wdb-sample, button, input, select, textarea, a, label')) return;
+        select(null);
+      });
       node.addEventListener('wheel', (e) => {
         if (!e.ctrlKey && !e.metaKey) return;
         e.preventDefault();
