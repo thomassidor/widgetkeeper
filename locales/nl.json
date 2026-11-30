@@ -1870,7 +1870,6 @@
     "builderCopied": "__n__ gekopieerd",
     "builderLookCopied": "Stijl gekopieerd",
     "builderNothingToPaste": "Nog niets gekopieerd",
-    "builderCantGroup": "Alleen onderdelen bovenaan, geen containers, kunnen worden gegroepeerd",
     "builderSelectedN": "__n__ geselecteerd",
     "builderMultiHint": "Shift en een tik voegt er een toe of haalt hem weg. Escape houdt alleen de laatste.",
     "builderAlignLeft": "Links",

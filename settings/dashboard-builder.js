@@ -784,6 +784,7 @@
       const row = (p, depth, siblings, i) => {
         const on = b.selected === p.id || picked().includes(p);
         const r = el('div', `wdb-layer${on ? ' on' : ''}${depth ? ' in' : ''}${b.hiddenIds.has(p.id) ? ' off' : ''}`);
+        if (depth > 1) r.style.paddingLeft = `${18 * depth}px`;
         // Shift adds a component beside the selection to it, as on the canvas.
         const pick = button('wdb-layer-pick', '', (e) => { if (e.shiftKey && b.selected) toggleInSelection(p.id); else select(p.id); });
         pick.append(kitIcon(glyphOf(p.kind, p.shape), 'wdb-layer-icon'), el('span', null, partTitle(p)));
@@ -804,7 +805,51 @@
         list.append(r);
         if (p.kind === 'container') frontFirst(p.parts || [], depth + 1);
       };
-      const frontFirst = (siblings, depth) => { for (let i = siblings.length - 1; i >= 0; i--) row(siblings[i], depth, siblings, i); };
+      // A group: a row of its own (picks it whole; its eye and lock for all of it), its components under it, front first.
+      const groupRow = (members, depth) => {
+        const on = wholeGroup(picked()) && picked()[0].group === members[0].group;
+        const hidden = members.every(x => b.hiddenIds.has(x.id));
+        const locked = members.every(x => x.locked);
+        const r = el('div', `wdb-layer wdb-layer-group${on ? ' on' : ''}${depth ? ' in' : ''}${hidden ? ' off' : ''}`);
+        if (depth > 1) r.style.paddingLeft = `${18 * depth}px`;
+        const pick = button('wdb-layer-pick', '', (e) => {
+          if (e.shiftKey && b.selected) toggleInSelection(members[0].id);
+          else selectMany(members.map(x => x.id), members[members.length - 1].id);
+        });
+        const glyph = toolIcon('group');
+        glyph.classList.add('wdb-layer-icon');
+        pick.append(glyph, el('span', null, `${t('builderGroup')} · ${members.length}`));
+        const eye = button(`wd-icon small wdb-layer-flag${hidden ? ' set' : ''}`, '', () => toggleHidden(members), t(hidden ? 'builderShowPart' : 'builderHidePart'));
+        eye.append(icon(hidden ? 'eyeOff' : 'eye'));
+        const lock = button(`wd-icon small wdb-layer-flag${locked ? ' set' : ''}`, '', () => toggleLocked(members), t(locked ? 'builderUnlock' : 'builderLock'));
+        lock.append(locked ? icon('lock') : toolIcon('unlock'));
+        // ↑ and ↓ move the whole group a step, as Forward and Back with it picked.
+        const step = (dir) => () => { selectMany(members.map(x => x.id), members[members.length - 1].id); orderParts(dir); };
+        const all = members.map(x => siblingsOf(x).indexOf(x));
+        const n = siblingsOf(members[0]).length;
+        const up = button('wd-icon small', '', step(1), t('moveUp'));
+        up.append(icon('up'));
+        up.disabled = all.every(i => i >= n - members.length);
+        const down = button('wd-icon small', '', step(-1), t('moveDown'));
+        down.append(icon('down'));
+        down.disabled = all.every(i => i < members.length);
+        r.append(pick, eye, lock, up, down);
+        list.append(r);
+      };
+      const siblingsOf = (x) => { const parent = parentOf(x.id); return parent ? parent.parts : b.design.parts; };
+      const frontFirst = (siblings, depth) => {
+        const done = new Set();
+        for (let i = siblings.length - 1; i >= 0; i--) {
+          const p = siblings[i];
+          if (!p.group) { row(p, depth, siblings, i); continue; }
+          if (done.has(p.group)) continue;
+          done.add(p.group);
+          const members = siblings.filter(x => x.group === p.group);
+          if (members.length < 2) { row(p, depth, siblings, i); continue; }
+          groupRow(members, depth);
+          for (let j = siblings.length - 1; j >= 0; j--) if (siblings[j].group === p.group) row(siblings[j], depth + 1, siblings, j);
+        }
+      };
       frontFirst(b.design.parts, 0);
       if (!b.design.parts.length) list.append(el('p', 'wd-muted', t('builderEmpty')));
       body.append(list);
@@ -1074,9 +1119,101 @@
         box(p, null);
         if (p.kind === 'container') for (const k of p.parts || []) box(k, p);
       }
+      groupFrame();
       if (b.cell) showCell(b.cell);
       if (b.measure) drawMeasure(b.measure);
       if (b.guided && snapOn()) drawAlignment(b.guided);
+    }
+
+    /** A whole group picked: a dashed frame round it whose corners and edges resize every one of it in step. */
+    function groupFrame() {
+      const list = picked();
+      if (!wholeGroup(list) || list.some(p => p.locked)) return;
+      const parent = parentOf(list[0].id);
+      if (parent && parent.locked) return;
+      const rects = list.map(p => nodeOf(p.id)).filter(Boolean).map(n => n.getBoundingClientRect()).filter(r => r.width || r.height);
+      if (!rects.length) return;
+      const r = {
+        left: Math.min(...rects.map(q => q.left)), top: Math.min(...rects.map(q => q.top)),
+        right: Math.max(...rects.map(q => q.right)), bottom: Math.max(...rects.map(q => q.bottom)),
+      };
+      const w = r.right - r.left;
+      const h = r.bottom - r.top;
+      const node = el('div', 'wdb-box wdb-groupframe on');
+      Object.assign(node.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${w}px`, height: `${h}px` });
+      for (const dir of ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w']) {
+        const edge = dir.length === 1;
+        if (edge && ((dir === 'n' || dir === 's') ? w : h) < 48) continue;
+        const handle = el('span', `wdb-handle ${edge ? 'edge' : 'corner'} h-${dir}`);
+        handle.addEventListener('pointerdown', e => groupResize(e, list, parent, dir));
+        node.append(handle);
+      }
+      b.overlay.append(node);
+    }
+
+    /**
+     * A group resized from its frame's handle `dir`: the group's box as one component's would be (snapping free-form),
+     * every one of it scaled and moved within it in step (whole cells on a grid, at least one each).
+     */
+    function groupResize(e, list, parent, dir) {
+      if (e.button) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const node = b.overlay;
+      node.setPointerCapture(e.pointerId);
+      const g = gridOf(parent);
+      const from = new Map(list.map(x => [x, { ...x.at }]));
+      const bx = Math.min(...list.map(x => x.at.x));
+      const by = Math.min(...list.map(x => x.at.y));
+      const box0 = { x: bx, y: by, w: Math.max(...list.map(x => x.at.x + x.at.w)) - bx, h: Math.max(...list.map(x => x.at.y + x.at.h)) - by };
+      const start = { x: e.clientX, y: e.clientY };
+      let moved = false;
+      let before = null;
+      const move = (ev) => {
+        const dx = (ev.clientX - start.x) / zoomOf();
+        const dy = (ev.clientY - start.y) / zoomOf();
+        if (!moved && Math.abs(dx) + Math.abs(dy) < 4) return;
+        if (!moved) {
+          moved = true;
+          before = JSON.stringify(b.design);
+          b.guided = { ids: list.map(x => x.id), parent };
+        }
+        const at = { ...box0 };
+        const free = g.mode === 'free';
+        if (free) {
+          resizeTo(at, box0, dir, (dx / g.w) * 100, (dy / g.h) * 100, { cols: 100, min: 4, maxH: 100, free: true });
+          if (snapOn() && !ev.ctrlKey && !ev.metaKey) snapResize(at, parent, list, dir);
+        } else resizeTo(at, box0, dir, Math.round(dx / g.colW), Math.round(dy / g.rowH), { cols: g.cols, min: 1, maxH: Number.POSITIVE_INFINITY });
+        const sx = at.w / box0.w;
+        const sy = at.h / box0.h;
+        for (const [x, a] of from) {
+          const n = { x: at.x + (a.x - box0.x) * sx, y: at.y + (a.y - box0.y) * sy, w: a.w * sx, h: a.h * sy };
+          if (free) x.at = { x: r1(n.x), y: r1(n.y), w: Math.max(1, r1(n.w)), h: Math.max(1, r1(n.h)) };
+          else {
+            const w = clamp(Math.round(n.w), 1, g.cols);
+            x.at = { x: clamp(Math.round(n.x), 0, g.cols - w), y: Math.max(0, Math.round(n.y)), w, h: clamp(Math.round(n.h), 1, g.mode === 'top' ? 8 * STEP : 200) };
+          }
+        }
+        b.rev++;
+        showPreview();
+      };
+      const up = () => {
+        node.removeEventListener('pointermove', move);
+        node.removeEventListener('pointerup', up);
+        node.removeEventListener('pointercancel', up);
+        node.removeEventListener('lostpointercapture', up);
+        b.guided = null;
+        if (!moved) return;
+        if (JSON.stringify(b.design) === before) { drawOverlay(); return; }
+        pushUndo(before);
+        saveSoon();
+        drawOverlay();
+        redrawInspector();
+      };
+      node.addEventListener('pointermove', move);
+      node.addEventListener('pointerup', up);
+      node.addEventListener('pointercancel', up);
+      node.addEventListener('lostpointercapture', up);
     }
 
     /** A container is entered while it or one of its components is selected: then a tap picks the component under it. */
@@ -1126,10 +1263,24 @@
       const pick = i >= 0 ? stack[i] : inside || stack.find(s => !s.parent) || stack[0];
       const tab = pageTabAt(stack, e.clientX, e.clientY);
       const wasSelected = i >= 0;
+      // One of a group: the whole group, picked and moved together, unless one of it is picked alone (entered).
+      const members = groupOf(pick.p);
+      const now = picked();
+      if (members.length > 1 && !(now.length === 1 && now[0].group === pick.p.group)) {
+        const whole = wholeGroup(now) && now[0].group === pick.p.group;
+        if (!whole) selectMany(members.map(x => x.id), pick.p.id);
+        // A tap on a group already picked picks the one under it alone.
+        groupDrag(e, members, pick.parent, pick.p, () => { if (whole) select(pick.p.id); });
+        return;
+      }
       startDrag(e, pick.p, pick.parent, 'move', () => {
         if (tab) { showEditPage(tab.box, tab.page); return; }
         if (!wasSelected || stack.length < 2) return;
-        select(stack[(i + 1) % stack.length].p.id);
+        // The next one under it; one of a group is its whole group, unless that group is the one picked now.
+        const next = stack[(i + 1) % stack.length].p;
+        const group = groupOf(next);
+        if (group.length > 1 && !(now.length === 1 && now[0].group === next.group)) selectMany(group.map(x => x.id), next.id);
+        else select(next.id);
       });
     }
 
@@ -1221,6 +1372,7 @@
           // Alt: a copy stays where it was, and this one moves on.
           if (how === 'move' && ev.altKey) {
             const copy = freshCopy(p);
+            delete copy.group;
             siblings.splice(siblings.indexOf(p), 0, copy);
             places.set(copy, { ...copy.at });
           }
@@ -1295,6 +1447,7 @@
           pushUndo(before);
           // The container it goes into, in the design as it was put back.
           moveTo(fresh, from, { ...away, into: away.into ? findPart(away.into.id) : null });
+          tidyGroups();
           b.rev++;
           showPreview();
           loadPreview();
@@ -1486,6 +1639,7 @@
     function change(fn, { preview = true, inspector = true, undo = true } = {}) {
       if (undo) pushUndo(JSON.stringify(b.design));
       fn();
+      tidyGroups();
       b.rev++;
       showPreview();
       if (preview) loadPreview();
@@ -3578,8 +3732,11 @@
       if ((e.key === 'Delete' || e.key === 'Backspace') && sel) run('delete');
       else if (e.key === 'Escape' && sel) {
         e.preventDefault();
-        if (picked().length > 1) { select(sel.id); return; }
         const parent = parentOf(sel.id);
+        // A whole group goes up to its container; one of a group alone goes back up to its group.
+        if (wholeGroup(picked())) { select(parent ? parent.id : null); return; }
+        if (picked().length > 1) { select(sel.id); return; }
+        if (groupOf(sel).length > 1) { selectMany(groupOf(sel).map(x => x.id), sel.id); return; }
         select(parent ? parent.id : null);
       } else if (sel && ARROWS[e.key]) {
         e.preventDefault();
@@ -3668,6 +3825,42 @@
       return p ? [p] : [];
     }
     const hasSel = () => picked().length > 0;
+
+    // ---- Selection groups (2026-11-30, the user's pick over containers in containers): siblings sharing `group` are
+    // picked, moved, resized and copied together; a tap on one of a group already picked picks it alone, Escape goes
+    // back up to the group. The widget ignores them.
+
+    /** A component's group: the siblings sharing its `group`, in their saved order; just it without one. */
+    function groupOf(p) {
+      if (!p || !p.group) return p ? [p] : [];
+      const parent = parentOf(p.id);
+      return (parent ? parent.parts : b.design.parts).filter(x => x.group === p.group);
+    }
+    /** Whether a list is one whole group, all of it. */
+    const wholeGroup = list => list.length > 1 && !!list[0].group && list.every(x => x.group === list[0].group) && groupOf(list[0]).length === list.length;
+    /** A group left with fewer than two (one deleted, moved into a container, copied alone) is no group. */
+    function tidyGroups() {
+      const lists = [b.design.parts, ...b.design.parts.filter(p => p.kind === 'container').map(p => p.parts || [])];
+      for (const list of lists) {
+        const count = new Map();
+        for (const x of list) if (x.group) count.set(x.group, (count.get(x.group) || 0) + 1);
+        for (const x of list) if (x.group && count.get(x.group) < 2) delete x.group;
+      }
+    }
+    /** Copies made together form groups of their own, as their originals did; one copied alone joins none. */
+    function regroup(copies) {
+      const count = new Map();
+      for (const x of copies) if (x.group) count.set(x.group, (count.get(x.group) || 0) + 1);
+      const fresh = new Map();
+      for (const x of copies) {
+        if (!x.group) continue;
+        if (count.get(x.group) < 2) { delete x.group; continue; }
+        if (!fresh.has(x.group)) fresh.set(x.group, partId());
+        x.group = fresh.get(x.group);
+      }
+    }
+    /** With several picked: the ids with every group among them made whole. */
+    const withGroups = ids => [...new Set(ids.flatMap(id => groupOf(findPart(id)).map(x => x.id)))];
     /** The selection in the order they're drawn (the saved order), for copies that keep it. */
     function inOrder(list) {
       const parent = list[0] && parentOf(list[0].id);
@@ -3694,7 +3887,9 @@
       const there = parentOf(id);
       // Only beside each other: in the same container, or all at the top.
       if ((home ? home.id : null) !== (there ? there.id : null)) { select(id); return; }
-      const next = ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id];
+      // One of a group goes in or out with its whole group.
+      const members = groupOf(findPart(id)).map(x => x.id);
+      const next = ids.includes(id) ? ids.filter(x => !members.includes(x)) : [...new Set([...ids, ...members])];
       if (!next.length) select(null);
       else selectMany(next, ids.includes(id) ? (b.selected === id ? next[next.length - 1] : b.selected) : id);
     }
@@ -3738,7 +3933,7 @@
         node.removeEventListener('lostpointercapture', up);
         if (box) box.remove();
         if (!box) { if (!keep.length && b.selected) select(null); return; }
-        if (hits.length || keep.length) selectMany([...keep, ...hits]);
+        if (hits.length || keep.length) selectMany(withGroups([...keep, ...hits]));
         else select(null);
       };
       node.addEventListener('pointermove', move);
@@ -3748,7 +3943,7 @@
     }
 
     /** A drag of a selection of several: they move together (Alt leaves copies, Shift goes straight), over whatever is there. */
-    function groupDrag(e, parts, parent, p) {
+    function groupDrag(e, parts, parent, p, onTap) {
       const node = b.overlay;
       node.setPointerCapture(e.pointerId);
       const g = gridOf(parent);
@@ -3772,10 +3967,12 @@
           before = JSON.stringify(b.design);
           b.guided = { ids: moving.map(x => x.id), parent };
           if (ev.altKey) {
-            for (const x of moving) {
+            const copies = moving.map((x) => {
               const copy = freshCopy(x);
               siblings.splice(siblings.indexOf(x), 0, copy);
-            }
+              return copy;
+            });
+            regroup(copies);
           }
         }
         if (ev.shiftKey) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0; }
@@ -3807,8 +4004,8 @@
         node.removeEventListener('pointercancel', up);
         node.removeEventListener('lostpointercapture', up);
         b.guided = null;
-        // A tap on one of them: that one alone.
-        if (!moved) { if (ev.type === 'pointerup') select(p.id); return; }
+        // A tap on one of them: that one alone (a group's tap says itself what it does).
+        if (!moved) { if (ev.type === 'pointerup') { if (onTap) onTap(); else select(p.id); } return; }
         if (JSON.stringify(b.design) === before) { drawOverlay(); return; }
         pushUndo(before);
         saveSoon();
@@ -3929,6 +4126,7 @@
     function placeCopies(clip, into) {
       const parts = inlineUses(freshCopy({ id: partId(), parts: clone(clip.parts) }).parts, !!into);
       if (!parts.length) return;
+      regroup(parts);
       const where = whereOf(into);
       change(() => {
         const list = into ? into.parts : b.design.parts;
@@ -4080,37 +4278,30 @@
     }
 
     /** Group: top-level components (not containers) into a new free-form container where they were, the same size. */
-    const canGroup = () => { const list = picked(); return list.length > 0 && list.every(p => !parentOf(p.id) && p.kind !== 'container'); };
+    /** Group: the components picked (siblings, anywhere) tied into a selection group; groups among them join it. */
+    const canGroup = () => { const list = picked(); return list.length > 1 && !wholeGroup(list); };
     function groupParts() {
-      if (!canGroup()) { toast(t('builderCantGroup')); return; }
-      const list = inOrder(picked());
-      const bx = Math.min(...list.map(p => p.at.x));
-      const by = Math.min(...list.map(p => p.at.y));
-      const bw = Math.max(...list.map(p => p.at.x + p.at.w)) - bx;
-      const bh = Math.max(...list.map(p => p.at.y + p.at.h)) - by;
-      change(() => {
-        // A linked ready-made of a container can't go inside one: a copy of it, inside.
-        const kids = list.flatMap((p) => {
-          const src = p.kind === 'use' ? sourceOf(p) : null;
-          const k = src && src.parts[0].kind === 'container' ? null : p;
-          return k ? [{ ...k, at: { x: r1(((p.at.x - bx) / bw) * 100), y: r1(((p.at.y - by) / bh) * 100), w: r1((p.at.w / bw) * 100), h: r1((p.at.h / bh) * 100) } }] : [];
-        });
-        const box = {
-          id: partId(), kind: 'container', name: '', color: null, icon: null, style: 'none', rules: [],
-          mode: 'free', background: { kind: 'none' }, parts: kids, at: { x: bx, y: by, w: bw, h: bh },
-        };
-        const i = b.design.parts.indexOf(list[0]);
-        b.design.parts = b.design.parts.filter(p => !list.includes(p));
-        b.design.parts.splice(Math.min(i, b.design.parts.length), 0, box);
-        b.selected = box.id;
-        b.multi = [box.id];
-      });
+      if (!canGroup()) return;
+      const list = picked();
+      const id = partId();
+      change(() => { for (const p of list) p.group = id; });
     }
 
-    /** Ungroup: a top-level container's components to the top grid where they were, the container gone. */
-    const canUngroup = () => { const list = picked(); return list.length === 1 && list[0].kind === 'container' && !parentOf(list[0].id); };
+    /**
+     * Ungroup: a group picked (or one of it) untied; else a top-level container's components to the top grid where
+     * they were, the container gone.
+     */
+    const canUngroup = () => {
+      const list = picked();
+      return list.some(p => p.group) || (list.length === 1 && list[0].kind === 'container' && !parentOf(list[0].id));
+    };
     function ungroupPart() {
       if (!canUngroup()) return;
+      if (picked().some(p => p.group)) {
+        const list = picked();
+        change(() => { for (const p of list) delete p.group; });
+        return;
+      }
       const box = picked()[0];
       const { x: bx, y: by, w: bw, h: bh } = box.at;
       const row = GRID.row + GRID.gap;
@@ -4414,7 +4605,7 @@
       const tools2 = (ids) => { const r = el('div', 'wdb-multi-tools'); for (const id of ids) r.append(commandButton(id, 'wd-icon')); return r; };
       body.append(el('h4', 'wdb-h4', t('builderRg_align')), tools2(['alignLeft', 'alignCenter', 'alignRight', 'alignTop', 'alignMiddle', 'alignBottom']));
       body.append(el('h4', 'wdb-h4', t('builderRg_distribute')), tools2(['distributeH', 'distributeV', 'sameWidth', 'sameHeight']));
-      body.append(el('h4', 'wdb-h4', t('builderRg_arrange')), tools2(['group', 'forward', 'backward', 'lock', 'hide', 'copyLook', 'pasteLook']));
+      body.append(el('h4', 'wdb-h4', t('builderRg_arrange')), tools2(['group', 'ungroup', 'forward', 'backward', 'lock', 'hide', 'copyLook', 'pasteLook']));
       // One accent colour for all that take one.
       if (list.some(p => ACCENT_KINDS.includes(p.kind))) {
         body.append(el('h4', 'wdb-h4', t('builderColour')));

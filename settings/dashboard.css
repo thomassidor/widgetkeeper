@@ -1158,6 +1158,9 @@ textarea.wd-input { width: 100%; resize: vertical; }
 .wdb-handle.h-e, .wdb-handle.h-w { top: calc(50% - 9px); width: 8px; height: 18px; cursor: ew-resize; }
 .wdb-handle.h-e { right: -4px; }
 .wdb-handle.h-w { left: -4px; }
+/* A whole selection group picked: a dashed frame round it, whose handles resize them all; taps go through it. */
+.wdb-box.wdb-groupframe { z-index: 4; pointer-events: none; border-radius: 4px; box-shadow: none; outline: 1.5px dashed var(--wd-accent); outline-offset: 0; }
+.wdb-groupframe .wdb-handle { pointer-events: auto; }
 @media (pointer: coarse) {
   .wdb-handle.corner { width: 14px; height: 14px; }
   .wdb-handle.h-nw { left: -7px; top: -7px; }

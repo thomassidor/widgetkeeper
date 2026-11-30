@@ -1870,7 +1870,6 @@
     "builderCopied": "__n__ copié(s)",
     "builderLookCopied": "Style copié",
     "builderNothingToPaste": "Rien de copié pour l’instant",
-    "builderCantGroup": "Seuls les composants au premier niveau, pas les conteneurs, peuvent être groupés",
     "builderSelectedN": "__n__ sélectionné(s)",
     "builderMultiHint": "Maj et un appui en ajoute ou en retire un. Échap ne garde que le dernier.",
     "builderAlignLeft": "Gauche",

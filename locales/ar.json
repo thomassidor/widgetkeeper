@@ -1870,7 +1870,6 @@
     "builderCopied": "تم نسخ __n__",
     "builderLookCopied": "تم نسخ المظهر",
     "builderNothingToPaste": "لم يُنسخ شيء بعد",
-    "builderCantGroup": "يمكن تجميع المكونات في المستوى الأعلى فقط، وليس الحاويات",
     "builderSelectedN": "تم تحديد __n__",
     "builderMultiHint": "Shift مع النقر يضيف مكوّنًا أو يزيله. Esc يبقي الأخير فقط.",
     "builderAlignLeft": "يسار",

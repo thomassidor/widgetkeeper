@@ -1870,7 +1870,6 @@
     "builderCopied": "__n__ kopieret",
     "builderLookCopied": "Stil kopieret",
     "builderNothingToPaste": "Intet kopieret endnu",
-    "builderCantGroup": "Kun komponenter på øverste niveau, ikke beholdere, kan grupperes",
     "builderSelectedN": "__n__ valgt",
     "builderMultiHint": "Skift og et tryk tilføjer eller fjerner en. Esc beholder kun den sidste.",
     "builderAlignLeft": "Venstre",

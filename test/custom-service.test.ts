@@ -77,6 +77,13 @@ describe('readDesign: a design as kept', () => {
     expect(readPart({ kind: 'switch' })!).not.toHaveProperty('locked');
   });
 
+  it("keeps a part's selection group from the builder, and only a valid id", () => {
+    expect(readPart({ kind: 'switch', group: 'g1abc' })!.group).toBe('g1abc');
+    expect(readPart({ kind: 'switch', group: 'not valid!' })!).not.toHaveProperty('group');
+    expect(readPart({ kind: 'switch', group: '__proto__' })!).not.toHaveProperty('group');
+    expect(readPart({ kind: 'switch', group: 3 })!).not.toHaveProperty('group');
+  });
+
   it('refuses what is not a design, and a reserved id', () => {
     expect(readDesign(null)).toBeNull();
     expect(readDesign('x')).toBeNull();

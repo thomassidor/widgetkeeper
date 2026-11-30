@@ -1870,7 +1870,6 @@
     "builderCopied": "Скопировано: __n__",
     "builderLookCopied": "Стиль скопирован",
     "builderNothingToPaste": "Пока ничего не скопировано",
-    "builderCantGroup": "Группировать можно только компоненты верхнего уровня, не контейнеры",
     "builderSelectedN": "Выбрано: __n__",
     "builderMultiHint": "Shift и касание добавляют или убирают компонент. Esc оставляет только последний.",
     "builderAlignLeft": "Влево",

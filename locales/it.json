@@ -1870,7 +1870,6 @@
     "builderCopied": "__n__ copiati",
     "builderLookCopied": "Stile copiato",
     "builderNothingToPaste": "Ancora niente di copiato",
-    "builderCantGroup": "Si possono raggruppare solo i componenti al primo livello, non i contenitori",
     "builderSelectedN": "__n__ selezionati",
     "builderMultiHint": "Maiusc e un tocco ne aggiunge o ne toglie uno. Esc tiene solo l’ultimo.",
     "builderAlignLeft": "Sinistra",
