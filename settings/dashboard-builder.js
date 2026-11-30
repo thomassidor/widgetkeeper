@@ -808,8 +808,8 @@
       frontFirst(b.design.parts, 0);
       if (!b.design.parts.length) list.append(el('p', 'wd-muted', t('builderEmpty')));
       body.append(list);
-      // Only free-form parts can overlap: the grids push them apart.
-      if (b.design.parts.some(p => p.kind === 'container' && p.mode === 'free')) body.append(el('p', 'wd-hint', t('builderLayersHint')));
+      // Components may overlap anywhere (a grid only snaps them to its cells), so which is on top matters.
+      if (b.design.parts.length) body.append(el('p', 'wd-hint', t('builderLayersHint')));
     }
 
     function partTitle(p) {
@@ -1189,7 +1189,7 @@
       node.setPointerCapture(e.pointerId);
       const g = gridOf(parent);
       const from = { ...p.at };
-      // On a grid the others make room: each move starts from where they were and pushes the overlapped ones down.
+      // Where everything was: put back while it's over another container, until it's dropped there.
       const siblings = parent ? parent.parts : b.design.parts;
       const places = new Map(siblings.map(x => [x, { ...x.at }]));
       const start = { x: e.clientX, y: e.clientY };
@@ -1201,8 +1201,8 @@
       const grab = startBox && startBox.width && startBox.height
         ? { x: clamp((at0.x - startBox.left) / startBox.width, 0, 1), y: clamp((at0.y - startBox.top) / startBox.height, 0, 1) }
         : { x: 0, y: 0 };
-      // The containers where they were as the drag started: a top-level part moving onto one's cells pushes it down out
-      // from under the pointer, so looking where it is now, nothing could ever be dragged into one.
+      // The containers where they were as the drag started (when the grids still pushed parts apart, a part moving onto
+      // one's cells pushed it from under the pointer; kept, as a container may also grow or move meanwhile).
       const boxes = containerRects();
       const dir = how === 'move' ? '' : how;
       let moved = false;
@@ -1269,10 +1269,6 @@
         }
         if (['x', 'y', 'w', 'h'].every(k => at[k] === p.at[k])) return;
         p.at = at;
-        if (g.mode !== 'free') {
-          for (const [x, place] of places) if (x !== p) x.at = { ...place };
-          makeRoom(siblings, p);
-        }
         b.rev++;
         showPreview();
         // On a grid, the cells it covers.
@@ -1361,7 +1357,6 @@
       if (!to.into) {
         p.at = { x: clamp(to.x, 0, cols() - to.w), y: Math.max(0, to.y), w: to.w, h: to.h };
         b.design.parts.push(p);
-        makeRoom(b.design.parts, p);
       } else if (to.into.mode === 'free') {
         p.at = { x: Math.round(to.x * 10) / 10, y: Math.round(to.y * 10) / 10, w: to.w, h: to.h };
         to.into.parts.push(p);
@@ -1369,29 +1364,8 @@
         p.at = { x: clamp(to.x, 0, FINE.cols - to.w), y: Math.max(0, to.y), w: to.w, h: to.h };
         if (to.into.mode === 'pages') p.page = (b.editPage && b.editPage[to.into.id]) || 0;
         to.into.parts.push(p);
-        makeRoom(to.into.parts, p);
       }
       b.selected = p.id;
-    }
-
-    const overlaps = (a, c) => a.at.x < c.at.x + c.at.w && c.at.x < a.at.x + a.at.w && a.at.y < c.at.y + c.at.h && c.at.y < a.at.y + a.at.h;
-    /** On a grid: the parts `moved` (one or a list) now overlaps go down below it, and those they then overlap, and so on. */
-    function makeRoom(all, moved) {
-      // Several moved at once (a selection, a paste): none of them is pushed.
-      const set = new Set(Array.isArray(moved) ? moved : [moved]);
-      const first = [...set][0];
-      if (!first) return;
-      // In a pages container only the parts on the same page make room.
-      const list = all.filter(o => (o.page || 0) === (first.page || 0));
-      const queue = [...set];
-      for (let guard = 0; queue.length && guard < 500; guard++) {
-        const m = queue.shift();
-        for (const o of list) {
-          if (o === m || set.has(o) || !overlaps(m, o)) continue;
-          o.at = { ...o.at, y: m.at.y + m.at.h };
-          queue.push(o);
-        }
-      }
     }
 
     /**
@@ -1786,7 +1760,6 @@
           const y = drop ? Math.max(0, drop.y) : b.design.parts.reduce((m, q) => Math.max(m, q.at.y + q.at.h), 0);
           part.at = { x: drop ? clamp(drop.x, 0, cols() - w) : 0, y, w, h: part.at.h };
           b.design.parts.push(part);
-          makeRoom(b.design.parts, part);
           b.selected = part.id;
         });
         return;
@@ -1804,7 +1777,6 @@
         part.at = { x: drop ? drop.x : 0, y: drop ? drop.y : (into.parts || []).reduce((m, q) => Math.max(m, q.at.y + q.at.h), 0), ...size };
         if (into.mode === 'pages') part.page = (b.editPage && b.editPage[into.id]) || 0;
         into.parts.push(part);
-        if (into.mode !== 'free') makeRoom(into.parts, part);
         b.selected = part.id;
       });
     }
@@ -1824,7 +1796,6 @@
             mode: 'free', background: { kind: 'none' }, parts: kids, at: { x: drop ? clamp(drop.x, 0, cols() - w) : 0, y, w, h: rh },
           };
           b.design.parts.push(box);
-          makeRoom(b.design.parts, box);
           b.selected = box.id;
           return;
         }
@@ -1916,7 +1887,6 @@
           const y = drop ? Math.max(0, drop.y) : b.design.parts.reduce((m, q) => Math.max(m, q.at.y + q.at.h), 0);
           p.at = { x: drop ? clamp(drop.x, 0, cols() - w) : 0, y, w, h };
           b.design.parts.push(p);
-          makeRoom(b.design.parts, p);
         } else if (into.mode === 'free') {
           const n = (into.parts || []).length;
           const pw = Math.min(48, Math.round(w * 8));
@@ -1929,7 +1899,6 @@
           const pw = Math.min(FINE.cols, w);
           p.at = drop ? { x: clamp(drop.x, 0, FINE.cols - pw), y: Math.max(0, drop.y), w: pw, h: fineRows(h) } : { x: 0, y: bottom, w: pw, h: fineRows(h) };
           into.parts.push(p);
-          makeRoom(into.parts, p);
         }
         b.selected = p.id;
         b.tab = 'part';
@@ -2501,7 +2470,6 @@
           const n = parent ? FINE.cols : cols();
           p.at.w = Math.min(p.at.w, n);
           p.at.x = Math.min(p.at.x, n - p.at.w);
-          makeRoom(parent ? parent.parts : b.design.parts, p);
         }
       }, { preview: false }), { type: 'number', step: free ? '0.1' : '1' }));
       const shown = free ? p.at : { ...p.at, x: p.at.x + 1, y: p.at.y + 1 };
@@ -2524,7 +2492,6 @@
         fold.append(row(t('builderOnPage'), selectOf((parent.pages || []).map((pg, i) => [String(i), pg.name || t('builderPageN', { n: i + 1 })]), String(p.page || 0), v => change(() => {
           p.page = Number(v);
           (b.editPage || (b.editPage = {}))[parent.id] = p.page;
-          makeRoom(parent.parts, p);
         }))));
       }
       body.append(fold);
@@ -3624,8 +3591,8 @@
     const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
     /**
-     * Moves the selected component a cell (1 % free-form), or with `resize` makes it a cell larger or smaller; the
-     * others make room on a grid. A run of nudges to one component within a second is one Undo step.
+     * Moves the selected component a cell (1 % free-form), or with `resize` makes it a cell larger or smaller, over
+     * whatever is there. A run of nudges to one component within a second is one Undo step.
      */
     function nudge(p, dx, dy, resize) {
       const parent = parentOf(p.id);
@@ -3648,7 +3615,6 @@
       flashGuides([p.id], parent);
       change(() => {
         p.at = at;
-        if (!free) makeRoom(parent ? parent.parts : b.design.parts, p);
       }, { preview: false, undo: !same });
       b.nudged = { id: p.id, at: now };
     }
@@ -3662,8 +3628,8 @@
     }
 
     /**
-     * A copy of a component (a container with its components), with new ids, right after it: under it on a grid (the
-     * others making room), a little down and right free-form; selected.
+     * A copy of a component (a container with its components), with new ids, right after it: under it on a grid (over
+     * whatever is there), a little down and right free-form; selected.
      */
     function duplicatePart(id) {
       const p = findPart(id);
@@ -3677,7 +3643,6 @@
           copy.at = { ...p.at, x: Math.round(clamp(p.at.x + 4, 0, 100 - p.at.w) * 10) / 10, y: Math.round(clamp(p.at.y + 4, 0, 100 - p.at.h) * 10) / 10 };
         } else {
           copy.at = { ...p.at, y: p.at.y + p.at.h };
-          makeRoom(list, copy);
         }
         b.selected = copy.id;
       });
@@ -3782,13 +3747,12 @@
       node.addEventListener('lostpointercapture', up);
     }
 
-    /** A drag of a selection of several: they move together (Alt leaves copies, Shift goes straight), the others make room. */
+    /** A drag of a selection of several: they move together (Alt leaves copies, Shift goes straight), over whatever is there. */
     function groupDrag(e, parts, parent, p) {
       const node = b.overlay;
       node.setPointerCapture(e.pointerId);
       const g = gridOf(parent);
       const siblings = parent ? parent.parts : b.design.parts;
-      const places = new Map(siblings.map(x => [x, { ...x.at }]));
       const moving = parts.filter(x => !x.locked);
       const from = new Map(moving.map(x => [x, { ...x.at }]));
       const bounds = {
@@ -3811,7 +3775,6 @@
             for (const x of moving) {
               const copy = freshCopy(x);
               siblings.splice(siblings.indexOf(x), 0, copy);
-              places.set(copy, { ...copy.at });
             }
           }
         }
@@ -3834,9 +3797,7 @@
           mx = clamp(Math.round(dx / g.colW), -bounds.x, g.cols - bounds.r);
           my = Math.max(Math.round(dy / g.rowH), -bounds.y);
         }
-        for (const [x, place] of places) if (!from.has(x)) x.at = { ...place };
         for (const [x, at] of from) x.at = { ...at, x: g.mode === 'free' ? r1(at.x + mx) : at.x + mx, y: g.mode === 'free' ? r1(at.y + my) : at.y + my };
-        if (g.mode !== 'free') makeRoom(siblings, moving);
         b.rev++;
         showPreview();
       };
@@ -3885,23 +3846,8 @@
           if (free) for (const k of ['x', 'y', 'w', 'h']) at[k] = r1(at[k]);
           p.at = at;
         }
-        if (!free) settle(parent ? parent.parts : b.design.parts, list);
       }, { preview: false, undo: !same });
       b.nudged = { id: key, at: now };
-    }
-
-    /** On a grid: moved components that now overlap each other go under one another, then the rest make room. */
-    function settle(all, moved) {
-      const placed = [];
-      for (const m of [...moved].sort((x, y) => x.at.y - y.at.y || x.at.x - y.at.x)) {
-        for (let guard = 0; guard < 200; guard++) {
-          const hit = placed.find(o => (o.page || 0) === (m.page || 0) && overlaps(m, o));
-          if (!hit) break;
-          m.at = { ...m.at, y: hit.at.y + hit.at.h };
-        }
-        placed.push(m);
-      }
-      makeRoom(all, moved);
     }
 
     function deleteParts(list) {
@@ -4010,7 +3956,6 @@
           if (page !== undefined) x.page = page;
           list.push(x);
         }
-        if (where !== 'free') makeRoom(list, parts);
         b.multi = parts.map(x => x.id);
         b.selected = parts[parts.length - 1].id;
       });
@@ -4078,7 +4023,7 @@
     function alignParts(how) {
       const list = picked().filter(x => !x.locked);
       if (!list.length || !canAlign(how)) return;
-      const { free, n, all } = placeInfo(list);
+      const { free, n } = placeInfo(list);
       const round = v => (free ? r1(v) : Math.round(v));
       const box = list.length > 1
         ? { x: Math.min(...list.map(p => p.at.x)), y: Math.min(...list.map(p => p.at.y)), r: Math.max(...list.map(p => p.at.x + p.at.w)), b: Math.max(...list.map(p => p.at.y + p.at.h)) }
@@ -4096,7 +4041,6 @@
           at.y = Math.max(0, at.y);
           p.at = at;
         }
-        if (!free) settle(all, list);
       }, { preview: false });
     }
 
@@ -4104,7 +4048,7 @@
     function distributeParts(axis) {
       const list = picked().filter(x => !x.locked);
       if (list.length < 3) return;
-      const { free, all } = placeInfo(list);
+      const { free } = placeInfo(list);
       const [pos, size] = axis === 'x' ? ['x', 'w'] : ['y', 'h'];
       const sorted = [...list].sort((p, q) => p.at[pos] - q.at[pos]);
       const span = Math.max(...sorted.map(p => p.at[pos] + p.at[size])) - sorted[0].at[pos];
@@ -4115,7 +4059,6 @@
           p.at = { ...p.at, [pos]: free ? r1(at) : Math.round(at) };
           at += p.at[size] + gap;
         }
-        if (!free) settle(all, list);
       }, { preview: false });
     }
 
@@ -4124,7 +4067,7 @@
       const list = picked().filter(x => !x.locked);
       const main = findPart(b.selected);
       if (list.length < 2 || !main) return;
-      const { free, n, all } = placeInfo(list);
+      const { free, n } = placeInfo(list);
       change(() => {
         for (const p of list) {
           if (p === main) continue;
@@ -4133,7 +4076,6 @@
           else { at.h = main.at.h; if (free) at.y = clamp(at.y, 0, 100 - at.h); }
           p.at = at;
         }
-        if (!free) settle(all, list);
       }, { preview: false });
     }
 
@@ -4160,8 +4102,6 @@
         const i = b.design.parts.indexOf(list[0]);
         b.design.parts = b.design.parts.filter(p => !list.includes(p));
         b.design.parts.splice(Math.min(i, b.design.parts.length), 0, box);
-        // Its box may reach over others between them: they go below it, as on any move.
-        makeRoom(b.design.parts, box);
         b.selected = box.id;
         b.multi = [box.id];
       });
@@ -4188,7 +4128,6 @@
           return c;
         });
         b.design.parts.splice(b.design.parts.indexOf(box), 1, ...kids);
-        settle(b.design.parts, kids);
         b.multi = kids.map(k => k.id);
         b.selected = kids.length ? kids[kids.length - 1].id : null;
       });
