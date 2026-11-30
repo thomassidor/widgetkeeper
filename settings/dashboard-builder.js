@@ -1025,7 +1025,6 @@
       if (!b || !b.overlay) return;
       const o = b.overlay;
       o.textContent = '';
-      b.lines = null;
       const many = picked().length > 1;
       const box = (p, parent) => {
         const n = nodeOf(p.id);
@@ -1070,6 +1069,7 @@
       }
       if (b.cell) showCell(b.cell);
       if (b.measure) drawMeasure(b.measure);
+      if (b.guided) drawAlignment(b.guided);
     }
 
     /** A container is entered while it or one of its components is selected: then a tap picks the component under it. */
@@ -1210,6 +1210,7 @@
           moved = true;
           before = JSON.stringify(b.design);
           b.dragging = p.id;
+          b.guided = { ids: [p.id], parent };
           // Alt: a copy stays where it was, and this one moves on.
           if (how === 'move' && ev.altKey) {
             const copy = freshCopy(p);
@@ -1225,6 +1226,7 @@
             // Over another container, or out of this one: only the place it lands on shows until it's dropped.
             // Everything back where it was meanwhile, as it will be until it's dropped there.
             if (!away) {
+              b.guided = null;
               for (const [x, place] of places) x.at = { ...place };
               b.rev++;
               showPreview();
@@ -1234,6 +1236,7 @@
             return;
           }
           away = null;
+          b.guided = { ids: [p.id], parent };
         }
         const at = { ...from };
         if (g.mode === 'free') {
@@ -1243,8 +1246,11 @@
             at.x = clamp(from.x + px, 0, 100 - at.w);
             at.y = clamp(from.y + py, 0, 100 - at.h);
             // Ctrl or ⌘ held: no snapping.
-            if (ev.ctrlKey || ev.metaKey) b.lines = null; else snapFree(at, parent, p);
-          } else resizeTo(at, from, dir, px, py, { cols: 100, min: 4, maxH: 100, free: true });
+            if (!ev.ctrlKey && !ev.metaKey) snapFree(at, parent, p);
+          } else {
+            resizeTo(at, from, dir, px, py, { cols: 100, min: 4, maxH: 100, free: true });
+            if (!ev.ctrlKey && !ev.metaKey) snapResize(at, parent, p, dir);
+          }
           for (const k of ['x', 'y', 'w', 'h']) at[k] = Math.round(at[k] * 10) / 10;
         } else {
           const cx = Math.round(dx / g.colW);
@@ -1262,7 +1268,6 @@
         }
         b.rev++;
         showPreview();
-        drawLines();
         // On a grid, the cells it covers.
         b.cell = g.mode === 'free' ? null : { into: parent, ...p.at };
         if (b.cell) showCell(b.cell);
@@ -1272,7 +1277,7 @@
         node.removeEventListener('pointerup', up);
         node.removeEventListener('pointercancel', up);
         node.removeEventListener('lostpointercapture', up);
-        b.lines = null;
+        b.guided = null;
         b.dragging = null;
         showCell(null);
         if (!moved) {
@@ -1382,44 +1387,96 @@
       }
     }
 
-    /** Free-form: a part's edges and middle snap to its siblings' within SNAP per cent, the lines drawn while it does. */
-    function snapFree(at, parent, p) {
-      const lines = [];
-      const others = (parent.parts || []).filter(k => k.id !== p.id);
-      const tryAxis = (pos, size, axis) => {
-        const mine = [pos, pos + size / 2, pos + size];
-        let best = null;
-        for (const k of others) {
-          const kp = axis === 'x' ? k.at.x : k.at.y;
-          const ks = axis === 'x' ? k.at.w : k.at.h;
-          for (const target of [kp, kp + ks / 2, kp + ks, 0, 50, 100]) {
-            mine.forEach((m, i) => {
-              const d = target - m;
-              if (Math.abs(d) <= SNAP && (!best || Math.abs(d) < Math.abs(best.d))) best = { d, target, i };
-            });
-          }
-        }
-        if (!others.length) {
-          for (const target of [0, 50, 100]) mine.forEach((m, i) => { const d = target - m; if (Math.abs(d) <= SNAP && (!best || Math.abs(d) < Math.abs(best.d))) best = { d, target, i }; });
-        }
-        if (best) lines.push({ axis, at: best.target });
-        return best ? best.d : 0;
-      };
-      at.x = clamp(at.x + tryAxis(at.x, at.w, 'x'), 0, 100 - at.w);
-      at.y = clamp(at.y + tryAxis(at.y, at.h, 'y'), 0, 100 - at.h);
-      b.lines = { parent, lines };
+    /** The places a free-form part's edges snap to: its siblings' (on its page) edges and middles, and the box's 0/50/100 %. */
+    function snapTargets(parent, p, axis) {
+      const out = [0, 50, 100];
+      for (const k of parent.parts || []) {
+        if (k.id === p.id || (k.page || 0) !== (p.page || 0)) continue;
+        const kp = axis === 'x' ? k.at.x : k.at.y;
+        const ks = axis === 'x' ? k.at.w : k.at.h;
+        out.push(kp, kp + ks / 2, kp + ks);
+      }
+      return out;
     }
 
-    function drawLines() {
-      drawOverlay();
-      if (!b.lines || !b.lines.lines.length) return;
-      const inner = nodeOf(b.lines.parent.id) && nodeOf(b.lines.parent.id).querySelector('.wb-inner');
-      if (!inner) return;
-      const r = inner.getBoundingClientRect();
-      for (const l of b.lines.lines) {
+    /** How far the nearest of `targets` is from any of `mine` within SNAP per cent (0 for none). */
+    function snapBy(mine, targets) {
+      let best = null;
+      for (const target of targets) {
+        for (const m of mine) {
+          const d = target - m;
+          if (Math.abs(d) <= SNAP && (best === null || Math.abs(d) < Math.abs(best))) best = d;
+        }
+      }
+      return best || 0;
+    }
+
+    /** Free-form: a moved part's edges and middle snap to its siblings' and the box's within SNAP per cent. */
+    function snapFree(at, parent, p) {
+      at.x = clamp(at.x + snapBy([at.x, at.x + at.w / 2, at.x + at.w], snapTargets(parent, p, 'x')), 0, 100 - at.w);
+      at.y = clamp(at.y + snapBy([at.y, at.y + at.h / 2, at.y + at.h], snapTargets(parent, p, 'y')), 0, 100 - at.h);
+    }
+
+    /** Free-form: a resized part's moving edges snap as a move's do; the edges opposite stay, and it keeps its smallest size. */
+    function snapResize(at, parent, p, dir) {
+      const min = 4;
+      if (dir.includes('e')) { const d = snapBy([at.x + at.w], snapTargets(parent, p, 'x')); if (at.w + d >= min) at.w += d; }
+      if (dir.includes('w')) { const d = snapBy([at.x], snapTargets(parent, p, 'x')); if (at.w - d >= min) { at.x += d; at.w -= d; } }
+      if (dir.includes('s')) { const d = snapBy([at.y + at.h], snapTargets(parent, p, 'y')); if (at.h + d >= min) at.h += d; }
+      if (dir.includes('n')) { const d = snapBy([at.y], snapTargets(parent, p, 'y')); if (at.h - d >= min) { at.y += d; at.h -= d; } }
+    }
+
+    /** Within this many px two edges count as lined up (free-form's per cents are kept to one decimal). */
+    const ALIGN_PX = 1.5;
+
+    /**
+     * Alignment guides while components are moved or resized (`b.guided`: their ids and container), on every kind of
+     * place: a pink line wherever the moved ones' left, middle or right (top, middle or bottom) lines up with a
+     * sibling's on the same page, running across both, and with the middle of their container (the widget at the top);
+     * free-form also with its edges, which a grid's parts always reach. Measured from the drawn widget, so it holds
+     * whatever the grid.
+     */
+    function drawAlignment(guided) {
+      const doc = b.frame.contentDocument;
+      if (!doc) return;
+      const rectOf = (id) => {
+        if (b.hiddenIds.has(id)) return null;
+        const n = nodeOf(id);
+        const r = n && n.getBoundingClientRect();
+        return r && (r.width || r.height) ? r : null;
+      };
+      const mine = guided.ids.map(rectOf).filter(Boolean);
+      if (!mine.length) return;
+      const box = {
+        left: Math.min(...mine.map(r => r.left)), right: Math.max(...mine.map(r => r.right)),
+        top: Math.min(...mine.map(r => r.top)), bottom: Math.max(...mine.map(r => r.bottom)),
+      };
+      const parent = guided.parent;
+      const others = (parent ? parent.parts : b.design.parts).filter(k => !guided.ids.includes(k.id)).map(k => rectOf(k.id)).filter(Boolean);
+      const outer = parent ? nodeOf(parent.id) && nodeOf(parent.id).querySelector('.wb-inner') : doc.querySelector('.wb-grid');
+      const holder = outer ? outer.getBoundingClientRect() : null;
+      const edges = (r, axis) => axis === 'x' ? [r.left, (r.left + r.right) / 2, r.right] : [r.top, (r.top + r.bottom) / 2, r.bottom];
+      const lines = new Map();
+      const add = (axis, at, r) => {
+        const key = `${axis}${Math.round(at)}`;
+        const [from, to] = axis === 'x' ? [Math.min(box.top, r.top), Math.max(box.bottom, r.bottom)] : [Math.min(box.left, r.left), Math.max(box.right, r.right)];
+        const l = lines.get(key);
+        if (l) { l.from = Math.min(l.from, from); l.to = Math.max(l.to, to); } else lines.set(key, { axis, at, from, to });
+      };
+      for (const axis of ['x', 'y']) {
+        const own = edges(box, axis);
+        for (const r of others) for (const t of edges(r, axis)) if (own.some(m => Math.abs(m - t) <= ALIGN_PX)) add(axis, t, r);
+        if (!holder) continue;
+        const free = parent && parent.mode === 'free';
+        const targets = free ? edges(holder, axis) : [edges(holder, axis)[1]];
+        // The widget's middle down its whole height: only across, as its height grows with the design.
+        if (!parent && axis === 'y') continue;
+        for (const t of targets) if (own.some(m => Math.abs(m - t) <= ALIGN_PX)) add(axis, t, holder);
+      }
+      for (const l of lines.values()) {
         const line = el('div', `wdb-line ${l.axis}`);
-        if (l.axis === 'x') Object.assign(line.style, { left: `${r.left + (r.width * l.at) / 100}px`, top: `${r.top - 8}px`, height: `${r.height + 16}px` });
-        else Object.assign(line.style, { top: `${r.top + (r.height * l.at) / 100}px`, left: `${r.left - 8}px`, width: `${r.width + 16}px` });
+        if (l.axis === 'x') Object.assign(line.style, { left: `${l.at}px`, top: `${l.from - 6}px`, height: `${l.to - l.from + 12}px` });
+        else Object.assign(line.style, { top: `${l.at}px`, left: `${l.from - 6}px`, width: `${l.to - l.from + 12}px` });
         b.overlay.append(line);
       }
     }
@@ -3565,11 +3622,20 @@
       }
       if (free) for (const k of ['x', 'y', 'w', 'h']) at[k] = Math.round(at[k] * 10) / 10;
       if (['x', 'y', 'w', 'h'].every(k => at[k] === p.at[k])) return;
+      flashGuides([p.id], parent);
       change(() => {
         p.at = at;
         if (!free) makeRoom(parent ? parent.parts : b.design.parts, p);
       }, { preview: false, undo: !same });
       b.nudged = { id: p.id, at: now };
+    }
+
+    /** The alignment guides for a second after an arrow key moved or sized components, as a drag shows them. */
+    function flashGuides(ids, parent) {
+      const guided = { ids, parent };
+      b.guided = guided;
+      clearTimeout(b.guideTimer);
+      b.guideTimer = setTimeout(() => { if (b && b.guided === guided) { b.guided = null; drawOverlay(); } }, 1000);
     }
 
     /**
@@ -3717,6 +3783,7 @@
         if (!moved) {
           moved = true;
           before = JSON.stringify(b.design);
+          b.guided = { ids: moving.map(x => x.id), parent };
           if (ev.altKey) {
             for (const x of moving) {
               const copy = freshCopy(x);
@@ -3746,6 +3813,7 @@
         node.removeEventListener('pointerup', up);
         node.removeEventListener('pointercancel', up);
         node.removeEventListener('lostpointercapture', up);
+        b.guided = null;
         // A tap on one of them: that one alone.
         if (!moved) { if (ev.type === 'pointerup') select(p.id); return; }
         if (JSON.stringify(b.design) === before) { drawOverlay(); return; }
@@ -3774,6 +3842,7 @@
       const minY = Math.min(...list.map(x => x.at.y));
       const maxB = Math.max(...list.map(x => x.at.y + x.at.h));
       if (!resize && (minX + dx < 0 || maxR + dx > n || minY + dy < 0 || (free && maxB + dy > 100))) return;
+      flashGuides(list.map(x => x.id), parent);
       change(() => {
         for (const p of list) {
           const at = { ...p.at };
