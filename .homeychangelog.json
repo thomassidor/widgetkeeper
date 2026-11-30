@@ -391,5 +391,20 @@
     "pl": "Widget Builder: przycisk może otworzyć adres WWW, w tym samym oknie lub w nowej karcie, oraz poprawki dla zduplikowanych projektów, połączonych gotowych elementów i Repeaterów. Baterie: Wypełnij do poziomu działa teraz także ze stylem kolorów Żywe. Strona WWW: własna strona może otworzyć inny pulpit WWW.",
     "ko": "Widget Builder: 버튼으로 웹 주소를 같은 창이나 새 탭에서 열 수 있으며, 복제한 디자인, 연결된 기성 부품, Repeater 관련 문제를 고쳤습니다. 배터리: 잔량만큼 채우기가 이제 선명하게 색상 스타일에서도 작동합니다. 웹 페이지: 직접 만든 페이지에서 다른 웹 대시보드를 열 수 있습니다.",
     "ar": "Widget Builder: يمكن للزر فتح عنوان ويب، في النافذة نفسها أو في علامة تبويب جديدة، مع إصلاحات للتصاميم المكررة والقطع الجاهزة المرتبطة و Repeater. البطاريات: «التعبئة حتى المستوى» تعمل الآن مع نمط الألوان «زاهية» أيضًا. صفحة ويب: يمكن لصفحتك الخاصة فتح لوحة ويب أخرى."
+  },
+  "1.4.3": {
+    "en": "Widget Builder: 31 of the normal widgets as ready-mades to start from, alignment guides with snapping, groups, and grids that no longer push components aside. Batteries: a Title setting.",
+    "nl": "Widget Builder: 31 van de gewone widgets als kant-en-klare onderdelen om mee te beginnen, uitlijnhulplijnen met uitlijnen, groepen, en rasters die onderdelen niet meer opzij duwen. Batterijen: een instelling Titel.",
+    "de": "Widget Builder: 31 der normalen Widgets als Fertigteile zum Starten, Ausrichtungslinien mit Einrasten, Gruppen und Raster, die Komponenten nicht mehr wegschieben. Batterien: eine Einstellung Titel.",
+    "fr": "Widget Builder : 31 des widgets habituels comme éléments prêts à l’emploi pour commencer, des repères d’alignement avec aimantation, des groupes, et des grilles qui ne poussent plus les composants. Batteries : un réglage Titre.",
+    "it": "Widget Builder: 31 dei widget normali come elementi pronti da cui partire, guide di allineamento con aggancio, gruppi e griglie che non spostano più i componenti. Batterie: un'impostazione Titolo.",
+    "sv": "Widget Builder: 31 av de vanliga widgetarna som färdiga delar att börja från, justeringslinjer som fäster, grupper, och rutnät som inte längre knuffar undan komponenter. Batterier: en inställning Rubrik.",
+    "no": "Widget Builder: 31 av de vanlige widgetene som ferdigdeler å starte fra, justeringslinjer som fester, grupper, og rutenett som ikke lenger dytter komponenter til side. Batterier: en innstilling Tittel.",
+    "es": "Widget Builder: 31 de los widgets normales como piezas prefabricadas para empezar, guías de alineación con ajuste, grupos y cuadrículas que ya no apartan los componentes. Baterías: un ajuste Título.",
+    "da": "Widget Builder: 31 af de almindelige widgets som færdige dele at starte fra, justeringslinjer der fastgør, grupper, og gitre der ikke længere skubber komponenter til side. Batterier: en indstilling Titel.",
+    "ru": "Widget Builder: 31 обычный виджет как готовые блоки для начала, направляющие выравнивания с привязкой, группы и сетки, которые больше не сдвигают компоненты. Батареи: настройка «Заголовок».",
+    "pl": "Widget Builder: 31 zwykłych widżetów jako gotowe elementy na start, prowadnice wyrównania z przyciąganiem, grupy i siatki, które nie odsuwają już komponentów. Baterie: ustawienie Tytuł.",
+    "ko": "Widget Builder: 일반 위젯 31개를 시작용 기성 부품으로 제공하고, 맞춤 안내선과 스냅, 그룹을 추가했으며, 그리드가 더 이상 구성 요소를 밀어내지 않습니다. 배터리: 제목 설정.",
+    "ar": "Widget Builder: ‏31 من الأدوات العادية كقطع جاهزة للبدء منها، وأدلة محاذاة مع الالتقاط، ومجموعات، وشبكات لم تعد تدفع المكونات جانبًا. البطاريات: إعداد العنوان."
   }
 }
