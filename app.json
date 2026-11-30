@@ -1044,6 +1044,41 @@
           "value": false
         },
         {
+          "id": "title",
+          "type": "text",
+          "title": {
+            "en": "Title",
+            "nl": "Titel",
+            "de": "Titel",
+            "fr": "Titre",
+            "it": "Titolo",
+            "sv": "Rubrik",
+            "no": "Tittel",
+            "es": "Título",
+            "da": "Titel",
+            "ru": "Заголовок",
+            "pl": "Tytuł",
+            "ko": "제목",
+            "ar": "العنوان"
+          },
+          "hint": {
+            "en": "Shown at the top of the tile. Leave empty for “Batteries”.",
+            "nl": "Bovenaan de tegel getoond. Laat leeg voor „Batterijen”.",
+            "de": "Wird oben in der Kachel angezeigt. Leer lassen für „Batterien“.",
+            "fr": "Affiché en haut de la tuile. Laissez vide pour « Batteries ».",
+            "it": "Mostrato in cima al riquadro. Lascia vuoto per «Batterie».",
+            "sv": "Visas överst i rutan. Lämna tomt för ”Batterier”.",
+            "no": "Vises øverst i flisen. La stå tomt for «Batterier».",
+            "es": "Se muestra en la parte superior del mosaico. Déjalo vacío para «Baterías».",
+            "da": "Vises øverst i feltet. Lad den være tom for “Batterier”.",
+            "ru": "Показывается вверху плитки. Оставьте пустым для «Батареи».",
+            "pl": "Wyświetlany u góry kafelka. Zostaw puste, aby był „Baterie”.",
+            "ko": "타일 상단에 표시됩니다. 비워 두면 “배터리”로 표시됩니다.",
+            "ar": "يظهر أعلى البلاطة. اتركه فارغًا لعرض «البطاريات»."
+          },
+          "value": ""
+        },
+        {
           "id": "columns",
           "type": "dropdown",
           "title": {

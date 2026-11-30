@@ -15,6 +15,7 @@ window.mountBatteryWidget = function (Homey, { root, frame }) {
   const widget = window.createBatteryWidget(root, {
     renameTiles: settings.renameTiles === true,
     onRename: (key, name) => tileNames.rename(key, name),
+    title: typeof settings.title === 'string' ? settings.title : '',
     columns: settings.columns,
     yellowBelow: settings.yellowBelow,
     redBelow: settings.redBelow,
