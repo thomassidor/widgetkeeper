@@ -2,6 +2,19 @@
 
 All notable changes to Widgetkeeper. The version numbers match the Homey app version.
 
+## 1.4.2
+
+### Widget Builder
+- **Open a web address:** a button action of its own, for an http or https address. On a web dashboard it opens in this window, so a home-screen web app stays one window, or in a new tab; in the Homey app, in its browser. Thanks to Daniel_Fille for asking.
+- **Fixes:** a duplicated design's texts, rules, actions and pages follow the copy's own calculated values and widget states. Calculated values, widget states and Lists work inside a linked ready-made and a Repeater's copies, each copy its own. A tap in a sorted Repeater no longer fails with *No such part* after the order changed. A button that sets a Flow input needs no API key on the web dashboards. A read-only variable is refused. A ready-made that a Repeater repeats can't be deleted from under it. A tap vibrates as it lands, a stepper on each tap. The clock's tick redraws only what shows the time.
+
+### Batteries
+- **Fill to the level works in Vivid too,** as a strong fill with text that reads on both sides of the fill's edge.
+- An unavailable device is never coloured as fine; a low level it last reported keeps its colour.
+
+### Web Page
+- **A page of your own can open another web dashboard:** with *Let the page be tapped* on, the page's script posts a message with the dashboard's address and the widget opens it as Dashboard Shortcuts does, so a start page of your own can be the menu for your dashboards. On web dashboards only. Thanks to Daniel_Fille for asking.
+
 ## 1.4.1
 
 ### New: Batteries
