@@ -75,12 +75,14 @@
 
   /**
    * @param {HTMLElement} root
-   * @param {{ columns?: number|string, yellowBelow?: number|string, redBelow?: number|string, greenWhenFine?: boolean,
+   * @param {{ title?: string, columns?: number|string, yellowBelow?: number|string, redBelow?: number|string, greenWhenFine?: boolean,
    *   fillLevel?: boolean, colorStyle?: string, renameTiles?: boolean, onRename?: (key: string, name: string) => Promise<any>,
    *   t?: (key: string, tokens?: object) => string, onHeight?: (h: number) => void }} opts
    */
   function createBatteryWidget(root, opts = {}) {
     const t = window.WidgetkeeperKit.translator('battery', DEFAULT_STRINGS, opts);
+    // The heading: the `title` setting, else Batteries.
+    const heading = (typeof opts.title === 'string' && opts.title.trim()) || t('title');
 
     const limits = { red: percent(opts.redBelow, 10), yellow: percent(opts.yellowBelow, 20) };
     const green = opts.greenWhenFine !== false;
@@ -214,7 +216,7 @@
         else {
           const tile = el('section', { class: 'bt-tile' }, body);
           const head = el('div', { class: 'bt-head' }, tile);
-          el('span', { class: 'bt-title', dir: 'auto', text: t('title') }, head);
+          el('span', { class: 'bt-title', dir: 'auto', text: heading }, head);
           el('span', { class: 'bt-summary', dir: 'auto', text: summary(list) }, head);
           const grid = el('div', { class: 'bt-grid' }, tile);
           for (const d of list) cell(grid, d);

@@ -53,7 +53,7 @@ html, body { background: transparent !important; }
   display: flex; align-items: baseline; gap: 8px; padding: 12px 14px 8px;
   font-size: var(--bt-fs-small); line-height: var(--bt-lh-small);
 }
-.bt-title { flex: 0 0 auto; font-weight: var(--bt-medium); }
+.bt-title { flex: 0 1 auto; min-width: 0; font-weight: var(--bt-medium); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bt-summary { flex: 1 1 auto; min-width: 0; text-align: right !important; color: var(--bt-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /*

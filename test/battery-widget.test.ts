@@ -84,6 +84,13 @@ describe('createBatteryWidget', () => {
     expect(widget(devices(), { greenWhenFine: false, redBelow: '15', yellowBelow: 90 }).tones()).toEqual(['alert', 'alert', 'alert', 'warn', null, null]);
   });
 
+  it('heads the tile with the Title setting, Batteries when it is empty', () => {
+    const title = (opts: object) => widget(devices(), opts).root.querySelector('.bt-title')!.textContent;
+    expect(title({})).toBe('Batteries');
+    expect(title({ title: '  ' })).toBe('Batteries');
+    expect(title({ title: ' Smoke alarms ' })).toBe('Smoke alarms');
+  });
+
   it('counts the low and fine ones in the heading, and the ones that cannot be read', () => {
     const { root } = widget(devices());
     expect(root.querySelector('.bt-title')!.textContent).toBe('Batteries');
