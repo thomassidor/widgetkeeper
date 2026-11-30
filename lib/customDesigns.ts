@@ -276,6 +276,11 @@ export type Part = {
   /** Locked in the builder (its Layers' lock, 1.4.1): the canvas doesn't pick or move it. The widget ignores it. */
   locked?: true,
   /**
+   * A selection group in the builder (2026-11-30): siblings sharing the id are picked, moved, resized and copied together.
+   * The widget ignores it.
+   */
+  group?: string,
+  /**
    * A shape's: its form, corner radius (px, a rectangle), opacity (%), a line's thickness (px) and direction (a line's,
    * and a Bar's).
    */
@@ -787,6 +792,7 @@ export function readPart(v: unknown, where: 'top' | 'grid' | 'free' = 'top'): Pa
   };
   if (DEVICE_ICON_KINDS.includes(kind) && r.deviceIcon === true) p.deviceIcon = true;
   if (r.locked === true) p.locked = true;
+  if (typeof r.group === 'string' && ID.test(r.group) && !isReservedKey(r.group)) p.group = r.group;
   if (SCALE_KINDS.includes(kind)) {
     const colorBy = scaleOf(r.colorBy, kind === 'shape' || kind === 'text');
     if (colorBy) p.colorBy = colorBy;

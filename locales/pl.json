@@ -1870,7 +1870,6 @@
     "builderCopied": "Skopiowano: __n__",
     "builderLookCopied": "Skopiowano styl",
     "builderNothingToPaste": "Nic jeszcze nie skopiowano",
-    "builderCantGroup": "Grupować można tylko komponenty najwyższego poziomu, nie kontenery",
     "builderSelectedN": "Zaznaczono: __n__",
     "builderMultiHint": "Shift i dotknięcie dodaje lub usuwa komponent. Esc zostawia tylko ostatni.",
     "builderAlignLeft": "Do lewej",

@@ -1870,7 +1870,6 @@
     "builderCopied": "__n__ copied",
     "builderLookCopied": "Look copied",
     "builderNothingToPaste": "Nothing copied yet",
-    "builderCantGroup": "Only components at the top, not containers, can be grouped",
     "builderSelectedN": "__n__ selected",
     "builderMultiHint": "Shift and a tap adds one or takes it away. Escape keeps only the last one.",
     "builderAlignLeft": "Left",

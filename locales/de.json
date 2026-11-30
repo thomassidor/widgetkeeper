@@ -1870,7 +1870,6 @@
     "builderCopied": "__n__ kopiert",
     "builderLookCopied": "Stil kopiert",
     "builderNothingToPaste": "Noch nichts kopiert",
-    "builderCantGroup": "Nur Komponenten auf oberster Ebene, keine Container, lassen sich gruppieren",
     "builderSelectedN": "__n__ ausgewählt",
     "builderMultiHint": "Umschalt und Tippen fügt eine hinzu oder nimmt sie weg. Escape behält nur die letzte.",
     "builderAlignLeft": "Links",
