@@ -1045,6 +1045,8 @@ textarea.wd-input { width: 100%; resize: vertical; }
 .wdb-art-bare.wdb-art-live > .wdb-live { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .wdb-art-bare > .wdb-live { transition: none; } }
 .wdb-home.arranging .wd-dash-count { padding-right: 0; visibility: hidden; }
+/* Tap again's words above the bin, from its left edge: beside it, they ran out of the narrower card and were cut off. */
+.wdb-card .wd-dash-delete.armed[data-armed]::after { right: auto; left: 0; top: auto; bottom: calc(100% + 4px); transform: none; }
 .wdb-home .wd-dash-new { min-height: 120px; }
 /* Two to a row on a phone (one card filled the screen), but in edit mode, whose four icons need a card's width. */
 @media (max-width: 480px) {
