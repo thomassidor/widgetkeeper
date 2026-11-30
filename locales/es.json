@@ -1897,6 +1897,7 @@
     "builderZoomActual": "Tamaño real",
     "builderOutlines": "Contornos",
     "builderGuides": "Guías",
+    "builderSnapGuides": "Ajuste",
     "builderReplaceDevice": "Reemplazar dispositivo",
     "builderReplaceHint": "Cada valor de un dispositivo pasa al que elijas. Un valor que el nuevo dispositivo no tenga aparecerá como ausente.",
     "builderReplaceNone": "Este diseño no usa dispositivos propios.",

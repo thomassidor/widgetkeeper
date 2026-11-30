@@ -1897,6 +1897,7 @@
     "builderZoomActual": "Taille réelle",
     "builderOutlines": "Contours",
     "builderGuides": "Repères",
+    "builderSnapGuides": "Magnétisme",
     "builderReplaceDevice": "Remplacer l’appareil",
     "builderReplaceHint": "Chaque valeur d’un appareil passe à celui que vous choisissez. Une valeur que le nouvel appareil n’a pas s’affiche comme manquante.",
     "builderReplaceNone": "Ce design n’utilise aucun appareil propre.",

@@ -1897,6 +1897,7 @@
     "builderZoomActual": "Реальный размер",
     "builderOutlines": "Контуры",
     "builderGuides": "Направляющие",
+    "builderSnapGuides": "Привязка",
     "builderReplaceDevice": "Заменить устройство",
     "builderReplaceHint": "Все значения устройства перейдут на выбранное. Значение, которого нет у нового устройства, будет показано как отсутствующее.",
     "builderReplaceNone": "В этом дизайне нет своих устройств.",

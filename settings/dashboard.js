@@ -859,6 +859,7 @@
     builderZoomActual: "Actual size",
     builderOutlines: "Outlines",
     builderGuides: "Guides",
+    builderSnapGuides: "Snap guides",
     builderReplaceDevice: "Replace device",
     builderReplaceHint: "Every value of a device moves to the one you pick. A value the new device doesn’t have shows as missing.",
     builderReplaceNone: "This design uses no devices of its own.",

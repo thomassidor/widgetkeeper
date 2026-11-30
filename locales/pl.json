@@ -1897,6 +1897,7 @@
     "builderZoomActual": "Rzeczywisty rozmiar",
     "builderOutlines": "Kontury",
     "builderGuides": "Prowadnice",
+    "builderSnapGuides": "Przyciąganie",
     "builderReplaceDevice": "Zamień urządzenie",
     "builderReplaceHint": "Każda wartość urządzenia przejdzie na wybrane. Wartość, której nowe urządzenie nie ma, będzie oznaczona jako brakująca.",
     "builderReplaceNone": "Ten projekt nie używa własnych urządzeń.",

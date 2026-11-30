@@ -1069,7 +1069,7 @@
       }
       if (b.cell) showCell(b.cell);
       if (b.measure) drawMeasure(b.measure);
-      if (b.guided) drawAlignment(b.guided);
+      if (b.guided && snapOn()) drawAlignment(b.guided);
     }
 
     /** A container is entered while it or one of its components is selected: then a tap picks the component under it. */
@@ -1246,10 +1246,10 @@
             at.x = clamp(from.x + px, 0, 100 - at.w);
             at.y = clamp(from.y + py, 0, 100 - at.h);
             // Ctrl or ⌘ held: no snapping.
-            if (!ev.ctrlKey && !ev.metaKey) snapFree(at, parent, p);
+            if (snapOn() && !ev.ctrlKey && !ev.metaKey) snapFree(at, parent, p);
           } else {
             resizeTo(at, from, dir, px, py, { cols: 100, min: 4, maxH: 100, free: true });
-            if (!ev.ctrlKey && !ev.metaKey) snapResize(at, parent, p, dir);
+            if (snapOn() && !ev.ctrlKey && !ev.metaKey) snapResize(at, parent, p, dir);
           }
           for (const k of ['x', 'y', 'w', 'h']) at[k] = Math.round(at[k] * 10) / 10;
         } else {
@@ -1424,6 +1424,18 @@
       if (dir.includes('w')) { const d = snapBy([at.x], snapTargets(parent, p, 'x')); if (at.w - d >= min) { at.x += d; at.w -= d; } }
       if (dir.includes('s')) { const d = snapBy([at.y + at.h], snapTargets(parent, p, 'y')); if (at.h + d >= min) at.h += d; }
       if (dir.includes('n')) { const d = snapBy([at.y], snapTargets(parent, p, 'y')); if (at.h - d >= min) { at.y += d; at.h -= d; } }
+    }
+
+    /**
+     * Snap guides on or off (the View tab's *Snap guides*, Shift+S; the user's ask, 2026-11-30): off, no alignment lines
+     * and no free-form snapping; the grids still place on their cells. Per browser, on unless turned off.
+     */
+    const SNAP_STORAGE = 'widgetkeeper.web.builderSnap';
+    const snapOn = () => storageGet(SNAP_STORAGE) !== 'off';
+    function toggleSnap() {
+      storageSet(SNAP_STORAGE, snapOn() ? 'off' : 'on');
+      drawOverlay();
+      refreshRibbon();
     }
 
     /** Within this many px two edges count as lined up (free-form's per cents are kept to one decimal). */
@@ -3585,6 +3597,7 @@
       if (e.key === '?') { run('shortcuts'); return; }
       if (e.shiftKey && code === 'Digit1') { run('zoomFit'); return; }
       if (e.shiftKey && code === 'KeyO') { run('outlines'); return; }
+      if (e.shiftKey && code === 'KeyS') { run('snapGuides'); return; }
       if ((e.key === 'Delete' || e.key === 'Backspace') && sel) run('delete');
       else if (e.key === 'Escape' && sel) {
         e.preventDefault();
@@ -4623,7 +4636,7 @@
         [`${ALT}+${t('builderKeyDrag')}`, t('builderKeyAltDrag')], [`Shift+${t('builderKeyDrag')}`, t('builderKeyShiftDrag')],
         [`${MOD}+${t('builderKeyDrag')}`, t('builderKeyCtrlDrag')], [ALT, t('builderKeyAltHover')],
         [`${MOD}+${t('builderKeyWheel')}`, t('builderRg_zoom')],
-        ...['zoomIn', 'zoomOut', 'zoom100', 'zoomFit', 'outlines', 'shortcuts'].map(id => [keyOf(id), id === 'zoom100' ? t('builderZoomActual') : labelOf(COMMANDS[id])]),
+        ...['zoomIn', 'zoomOut', 'zoom100', 'zoomFit', 'outlines', 'snapGuides', 'shortcuts'].map(id => [keyOf(id), id === 'zoom100' ? t('builderZoomActual') : labelOf(COMMANDS[id])]),
       ];
       for (const [keys, what] of rows) list.append(el('kbd', 'wdb-key', keys), el('span', null, what));
       body.append(list);
@@ -4671,6 +4684,7 @@
       zoomIn: { icon: 'zoomIn', label: 'builderZoomIn', keys: `${MOD}++`, can: () => zoomOf() < 3, run: () => zoomStep(true) },
       zoomFit: { icon: 'fullScreen', label: 'builderZoomFit', keys: 'Shift+1', run: zoomFit },
       outlines: { icon: 'outlines', label: 'builderOutlines', keys: 'Shift+O', pressed: () => !!b.outlines, run: () => { b.outlines = !b.outlines; sizeCanvas(); refreshRibbon(); } },
+      snapGuides: { icon: 'snap', label: 'builderSnapGuides', keys: 'Shift+S', pressed: snapOn, run: toggleSnap },
       guides: { icon: 'columns', label: 'builderGuides', pressed: () => b.guides !== false, run: () => { b.guides = b.guides === false; sizeCanvas(); refreshRibbon(); } },
       replaceDevice: { icon: 'swap', label: 'builderReplaceDevice', run: replaceDevice },
       exportDesign: { icon: 'export', label: 'builderExport', run: exportDesign },
@@ -4689,7 +4703,7 @@
     const RIBBON = [
       ['home', [['clipboard', ['paste', 'cut', 'copy', 'copyLook', 'pasteLook']], ['edit', ['duplicate', 'delete', 'selectAll']]]],
       ['arrange', [['align', ['alignLeft', 'alignCenter', 'alignRight', 'alignTop', 'alignMiddle', 'alignBottom']], ['distribute', ['distributeH', 'distributeV', 'sameWidth', 'sameHeight']], ['group', ['group', 'ungroup']], ['order', ['forward', 'backward']], ['layer', ['lock', 'hide']]]],
-      ['view', [['zoom', ['zoomOut', 'zoom100', 'zoomIn', 'zoomFit']], ['canvas', ['outlines', 'guides']], ['theme', ['theme']]]],
+      ['view', [['zoom', ['zoomOut', 'zoom100', 'zoomIn', 'zoomFit']], ['canvas', ['outlines', 'snapGuides', 'guides']], ['theme', ['theme']]]],
       ['design', [['design', ['duplicateDesign', 'addToDashboard', 'deleteDesign']], ['devices', ['replaceDevice']], ['share', ['exportDesign', 'importDesign']], ['help', ['shortcuts']]]],
     ];
 
@@ -4818,6 +4832,7 @@
       zoomOut: 'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM20 20l-4.8-4.8M7.5 10.5h6',
       zoom: 'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM20 20l-4.8-4.8',
       outlines: 'M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z',
+      snap: 'M6 4v7a6 6 0 0 0 12 0V4h-4v7a2 2 0 0 1-4 0V4zM6 8h4M14 8h4',
       swap: 'M4 8h14l-3.5-3.5M20 16H6l3.5 3.5',
       export: 'M12 15V3M7.5 7.5 12 3l4.5 4.5M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5',
       import: 'M12 3v12M7.5 10.5 12 15l4.5-4.5M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5',

@@ -1897,6 +1897,7 @@
     "builderZoomActual": "Faktisk størrelse",
     "builderOutlines": "Konturer",
     "builderGuides": "Hjælpelinjer",
+    "builderSnapGuides": "Fastgør",
     "builderReplaceDevice": "Erstat enhed",
     "builderReplaceHint": "Hver værdi fra en enhed flyttes til den, du vælger. En værdi, som den nye enhed ikke har, vises som manglende.",
     "builderReplaceNone": "Dette design bruger ingen egne enheder.",

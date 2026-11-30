@@ -1897,6 +1897,7 @@
     "builderZoomActual": "Ware grootte",
     "builderOutlines": "Contouren",
     "builderGuides": "Hulplijnen",
+    "builderSnapGuides": "Snaplijnen",
     "builderReplaceDevice": "Apparaat vervangen",
     "builderReplaceHint": "Elke waarde van een apparaat gaat naar het apparaat dat je kiest. Een waarde die het nieuwe apparaat niet heeft, ontbreekt dan.",
     "builderReplaceNone": "Dit ontwerp gebruikt geen eigen apparaten.",
