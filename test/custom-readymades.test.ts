@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { readDesign } from '../lib/customDesigns.js';
 import { runFile } from './helpers/loadWidget.js';
@@ -8,6 +8,7 @@ const win: any = {};
 runFile('settings/dashboard-readymades.js', { window: win });
 const { TILES, WIDGETS, tileParts, widgetParts, capMatches } = win.WidgetkeeperReadyMades;
 
+const EN = JSON.parse(readFileSync('locales/en.json', 'utf8'));
 let n = 0;
 const partId = () => `p${String(++n).padStart(7, '0')}`;
 const cap = (id: string, type = 'number', title = id) => ({ id, type, title });
@@ -26,14 +27,14 @@ const DEVICES = [
 /** What the builder asks for each widget's `ask`, answered from the house. */
 function contextFor(r: any) {
   const ask = r.ask || {};
-  const ctx: any = { partId, t: (k: string) => `[${k}]`, name: r.id, devices: DEVICES };
+  const ctx: any = { partId, t: (k: string) => `[${k}]`, w: (ns: string, k: string) => (EN as any)[ns]?.[k] ?? '', name: r.id, devices: DEVICES };
   if (ask.caps || ask.number) {
     const dev = DEVICES.find(d => d.caps.some(c => (ask.number ? c.type === 'number' : capMatches(c.id, ask.caps))))!;
     const c = dev.caps.find(x => (ask.number ? x.type === 'number' : capMatches(x.id, ask.caps)))!;
     Object.assign(ctx, { dev, slot: `${dev.id}:${c.id}` });
     if (ask.second) ctx.second = 'meter:meter_power';
   }
-  if (ask.devices) ctx.group = DEVICES.filter(d => d.caps.some(c => c.id === 'onoff'));
+  if (ask.devices) ctx.group = DEVICES.filter(d => d.caps.some(c => capMatches(c.id, ask.devices))).map(d => ({ ...d, caps: d.caps.map((c, i) => ({ ...c, value: 50 - i })) }));
   if (ask.variable) ctx.variable = { id: 'var1', name: 'Mode', type: 'boolean' };
   if (ask.flow) ctx.flow = { id: 'flow:abc', name: 'Good night' };
   if (ask.image) ctx.image = { id: 'cam', name: 'Garden' };
@@ -61,6 +62,7 @@ describe('Widget Builder: built-in ready-mades', () => {
     for (const r of WIDGETS) {
       const made = widgetParts(r.id, contextFor(r));
       const box = boxOf(made.kids, made.box);
+      if (made.h !== undefined) expect(made.h, r.id).toBeGreaterThan(1);
       const read = readBack(box);
       expect(read, r.id).toMatchObject(JSON.parse(JSON.stringify(box)));
       if (r.id !== 'spacer' && r.id !== 'stack') expect(made.kids.length, r.id).toBeGreaterThan(0);
@@ -70,19 +72,23 @@ describe('Widget Builder: built-in ready-mades', () => {
   it('has one for each normal widget but those needing a source or chart type of their own', () => {
     const made = WIDGETS.map((r: any) => r.id).sort();
     expect(new Set(made).size).toBe(made.length);
-    const left = ['custom', 'heatmap', 'keypad', 'popups', 'pollen', 'price', 'scatter', 'stacked', 'timeline', 'timers', 'totals', 'typicalday', 'weather', 'webpage'];
+    const left = ['custom', 'dailyrange', 'electricity', 'lightrooms', 'heatmap', 'keypad', 'popups', 'pollen', 'price', 'scatter', 'stacked', 'timeline', 'timers', 'totals', 'typicalday', 'weather', 'webpage'];
     const all = readdirSync('widgets').filter(id => existsSync(`widgets/${id}/widget.compose.json`)).sort();
     expect([...made, ...left].sort()).toEqual(all);
   });
 
-  it('fills a widget from the picked device: Light Controls without dim has no bar, Combined Value counts every device with the value', () => {
+  it('fills a widget from the picked device, in the widget\'s own words', () => {
     const plain = widgetParts('lights', { ...contextFor({ ask: {} }), dev: DEVICES[1], slot: 'lamp2:onoff' });
     expect(plain.kids.map((k: any) => k.kind)).toEqual(['icon', 'text']);
     expect(plain.box.actions).toEqual([{ do: 'set', slot: 'lamp2:onoff', value: 'toggle' }]);
     const combined = widgetParts('combined', { ...contextFor({ ask: {} }), dev: DEVICES[6], slot: 'air:measure_battery' });
     expect(combined.kids[0].inputs).toEqual([{ slot: 'air:measure_battery' }, { slot: 'pir:measure_battery' }]);
     const room = widgetParts('roomhealth', { ...contextFor({ ask: {} }), dev: DEVICES[7], slot: 'trv:measure_temperature' });
-    expect(room.kids.filter((k: any) => k.kind === 'bar')).toHaveLength(1);
+    expect(room.kids.filter((k: any) => k.kind === 'icon')).toHaveLength(1);
+    const lock = widgetParts('locks', { ...contextFor({ ask: {} }), dev: DEVICES[4], slot: 'lock:locked' });
+    expect(lock.kids.map((k: any) => k.text).filter((x: string) => x && !x.includes('{'))).toEqual(['Locked', 'Unlocked', 'Lock']);
+    const group = widgetParts('groupaction', { ...contextFor({ ask: {} }), group: DEVICES.slice(0, 2) });
+    expect(group.kids.map((k: any) => k.text)).toContain('{1} of 2 on');
   });
 
   it('matches capabilities by id, sub-id and prefix', () => {

@@ -42,17 +42,18 @@
         D('d11', 'Mirror light', 'bath', 'light', LIGHT, 'light-bulb'),
         D('d12', 'Garden spots', 'garden', 'socket', ['onoff'], 'plug'),
         D('d13', 'Christmas lights', null, 'socket', ['onoff'], 'christmas-lights'),
-        D('s1', 'Front door', 'hall', 'sensor', ['alarm_contact'], 'door'),
-        D('s2', 'Hall motion', 'hall', 'sensor', ['alarm_motion'], 'motion-sensor'),
-        D('s3', 'Kitchen motion', 'kitchen', 'sensor', ['alarm_motion'], 'motion-sensor'),
+        D('s1', 'Front door', 'hall', 'sensor', ['alarm_contact', 'measure_battery'], 'door'),
+        D('s2', 'Hall motion', 'hall', 'sensor', ['alarm_motion', 'measure_battery'], 'motion-sensor'),
+        D('s3', 'Kitchen motion', 'kitchen', 'sensor', ['alarm_motion', 'measure_battery'], 'motion-sensor'),
         D('s4', 'Smoke alarm', 'kitchen', 'sensor', ['alarm_smoke'], 'smoke-detector'),
-        D('s5', 'Back door', 'kitchen', 'sensor', ['alarm_contact'], 'door'),
+        D('s5', 'Back door', 'kitchen', 'sensor', ['alarm_contact', 'measure_battery'], 'door'),
         D('t1', 'Living room thermostat', 'living', 'thermostat', ['target_temperature', 'measure_temperature'], 'thermostat'),
         D('t2', 'Bathroom floor', 'bath', 'thermostat', ['target_temperature'], 'thermostat'),
         D('m1', 'Meter', 'hall', 'sensor', ['measure_power'], 'socket'),
         D('l1', 'Front door lock', 'hall', 'lock', ['locked'], 'lock'),
         D('c1', 'Living room curtains', 'living', 'curtain', ['windowcoverings_set'], 'curtains'),
         D('c2', 'Bedroom blinds', 'bed', 'blinds', ['windowcoverings_set'], 'blinds'),
+        D('p1', 'Living room speaker', 'living', 'speaker', ['speaker_playing', 'speaker_next', 'speaker_track', 'speaker_artist', 'volume_set'], 'speaker'),
       ];
       const N = (title, units, value, decimals = null, extra = {}) => ({ title, type: 'number', units, decimals, min: null, max: null, values: null, value, ...extra });
       const B = (title, value) => ({ title, type: 'boolean', units: null, decimals: null, min: null, max: null, values: null, value });
@@ -65,6 +66,13 @@
         target_temperature: N('Target temperature', '°C', 21, 1),
         measure_temperature: N('Temperature', '°C', 21.4, 1),
         measure_power: N('Power', 'W', 1342),
+        speaker_playing: B('Playing', true),
+        speaker_next: B('Next', false),
+        speaker_track: { title: 'Track', type: 'string', units: null, decimals: null, min: null, max: null, values: null, value: 'Northern Lights' },
+        speaker_artist: { title: 'Artist', type: 'string', units: null, decimals: null, min: null, max: null, values: null, value: 'The Harbour Kites' },
+        volume_set: N('Volume', '%', 0.4, 2, { min: 0, max: 1 }),
+        // Made-up levels for the Widget Builder's Batteries ready-made: one low, one getting low, two fine.
+        measure_battery: N('Battery', '%', (d) => ({ s1: 72, s2: 8, s3: 17, s5: 94 })[d.id], 0, { min: 0, max: 100 }),
         locked: B('Locked', true),
         windowcoverings_set: N('Position', '%', 0.6, 2, { min: 0, max: 1 }),
       };

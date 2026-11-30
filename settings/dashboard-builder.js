@@ -81,11 +81,11 @@
     /**
      * Ready-made (settings/dashboard-readymades.js): the tiles that used to be components of their own (Value, Mini
      * chart, Gauge …), and the normal widgets recreated from the components (2026-11-30), each put together from
-     * primitives in a free-form container (per cent of its box). Their sizes in guide cells, as KINDS'.
+     * primitives in a free-form container (per cent of its box). The tiles' sizes in guide cells, as KINDS'.
      */
     const RM = window.WidgetkeeperReadyMades;
     const READY = RM.TILES.map(r => ({ ...r, w: r.w * STEP, h: r.h * STEP }));
-    const WIDGET_READY = RM.WIDGETS.map(r => ({ ...r, widget: true, w: r.w * STEP, h: r.h * STEP }));
+    const WIDGET_READY = RM.WIDGETS.map(r => ({ ...r, widget: true })); // already in top-grid cells: a tile of the widget
     const readyParts = (id, slot, second) => RM.tileParts(id, slot, second, partId, t('builderReady_flowvalue'));
     /** A ready-made's name: a tile's own, a widget's its name in the page's language. */
     const readyName = r => (r.widget ? ((wd.types && wd.types.get(r.id)) || {}).name || r.id : t(`builderReady_${r.id}`));
@@ -1846,7 +1846,9 @@
     async function addWidgetReady(r, drop) {
       const ask = r.ask || {};
       const name = readyName(r);
-      const ctx = { partId, t, name };
+      // The widget's own words (Locked, No alarm …) from the app's strings the page has, in Homey's language.
+      const w = (ns, key) => { const x = wd.setup && wd.setup.strings && wd.setup.strings[ns]; return (x && typeof x[key] === 'string' && x[key]) || ''; };
+      const ctx = { partId, t, w, name };
       try {
         if (ask.caps || ask.number || ask.devices) {
           const all = await wd.valueDevices('values');
@@ -1881,7 +1883,7 @@
         }
       } catch (err) { failed(err); return; }
       const made = RM.widgetParts(r.id, ctx);
-      placeKids({ name: ctx.inputName || name, w: r.w, h: r.h, kids: made.kids, box: made.box, top: r.top || !made.kids.length, select: made.select }, drop);
+      placeKids({ name: ctx.inputName || name, w: r.w, h: made.h || r.h, kids: made.kids, box: made.box, top: r.top || !made.kids.length, select: made.select }, drop);
     }
 
     /** A copy of a part with new ids (a container's parts too). */

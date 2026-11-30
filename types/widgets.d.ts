@@ -36,7 +36,7 @@ interface Window {
     TILES: any[],
     WIDGETS: any[],
     tileParts: (id: string, slot: string, second: string | undefined, partId: () => string, flowName?: string) => any[],
-    widgetParts: (id: string, ctx: any) => { kids: any[], box?: any, select?: number },
+    widgetParts: (id: string, ctx: any) => { kids: any[], box?: any, select?: number, h?: number },
     capMatches: (id: string, caps: string[]) => boolean,
   };
   createElectricityWidget: (root: HTMLElement, opts?: object) => any;
