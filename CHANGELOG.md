@@ -2,6 +2,19 @@
 
 All notable changes to Widgetkeeper. The version numbers match the Homey app version.
 
+## 1.4.3
+
+### Widget Builder
+- **The normal widgets, ready-made:** 31 of the app's widgets as one of their own tiles or rows, under the Ready-made tab by Add widget's groups, built from components at the widget's size, layout and words. Each asks first for what it shows (a device, a few devices, a variable, a Flow, a camera, a dashboard) and fills in the rest, to change or take apart.
+- **Alignment guides:** lines show where a moved, resized or nudged component lines up with the others and with its container's edges and middle, and it snaps there, a selection of several as one. Turn them off with **Snap guides** in the View tab (Shift+S).
+- **Groups:** Group ties components together, at the top or inside a container: a tap picks the whole group, a drag moves it and its frame resizes it; tap again for one alone. It no longer wraps them in a container.
+- **Grids no longer push:** components on a grid may overlap, so a move, resize, paste or align leaves the others where they are.
+- **The Widget Builder's page:** smaller cards, two to a row on a phone, and an edit mode (the pen) to drag your designs into order, duplicate and delete them. *Import design* at the top.
+- **Also:** the ribbon stays on top while each column scrolls on its own, and a tap on the space around the design deselects everything.
+
+### Batteries
+- **A Title setting** for the heading; empty shows *Batteries*.
+
 ## 1.4.2
 
 ### Widget Builder
