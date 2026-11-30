@@ -1387,11 +1387,17 @@
       }
     }
 
-    /** The places a free-form part's edges snap to: its siblings' (on its page) edges and middles, and the box's 0/50/100 %. */
+    /**
+     * The places a free-form part's edges snap to: its siblings' (on its page) edges and middles, and the box's
+     * 0/50/100 %. `p` is the part, or a list of them moved together (none of which counts as a sibling).
+     */
     function snapTargets(parent, p, axis) {
+      const moving = Array.isArray(p) ? p : [p];
+      const ids = new Set(moving.map(x => x.id));
+      const page = moving[0].page || 0;
       const out = [0, 50, 100];
       for (const k of parent.parts || []) {
-        if (k.id === p.id || (k.page || 0) !== (p.page || 0)) continue;
+        if (ids.has(k.id) || (k.page || 0) !== page) continue;
         const kp = axis === 'x' ? k.at.x : k.at.y;
         const ks = axis === 'x' ? k.at.w : k.at.h;
         out.push(kp, kp + ks / 2, kp + ks);
@@ -1478,12 +1484,9 @@
       for (const axis of ['x', 'y']) {
         const own = edges(box, axis);
         for (const r of others) for (const t of edges(r, axis)) if (own.some(m => Math.abs(m - t) <= ALIGN_PX)) add(axis, t, r);
-        if (!holder) continue;
-        const free = parent && parent.mode === 'free';
-        const targets = free ? edges(holder, axis) : [edges(holder, axis)[1]];
-        // The widget's middle down its whole height: only across, as its height grows with the design.
-        if (!parent && axis === 'y') continue;
-        for (const t of targets) if (own.some(m => Math.abs(m - t) <= ALIGN_PX)) add(axis, t, holder);
+        // The container's edges and middle (at the top only across: the widget's height grows with the design).
+        if (!holder || (!parent && axis === 'y')) continue;
+        for (const t of edges(holder, axis)) if (own.some(m => Math.abs(m - t) <= ALIGN_PX)) add(axis, t, holder);
       }
       for (const l of lines.values()) {
         const line = el('div', `wdb-line ${l.axis}`);
@@ -3811,6 +3814,15 @@
         if (g.mode === 'free') {
           mx = clamp((dx / g.w) * 100, -bounds.x, 100 - bounds.r);
           my = clamp((dy / g.h) * 100, -bounds.y, 100 - bounds.b);
+          // Their box snaps as one part's would, to the others' edges and middles and the container's.
+          if (snapOn() && !ev.ctrlKey && !ev.metaKey) {
+            const w = bounds.r - bounds.x;
+            const h = bounds.b - bounds.y;
+            const x = bounds.x + mx;
+            const y = bounds.y + my;
+            mx = clamp(mx + snapBy([x, x + w / 2, x + w], snapTargets(parent, moving, 'x')), -bounds.x, 100 - bounds.r);
+            my = clamp(my + snapBy([y, y + h / 2, y + h], snapTargets(parent, moving, 'y')), -bounds.y, 100 - bounds.b);
+          }
         } else {
           mx = clamp(Math.round(dx / g.colW), -bounds.x, g.cols - bounds.r);
           my = Math.max(Math.round(dy / g.rowH), -bounds.y);
