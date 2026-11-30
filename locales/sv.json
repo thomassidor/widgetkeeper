@@ -1897,6 +1897,7 @@
     "builderZoomActual": "Verklig storlek",
     "builderOutlines": "Konturer",
     "builderGuides": "Stödlinjer",
+    "builderSnapGuides": "Fästlinjer",
     "builderReplaceDevice": "Byt enhet",
     "builderReplaceHint": "Varje värde från en enhet flyttas till den du väljer. Ett värde som den nya enheten saknar visas som saknat.",
     "builderReplaceNone": "Den här designen använder inga egna enheter.",

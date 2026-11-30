@@ -1897,6 +1897,7 @@
     "builderZoomActual": "الحجم الفعلي",
     "builderOutlines": "الحدود",
     "builderGuides": "خطوط الإرشاد",
+    "builderSnapGuides": "المحاذاة التلقائية",
     "builderReplaceDevice": "استبدال الجهاز",
     "builderReplaceHint": "تنتقل كل قيمة للجهاز إلى الجهاز الذي تختاره. تظهر القيمة غير الموجودة في الجهاز الجديد على أنها مفقودة.",
     "builderReplaceNone": "لا يستخدم هذا التصميم أجهزة خاصة به.",

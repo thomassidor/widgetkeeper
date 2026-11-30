@@ -1897,6 +1897,7 @@
     "builderZoomActual": "Faktisk størrelse",
     "builderOutlines": "Omriss",
     "builderGuides": "Hjelpelinjer",
+    "builderSnapGuides": "Festelinjer",
     "builderReplaceDevice": "Bytt enhet",
     "builderReplaceHint": "Hver verdi fra en enhet flyttes til den du velger. En verdi den nye enheten ikke har, vises som manglende.",
     "builderReplaceNone": "Dette designet bruker ingen egne enheter.",

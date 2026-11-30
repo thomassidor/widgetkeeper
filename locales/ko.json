@@ -1897,6 +1897,7 @@
     "builderZoomActual": "실제 크기",
     "builderOutlines": "윤곽선",
     "builderGuides": "안내선",
+    "builderSnapGuides": "스냅",
     "builderReplaceDevice": "기기 바꾸기",
     "builderReplaceHint": "기기의 모든 값이 선택한 기기로 옮겨집니다. 새 기기에 없는 값은 없음으로 표시됩니다.",
     "builderReplaceNone": "이 디자인은 자체 기기를 사용하지 않습니다.",

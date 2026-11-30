@@ -1897,6 +1897,7 @@
     "builderZoomActual": "Originalgröße",
     "builderOutlines": "Umrisse",
     "builderGuides": "Hilfslinien",
+    "builderSnapGuides": "Einrasten",
     "builderReplaceDevice": "Gerät ersetzen",
     "builderReplaceHint": "Jeder Wert eines Geräts geht auf das gewählte über. Ein Wert, den das neue Gerät nicht hat, fehlt dann.",
     "builderReplaceNone": "Dieses Design nutzt keine eigenen Geräte.",
