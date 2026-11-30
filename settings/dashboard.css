@@ -1248,6 +1248,16 @@ textarea.wd-input { width: 100%; resize: vertical; }
 .wdb-type-new { text-decoration: none; color: inherit; }
 .wdb-dashpick { width: 100%; justify-content: flex-start; margin-bottom: 6px; }
 
+/* Wider than that the builder is the window's height: the ribbon stays on top and the library, the stage and the
+   inspector each scroll on their own (the user, 2026-11-30: the page scrolled the ribbon's tools away). */
+@media (min-width: 961px) {
+  .wd:has(> .wdb) { display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
+  .wd:has(> .wdb) > :not(.wdb) { flex: none; }
+  .wd > .wdb { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  .wd > .wdb > .wdb-lib, .wd > .wdb > .wdb-insp { position: static; max-height: none; }
+  .wd > .wdb > .wdb-stage { overflow: auto; }
+}
+
 /* One column below 960 px: the library as a row over the stage, the inspector under it. */
 @media (max-width: 960px) {
   .wdb { grid-template-columns: minmax(0, 1fr); }
