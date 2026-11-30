@@ -850,14 +850,16 @@
      * The front page's edit mode: a card is dragged (pointer events, so by touch too; the page holds the capture, as
      * the card itself moves), within its section or into another (`page`'s grids), and the others make room at once;
      * arrow keys move a focused one, on into the next or previous section at either end. Escape puts them back.
+     * The Widget Builder's home uses it too: `save` gets the arrangement instead, and `within` keeps a card in its grid.
      */
-    function arrangeCards(page) {
+    function arrangeCards(page, { save: saveTo = null, within = false } = {}) {
       const grids = () => /** @type {HTMLElement[]} */ ([...page.querySelectorAll('.wd-dashboards')]);
       const cards = () => /** @type {HTMLElement[]} */ ([...page.querySelectorAll('.wd-dashboards > .wd-dash[data-id]')]);
       // Where every card is, first to last: its id and section.
       const arrangement = () => cards().map(c => ({ id: c.dataset.id, section: /** @type {HTMLElement} */ (c.parentElement).dataset.section }));
       const save = () => {
         const now = arrangement();
+        if (saveTo) { saveTo(now); return; }
         const placement = Object.fromEntries(now.map(x => [x.id, x.section || null]));
         // The page's own copy at once, so a redraw before the app answers (a section added) keeps it.
         const byId = new Map(wd.dashboards.map(d => [d.id, d]));
@@ -914,7 +916,7 @@
           return;
         }
         // Over another section with no card under the pointer (an empty one, or past its last card): at its end.
-        const grid = grids().find(g => g !== move.card.parentElement && under(g, e));
+        const grid = within ? null : grids().find(g => g !== move.card.parentElement && under(g, e));
         if (grid) grid.append(move.card);
       });
       page.addEventListener('pointerup', (e) => { if (move && e.pointerId === move.pointerId) finish(true); });
@@ -932,7 +934,7 @@
           grid.insertBefore(card, step > 0 ? other.nextSibling : other);
         } else {
           // Past either end: the next section's start, or the previous one's end.
-          const next = grids()[grids().indexOf(grid) + step];
+          const next = within ? null : grids()[grids().indexOf(grid) + step];
           if (!next) return;
           if (step > 0) next.insertBefore(card, next.querySelector(':scope > .wd-dash[data-id]'));
           else next.append(card);
@@ -1092,6 +1094,6 @@
       return section;
     }
 
-    Object.assign(wd, { deleteDashboard, pageSettings, renderList, saveFront });
+    Object.assign(wd, { arrangeCards, deleteDashboard, pageSettings, renderList, saveFront });
   });
 })();

@@ -200,6 +200,7 @@
     // ---- The Widget Builder's own page, and the front page's banner ---------------------------------------------
 
     const PROMO_STORAGE = 'widgetkeeper.web.builderPromo';
+    const MAX_DESIGNS = 50; // lib/customDesigns.ts' (a test checks they agree)
 
     /** The front page's banner for the Widget Builder, until it's put away in this browser (null then). */
     function builderPromo() {
@@ -218,55 +219,146 @@
     }
 
     /**
-     * `#/builder`: every design as a card (a sketch of its grid) to open in the builder, New design, the ready-made
-     * components of your own under them, then the Flow inputs.
+     * `#/builder`: every design as a card (the real widget, drawn small) to open in the builder, New design, the
+     * ready-made components of your own under them, then the Flow inputs. `#/builder/edit` (the pen) is its edit mode,
+     * as the front page's: the cards dragged into order (within their group), each with Duplicate, Delete and a pen.
      */
-    function renderBuilderHome() {
+    function renderBuilderHome(editing = false) {
       closePopover();
       wd.clearRoot();
       wd.applyTheme('auto');
-      const page = el('div', 'wd-home wdb-home');
+      const page = el('div', `wd-home wdb-home${editing ? ' arranging' : ''}`);
       const head = el('div', 'wd-section-head');
       const titles = el('div', 'wd-section-titles');
-      titles.append(el('h1', 'wd-h1', t('builderTitle')), el('p', 'wd-muted', t('builderHomeHint')));
+      titles.append(el('h1', 'wd-h1', t('builderTitle')), el('p', 'wd-muted', t(editing ? 'builderArrangeHint' : 'builderHomeHint')));
       head.append(titles);
       const grid = el('div', 'wd-dashboards wdb-cards');
-      for (const d of designs().filter(x => !x.ready)) grid.append(designCard(d));
-      const add = button('wd-dash wd-dash-new', '', () => newDesign(add));
-      const plus = el('span', 'wd-dash-plus');
-      plus.append(icon('plus'));
-      add.append(plus, el('span', 'wd-dash-new-text', t('builderNew')));
-      grid.append(add);
+      grid.dataset.section = 'designs';
+      for (const d of designs().filter(x => !x.ready)) grid.append(designCard(d, editing));
+      if (!editing) {
+        const add = button('wd-dash wd-dash-new', '', () => newDesign(add));
+        const plus = el('span', 'wd-dash-plus');
+        plus.append(icon('plus'));
+        add.append(plus, el('span', 'wd-dash-new-text', t('builderNew')));
+        grid.append(add);
+      }
       page.append(head, grid);
       const ready = designs().filter(x => x.ready);
       if (ready.length) {
         page.append(el('h2', 'wd-group-title', t('builderGroup_mine')), el('p', 'wd-muted wdb-home-note', t('builderMineHint')));
         const mine = el('div', 'wd-dashboards wdb-cards');
-        for (const d of ready) mine.append(designCard(d));
+        mine.dataset.section = 'ready';
+        for (const d of ready) mine.append(designCard(d, editing));
         page.append(mine);
+      }
+      if (editing) {
+        wd.arrangeCards(page, { within: true, save: now => saveOrder(now.map(x => x.id)) });
+        const done = el('a', 'wd-btn primary', t('done'));
+        done.href = '#/builder';
+        const node = wd.bar(wd.brand(), el('span', 'wd-spacer'), done);
+        node.classList.add('wd-bar-front');
+        root.append(node, page);
+        wd.showNav({ inactive: true });
+        return;
       }
       page.append(inputsSection());
       // Import a shared design (its code or file).
-      const imp = button('wd-btn', '', () => importDesign(), t('builderImport'));
-      imp.append(toolIcon('import'), el('span', 'wd-bar-label', t('builderImport')));
-      const node = wd.bar(wd.navButton(), wd.brand(), el('span', 'wd-spacer'), imp);
+      const imp = button('wd-btn', '', () => importDesign(), t('builderImportDesign'));
+      imp.append(toolIcon('import'), el('span', 'wd-bar-label', t('builderImportDesign')));
+      const edit = el('a', 'wd-icon');
+      edit.href = '#/builder/edit';
+      edit.title = t('edit');
+      edit.setAttribute('aria-label', t('edit'));
+      edit.append(icon('pen'));
+      const node = wd.bar(wd.navButton(), wd.brand(), el('span', 'wd-spacer'), imp, edit);
       node.classList.add('wd-bar-front');
       root.append(node, page);
       wd.showNav();
     }
 
-    /** A design's card: a sketch of its grid, its name and how many components. */
-    function designCard(d) {
+    /**
+     * A design's card: the real widget drawn small (nothing until it's drawn), its name and how many components. In
+     * edit mode it opens nothing: it's dragged (a grip), with a pen (the builder), Duplicate and Delete (a second tap).
+     */
+    function designCard(d, editing = false) {
       const card = el('div', 'wd-dash wdb-card');
-      card.append(designArt(d));
+      card.dataset.id = d.id;
+      card.append(designArt(d, 'wd-dash-art wdb-art wdb-art-bare'));
       const link = el('a', 'wd-dash-link');
-      link.href = `#/builder/${d.id}`;
+      if (!editing) link.href = `#/builder/${d.id}`;
       const info = el('span', 'wd-dash-info');
       const count = d.parts.reduce((n, p) => n + 1 + (p.parts ? p.parts.length : 0), 0);
       info.append(el('span', 'wd-dash-name', d.name || t('untitled')), el('span', 'wd-muted wd-dash-count', t('builderPartCount', { count })));
       link.append(info);
       card.append(link);
+      if (!editing) return card;
+      card.tabIndex = 0;
+      card.setAttribute('aria-roledescription', t('drag'));
+      card.setAttribute('aria-label', d.name || t('untitled'));
+      const grip = el('span', 'wd-icon wd-dash-grip');
+      grip.append(icon('grip'));
+      const edit = el('a', 'wd-icon wd-dash-edit');
+      edit.href = `#/builder/${d.id}`;
+      edit.title = t('edit');
+      edit.setAttribute('aria-label', t('edit'));
+      edit.append(icon('pen'));
+      const copy = button('wd-icon wd-dash-copy', '', () => copyDesign(d.id, copy), t('duplicate'));
+      copy.append(icon('copy'));
+      copy.disabled = designs().length >= MAX_DESIGNS;
+      const label = d.ready ? t('builderDeleteReady', { name: d.name || t('untitled') }) : t('builderDelete');
+      const remove = confirmButton('wd-icon wd-dash-delete', icon('trash'), () => removeDesign(d.id), t('tapAgain'), label);
+      card.append(remove, copy, edit, grip);
       return card;
+    }
+
+    /** The builder home's edit mode: the designs' new order (the page's own list at once, then the app's). */
+    function saveOrder(ids) {
+      const rank = new Map(ids.map((id, i) => [id, i]));
+      const list = designs();
+      // Each group keeps its own place: designs and ready-mades are only ever moved among themselves.
+      const sorted = [...list.filter(x => !x.ready), ...list.filter(x => x.ready)]
+        .sort((a, b) => (a.ready === b.ready ? (rank.get(a.id) ?? 1e9) - (rank.get(b.id) ?? 1e9) : 0));
+      wd.designs = sorted;
+      const order = sorted.map(x => x.id);
+      wd.saving = wd.saving.then(async () => {
+        try {
+          await request('PUT', '/web/designs/order', { order });
+        } catch (err) { failed(err); }
+      });
+    }
+
+    /** Edit mode's Duplicate: the app puts the copy last in its group; it's shown, focused and marked for a moment. */
+    function copyDesign(id, node) {
+      if (node) node.disabled = true;
+      wd.saving = wd.saving.then(async () => {
+        try {
+          const res = await request('POST', `/web/designs/${encodeURIComponent(id)}/copy`);
+          wd.designs = res.designs;
+          if (location.hash !== '#/builder/edit') return;
+          renderBuilderHome(true);
+          const card = /** @type {HTMLElement} */ (root.querySelector(`.wdb-card[data-id="${res.design.id}"]`));
+          if (!card) return;
+          card.classList.add('fresh');
+          card.addEventListener('animationend', () => card.classList.remove('fresh'), { once: true });
+          card.focus({ preventScroll: true });
+          card.scrollIntoView({ block: 'nearest' });
+        } catch (err) {
+          failed(err);
+          if (location.hash === '#/builder/edit') renderBuilderHome(true);
+        }
+      });
+    }
+
+    /** Edit mode's Delete (a second tap); a ready-made a Repeater repeats is kept, with a word why. */
+    function removeDesign(id) {
+      wd.saving = wd.saving.then(async () => {
+        try {
+          const res = await request('DELETE', `/web/designs/${encodeURIComponent(id)}`);
+          wd.designs = res.designs;
+          refusedRepeated(res);
+        } catch (err) { failed(err); }
+        if (location.hash === '#/builder/edit') renderBuilderHome(true);
+      });
     }
 
     /** A sketch of a design's grid (its first six rows): a block per part, a container in its background. */

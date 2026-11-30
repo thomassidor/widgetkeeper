@@ -1909,6 +1909,8 @@
     "builderExportDownload": "Скачать",
     "builderCodeCopied": "Код скопирован",
     "builderImport": "Импорт",
+    "builderImportDesign": "Импорт макета",
+    "builderArrangeHint": "Перетаскивайте макеты, чтобы изменить их порядок.",
     "builderImportHint": "Вставьте код дизайна или откройте его файл. Он будет добавлен как новый дизайн.",
     "builderImportFile": "Открыть файл",
     "builderImportBad": "Это не дизайн Widgetkeeper.",

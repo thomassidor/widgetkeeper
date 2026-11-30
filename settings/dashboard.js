@@ -871,6 +871,8 @@
     builderExportDownload: "Download",
     builderCodeCopied: "Code copied",
     builderImport: "Import",
+    builderImportDesign: "Import design",
+    builderArrangeHint: "Drag the designs to change their order.",
     builderImportHint: "Paste a design’s code, or open its file. It’s added as a new design.",
     builderImportFile: "Open file",
     builderImportBad: "That isn’t a Widgetkeeper design.",
@@ -1630,6 +1632,7 @@
       }
       if (location.hash === '#/edit') { wd.renderList(true); return; }
       if (location.hash === '#/builder') { wd.renderBuilderHome(); return; }
+      if (location.hash === '#/builder/edit') { wd.renderBuilderHome(true); return; }
       const design = location.hash.match(/^#\/builder\/([A-Za-z0-9_-]+)$/);
       if (design) { wd.renderBuilder(design[1]); return; }
       if (!m) { wd.renderList(); return; }

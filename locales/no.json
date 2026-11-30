@@ -1909,6 +1909,8 @@
     "builderExportDownload": "Last ned",
     "builderCodeCopied": "Koden kopiert",
     "builderImport": "Importer",
+    "builderImportDesign": "Importer design",
+    "builderArrangeHint": "Dra designene for å endre rekkefølgen.",
     "builderImportHint": "Lim inn koden til et design eller åpne filen. Det legges til som et nytt design.",
     "builderImportFile": "Åpne fil",
     "builderImportBad": "Det er ikke et Widgetkeeper-design.",

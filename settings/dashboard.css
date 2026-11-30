@@ -1036,6 +1036,23 @@ textarea.wd-input { width: 100%; resize: vertical; }
 .wdb-live { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; pointer-events: none; background: transparent; color-scheme: normal; }
 .wdb-art:not(.wdb-art-live) > .wdb-live { visibility: hidden; }
 .wdb-art-live > .wdb-thumb { visibility: hidden; }
+/* The Widget Builder's home (the user's ask, 2026-11-30): smaller cards than the dashboards', and no grey sketch while
+   the live widget loads (`wdb-art-bare`): the card's backdrop alone, the widget fading in. In edit mode the count
+   gives its line to the four icons. */
+.wdb-cards { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+.wdb-art-bare > .wdb-thumb { display: none; }
+.wdb-art-bare > .wdb-live { opacity: 0; transition: opacity .25s ease; }
+.wdb-art-bare.wdb-art-live > .wdb-live { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .wdb-art-bare > .wdb-live { transition: none; } }
+.wdb-home.arranging .wd-dash-count { padding-right: 0; visibility: hidden; }
+.wdb-home .wd-dash-new { min-height: 120px; }
+/* Two to a row on a phone (one card filled the screen), but in edit mode, whose four icons need a card's width. */
+@media (max-width: 480px) {
+  .wdb-home:not(.arranging) .wdb-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .wdb-home:not(.arranging) .wdb-card .wd-dash-link { padding: 8px 10px 10px; }
+  .wdb-home:not(.arranging) .wdb-card .wd-dash-name { font-size: 15px; line-height: 20px; }
+  .wdb-home:not(.arranging) .wdb-card .wd-dash-count { font-size: 13px; line-height: 18px; }
+}
 .wdb-art-cut::after {
   content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 28px; pointer-events: none;
   background: linear-gradient(to bottom, transparent, var(--wd-bg));

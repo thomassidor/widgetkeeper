@@ -1909,6 +1909,8 @@
     "builderExportDownload": "Downloaden",
     "builderCodeCopied": "Code gekopieerd",
     "builderImport": "Importeren",
+    "builderImportDesign": "Ontwerp importeren",
+    "builderArrangeHint": "Sleep de ontwerpen om hun volgorde te wijzigen.",
     "builderImportHint": "Plak de code van een ontwerp of open het bestand. Het wordt als nieuw ontwerp toegevoegd.",
     "builderImportFile": "Bestand openen",
     "builderImportBad": "Dat is geen Widgetkeeper-ontwerp.",

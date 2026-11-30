@@ -1909,6 +1909,8 @@
     "builderExportDownload": "Download",
     "builderCodeCopied": "Code copied",
     "builderImport": "Import",
+    "builderImportDesign": "Import design",
+    "builderArrangeHint": "Drag the designs to change their order.",
     "builderImportHint": "Paste a design’s code, or open its file. It’s added as a new design.",
     "builderImportFile": "Open file",
     "builderImportBad": "That isn’t a Widgetkeeper design.",
