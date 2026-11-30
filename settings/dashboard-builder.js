@@ -3377,9 +3377,12 @@
       pop.style.top = `${r.bottom + 6 + window.scrollY}px`;
       const outside = (e) => { if (!pop.contains(e.target) && e.target !== anchor && !anchor.contains(e.target)) closePopover(); };
       const escape = (e) => { if (e.key === 'Escape') { e.stopPropagation(); closePopover(); anchor.focus(); } };
+      // The inspector scrolls on its own (a wide window), which would leave the popover behind: closed.
+      const scrolled = (e) => { if (!pop.contains(e.target)) closePopover(); };
       document.addEventListener('pointerdown', outside, true);
       document.addEventListener('keydown', escape, true);
-      b.popover = { node: pop, close: () => { document.removeEventListener('pointerdown', outside, true); document.removeEventListener('keydown', escape, true); pop.remove(); } };
+      document.addEventListener('scroll', scrolled, true);
+      b.popover = { node: pop, close: () => { document.removeEventListener('pointerdown', outside, true); document.removeEventListener('keydown', escape, true); document.removeEventListener('scroll', scrolled, true); pop.remove(); } };
       name0(pop);
     }
     /** Focus the popover's first field, so a name can be typed at once. */
