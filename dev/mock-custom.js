@@ -67,7 +67,7 @@
   const at = (x, y, w = 1, h = 1) => ({ x, y, w, h });
   const part = (id, kind, place, o = {}) => ({ id, kind, name: '', at: place, color: null, icon: null, tile: true, rules: [], ...o });
 
-  // A ready-made tile as the builder puts it together (settings/dashboard-builder.js' readyParts()): a free-form
+  // A ready-made tile as the builder puts it together (settings/dashboard-readymades.js' tileParts()): a free-form
   // container of primitives, per cent of its box, bound to one device value.
   const kid = (id, kind, place, o = {}) => part(id, kind, place, { style: 'none', ...o });
   const value = (id, place, slot, o = {}) => kid(id, 'text', place, { text: '{1}', refs: [{ slot }], size: 'small', weight: 'bold', align: 'right', ...o });

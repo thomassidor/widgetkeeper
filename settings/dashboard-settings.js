@@ -652,6 +652,6 @@
       return group;
     }
 
-    Object.assign(wd, { choiceGroup, chooseWidget, dialog, editWidget, matchesWords, swatch });
+    Object.assign(wd, { choiceGroup, chooseWidget, dialog, editWidget, matchesWords, swatch, WIDGET_GROUPS });
   });
 })();

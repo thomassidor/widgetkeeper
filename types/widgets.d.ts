@@ -31,6 +31,14 @@ interface Window {
     collapse: (columns: any[][]) => any[][],
     place: (columns: any[][], heightOf: (entry: any) => number, gap: number) => { entry: any, top: number, margin: number, height: number, hidden: boolean }[][],
   };
+  /** The Widget Builder's built-in ready-mades (settings/dashboard-readymades.js). */
+  WidgetkeeperReadyMades: {
+    TILES: any[],
+    WIDGETS: any[],
+    tileParts: (id: string, slot: string, second: string | undefined, partId: () => string, flowName?: string) => any[],
+    widgetParts: (id: string, ctx: any) => { kids: any[], box?: any, select?: number },
+    capMatches: (id: string, caps: string[]) => boolean,
+  };
   createElectricityWidget: (root: HTMLElement, opts?: object) => any;
   /** The chart module shared by the Electricity Overview, Charts and Chart · Totals (widgets/electricity/public/chart.js). */
   WidgetkeeperChart: any;

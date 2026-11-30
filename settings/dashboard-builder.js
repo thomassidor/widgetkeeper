@@ -79,77 +79,16 @@
     const GROUPS = ['ready', 'layout', 'show', 'control'];
 
     /**
-     * Ready-made: the tiles that used to be components of their own (Value, Mini chart, Gauge …), put together from
-     * primitives in a free-form container (per cent of its box). `value`: the device value it asks for first, bound to
-     * every part (the label is the device's name, the value its reading).
+     * Ready-made (settings/dashboard-readymades.js): the tiles that used to be components of their own (Value, Mini
+     * chart, Gauge …), and the normal widgets recreated from the components (2026-11-30), each put together from
+     * primitives in a free-form container (per cent of its box). Their sizes in guide cells, as KINDS'.
      */
-    const READY = [
-      { id: 'value', glyph: 'thermometer', w: 2, h: 1, value: true },
-      { id: 'value2', glyph: 'thermometer', w: 2, h: 1, value: true, second: true },
-      { id: 'chart', glyph: 'chart', w: 2, h: 1, value: true },
-      { id: 'gauge', glyph: 'gauge', w: 2, h: 2, value: true },
-      { id: 'level', glyph: 'battery', w: 2, h: 1, value: true },
-      { id: 'status', glyph: 'shieldcheck', w: 2, h: 1, value: true },
-      { id: 'slider', glyph: 'slider', w: 4, h: 1, value: true },
-      { id: 'trend', glyph: 'trend', w: 2, h: 1, value: true },
-      { id: 'clock', glyph: 'clock', w: 2, h: 1 },
-      { id: 'flowvalue', glyph: 'bolt', w: 2, h: 1 },
-    ].map(r => ({ ...r, w: r.w * STEP, h: r.h * STEP })); // guide cells, as KINDS'
-    const at = (x, y, w, h) => ({ x, y, w, h });
-    /**
-     * A ready-made tile's parts, for `slot` (a device value) where it needs one, with the looks of the normal widgets:
-     * Device Values' tile (the icon and the value 14 bold on its top row, the name 14 bold under it, a second value 14
-     * muted at its end), Sparklines' tile, Chart · Gauge's dial (its number 32 bold, the units 17), a 6 px level bar,
-     * Light Controls' tile (the icon and name over the bar), Notes' Default text for a Flow's value.
-     */
-    function readyParts(id, slot, second) {
-      /** @returns {any} */
-      const base = (kind, place, o = {}) => ({ id: partId(), kind, name: '', color: null, icon: null, style: 'none', rules: [], at: place, ...o });
-      const value = (place, o = {}) => base('text', place, { text: '{1}', refs: [{ slot }], size: 'small', weight: 'bold', align: 'right', ...o });
-      const label = (place, o = {}) => base('text', place, { text: '{1}', refs: [{ slot, show: 'name' }], size: 'small', weight: 'bold', align: 'left', overflow: 'ellipsis', ...o });
-      // Device Values' compact tile: a 20 px row of the icon and the value, then the name's row.
-      const low = at(0, 58, 100, 42);
-      switch (id) {
-        case 'value': return [base('icon', at(0, 0, 14, 42), { slot }), value(at(16, 0, 84, 42)), label(low)];
-        case 'value2': return [
-          base('icon', at(0, 0, 14, 42), { slot }), value(at(16, 0, 84, 42)), label(at(0, 58, 62, 42)),
-          base('text', at(62, 58, 38, 42), { text: '{1}', refs: [{ slot: second || slot }], size: 'small', align: 'right', muted: true, overflow: 'ellipsis' }),
-        ];
-        case 'chart': return [base('icon', at(0, 0, 14, 42), { slot }), label(at(16, 0, 44, 42)), value(at(60, 0, 40, 42)), base('sparkline', at(0, 50, 100, 50), { slot, span: '24h' })];
-        case 'gauge': return [
-          base('arc', at(0, 0, 100, 82), { src: { slot } }),
-          value(at(0, 32, 100, 28), { size: 'large', weight: undefined, align: 'center' }),
-          label(at(0, 82, 100, 18), { align: 'center', weight: undefined }),
-        ];
-        case 'level': return [label(at(0, 0, 60, 50)), value(at(60, 0, 40, 50)), base('bar', at(0, 60, 100, 40), { src: { slot } })];
-        case 'status': return [
-          base('shape', at(0, 30, 8, 40), { shape: 'circle', background: { kind: 'none' }, opacity: 100, rules: [{ op: 'is', value: 'on', look: 'green', of: { slot } }] }),
-          label(at(12, 0, 88, 100)),
-        ];
-        // Light Controls' tile: the icon, the name and its value over the bar.
-        case 'slider': return [
-          base('icon', at(0, 0, 7, 46), { slot }), label(at(9, 0, 66, 46)), value(at(75, 0, 25, 46), { weight: undefined }),
-          base('slider', at(0, 50, 100, 50), { slot }),
-        ];
-        case 'trend': {
-          const calc = base('calc', at(86, 0, 14, 25), { inputs: [{ slot }], op: 'change', span: '24h', units: '' });
-          const of = { part: calc.id };
-          return [
-            calc,
-            base('icon', at(0, 0, 14, 42), { icon: 'right', rules: [{ op: 'above', value: '0', look: 'same', icon: 'up', of }, { op: 'below', value: '0', look: 'same', icon: 'down', of }] }),
-            base('text', at(16, 0, 84, 42), { text: '{1}', refs: [of], size: 'small', weight: 'bold', align: 'right' }),
-            base('text', at(0, 58, 100, 42), { text: '{1} · {2}', refs: [{ slot, show: 'name' }, { slot }], size: 'small', weight: 'bold', align: 'left', overflow: 'ellipsis' }),
-          ];
-        }
-        case 'clock': return [base('text', at(0, 0, 100, 100), { text: '{1}', refs: [{ time: 'clock' }], size: 'display', align: 'center' })];
-        case 'flowvalue': return [
-          base('icon', at(0, 0, 14, 42), { icon: 'bolt' }),
-          base('text', at(16, 0, 84, 42), { text: '–', size: 'small', weight: 'bold', align: 'right', ...(slot ? { bind: { text: slot } } : {}) }),
-          base('text', low, { text: t('builderReady_flowvalue'), size: 'small', weight: 'bold', overflow: 'ellipsis' }),
-        ];
-        default: return [];
-      }
-    }
+    const RM = window.WidgetkeeperReadyMades;
+    const READY = RM.TILES.map(r => ({ ...r, w: r.w * STEP, h: r.h * STEP }));
+    const WIDGET_READY = RM.WIDGETS.map(r => ({ ...r, widget: true, w: r.w * STEP, h: r.h * STEP }));
+    const readyParts = (id, slot, second) => RM.tileParts(id, slot, second, partId, t('builderReady_flowvalue'));
+    /** A ready-made's name: a tile's own, a widget's its name in the page's language. */
+    const readyName = r => (r.widget ? ((wd.types && wd.types.get(r.id)) || {}).name || r.id : t(`builderReady_${r.id}`));
     const SLOT_KINDS = ['switch', 'slider', 'stepper', 'choice', 'sparkline'];
     /** lib/customDesigns.ts' TEXT_KINDS: the kinds with a text colour. */
     const TEXT_KINDS = ['text', 'switch', 'button', 'state', 'stepper', 'choice', 'variable', 'ring', 'segments', 'repeat', 'chart', 'container'];
@@ -592,17 +531,29 @@
               }
               list.append(grid);
             }
-            const builtIn = READY.filter(r => !q || wd.matchesWords(q, `${t(`builderReady_${r.id}`)} ${t('builderGroup_ready')}`));
-            if (!builtIn.length) continue;
-            if (list.firstChild) list.append(el('h3', 'wdb-h3', t('builderGroup_ready')));
-            const grid = el('div', 'wdb-comps');
-            for (const r of builtIn) {
-              const c = button('wdb-comp', '', () => { if (!c.dataset.dragged) addReady(r); delete c.dataset.dragged; }, t('builderAdd', { name: t(`builderReady_${r.id}`) }));
-              c.append(kitIcon(r.glyph, 'wdb-comp-icon'), el('span', null, t(`builderReady_${r.id}`)));
-              dragToAdd(c, { glyph: r.glyph, label: t(`builderReady_${r.id}`), size: { w: r.w, h: r.h }, container: true, drop: target => addReady(r, target) });
-              grid.append(c);
+            // The tiles, then the normal widgets recreated, under their Add widget groups (settings/dashboard-settings.js).
+            const readyButton = (r) => {
+              const name = readyName(r);
+              const c = button('wdb-comp', '', () => { if (!c.dataset.dragged) addReady(r); delete c.dataset.dragged; }, t('builderAdd', { name }));
+              c.append(kitIcon(r.glyph, 'wdb-comp-icon'), el('span', null, name));
+              dragToAdd(c, { glyph: r.glyph, label: name, size: { w: r.w, h: r.h }, container: true, drop: target => addReady(r, target) });
+              return c;
+            };
+            const shelves = [[t('builderGroup_ready'), READY.filter(r => !q || wd.matchesWords(q, `${readyName(r)} ${t('builderGroup_ready')}`))]];
+            for (const [key, ids] of wd.WIDGET_GROUPS || []) {
+              const label = t(key);
+              shelves.push([label, WIDGET_READY.filter(r => ids.includes(r.id) && (!wd.types || wd.types.has(r.id))
+                && (!q || wd.matchesWords(q, `${readyName(r)} ${label} ${t('builderGroup_ready')}`)))
+                .sort((a, b) => readyName(a).localeCompare(readyName(b)))]);
             }
-            list.append(grid);
+            for (const [label, items] of shelves) {
+              if (!items.length) continue;
+              // The tiles' heading only under your own or over the widgets' groups.
+              if (list.firstChild || label !== t('builderGroup_ready') || shelves.some(([l, x]) => l !== label && x.length)) list.append(el('h3', 'wdb-h3', label));
+              const grid = el('div', 'wdb-comps');
+              for (const r of items) grid.append(readyButton(r));
+              list.append(grid);
+            }
             continue;
           }
           // A shape is found by its form's name and by Shape.
@@ -1838,22 +1789,99 @@
      * at the bottom, or, in a container (one level deep), its parts in a region of it.
      */
     async function addReady(r, drop) {
+      if (r.widget) { addWidgetReady(r, drop); return; }
       // A Flow value tile follows a new Flow input of its own (`readyParts()` takes its id as the slot).
       if (r.id === 'flowvalue') {
         const input = await saveInput({ name: freeInputName(t('builderReady_flowvalue')), type: 'text', reset: 'never' });
         if (input) placeKids({ name: input.name, w: r.w, h: r.h, kids: readyParts(r.id, input.id) }, drop);
         return;
       }
-      if (!r.value) { placeKids({ name: t(`builderReady_${r.id}`), w: r.w, h: r.h, kids: readyParts(r.id, '') }, drop); return; }
+      if (!r.value) { placeKids({ name: readyName(r), w: r.w, h: r.h, kids: readyParts(r.id, '') }, drop); return; }
       try {
         const devices = await wd.valueDevices('values');
         wd.chooseValue(devices, null, (item) => {
-          const add = second => placeKids({ name: t(`builderReady_${r.id}`), w: r.w, h: r.h, kids: readyParts(r.id, item.id, second) }, drop);
+          const add = second => placeKids({ name: readyName(r), w: r.w, h: r.h, kids: readyParts(r.id, item.id, second) }, drop);
           // Device Values' second value: another of its values, asked for next.
           if (r.second) wd.chooseValue(devices, null, more => add(more.id));
           else add();
         });
       } catch (err) { failed(err); }
+    }
+
+    /** A list to pick one from (`/web/designs/pick`: a Flow, a variable, a device with a picture), opened at once. */
+    function askPick(what, title) {
+      return new Promise((resolve) => {
+        const { d, body } = wd.dialog(title);
+        let done = false;
+        const picker = listPicker(what, null, (item) => { done = true; d.close(); resolve(item); });
+        body.append(picker);
+        d.addEventListener('close', () => { if (!done) resolve(null); });
+        d.showModal();
+        const open = picker.querySelector('button');
+        if (open) open.click();
+      });
+    }
+
+    /** A web dashboard to open, from the page's list. */
+    function askDashboard() {
+      return new Promise((resolve) => {
+        const { d, body } = wd.dialog(t('builderAction_dashboard'));
+        let done = false;
+        if (!wd.dashboards.length) body.append(el('p', 'wd-muted', t('builderNoDashboards')));
+        const list = el('div', 'wd-checklist');
+        for (const dash of wd.dashboards) {
+          list.append(button('wd-btn wdb-dashpick', dash.name || t('untitled'), () => { done = true; d.close(); resolve({ id: dash.id, name: dash.name || '' }); }));
+        }
+        body.append(list);
+        d.addEventListener('close', () => { if (!done) resolve(null); });
+        d.showModal();
+      });
+    }
+
+    /**
+     * Adds a normal widget recreated (settings/dashboard-readymades.js' WIDGETS), asking first for what it shows (its
+     * `ask`): a device by one of its values, several devices, a variable, a Flow, a picture, a web dashboard, or a new
+     * Flow input named after it. Cancelling adds nothing.
+     */
+    async function addWidgetReady(r, drop) {
+      const ask = r.ask || {};
+      const name = readyName(r);
+      const ctx = { partId, t, name };
+      try {
+        if (ask.caps || ask.number || ask.devices) {
+          const all = await wd.valueDevices('values');
+          ctx.devices = all;
+          const fits = c => (ask.number ? c.type === 'number' : RM.capMatches(c.id, ask.caps || ask.devices));
+          const devices = all.map(dev => ({ ...dev, caps: dev.caps.filter(fits) })).filter(dev => dev.caps.length);
+          if (ask.devices) {
+            const picked = await new Promise(resolve => wd.chooseDevices({ devices: { singular: false } }, devices, [], resolve));
+            if (!picked || !picked.length) return;
+            ctx.group = picked.slice(0, ask.max || picked.length).map(id => all.find(x => x.id === id)).filter(Boolean);
+          } else {
+            const item = await new Promise(resolve => wd.chooseValue(devices, null, resolve));
+            if (!item) return;
+            ctx.slot = item.id;
+            ctx.dev = all.find(x => x.id === item.id.slice(0, item.id.indexOf(':'))) || null;
+            if (ask.second) {
+              const more = await new Promise(resolve => wd.chooseValue(devices, null, resolve));
+              if (!more) return;
+              ctx.second = more.id;
+            }
+          }
+        }
+        if (ask.variable && !(ctx.variable = await askPick('variable', t('builderVariable')))) return;
+        if (ask.flow && !(ctx.flow = await askPick('flow', t('builderAction_flow')))) return;
+        if (ask.image && !(ctx.image = await askPick('image', t('builderImageFrom')))) return;
+        if (ask.dashboard && !(ctx.dashboard = await askDashboard())) return;
+        if (ask.input) {
+          const input = await saveInput({ name: freeInputName(name), type: ask.input, reset: 'never' });
+          if (!input) return;
+          ctx.input = input.id;
+          ctx.inputName = input.name;
+        }
+      } catch (err) { failed(err); return; }
+      const made = RM.widgetParts(r.id, ctx);
+      placeKids({ name: ctx.inputName || name, w: r.w, h: r.h, kids: made.kids, box: made.box, top: r.top || !made.kids.length, select: made.select }, drop);
     }
 
     /** A copy of a part with new ids (a container's parts too). */
@@ -1939,18 +1967,19 @@
      * Adds a ready-made: at the top a free-form container of its parts (in per cent), at the drop's cell or at the
      * bottom; in a container (one level deep) its parts in a region of it, at the drop's place or under what's there.
      */
-    function placeKids({ name, w: rw, h: rh, kids }, drop) {
-      const into = drop ? drop.into : targetContainer();
+    function placeKids({ name, w: rw, h: rh, kids, box: own = {}, top = false, select = undefined }, drop) {
+      const into = top ? null : drop ? drop.into : targetContainer();
       change(() => {
         if (!into) {
           const w = Math.min(rw, cols());
           const y = drop ? Math.max(0, drop.y) : b.design.parts.reduce((m, q) => Math.max(m, q.at.y + q.at.h), 0);
           const box = {
             id: partId(), kind: 'container', name, color: null, icon: null, style: 'tile', rules: [],
-            mode: 'free', background: { kind: 'none' }, parts: kids, at: { x: drop ? clamp(drop.x, 0, cols() - w) : 0, y, w, h: rh },
+            mode: 'free', background: { kind: 'none' }, parts: kids, at: { x: drop && !drop.into ? clamp(drop.x, 0, cols() - w) : 0, y: drop && drop.into ? b.design.parts.reduce((m, q) => Math.max(m, q.at.y + q.at.h), 0) : y, w, h: rh },
+            ...own,
           };
           b.design.parts.push(box);
-          b.selected = box.id;
+          b.selected = select !== undefined && kids[select] ? kids[select].id : box.id;
           return;
         }
         // In a container: the parts in a region of it, as wide as half of it, under what's there (or at the drop).
@@ -1972,7 +2001,7 @@
           }
         }
         into.parts = [...(into.parts || []), ...kids];
-        b.selected = kids[kids.length - 1].id;
+        b.selected = kids[select !== undefined && kids[select] ? select : kids.length - 1].id;
       });
     }
 
