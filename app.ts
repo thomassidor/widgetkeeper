@@ -370,11 +370,6 @@ export default class WidgetkeeperApp extends Homey.App {
   }
 
   /**
-   * The Flow Tiles cards: set a tile's text, number, second line, look and fill, remove it, clear a board, and the trigger
-   * *… was tapped* (filtered to its board and tile, or any). The board and tile arguments list what's there, then what's
-   * typed as a new one; a tile's list is its card's board's.
-   */
-  /**
    * The Widget Builder's cards: each *Set* card names a Flow input of its type (the builder's ⚡ and *Flow inputs*) and,
    * for a per-device one, a device (*Every device* first: the shared value); the triggers list the buttons without a
    * Flow and the choices.
@@ -411,6 +406,11 @@ export default class WidgetkeeperApp extends Homey.App {
     }
   }
 
+  /**
+   * The Flow Tiles cards: set a tile's text, number, second line, look and fill, remove it, clear a board, and the trigger
+   * *… was tapped* (filtered to its board and tile, or any). The board and tile arguments list what's there, then what's
+   * typed as a new one; a tile's list is its card's board's.
+   */
   private registerFlowTileFlows() {
     type Args = { board?: FlowTileArg, tile?: FlowTileArg };
     const name = FlowTileService.argName;

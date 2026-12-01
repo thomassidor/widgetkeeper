@@ -98,5 +98,7 @@ export function pageKeyUse(type: string, method: string, path: string, body: unk
     // A stack page can't reach the stack's own routes (`PAGE_APIS` has no stack), so there's one level only.
     return t === 'stack' ? null : pageKeyUse(t, m, p, b.body);
   }
+  // A Widget Builder action only changes a device when it sets one (`do: 'set'`); a Flow input is the app's own store.
+  if (route === 'custom POST /action' && (body as { do?: unknown } | null)?.do === 'input') return null;
   return routeKeyUse(type, method, path, body) ?? (DEVICE_WRITES.includes(route) ? 'devices' : null);
 }

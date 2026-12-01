@@ -873,6 +873,14 @@ describe('CustomWidgetService: any device, Repeaters and ready-mades (2026-11-24
     expect(service.designItems('').map(i => i.id)).toEqual(['any']);
   });
 
+  it("reads no value of the widget's device while no device fills it in", async () => {
+    const USE = { id: 'use', name: 'Linked', parts: [part('u', 'use', { ready: 'tile' }), part('sw', 'switch', { slot: '@:onoff' }), part('l', 'switch', { slot: 'l1:onoff' })] };
+    const { service, deps } = setup([READY, USE], [lamp('l1', 'Lamp B', true)]);
+    const state: any = await service.getState('use');
+    expect(state.each.u.devices).toEqual(['@']);
+    expect(deps.values.getState.mock.calls.at(-1)![0]).toEqual(['l1:onoff']);
+  });
+
   it("sends the devices' own icons a design shows (a switch's, an icon's, a List's items'), and only then", async () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => ({ ok: true, text: async () => `<svg>${url}</svg>` })));
     try {
