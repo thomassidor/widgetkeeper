@@ -89,6 +89,7 @@ window.mountCustomWidget = function (Homey, { root, frame }) {
       loaded = true;
     } catch (err) {
       console.error(err);
+      if (mine !== reading) return; // a newer read has its own answer
       refresh.failed();
       widget.setMessage(widget.t('error'), loaded);
     }

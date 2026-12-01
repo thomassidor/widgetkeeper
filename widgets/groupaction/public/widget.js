@@ -179,7 +179,8 @@
         setTimeout(render, PRESS_MS + 20);
       } else {
         const target = g.active > 0 ? g.rest : !g.rest;
-        sends = g.members.filter(d => shownValue(d) !== target).map(d => [d, target]);
+        // An unavailable device's last value may be stale, so it's sent to whatever it last said.
+        sends = g.members.filter(d => d.offline || shownValue(d) !== target).map(d => [d, target]);
         for (const [d, value] of sends) optimistic.set(d.id, { value, until: Date.now() + OPTIMISTIC_MS });
         setTimeout(render, OPTIMISTIC_MS + 50);
       }

@@ -1280,6 +1280,9 @@ describe("web dashboards: a device change needs the page's own key to control de
     expect(pageKeyUse('keypad', 'POST', '/press', { source: 'var:v1', value: 1 })).toBe('variables');
     expect(pageKeyUse('keypad', 'POST', '/press', { flow: '', source: 'cap:d:locked', value: false })).toBe('devices');
     expect(pageKeyUse('keypad', 'POST', '/press', {})).toBe('flows');
+    expect(pageKeyUse('custom', 'POST', '/action', { do: 'input', input: 'i1', value: 'now' })).toBe(null);
+    expect(pageKeyUse('custom', 'POST', '/action', { do: 'set', slot: 'd1:onoff', value: true })).toBe('devices');
+    expect(pageKeyUse('stack', 'POST', '/call', { type: 'custom', method: 'POST', path: '/action', body: { do: 'input' } })).toBe(null);
   });
 
   it("refuses a device change unless the page's own key may control devices", async () => {

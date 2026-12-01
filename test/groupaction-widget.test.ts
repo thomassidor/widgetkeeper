@@ -117,10 +117,11 @@ describe('a tap', () => {
   });
 
   it('still sends to an unavailable device, judging by the others', async () => {
+    // b's last value is already the target, but an unavailable device's may be stale, so it's sent all the same.
     const { tile, onTrigger } = widget([light('a', false), light('b', true, { offline: true })]);
     tile.click();
     await vi.advanceTimersByTimeAsync(0);
-    expect(onTrigger.mock.calls).toEqual([['a', true]]);
+    expect(onTrigger.mock.calls).toEqual([['a', true], ['b', true]]);
   });
 
   it('presses every button of a momentary group', async () => {

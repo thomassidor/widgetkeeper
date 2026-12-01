@@ -3,7 +3,7 @@ import { getAppApi } from './appApi.js';
 import { byName, devicesAndZones, listDevicesWhere, matches, withNone, type AutocompleteItem } from './autocomplete.js';
 import { deviceImage, fetchDeviceIcon, fetchImageBase64 } from './deviceIcon.js';
 import {
-  INPUT_TYPES, MAX_DESIGNS, MAX_EACH, MAX_FLOW_INPUTS, MAX_REPEAT_CANDIDATES, SERVER_ACTIONS, TAP_KINDS, allParts, bindDevice, designCharts, designFlows, designInputs,
+  INPUT_TYPES, MAX_DESIGNS, MAX_EACH, MAX_FLOW_INPUTS, MAX_REPEAT_CANDIDATES, SERVER_ACTIONS, TAP_KINDS, DEVICE_SLOT, allParts, bindDevice, designCharts, designFlows, designInputs,
   designDeviceIcons, designRooms, designSlots, designVariables, detachUses, findPart, inputValue, newId, partLabel, readDesign, readInputs, ruleHolds, yesNo,
   type Design, type Input, type InputReset, type InputType, type Part,
 } from './customDesigns.js';
@@ -50,12 +50,6 @@ export type CardArg = { id?: string, name?: string } | undefined;
 /** The device argument's *Every device*. */
 export const EVERY_DEVICE = '*';
 
-/**
- * The Widget Builder: the designs (built on the web dashboards' builder page, placed as the `custom` widget) and the
- * Flow inputs Flows set. The widget's `/state` gathers a design's values from the services that already read them
- * (Device Values', Variables', Flow Buttons', Sparklines'), and its controls act through a design's own parts only, so a
- * request can't reach a device, variable or Flow the design doesn't use.
- */
 /** The device a linked ready-made's `@` values take: the widget's, or `@` (left as they are) without one. */
 function usable(device: string | undefined): string {
   return device && !/[\s:]/.test(device) ? device : '@';
@@ -67,6 +61,12 @@ function sortKey(v: unknown): number | null {
   return typeof v === 'number' && Number.isFinite(v) ? v : null;
 }
 
+/**
+ * The Widget Builder: the designs (built on the web dashboards' builder page, placed as the `custom` widget) and the
+ * Flow inputs Flows set. The widget's `/state` gathers a design's values from the services that already read them
+ * (Device Values', Variables', Flow Buttons', Sparklines'), and its controls act through a design's own parts only, so a
+ * request can't reach a device, variable or Flow the design doesn't use.
+ */
 export default class CustomWidgetService {
 
   private designs: Design[];
@@ -442,10 +442,12 @@ export default class CustomWidgetService {
       ...design,
       parts: [...design.parts, ...Object.values(each).flatMap(e => (e.part ? e.devices.map(id => bindDevice(e.part!, id)) : []))],
     };
-    const slots = [...new Set([...designSlots(reads), ...Object.values(repeats).flat()])];
+    // A value of the widget's device (`@:…`) that no device filled in is never read: there's no such device.
+    const bound = (slot: string) => !DEVICE_SLOT.test(slot);
+    const slots = [...new Set([...designSlots(reads), ...Object.values(repeats).flat()])].filter(bound);
     const variables = designVariables(reads);
     const flows = designFlows(reads);
-    const charts = designCharts(reads);
+    const charts = designCharts(reads).filter(c => bound(c.slot));
     const quiet = <T>(what: string, p: Promise<T>, empty: T) => p.catch(err => { this.log(`Widget Builder: ${what} failed:`, err); return empty; });
     const bySpan = new Map<string, string[]>();
     for (const c of charts) bySpan.set(c.span, [...(bySpan.get(c.span) ?? []), c.slot]);
