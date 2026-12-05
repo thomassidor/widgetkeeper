@@ -582,6 +582,117 @@
         "ko": "이 카메라는 자동으로 실시간 재생되어 위젯을 가득 채우고 계속 켜져 있습니다. 탭하면 다른 카메라를 볼 수 있으며, 1분 후 다시 돌아옵니다. 대시보드가 표시되는 동안 비디오 스트림이 열려 있습니다.",
         "ar": "تعمل هذه الكاميرا مباشرةً من تلقاء نفسها وتملأ الأداة وتبقى قيد التشغيل. اضغط عليها لرؤية الكاميرات الأخرى: وستعود بعد دقيقة. يبقى بث الفيديو مفتوحًا ما دامت لوحة التحكم معروضة."
       }
+    },
+    {
+      "id": "battery",
+      "type": "dropdown",
+      "title": {
+        "en": "Battery",
+        "nl": "Batterij",
+        "de": "Batterie",
+        "fr": "Batterie",
+        "it": "Batteria",
+        "sv": "Batteri",
+        "no": "Batteri",
+        "es": "Batería",
+        "da": "Batteri",
+        "ru": "Батарея",
+        "pl": "Bateria",
+        "ko": "배터리",
+        "ar": "البطارية"
+      },
+      "hint": {
+        "en": "For cameras with a battery, shown right of the name: yellow below 20 %, red below 10 % or when the camera reports a low battery.",
+        "nl": "Voor camera's met een batterij, rechts van de naam: geel onder 20 %, rood onder 10 % of als de camera een lege batterij meldt.",
+        "de": "Für Kameras mit Batterie, rechts neben dem Namen: gelb unter 20 %, rot unter 10 % oder wenn die Kamera eine schwache Batterie meldet.",
+        "fr": "Pour les caméras sur batterie, à droite du nom : jaune sous 20 %, rouge sous 10 % ou quand la caméra signale une batterie faible.",
+        "it": "Per le telecamere a batteria, a destra del nome: giallo sotto il 20 %, rosso sotto il 10 % o quando la telecamera segnala batteria scarica.",
+        "sv": "För kameror med batteri, till höger om namnet: gult under 20 %, rött under 10 % eller när kameran rapporterar lågt batteri.",
+        "no": "For kameraer med batteri, til høyre for navnet: gult under 20 %, rødt under 10 % eller når kameraet melder lavt batteri.",
+        "es": "Para cámaras con batería, a la derecha del nombre: amarillo por debajo del 20 %, rojo por debajo del 10 % o cuando la cámara avisa de batería baja.",
+        "da": "For kameraer med batteri, til højre for navnet: gult under 20 %, rødt under 10 % eller når kameraet melder lavt batteri.",
+        "ru": "Для камер с батареей, справа от названия: жёлтый ниже 20 %, красный ниже 10 % или когда камера сообщает о низком заряде.",
+        "pl": "Dla kamer na baterię, z prawej strony nazwy: żółty poniżej 20 %, czerwony poniżej 10 % lub gdy kamera zgłasza słabą baterię.",
+        "ko": "배터리가 있는 카메라는 이름 오른쪽에 표시됩니다. 20 % 미만이면 노란색, 10 % 미만이거나 카메라가 배터리 부족을 알리면 빨간색입니다.",
+        "ar": "للكاميرات التي تعمل بالبطارية، يظهر يمين الاسم: أصفر تحت 20 % وأحمر تحت 10 % أو عندما تبلّغ الكاميرا عن بطارية منخفضة."
+      },
+      "value": "low",
+      "values": [
+        {
+          "id": "off",
+          "title": {
+            "en": "Off",
+            "nl": "Uit",
+            "de": "Aus",
+            "fr": "Désactivé",
+            "it": "Disattivato",
+            "sv": "Av",
+            "no": "Av",
+            "es": "Desactivado",
+            "da": "Fra",
+            "ru": "Выкл.",
+            "pl": "Wyłączone",
+            "ko": "끄기",
+            "ar": "إيقاف"
+          }
+        },
+        {
+          "id": "low",
+          "title": {
+            "en": "Only when low",
+            "nl": "Alleen als bijna leeg",
+            "de": "Nur wenn schwach",
+            "fr": "Seulement si faible",
+            "it": "Solo se scarica",
+            "sv": "Bara när lågt",
+            "no": "Bare når lavt",
+            "es": "Solo si está baja",
+            "da": "Kun når lavt",
+            "ru": "Только при низком заряде",
+            "pl": "Tylko gdy słaba",
+            "ko": "부족할 때만",
+            "ar": "عند الانخفاض فقط"
+          }
+        },
+        {
+          "id": "always",
+          "title": {
+            "en": "Always",
+            "nl": "Altijd",
+            "de": "Immer",
+            "fr": "Toujours",
+            "it": "Sempre",
+            "sv": "Alltid",
+            "no": "Alltid",
+            "es": "Siempre",
+            "da": "Altid",
+            "ru": "Всегда",
+            "pl": "Zawsze",
+            "ko": "항상",
+            "ar": "دائمًا"
+          }
+        }
+      ]
+    },
+    {
+      "id": "batteryPercent",
+      "type": "checkbox",
+      "title": {
+        "en": "  – Show percentage",
+        "nl": "  – Percentage tonen",
+        "de": "  – Prozent anzeigen",
+        "fr": "  – Afficher le pourcentage",
+        "it": "  – Mostra percentuale",
+        "sv": "  – Visa procent",
+        "no": "  – Vis prosent",
+        "es": "  – Mostrar porcentaje",
+        "da": "  – Vis procent",
+        "ru": "  – Показывать процент",
+        "pl": "  – Pokaż procent",
+        "ko": "  – 백분율 표시",
+        "ar": "  – إظهار النسبة المئوية"
+      },
+      "value": true
     }
   ],
   "api": {

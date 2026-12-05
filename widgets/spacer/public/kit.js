@@ -669,6 +669,38 @@
     return distance >= margin ? 'far' : 'out';
   }
 
+  /**
+   * How a battery stands (Batteries, Cameras' badge): `alert` below `red`, `warn` below `yellow`, else `fine`; a low
+   * alarm on is `alert`, off `fine`; null when it hasn't reported. The level wins over the alarm.
+   * @param {{level?: number|null, low?: boolean|null} | null | undefined} d
+   * @param {{red?: number, yellow?: number}} [limits]
+   */
+  function batteryLevel(d, { red = 10, yellow = 20 } = {}) {
+    if (!d) return null;
+    if (typeof d.level === 'number' && isFinite(d.level)) return d.level < red ? 'alert' : d.level < yellow ? 'warn' : 'fine';
+    if (typeof d.low === 'boolean') return d.low ? 'alert' : 'fine';
+    return null;
+  }
+
+  /** How full a battery glyph is (0–1): the level, else nearly empty for a low alarm and full without one. */
+  function batteryFill(d) {
+    if (!d) return 0;
+    if (typeof d.level === 'number' && isFinite(d.level)) return Math.max(0, Math.min(1, d.level / 100));
+    if (typeof d.low === 'boolean') return d.low ? 0.1 : 1;
+    return 0;
+  }
+
+  /** A battery outline with its terminal, filled to `fill` (0–1); `cls` names it and its parts (`<cls>-case` …). */
+  function batteryGlyph(parent, fill, cls) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = el('svg', { class: cls, viewBox: '0 0 24 14', 'aria-hidden': 'true' }, parent, ns);
+    el('rect', { class: `${cls}-case`, x: '1', y: '1', width: '19', height: '12', rx: '2.5' }, svg, ns);
+    el('path', { class: `${cls}-tip`, d: 'M21.5 5v4' }, svg, ns);
+    const f = Math.max(0, Math.min(1, fill));
+    if (f > 0) el('rect', { class: `${cls}-fill`, x: '3', y: '3', width: String(Math.max(1, 15 * f)), height: '8', rx: '1' }, svg, ns);
+    return svg;
+  }
+
   /** A frame's load marks for the app's diagnostics log (`wireFrame()`'s `perf=`): start, HTML, SDK ready, request. */
   function loadMarks(sdkAt) {
     const nav = /** @type {PerformanceNavigationTiming | null} */ (performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null);
@@ -1866,6 +1898,6 @@
     icons: ICONS, lights: LIGHTS, TIGHT_UNITS, KEY_PROBLEMS, COLORS, scaled, formatNumber, formatValue, decimalsSetting, valueGlyph, undoTextZoom, el, setMask, tileNames, timeFormatter,
     getTimeFormat, setTimeFormat, wireTimeFormat, setTileShadow, takeTileShadow, wireTileShadow, uses12Hours, clockTime, hourLabel, smoothValues,
     formatSince, baseTitle, lowestSlot, parseSpan, timeSpan, isTimeSpan, sixHourLog, spanSetting, slotId, wireFrame, wireRefresh, wireHaptic, pressGuard, markOffline, getDeviceIds, wireTileNames, touchGuard, onTap, messageLine, wireDeviceState,
-    onDeviceNames, temperatureIn, colorStyle, applyColors, isCustomColor, customInk, paintColor, sound, optimistic, shake, translator, heightReporter, svgIcon, wireBar, roomTiles, knownValue, okRange, okLevel,
+    onDeviceNames, temperatureIn, colorStyle, applyColors, isCustomColor, customInk, paintColor, sound, optimistic, shake, translator, heightReporter, svgIcon, wireBar, roomTiles, knownValue, okRange, okLevel, batteryLevel, batteryFill, batteryGlyph,
   };
 })();

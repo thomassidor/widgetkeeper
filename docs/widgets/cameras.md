@@ -4,7 +4,7 @@
 
 <img src="../screenshots/cameras.png" alt="Cameras on a Homey dashboard" width="358">
 
-Your cameras as a grid of snapshots that refresh every few seconds (cameras with only a video stream show a still from it). Tap one to watch it live, or pick one to be **Always live**: it plays by itself and fills the widget, a tap shows the other cameras, and it comes back after a minute. Where live video can't play, it stays on snapshots.
+Your cameras as a grid of snapshots that refresh every few seconds (cameras with only a video stream show a still from it). Tap one to watch it live, or pick one to be **Always live**: it plays by itself and fills the widget, a tap shows the other cameras, and it comes back after a minute. Where live video can't play, it stays on snapshots. A battery camera shows its battery beside its name when it runs low: yellow below 20 %, red below 10 % or when the camera reports a low battery.
 
 **Away from home:** snapshots come through Homey's cloud like everything else, but live video connects straight to the Homey, which Homey's cloud doesn't carry. So live view works on your home network, or away from home through a VPN to it (WireGuard, Tailscale, your router's own VPN). Without one, a tap says *Live view needs your home network or a VPN.*
 
@@ -14,7 +14,7 @@ To decide yourself when a camera wakes, for example at sunrise and sunset, set i
 
 **Flow cards:** *Refresh a camera's picture*.
 
-**Settings:** [rename tiles](../../README.md#tile-names), Camera 1 to 6, which list every device with a snapshot or video (Synology Surveillance Station's too), layout (a large camera at the top or bottom, or one per row), refresh interval, how long live view stays on and always live.
+**Settings:** [rename tiles](../../README.md#tile-names), Camera 1 to 6, which list every device with a snapshot or video (Synology Surveillance Station's too), layout (a large camera at the top or bottom, or one per row), refresh interval, how long live view stays on, always live, and a battery camera's battery (only when low, always or never, with or without the percentage).
 
 A widget set up before version 1.2.1 keeps the cameras picked under Devices until you fill in any of Camera 1 to 6: from then on it shows only those. So to change or remove one, fill in the cameras you want.
 

@@ -152,6 +152,10 @@ interface Window {
     knownValue: (column: { capabilityId?: string, units?: string | null } | null | undefined) => { range: { min: number | null, max: number | null }, label: string | { key: string } } | null,
     okRange: (text: unknown, column?: { capabilityId?: string, units?: string | null } | null) => { min: number | null, max: number | null } | null,
     okLevel: (value: unknown, range: { min: number | null, max: number | null } | null) => 'none' | 'plain' | 'good' | 'out' | 'far',
+    /** How a battery stands (Batteries, Cameras): `alert`, `warn`, `fine`, or null when it hasn't reported. */
+    batteryLevel: (d: { level?: number | null, low?: boolean | null } | null | undefined, limits?: { red?: number, yellow?: number }) => 'alert' | 'warn' | 'fine' | null,
+    batteryFill: (d: { level?: number | null, low?: boolean | null } | null | undefined) => number,
+    batteryGlyph: (parent: Element, fill: number, cls: string) => SVGElement,
     undoTextZoom: () => void,
     el: (tag: string, attrs?: object | null, parent?: Element | null, ns?: string) => any,
     setMask: (node: HTMLElement, url: string | null | undefined, name: string) => void,

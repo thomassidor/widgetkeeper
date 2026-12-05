@@ -65,6 +65,52 @@ describe('grid', () => {
   });
 });
 
+describe('battery', () => {
+  const bat = (id: string, battery: object | null) => ({ ...cam(id), battery });
+  /** Each tile's badge: its level and text, or null when hidden. */
+  const badges = (devices: any[], extra: object = {}) => {
+    const { tiles } = widget(devices, undefined, undefined, extra);
+    return tiles().map((t) => {
+      const b = t.querySelector<HTMLElement>('.cw-battery')!;
+      return b.style.display === 'none' ? null : `${b.getAttribute('data-level')} ${b.textContent}`.trim();
+    });
+  };
+  const set = [
+    bat('full', { level: 50, low: null }), bat('warn', { level: 15, low: null }), bat('alert', { level: 5, low: false }),
+    bat('alarm', { level: null, low: true }), bat('ok', { level: null, low: false }), bat('mains', null), cam('old'),
+    { id: 'gone', missing: true },
+  ];
+
+  it('shows only a low battery by default: yellow below 20 %, red below 10 % or with the alarm on', () => {
+    expect(badges(set)).toEqual([null, 'warn 15 %', 'alert 5 %', 'alert Low', null, null, null, null]);
+    expect(badges(set, { battery: 'nonsense' })).toEqual(badges(set));
+  });
+
+  it('shows every battery with Always, and none with Off', () => {
+    expect(badges(set, { battery: 'always' })).toEqual(['fine 50 %', 'warn 15 %', 'alert 5 %', 'alert Low', 'fine OK', null, null, null]);
+    expect(badges(set, { battery: 'off' })).toEqual([null, null, null, null, null, null, null, null]);
+  });
+
+  it('leaves out the percentage (or Low/OK) when it is turned off, keeping the glyph and its label', () => {
+    expect(badges(set, { batteryPercent: false })).toEqual([null, 'warn', 'alert', 'alert', null, null, null, null]);
+    const { tile } = widget([bat('warn', { level: 15, low: null })], undefined, undefined, { batteryPercent: false });
+    const badge = tile('warn').querySelector('.cw-battery')!;
+    expect(badge.querySelector('svg')).not.toBeNull();
+    expect(badge.getAttribute('aria-label')).toBe('Battery 15 %');
+  });
+
+  it('follows a new level on the next state', () => {
+    const { w, tile } = widget([bat('a', { level: 50, low: null })]);
+    const badge = tile('a').querySelector<HTMLElement>('.cw-battery')!;
+    expect(badge.style.display).toBe('none');
+    w.setState([bat('a', { level: 8, low: null })]);
+    expect(badge.style.display).toBe('');
+    expect(badge.textContent).toBe('8 %');
+    w.setState([bat('a', { level: 90, low: null })]);
+    expect(badge.style.display).toBe('none');
+  });
+});
+
 describe('layout', () => {
   /** Which of n tiles span the row with the `layout` setting. */
   const wide = (n: number, layout?: string) => widget(Array.from({ length: n }, (_, i) => cam(`c${i}`)), undefined, undefined, { layout })

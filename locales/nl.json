@@ -397,7 +397,12 @@
     "liveFailed": "Live beeld mislukt",
     "liveH265": "H.265 kan niet live. Probeer H.264.",
     "liveAway": "Live beeld werkt alleen thuis of via een VPN.",
-    "renameFailed": "Kon de naam niet opslaan."
+    "renameFailed": "Kon de naam niet opslaan.",
+    "battery": "Batterij __level__ %",
+    "batteryLow": "Batterij bijna leeg",
+    "batteryOk": "Batterij in orde",
+    "low": "Laag",
+    "ok": "OK"
   },
   "values": {
     "selectSlots": "Kies apparaatwaarden in de widgetinstellingen.",

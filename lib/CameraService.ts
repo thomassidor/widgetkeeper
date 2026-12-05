@@ -3,6 +3,7 @@ import { readdirSync, statSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import type Homey from 'homey';
 import { getAppApi } from './appApi.js';
+import { readBattery } from './BatteryService.js';
 import { listDevicesWhere, withNone, type AutocompleteItem } from './autocomplete.js';
 import { isTransientError, readFresh } from './DeviceTracker.js';
 import { deviceImage, fetchDeviceIcon, fetchImageBase64, type DeviceImage } from './deviceIcon.js';
@@ -37,8 +38,19 @@ export type CameraDevice =
     videos: string[],
     /** The streams whose title says H.265, which Homey's WebRTC can't play. */
     h265: string[],
+    /** The battery (`measure_battery`, `alarm_battery`) for the tile's badge; null without either. */
+    battery: CameraBattery | null,
   }
   | { id: string, missing: true };
+
+/** A camera's battery level (0–100) and low alarm, each null when it hasn't reported. */
+export type CameraBattery = { level: number | null, low: boolean | null };
+
+/** The badge's battery, or null for a camera that has neither capability. */
+export function cameraBattery(device: any): CameraBattery | null {
+  const { levelCap, lowCap, level, low } = readBattery(device);
+  return levelCap || lowCap ? { level, low } : null;
+}
 
 export type Snapshot = { type: string, data: string };
 /** A kept picture, with when it was taken; `wanted`: a video-only camera's frame a Flow asked to renew. */
@@ -185,6 +197,7 @@ export default class CameraService {
           video: videos[0] ?? null,
           videos,
           h265: h265Videos(device),
+          battery: cameraBattery(device),
         };
         this.last.set(id, entry);
         return entry;

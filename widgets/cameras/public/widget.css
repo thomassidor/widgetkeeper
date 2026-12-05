@@ -84,6 +84,23 @@ html, body { background: transparent !important; }
 .cw-tile.live .cw-chip { display: block; background: var(--cw-red); animation: none; }
 @keyframes cw-pulse { from { opacity: .4; } to { opacity: 1; } }
 
+/*
+ * The battery (a battery camera's, by the `battery` setting): right of the name on a dark pill, so it reads on any
+ * picture and on the plain tile; the glyph and percentage white, yellow when low, red when nearly empty.
+ */
+.cw-battery {
+  display: flex; align-items: center; gap: 3px; flex-shrink: 0; padding: 0 5px; border-radius: 4px;
+  font-size: 11px; line-height: 16px; font-weight: var(--cw-bold); color: #FFFFFF; background: rgba(0, 0, 0, .45);
+}
+.cw-battery[data-level="warn"] { color: #F5C518; } /* kit.css's yellow and red: the widget has no colour style (not .wk) */
+.cw-battery[data-level="alert"] { color: #F25F5C; }
+.cw-battery-glyph { width: 17px; height: 10px; display: block; }
+.cw-battery-glyph-case, .cw-battery-glyph-tip { fill: none; stroke: currentColor; stroke-width: 1.6; }
+.cw-battery-glyph-tip { stroke-linecap: round; }
+.cw-battery-glyph-fill { fill: currentColor; }
+.cw-battery-pct { white-space: nowrap; }
+.cw.renaming .cw-battery { display: none !important; }
+
 /* A stale snapshot: the time it was taken, top right. */
 .cw-badge, .cw-note {
   position: absolute; top: 6px; right: 6px; padding: 0 6px; border-radius: 4px;

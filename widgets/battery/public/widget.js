@@ -5,10 +5,8 @@
  * when fine with `greenWhenFine`. Plain browser JS (served as-is).
  */
 (function () {
-  const { el, formatNumber, applyColors, messageLine, tileNames, markOffline } = window.WidgetkeeperKit; // ../spacer/kit.js, loaded first
+  const { el, formatNumber, applyColors, messageLine, tileNames, markOffline, batteryLevel, batteryFill, batteryGlyph } = window.WidgetkeeperKit; // ../spacer/kit.js, loaded first
   'use strict';
-
-  const SVG_NS = 'http://www.w3.org/2000/svg';
 
   const DEFAULT_STRINGS = {
     title: 'Batteries',
@@ -27,19 +25,6 @@
   function percent(value, fallback) {
     const n = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
     return typeof n === 'number' && isFinite(n) ? Math.max(0, Math.min(100, n)) : fallback;
-  }
-
-  /**
-   * How a battery stands: `alert` below `red`, `warn` below `yellow`, else `fine`; a low alarm on is `alert`, off
-   * `fine`; null when it hasn't reported. The level wins over the alarm.
-   * @param {{level?: number|null, low?: boolean|null}} d
-   * @param {{red?: number, yellow?: number}} [limits]
-   */
-  function batteryLevel(d, { red = 10, yellow = 20 } = {}) {
-    if (!d) return null;
-    if (typeof d.level === 'number' && isFinite(d.level)) return d.level < red ? 'alert' : d.level < yellow ? 'warn' : 'fine';
-    if (typeof d.low === 'boolean') return d.low ? 'alert' : 'fine';
-    return null;
   }
 
   /**
@@ -63,15 +48,8 @@
       .map(({ d }) => d);
   }
 
-  /** A battery outline with its terminal, filled to `fill` (0–1). */
-  function glyph(parent, fill) {
-    const svg = el('svg', { class: 'bt-glyph', viewBox: '0 0 24 14', 'aria-hidden': 'true' }, parent, SVG_NS);
-    el('rect', { class: 'bt-glyph-case', x: '1', y: '1', width: '19', height: '12', rx: '2.5' }, svg, SVG_NS);
-    el('path', { class: 'bt-glyph-tip', d: 'M21.5 5v4' }, svg, SVG_NS);
-    const f = Math.max(0, Math.min(1, fill));
-    if (f > 0) el('rect', { class: 'bt-glyph-fill', x: '3', y: '3', width: String(Math.max(1, 15 * f)), height: '8', rx: '1' }, svg, SVG_NS);
-    return svg;
-  }
+  /** A battery outline filled to `fill` (0–1): the kit's, with this widget's classes. */
+  const glyph = (parent, fill) => batteryGlyph(parent, fill, 'bt-glyph');
 
   /**
    * @param {HTMLElement} root
@@ -131,13 +109,6 @@
       return { num: '–', pct: false };
     }
 
-    /** How full the glyph is: the level, else nearly empty for Low and full for OK. */
-    function fillOf(d) {
-      if (typeof d.level === 'number' && isFinite(d.level)) return d.level / 100;
-      if (typeof d.low === 'boolean') return d.low ? 0.1 : 1;
-      return 0;
-    }
-
     function cell(grid, d) {
       const node = el('div', { class: 'bt-cell', 'data-key': d.id, role: 'img' }, grid);
       if ('missing' in d) {
@@ -154,12 +125,12 @@
       const tone = level === 'fine' && (!green || d.offline) ? null : level;
       if (tone) node.dataset.tone = tone;
       markOffline(node, d.offline, t('unavailable'));
-      node.style.setProperty('--bt-lvl', String(Math.max(0, Math.min(1, fillOf(d)))));
+      node.style.setProperty('--bt-lvl', String(batteryFill(d)));
       const top = el('div', { class: 'bt-top' }, node);
       const { num, pct } = valueText(d);
       const n = el('span', { class: 'bt-num', text: num }, top);
       if (pct) el('span', { class: 'bt-pct', text: '%' }, n);
-      glyph(top, fillOf(d));
+      glyph(top, batteryFill(d));
       el('div', { class: 'bt-label', dir: 'auto', text: nameOf(d) }, node);
       node.setAttribute('aria-label', `${nameOf(d)}: ${num}${pct ? ' %' : ''}`);
       if (tone && root.classList.contains('bt-fill')) inks(node);

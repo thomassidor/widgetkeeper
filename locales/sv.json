@@ -397,7 +397,12 @@
     "liveFailed": "Livebild misslyckades",
     "liveH265": "H.265 kan inte visas live. Prova H.264.",
     "liveAway": "Live kräver hemnätverket eller en VPN.",
-    "renameFailed": "Kunde inte spara namnet."
+    "renameFailed": "Kunde inte spara namnet.",
+    "battery": "Batteri __level__ %",
+    "batteryLow": "Lågt batteri",
+    "batteryOk": "Batteri OK",
+    "low": "Lågt",
+    "ok": "OK"
   },
   "values": {
     "selectSlots": "Välj enhetsvärden i widgetinställningarna.",

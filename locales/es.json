@@ -397,7 +397,12 @@
     "liveFailed": "Falló el vídeo en vivo",
     "liveH265": "H.265 no se ve en directo. Prueba H.264.",
     "liveAway": "El directo requiere la red de casa o una VPN.",
-    "renameFailed": "No se pudo guardar el nombre."
+    "renameFailed": "No se pudo guardar el nombre.",
+    "battery": "Batería __level__ %",
+    "batteryLow": "Batería baja",
+    "batteryOk": "Batería correcta",
+    "low": "Baja",
+    "ok": "OK"
   },
   "values": {
     "selectSlots": "Elige valores en los ajustes del widget.",
