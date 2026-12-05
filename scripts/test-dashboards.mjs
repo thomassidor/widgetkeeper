@@ -255,7 +255,9 @@ const BUILD = {
     return { cols: 2, widgets: [
       w('adaptive', 'Defaults · six tiles, nothing pinned'),
       w('adaptive', 'Nine tiles · two lights pinned · Vivid', { count: '9', colorStyle: 'deep' }, lights),
-      w('adaptive', 'Three tiles · no greeting · yellow', { count: '3', greeting: false, color: 'yellow' }),
+      w('adaptive', 'Three tiles · no reason line · yellow', { count: '3', details: false, color: 'yellow' }),
+      w('adaptive', 'Pill · nine tiles · two lights pinned', { tileStyle: 'pill', count: '9' }, lights),
+      w('adaptive', 'Pill · no reason line · Vivid', { tileStyle: 'pill', details: false, colorStyle: 'deep' }),
       w('adaptive', 'Double press · locks only · a lock pinned', { press: 'double', pressFor: 'locks' }, locks),
       w('adaptive', 'Long press', { press: 'long' }),
       w('adaptive', 'A deleted device pinned', {}, [MISSING]),

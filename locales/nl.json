@@ -70,12 +70,7 @@
     "minutesAgo": "__count__ min geleden",
     "hoursAgo": "__count__ u geleden",
     "yesterday": "Gisteren",
-    "daysAgo": "__count__ dagen geleden",
-    "morning": "Goedemorgen — meestal nu:",
-    "afternoon": "Vanmiddag — meestal nu:",
-    "evening": "Vanavond — meestal nu:",
-    "night": "Vannacht — meestal nu:",
-    "learning": "Recent gebruikt — nog aan het leren"
+    "daysAgo": "__count__ dagen geleden"
   },
   "groupaction": {
     "selectDevices": "Kies apparaten in de widgetinstellingen.",

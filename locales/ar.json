@@ -70,12 +70,7 @@
     "minutesAgo": "قبل __count__ د",
     "hoursAgo": "قبل __count__ س",
     "yesterday": "أمس",
-    "daysAgo": "قبل __count__ أيام",
-    "morning": "صباح الخير — عادةً الآن:",
-    "afternoon": "بعد الظهر — عادةً الآن:",
-    "evening": "هذا المساء — عادةً الآن:",
-    "night": "الليلة — عادةً الآن:",
-    "learning": "المستخدمة مؤخرًا — ما زال يتعلم"
+    "daysAgo": "قبل __count__ أيام"
   },
   "groupaction": {
     "selectDevices": "اختر الأجهزة في إعدادات الأداة.",

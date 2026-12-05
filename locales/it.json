@@ -70,12 +70,7 @@
     "minutesAgo": "__count__ min fa",
     "hoursAgo": "__count__ h fa",
     "yesterday": "Ieri",
-    "daysAgo": "__count__ giorni fa",
-    "morning": "Buongiorno — di solito ora:",
-    "afternoon": "Questo pomeriggio — di solito ora:",
-    "evening": "Stasera — di solito ora:",
-    "night": "Stanotte — di solito ora:",
-    "learning": "Usati di recente — sto ancora imparando"
+    "daysAgo": "__count__ giorni fa"
   },
   "groupaction": {
     "selectDevices": "Scegli i dispositivi nelle impostazioni.",

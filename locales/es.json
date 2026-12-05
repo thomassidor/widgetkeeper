@@ -70,12 +70,7 @@
     "minutesAgo": "hace __count__ min",
     "hoursAgo": "hace __count__ h",
     "yesterday": "Ayer",
-    "daysAgo": "hace __count__ días",
-    "morning": "Buenos días — lo habitual ahora:",
-    "afternoon": "Esta tarde — lo habitual ahora:",
-    "evening": "Esta noche — lo habitual ahora:",
-    "night": "Esta madrugada — lo habitual ahora:",
-    "learning": "Usados recientemente — aún aprendiendo"
+    "daysAgo": "hace __count__ días"
   },
   "groupaction": {
     "selectDevices": "Elige dispositivos en los ajustes del widget.",

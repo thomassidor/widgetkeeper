@@ -29,12 +29,6 @@ html, body { background: transparent !important; }
 .ad * { box-sizing: border-box; }
 .ad [dir="auto"] { text-align: left; }
 
-/* The greeting: 14 bold, the native tiles' name size, over the buttons. */
-.ad-greeting {
-  font-size: var(--ad-fs-small); line-height: var(--ad-lh-small); font-weight: var(--ad-bold); padding: 0 2px;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-
 .ad-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--homey-su-2, 8px); }
 
 /* A square button (104 px): the device's icon big and centred, the name, and why it's there or its state. */
@@ -74,6 +68,20 @@ html, body { background: transparent !important; }
   font-size: var(--ad-fs-small); line-height: 18px; font-weight: var(--ad-bold);
 }
 .ad-line { font-size: 12px; line-height: 16px; min-height: 16px; } /* the 12/16 label size (no token) */
+
+/* Without the reason and state (`details` off): the name alone, and a shorter square. */
+.ad-plain .ad-line { display: none; }
+.ad-plain .ad-tile { height: 88px; }
+
+/* Pill (`tileStyle`): 52 px, 3 per row, the icon (22 px) beside the name (13 bold) over the line; 44 px without it. */
+.ad-pill .ad-tile { height: 52px; flex-direction: row; justify-content: flex-start; gap: 7px; padding: 0 8px 0 9px; }
+.ad-pill.ad-plain .ad-tile { height: 44px; }
+.ad-pill .ad-icon { width: 22px; height: 22px; }
+.ad-pill .ad-icon.fallback { width: 18px; height: 18px; margin: 2px; border-radius: 4px; }
+.ad-pill .ad-text { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+.ad-pill .ad-name, .ad-pill .ad-line { text-align: left !important; }
+.ad-pill .ad-name { margin-top: 0; font-size: 13px; line-height: 17px; }
+.ad-pill .ad-pin { top: 4px; left: 4px; width: 8px; height: 8px; }
 
 /* Away from rest (on, unlocked, open, playing): Quick Actions' tint, its icon in the colour. */
 .ad-tile.active { background: color-mix(in srgb, var(--ad-accent) 22%, var(--ad-tile)); }

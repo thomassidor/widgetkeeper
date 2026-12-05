@@ -13,7 +13,8 @@ window.mountAdaptiveWidget = function (Homey, { root, frame }) {
   const widget = window.createAdaptiveWidget(root, {
     t: (key, tokens) => Homey.__(key, tokens),
     count: settings.count,
-    greeting: settings.greeting !== false,
+    tileStyle: settings.tileStyle,
+    details: settings.details !== false,
     press: settings.press,
     pressFor: settings.pressFor,
     color: settings.color,

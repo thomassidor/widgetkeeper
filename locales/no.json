@@ -70,12 +70,7 @@
     "minutesAgo": "for __count__ min siden",
     "hoursAgo": "for __count__ t siden",
     "yesterday": "I går",
-    "daysAgo": "for __count__ dager siden",
-    "morning": "God morgen — pleier nå:",
-    "afternoon": "I ettermiddag — pleier nå:",
-    "evening": "I kveld — pleier nå:",
-    "night": "I natt — pleier nå:",
-    "learning": "Nylig brukt — lærer fortsatt"
+    "daysAgo": "for __count__ dager siden"
   },
   "groupaction": {
     "selectDevices": "Velg enheter i widgetinnstillingene.",

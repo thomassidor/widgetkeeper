@@ -70,12 +70,7 @@
     "minutesAgo": "__count__ min temu",
     "hoursAgo": "__count__ godz. temu",
     "yesterday": "Wczoraj",
-    "daysAgo": "__count__ dni temu",
-    "morning": "Dzień dobry — zwykle teraz:",
-    "afternoon": "Po południu — zwykle teraz:",
-    "evening": "Wieczorem — zwykle teraz:",
-    "night": "W nocy — zwykle teraz:",
-    "learning": "Ostatnio używane — wciąż się uczy"
+    "daysAgo": "__count__ dni temu"
   },
   "groupaction": {
     "selectDevices": "Wybierz urządzenia w ustawieniach widżetu.",
