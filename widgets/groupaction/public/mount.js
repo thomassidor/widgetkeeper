@@ -14,6 +14,7 @@ window.mountGroupActionWidget = function (Homey, { root, frame }) {
   const widget = window.createGroupActionWidget(root, {
     t: (key, tokens) => Homey.__(key, tokens),
     name: settings.name,
+    tileStyle: settings.tileStyle,
     press: settings.press,
     color: settings.color,
     colorStyle: settings.colorStyle,

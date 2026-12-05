@@ -142,6 +142,7 @@
       v('orange', 'Without the levels\' colours, in orange', { tint: false, color: 'orange' })],
     groupaction: [LIGHT, VIVID,
       v('off', 'Everything off, the doors locked', { scene: 'off' }),
+      v('compact', 'Compact tile style', { tileStyle: 'compact' }),
       v('yellow', 'Light · In yellow', { color: 'yellow' }, true),
       v('leftout', 'A device with another action left out', { scene: 'leftout' }),
       v('buttons', 'Light · Buttons: a count, no switch', { scene: 'buttons' }, true),

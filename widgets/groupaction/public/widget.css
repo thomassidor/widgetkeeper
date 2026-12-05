@@ -38,6 +38,12 @@ html, body { background: transparent !important; }
   transition: background-color .15s, color .15s, transform .1s;
   isolation: isolate; -webkit-touch-callout: none;
 }
+/* Compact (`tileStyle: compact`): Quick Actions' compact tile in dark mode, darker with the native tiles' 1px rim. */
+.homey-dark-mode .ga.ga-compact, .ga.ga-compact.homey-dark-mode { --ga-tile: var(--wk-surface, #181920); }
+.homey-dark-mode .ga-compact .ga-tile::after, .ga.ga-compact.homey-dark-mode .ga-tile::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .05), inset 0 0 0 1px rgb(255 255 255 / .03);
+}
 .ga-tile:active:not(:disabled), .ga-tile.pressing:not(:disabled) { transform: scale(.98); }
 .ga-tile:disabled { cursor: default; }
 

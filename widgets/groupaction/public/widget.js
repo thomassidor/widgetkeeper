@@ -59,7 +59,7 @@
   /**
    * @param {HTMLElement} root
    * @param {{ t?: (key: string, tokens?: object) => string, name?: string, color?: string, colorStyle?: string,
-   *   press?: 'single' | 'double' | 'long',
+   *   press?: 'single' | 'double' | 'long', tileStyle?: string,
    *   onTrigger?: (deviceId: string, value: boolean) => Promise<any>, onHaptic?: () => void,
    *   onHeight?: (h: number) => void }} opts
    */
@@ -75,6 +75,8 @@
     const message = messageLine(() => render(), { clear: () => { devices = []; } });
 
     root.classList.add('ga');
+    // Compact (`tileStyle: compact`): Quick Actions' compact tile's darker fill and rim in dark mode; Pill (the default) as before.
+    root.classList.toggle('ga-compact', opts.tileStyle === 'compact');
     applyColors(root, { style: opts.colorStyle, color: opts.color, fallback: 'blue' });
     root.style.setProperty('--ga-hold', `${guard.holdMs}ms`); // the long press's fill
 

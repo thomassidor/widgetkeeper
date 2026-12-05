@@ -26,6 +26,11 @@ function widget(devices: any[], options: object = {}, onTrigger: any = vi.fn(asy
 }
 
 describe('render', () => {
+  it('is a pill unless Tile style is Compact', () => {
+    for (const tileStyle of [undefined, 'pill', 'bogus']) expect(widget([light('a', true)], { tileStyle }).root.classList.contains('ga-compact')).toBe(false);
+    expect(widget([light('a', true)], { tileStyle: 'compact' }).root.classList.contains('ga-compact')).toBe(true);
+  });
+
   it('names the tile after the room the devices share, and counts how many are on', () => {
     const { text, dots, level, tile } = widget([light('a', true), light('b', false), light('c', true), light('d', false)]);
     expect(text('ga-name')).toBe('Living room');
