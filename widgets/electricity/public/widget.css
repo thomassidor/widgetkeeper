@@ -45,6 +45,13 @@ html, body { margin: 0; }
 .ew .dot-core.live { fill: var(--ew-green); }
 .ew .dot-core.price { fill: var(--ew-blue); }
 .ew .dot-core.usage { fill: var(--ew-usage-dot); }
+/* Without color-mix() (Safari before 16.2; chart.css): the same toned-down dot as opacity over the card. */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .ew .dot-ring.usage { stroke: var(--ew-usage); stroke-opacity: .65; }
+  .ew .dot-core.usage { fill: var(--ew-usage); fill-opacity: .65; }
+  .ew .ew-usage-chart .dot-ring.usage, .ew .dot-ring.usage.export { stroke-opacity: 1; }
+  .ew .ew-usage-chart .dot-core.usage, .ew .dot-core.usage.export { fill-opacity: 1; }
+}
 .ew .usage-dot { fill: var(--ew-usage); stroke: var(--ew-card); stroke-width: 2; }
 /* The part of a trace below zero (solar export); `exportSplit()` in chart.js clips it. */
 .ew .live-line.export, .ew .usage-line.export { stroke: var(--ew-export); }

@@ -154,6 +154,20 @@ html, body { background: transparent !important; }
 .wb-arc-cap, .wb-arc-knob, .wb-arc-knob-in { fill: none; stroke-linecap: round; }
 .wb-arc-range { stroke: color-mix(in srgb, var(--wb-text) 45%, transparent); }
 .wb.wk-deep .wb-k-arc:not(.wb-zoned) .wb-arc-range { stroke: color-mix(in srgb, var(--wk-c-bright) 70%, var(--wb-text)); }
+/* Without color-mix() (Safari before 16.2; Chart · Gauge's fallback): the arc's track, levels and range as opacity, so
+   they don't vanish; the level ends' dots would double up there, so the ends are square. */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .wb-arc-track { stroke: var(--wb-text); stroke-opacity: .09; }
+  .wb.wk-deep .wb-arc-track { stroke: var(--wk-c-bright); stroke-opacity: .22; }
+  .wb-arc-zone { stroke-opacity: .28; }
+  .wb.wk-deep .wb-arc-zone { stroke-opacity: .5; }
+  .wb-arc-zone.green { stroke: var(--wk-green-bright, #71D51B); }
+  .wb-arc-zone.yellow { stroke: var(--wk-yellow-bright, #F5C518); }
+  .wb-arc-zone.red { stroke: var(--wk-red-bright, #F25F5C); }
+  .wb-arc-cap { display: none; }
+  .wb-arc-range { stroke: var(--wb-text); stroke-opacity: .45; }
+  .wb.wk-deep .wb-k-arc:not(.wb-zoned) .wb-arc-range { stroke: var(--wk-c-bright); stroke-opacity: .7; }
+}
 .wb-arc-fill, .wb-arc-knob { stroke: var(--wk-c-bright); }
 .wb-arc-fill.green, .wb-arc-knob.green { stroke: var(--wk-green-bright, #71D51B); }
 .wb-arc-fill.yellow, .wb-arc-knob.yellow { stroke: var(--wk-yellow-bright, #F5C518); }
@@ -414,6 +428,7 @@ html, body { background: transparent !important; }
 .wb-ring-track { stroke: var(--wb-track); }
 .wb-ring-fill { stroke-linecap: round; transition: stroke-dasharray .3s; }
 .wb-tile.wb-colored .wb-ring-track { stroke: color-mix(in srgb, var(--wb-text) 14%, transparent); }
+@supports not (color: color-mix(in srgb, red, red)) { .wb-tile.wb-colored .wb-ring-track { stroke: var(--wb-text); stroke-opacity: .14; } }
 .wb-ring-mid { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
 .wb-ring-mid .wb-value { font-size: var(--wb-fs-small); font-weight: var(--wb-bold); }
 .wb-rings-2 .wb-ring-mid .wb-value { font-size: 12px; }
