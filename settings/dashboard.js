@@ -914,6 +914,10 @@
   /** The most the page dims: never black, so the bar's pen and Settings stay findable. */
   const MAX_DIM = 80;
   const CONFIRM_MS = 3000;
+  /** How long a request to the app may take before it counts as failed. */
+  const REQUEST_MS = 30000;
+  /** How long leaving an editor waits for its queued saves. */
+  const SAVE_WAIT_MS = 5000;
   /** A press on a widget's bar that moves this far is a drag. */
   const DRAG_SLOP = 6;
   /** Near the window's top or bottom edge, a drag scrolls the page. */
@@ -1327,7 +1331,7 @@
       if (wd.session) params.push(`session=${encodeURIComponent(wd.session)}`);
       if (AWAY) params.push('away=1');
       const url = params.length ? `${path}${path.includes('?') ? '&' : '?'}${params.join('&')}` : path;
-      return fetchJson(method, `/api/app/${APP_ID}${url}`, body, true, keepalive);
+      return fetchJson(method, `/api/app/${APP_ID}${url}`, body, true, keepalive, REQUEST_MS);
     }
 
     /**
@@ -1338,13 +1342,28 @@
       return fetchJson(method, `/api${path}`, body, false);
     }
 
-    async function fetchJson(method, url, body, ours, keepalive = false) {
+    /**
+     * `ms`: how long the app's answer may take. A request that never answers (a busy Homey, a tablet's connection gone
+     * dead in its sleep) would otherwise hold up every save queued after it, and Done with them.
+     */
+    async function fetchJson(method, url, body, ours, keepalive = false, ms = 0) {
       const headers = { Authorization: `Bearer ${wd.key}` };
       if (body !== undefined) headers['Content-Type'] = 'application/json';
-      const res = await fetch(url, {
-        method, headers, body: body === undefined ? undefined : JSON.stringify(body), ...(keepalive ? { keepalive } : {}),
-      });
-      const text = await res.text();
+      const abort = ms && typeof AbortController === 'function' ? new AbortController() : null;
+      const timer = abort ? setTimeout(() => abort.abort(), ms) : null;
+      let res, text;
+      try {
+        res = await fetch(url, {
+          method, headers, body: body === undefined ? undefined : JSON.stringify(body), ...(keepalive ? { keepalive } : {}),
+          ...(abort ? { signal: abort.signal } : {}),
+        });
+        text = await res.text();
+      } catch (err) {
+        if (abort && abort.signal.aborted) throw Object.assign(new Error(`No answer in ${ms / 1000} s`), { timedOut: true });
+        throw err;
+      } finally {
+        clearTimeout(timer);
+      }
       let data = null;
       try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
       if (res.status === 401 || (ours && res.status === 403)) {
@@ -1466,6 +1485,21 @@
 
 
     wd.saving = Promise.resolve();
+    /** The queued saves, but waited for at most `ms`: leaving an editor never hangs on a save that doesn't answer. */
+    wd.saved = (ms = SAVE_WAIT_MS) => Promise.race([wd.saving.catch(() => {}), new Promise(r => setTimeout(r, ms))]);
+    /** A button whose tap waits for the saves (Done): says so at once, and takes no second tap meanwhile. */
+    wd.waitButton = (node, on) => {
+      if (on && !node.classList.contains('busy')) {
+        node.dataset.label = node.textContent || '';
+        node.textContent = t('builderSaving');
+      } else if (!on && node.classList.contains('busy')) {
+        node.textContent = node.dataset.label || '';
+        delete node.dataset.label;
+      }
+      node.classList.toggle('busy', on);
+      if (on) node.setAttribute('aria-busy', 'true');
+      else node.removeAttribute('aria-busy');
+    };
     const deleted = new Set(); // dashboards being deleted, or deleted: never saved again
     /**
      * Saves the dashboard as it is now (one save at a time, in order). When nothing changed meanwhile, the editor
@@ -1688,7 +1722,7 @@
       if (/code=/.test(location.hash)) { start(); return; }
       // Leaving the editor: wait for the last save, so the view shows what was saved (not for ever: a save that
       // hangs mustn't keep the page in the editor, as happened leaving one with a Widget Builder widget).
-      await Promise.race([wd.saving.catch(() => {}), new Promise(r => setTimeout(r, 5000))]);
+      await wd.saved();
       route();
     });
     keepAwake.set(storageGet(AWAKE_STORAGE) === '1');

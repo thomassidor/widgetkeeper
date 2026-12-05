@@ -554,7 +554,14 @@
       b.redoNode = redo;
       const done = el('a', 'wd-btn primary', t('done'));
       done.href = '#/builder';
-      done.addEventListener('click', async (e) => { e.preventDefault(); await flush(); wd.leaveEditor('#/builder'); });
+      done.addEventListener('click', async (e) => {
+        e.preventDefault();
+        if (done.classList.contains('busy')) return;
+        wd.waitButton(done, true);
+        await flush(true);
+        wd.waitButton(done, false);
+        wd.leaveEditor('#/builder');
+      });
       const end = el('span', 'wd-bar-end');
       end.append(status, undo, redo, done);
       return end;
@@ -1761,10 +1768,11 @@
       return wd.saving;
     }
 
-    /** Sends a save that's waiting, before leaving. */
-    async function flush() {
+    /** Sends a save that's waiting, before leaving; `capped`: waits at most 5 s for the queue (Done). */
+    async function flush(capped = false) {
       if (b && b.saveTimer) save();
-      await wd.saving;
+      if (capped) await wd.saved();
+      else await wd.saving;
     }
 
     function setStatus(s) {
@@ -2385,7 +2393,7 @@
       const actions = el('div', 'wd-row');
       const open = el('a', 'wd-btn quiet small', t('builderEditReady'));
       open.href = `#/builder/${d.id}`;
-      open.addEventListener('click', async (e) => { e.preventDefault(); await flush(); location.hash = open.getAttribute('href'); });
+      open.addEventListener('click', async (e) => { e.preventDefault(); await flush(true); location.hash = open.getAttribute('href'); });
       actions.append(button('wd-btn small', t('builderDetach'), () => detach(p)), open);
       body.append(actions, shownRow(p));
       // Its own device, where the ready-made works with any device; without one, the widget's.

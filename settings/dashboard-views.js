@@ -696,10 +696,15 @@
 
       const done = el('a', 'wd-btn primary', t('done'));
       done.href = `#/d/${d.id}`;
-      // Once the queued saves are in, and only if they worked: a failed one stays here with its message.
+      // Once the queued saves are in (at most 5 s: a save that doesn't answer mustn't keep the page here, its failure
+      // shows later as a toast), and only if they worked: a failed one stays here with its message. The tap shows at once.
       done.addEventListener('click', (e) => {
         e.preventDefault();
-        (wd.hasSaveProblem() ? persist() : wd.saving).then(() => {
+        if (done.classList.contains('busy')) return;
+        wd.waitButton(done, true);
+        if (wd.hasSaveProblem()) persist();
+        wd.saved().then(() => {
+          wd.waitButton(done, false);
           if (wd.hasSaveProblem() || !wd.current || !wd.current.editing || wd.current.dashboard.id !== d.id) return;
           wd.leaveEditor(done.getAttribute('href'));
         });

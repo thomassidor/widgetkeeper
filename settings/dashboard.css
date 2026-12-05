@@ -221,6 +221,7 @@ a.wd-nav-row:hover, button.wd-nav-row:hover { background: color-mix(in srgb, var
 .wd-btn.danger.armed { background: color-mix(in srgb, var(--wd-red) 75%, #000000); } /* tap again to confirm */
 .wd-btn.small { min-height: 32px; padding: 0 10px; }
 .wd-btn:disabled { opacity: .5; cursor: default; }
+.wd-btn.busy { opacity: .7; cursor: progress; } /* Done while the saves go in: "Saving…", no second tap */
 
 .wd-input {
   box-sizing: border-box; min-height: 40px; padding: 8px 12px; border: 1px solid var(--wd-line); border-radius: 8px;
