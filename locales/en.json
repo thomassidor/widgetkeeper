@@ -397,7 +397,12 @@
     "liveFailed": "Live view failed",
     "liveH265": "H.265 can't play live. Try H.264.",
     "liveAway": "Live view needs your home network or a VPN.",
-    "renameFailed": "Could not save the name."
+    "renameFailed": "Could not save the name.",
+    "battery": "Battery __level__ %",
+    "batteryLow": "Battery low",
+    "batteryOk": "Battery OK",
+    "low": "Low",
+    "ok": "OK"
   },
   "values": {
     "selectSlots": "Pick device values in the widget settings.",

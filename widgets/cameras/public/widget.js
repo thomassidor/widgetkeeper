@@ -7,11 +7,12 @@
  * page shows again). A camera with video but no snapshot (Aqara's) gets a frame grabbed from a
  * short-lived stream instead, at most once a minute. From a 5-minute refresh up (battery cameras) the app keeps
  * the last picture, so showing the page asks no camera until a picture is due; with Only by Flow (`refreshMs`
- * Infinity) only the Flow card takes a new one.
+ * Infinity) only the Flow card takes a new one. A battery camera's caption shows its battery when it's low (or always,
+ * or never: the `battery` setting): yellow below 20 %, red below 10 % or with its low-battery alarm on.
  * Plain browser JS (served as-is).
  */
 (function () {
-  const { el, tileNames, timeFormatter, onTap, touchGuard, messageLine, openVideoStream, playCameraStream, STREAM_NEXT_MS, STREAM_LAST_MS } = window.WidgetkeeperKit; // ../spacer/kit.js, loaded first
+  const { el, tileNames, timeFormatter, batteryLevel, batteryFill, batteryGlyph, onTap, touchGuard, messageLine, openVideoStream, playCameraStream, STREAM_NEXT_MS, STREAM_LAST_MS } = window.WidgetkeeperKit; // ../spacer/kit.js, loaded first
   'use strict';
 
   const LIVE_MAX_MS = 5 * 60e3; // the default, and for a missing or unknown `liveFor`
@@ -35,7 +36,17 @@
     liveH265: 'H.265 can\'t play live. Try H.264.',
     liveAway: 'Live view needs your home network or a VPN.',
     renameFailed: 'Could not save the name.',
+    battery: 'Battery __level__ %',
+    batteryLow: 'Battery low',
+    batteryOk: 'Battery OK',
+    low: 'Low',
+    ok: 'OK',
   };
+
+  /** The `battery` setting: when a camera's tile shows its battery. A missing or unknown value is `low`. */
+  function batteryMode(value) {
+    return value === 'off' || value === 'always' ? value : 'low';
+  }
 
   /** Loads an image off-screen, so a tile only swaps once the new snapshot has decoded. */
   /** The video's current frame as a JPEG data URL, or null before it has a size. */
@@ -94,7 +105,8 @@
    *   api?: (method: string, path: string, body?: object) => Promise<any>,
    *   report?: (text: string, warn?: boolean) => void, onHeight?: (h: number) => void,
    *   now?: () => number, renameTiles?: boolean, onRename?: (key: string, name: string) => Promise<any>,
-   *   liveView?: boolean, liveFor?: string, autoLive?: string, layout?: string, timeFormat?: string }} opts
+   *   liveView?: boolean, liveFor?: string, autoLive?: string, layout?: string, timeFormat?: string,
+   *   battery?: string, batteryPercent?: boolean }} opts
    */
   function createCamerasWidget(root, opts = {}) {
     const t = window.WidgetkeeperKit.translator('cameras', DEFAULT_STRINGS, opts);
@@ -107,8 +119,10 @@
     const liveView = opts.liveView !== false;
     /** Always live: the camera that plays by itself, without the `liveFor` limit. */
     const autoId = liveView && typeof opts.autoLive === 'string' && opts.autoLive ? opts.autoLive : null;
+    const showBattery = batteryMode(opts.battery);
+    const batteryPercent = opts.batteryPercent !== false;
 
-    let devices = []; // [{ id, name, icon, image: { id, url, lastUpdated } | null, video, videos, h265 } | { id, missing }]
+    let devices = []; // [{ id, name, icon, image: { id, url, lastUpdated } | null, video, videos, h265, battery: { level, low } | null } | { id, missing }]
     // What failed: a lasting message replaces the content, a transient one goes by itself.
     const message = messageLine(() => render(), { clear: () => { devices = []; resumeId = null; stopLive(); } });
     const touches = touchGuard(); // the tiles' taps
@@ -149,7 +163,7 @@
     const messageEl = el('div', { class: 'cw-message', dir: 'auto' }, root);
     /**
      * @type {Map<string, {tile: HTMLElement, img: HTMLImageElement, video: HTMLVideoElement, icon: HTMLElement,
-     *   name: HTMLElement, badge: HTMLElement, note: HTMLElement, loadedAt: number, noteTimer: any,
+     *   name: HTMLElement, battery: HTMLElement, batteryKey: string, badge: HTMLElement, note: HTMLElement, loadedAt: number, noteTimer: any,
      *   grabAt: number | null, grabFailed: boolean, askedAt: number | null, frameRead: boolean, due: boolean}>}
      */
     const tiles = new Map();
@@ -584,6 +598,8 @@
       const icon = el('span', { class: 'cw-icon' }, node);
       const overlay = el('div', { class: 'cw-overlay' }, node);
       const name = el('span', { class: 'cw-name', dir: 'auto' }, overlay);
+      const battery = el('span', { class: 'cw-battery', role: 'img' }, overlay);
+      battery.style.display = 'none';
       const chip = el('span', { class: 'cw-chip' }, overlay);
       chip.textContent = t('live');
       const badge = el('span', { class: 'cw-badge' }, node);
@@ -591,7 +607,7 @@
       const noteEl = el('span', { class: 'cw-note', dir: 'auto' }, node);
       noteEl.style.display = 'none';
       tile = {
-        tile: node, img, video, icon, name, badge, note: noteEl, loadedAt: 0, noteTimer: null,
+        tile: node, img, video, icon, name, battery, batteryKey: '', badge, note: noteEl, loadedAt: 0, noteTimer: null,
         grabAt: null, grabFailed: false, askedAt: null, frameRead: false, due: false,
       };
 
@@ -602,6 +618,33 @@
     }
 
     const setMask = (node, url) => window.WidgetkeeperKit.setMask(node, url, '--cw-mask');
+
+    /**
+     * The caption's battery, right of the name: the glyph filled to the level, yellow or red when low (the kit's
+     * `batteryLevel()`, Batteries' 20 and 10 %), and the percentage (Low/OK without a level) unless `batteryPercent` is off. Drawn again only
+     * when it changed, as render() runs on every snapshot.
+     */
+    function renderBattery(tile, battery) {
+      const level = batteryLevel(battery);
+      const shown = !!level && (showBattery === 'always' || (showBattery === 'low' && level !== 'fine'));
+      // The percentage, or Low/OK for a camera that only has the alarm (as Batteries), unless `batteryPercent` is off.
+      const text = !shown || !batteryPercent ? null
+        : typeof battery.level === 'number' ? `${Math.round(battery.level)} %` : t(level === 'fine' ? 'ok' : 'low');
+      const key = shown ? `${level}|${batteryFill(battery)}|${text}` : '';
+      if (key === tile.batteryKey) return;
+      tile.batteryKey = key;
+      const node = tile.battery;
+      node.textContent = '';
+      node.style.display = shown ? '' : 'none';
+      if (!shown) { node.removeAttribute('data-level'); node.removeAttribute('aria-label'); return; }
+      node.setAttribute('data-level', level);
+      batteryGlyph(node, batteryFill(battery), 'cw-battery-glyph');
+      if (text != null) el('span', { class: 'cw-battery-pct', text }, node);
+      const label = typeof battery.level === 'number' ? t('battery', { level: Math.round(battery.level) })
+        : t(level === 'fine' ? 'batteryOk' : 'batteryLow');
+      node.setAttribute('aria-label', label);
+      node.setAttribute('title', label);
+    }
 
     const reportHeight = window.WidgetkeeperKit.heightReporter(root, opts);
     function render() {
@@ -633,6 +676,7 @@
         tile.tile.classList.toggle('wide', spansRow(i, devices.length, opts.layout));
         if (empty) tile.note.style.display = 'none';
         tile.tile.setAttribute('data-empty', !empty ? '' : d.video && allH265(d) ? t('liveH265') : t('noImage'));
+        renderBattery(tile, missing ? null : d.battery);
       });
       grid.style.display = devices.length ? '' : 'none';
       messageEl.textContent = message.text || '';

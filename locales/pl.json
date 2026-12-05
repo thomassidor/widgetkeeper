@@ -397,7 +397,12 @@
     "liveFailed": "Błąd podglądu na żywo",
     "liveH265": "H.265 nie działa na żywo. Użyj H.264.",
     "liveAway": "Podgląd na żywo wymaga sieci domowej lub VPN.",
-    "renameFailed": "Nie udało się zapisać nazwy."
+    "renameFailed": "Nie udało się zapisać nazwy.",
+    "battery": "Bateria __level__ %",
+    "batteryLow": "Słaba bateria",
+    "batteryOk": "Bateria OK",
+    "low": "Niski",
+    "ok": "OK"
   },
   "values": {
     "selectSlots": "Wybierz wartości w ustawieniach widżetu.",

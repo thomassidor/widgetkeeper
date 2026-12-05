@@ -397,7 +397,12 @@
     "liveFailed": "Livebild fehlgeschlagen",
     "liveH265": "H.265 geht nicht live. H.264 probieren.",
     "liveAway": "Live-Bild nur im Heimnetz oder per VPN.",
-    "renameFailed": "Der Name konnte nicht gespeichert werden."
+    "renameFailed": "Der Name konnte nicht gespeichert werden.",
+    "battery": "Batterie __level__ %",
+    "batteryLow": "Batterie schwach",
+    "batteryOk": "Batterie in Ordnung",
+    "low": "Schwach",
+    "ok": "OK"
   },
   "values": {
     "selectSlots": "Wähle Gerätewerte in den Widget-Einstellungen.",

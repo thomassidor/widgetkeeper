@@ -119,9 +119,31 @@ describe('getState', () => {
   it('returns the cameras in the order asked, with missing ones marked', async () => {
     const { service } = setup();
     expect(await service.getState(['terrace', 'nope', 'kitchen'])).toEqual([
-      { id: 'terrace', name: 'C4 Terrace', icon: null, image: null, video: null, videos: [], h265: [] },
+      { id: 'terrace', name: 'C4 Terrace', icon: null, image: null, video: null, videos: [], h265: [], battery: null },
       { id: 'nope', missing: true },
-      { id: 'kitchen', name: 'E1 Kitchen', icon: null, image: { id: 'img-k', url: '/api/image/img-k', lastUpdated: 1790672723645 }, video: 'vid-ks', videos: ['vid-ks', 'vid-km'], h265: ['vid-km'] },
+      { id: 'kitchen', name: 'E1 Kitchen', icon: null, image: { id: 'img-k', url: '/api/image/img-k', lastUpdated: 1790672723645 }, video: 'vid-ks', videos: ['vid-ks', 'vid-km'], h265: ['vid-km'], battery: null },
+    ]);
+  });
+});
+
+describe('battery', () => {
+  const withCaps = (id: string, caps: Record<string, object>) => Object.assign(fakeDevice({ id, name: id, caps }), { images: [image(`img-${id}`)], videos: [] });
+
+  it('sends the level and the low alarm for the badge, sub-capabilities too, and null without either', async () => {
+    const { service } = setup([
+      withCaps('level', { measure_battery: { value: 14 } }),
+      withCaps('alarm', { 'alarm_battery.cam': { value: true } }),
+      withCaps('both', { measure_battery: { value: 80 }, alarm_battery: { value: false } }),
+      withCaps('unread', { measure_battery: { value: null } }),
+      withCaps('mains', { alarm_motion: { value: false } }),
+    ]);
+    const state = await service.getState(['level', 'alarm', 'both', 'unread', 'mains']);
+    expect(state.map(d => ('battery' in d ? d.battery : 'missing'))).toEqual([
+      { level: 14, low: null },
+      { level: null, low: true },
+      { level: 80, low: false },
+      { level: null, low: null },
+      null,
     ]);
   });
 });

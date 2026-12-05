@@ -397,7 +397,12 @@
     "liveFailed": "라이브 보기 실패",
     "liveH265": "H.265는 실시간 재생 불가. H.264를 사용하세요.",
     "liveAway": "실시간 보기는 집 네트워크나 VPN에서만 됩니다.",
-    "renameFailed": "이름을 저장하지 못했습니다."
+    "renameFailed": "이름을 저장하지 못했습니다.",
+    "battery": "배터리 __level__ %",
+    "batteryLow": "배터리 부족",
+    "batteryOk": "배터리 정상",
+    "low": "부족",
+    "ok": "정상"
   },
   "values": {
     "selectSlots": "위젯 설정에서 기기 값을 선택하세요.",

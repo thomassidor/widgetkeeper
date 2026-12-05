@@ -32,7 +32,8 @@ function capOf(device: any, base: string): string | null {
 const levelOf = (v: unknown) => (typeof v === 'number' && isFinite(v) ? v : null);
 const lowOf = (v: unknown) => (typeof v === 'boolean' ? v : null);
 
-function read(device: any) {
+/** A device's battery: its first `measure_battery` and `alarm_battery` (the Batteries widget, Cameras' badge). */
+export function readBattery(device: any) {
   const levelCap = capOf(device, 'measure_battery');
   const lowCap = capOf(device, 'alarm_battery');
   const caps = device?.capabilitiesObj || {};
@@ -58,8 +59,8 @@ export default class BatteryService {
       debug,
       what: 'Battery',
       // A device that gains or loses a battery capability is tracked again.
-      signature: (device) => { const r = read(device); return `${r.levelCap}|${r.lowCap}`; },
-      create: async device => read(device),
+      signature: (device) => { const r = readBattery(device); return `${r.levelCap}|${r.lowCap}`; },
+      create: async device => readBattery(device),
       listen: (t, device) => {
         const instances = [];
         if (t.levelCap) {
@@ -77,7 +78,7 @@ export default class BatteryService {
         this.debug(`Tracking battery of ${device.name} (${t.key}): ${[t.levelCap, t.lowCap].filter(Boolean).join(', ') || 'none'}`);
         return instances;
       },
-      refresh: (t, device) => { Object.assign(t, read(device)); },
+      refresh: (t, device) => { Object.assign(t, readBattery(device)); },
       label: t => `battery of ${t.name}`,
     });
   }
