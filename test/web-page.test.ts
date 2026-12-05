@@ -376,3 +376,52 @@ describe('web dashboards page: after an app update (checkVersion)', () => {
     }
   });
 });
+
+describe("web dashboards page: a request that doesn't answer (fetchJson, wd.saved)", () => {
+  function fetchJson(fetch: (url: string, init: RequestInit) => Promise<unknown>) {
+    return new Function('fetch', 'wd', 'passwordLost', `async ${fn('fetchJson')}\nreturn fetchJson;`)(fetch, { key: 'k' }, () => {});
+  }
+
+  it('gives up after its time, so the saves queued behind it go on', async () => {
+    vi.useFakeTimers();
+    try {
+      const hang = vi.fn((_url: string, init: RequestInit) => new Promise((_resolve, reject) => {
+        init.signal!.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+      }));
+      const asked = fetchJson(hang)('PUT', '/api/x', { a: 1 }, true, false, 30000);
+      const caught = asked.catch((err: any) => err);
+      await vi.advanceTimersByTimeAsync(30000);
+      const err = await caught;
+      expect(err.timedOut).toBe(true);
+      expect(err.message).toBe('No answer in 30 s');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('answers as before within its time, and sends no signal without one', async () => {
+    const ok = vi.fn(async () => ({ status: 200, ok: true, text: async () => '{"id":"a"}' }));
+    expect(await fetchJson(ok)('GET', '/api/x', undefined, true, false, 30000)).toEqual({ id: 'a' });
+    await fetchJson(ok)('GET', '/api/homey', undefined, false);
+    expect((ok.mock.calls[1] as any[])[1].signal).toBeUndefined();
+  });
+
+  it("lets Done leave after 5 s while a save hangs, and at once when it's in", async () => {
+    const line = SOURCE.match(/\n\s*(wd\.saved = [^\n]*;)\n/)![1];
+    vi.useFakeTimers();
+    try {
+      const wd: Record<string, any> = { saving: new Promise(() => {}) };
+      new Function('wd', 'SAVE_WAIT_MS', line)(wd, 5000);
+      let left = false;
+      wd.saved().then(() => { left = true; });
+      await vi.advanceTimersByTimeAsync(4999);
+      expect(left).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(left).toBe(true);
+      wd.saving = Promise.reject(new Error('failed'));
+      await expect(wd.saved()).resolves.toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
