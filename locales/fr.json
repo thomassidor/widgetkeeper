@@ -70,12 +70,7 @@
     "minutesAgo": "il y a __count__ min",
     "hoursAgo": "il y a __count__ h",
     "yesterday": "Hier",
-    "daysAgo": "il y a __count__ jours",
-    "morning": "Bonjour — d'habitude maintenant :",
-    "afternoon": "Cet après-midi — d'habitude maintenant :",
-    "evening": "Ce soir — d'habitude maintenant :",
-    "night": "Cette nuit — d'habitude maintenant :",
-    "learning": "Utilisés récemment — apprentissage en cours"
+    "daysAgo": "il y a __count__ jours"
   },
   "groupaction": {
     "selectDevices": "Choisissez des appareils dans les réglages.",

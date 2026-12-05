@@ -23,7 +23,9 @@
   <div class="col"><span>358 px · dark · Vivid · 07:10</span><div class="dash homey-dark-mode" style="width:358px"><div id="w3"></div></div></div>
   <div class="col"><span>358 px · dark · still learning</span><div class="dash homey-dark-mode" style="width:358px"><div id="w4"></div></div></div>
   <div class="col"><span>358 px · dark · 9 tiles, 2 pinned · double press for locks</span><div class="dash homey-dark-mode" style="width:358px"><div id="w5"></div></div></div>
-  <div class="col"><span>300 px · dark · 3 tiles, no greeting, a device unavailable, one deleted</span><div class="dash homey-dark-mode" style="width:300px"><div id="w6"></div></div></div>
+  <div class="col"><span>300 px · dark · 3 tiles, no reason line, a device unavailable, one deleted</span><div class="dash homey-dark-mode" style="width:300px"><div id="w6"></div></div></div>
+  <div class="col"><span>358 px · dark · Pill · 9 tiles, 2 pinned</span><div class="dash homey-dark-mode" style="width:358px"><div id="w8"></div></div></div>
+  <div class="col"><span>358 px · light · Pill · no reason line · Vivid</span><div class="dash light" style="width:358px"><div id="w9"></div></div></div>
   <div class="col"><span>358 px · nothing used yet</span><div class="dash homey-dark-mode" style="width:358px"><div id="w7"></div></div></div>
 
   <script>
@@ -55,8 +57,10 @@
     const w6 = answer([], [['tv', 'now'], ['speaker', 'now'], ['sofa', 'now']], true);
     w6.state[1] = { ...w6.state[1], offline: true };
     w6.state[2] = { id: 'sofa', missing: true };
-    make('w6', { count: 3, greeting: false }, w6);
+    make('w6', { count: 3, details: false }, w6);
     make('w7', {}, answer([], []));
+    make('w8', { count: 9, tileStyle: 'pill', now: () => at(20, 30) }, answer(['hall', 'front'], EVENING, true, at(20, 30)));
+    make('w9', { tileStyle: 'pill', details: false, colorStyle: 'deep', now: () => at(7, 10) }, answer(['hall'], MORNING, true, at(7, 10)));
     // A new ranking now and then: the devices that stay keep their places.
     let turn = 0;
     setInterval(() => {

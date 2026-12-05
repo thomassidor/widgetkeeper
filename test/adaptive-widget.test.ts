@@ -17,8 +17,7 @@ function widget(options: object = {}, onTrigger: any = vi.fn(async () => {})) {
   const w = win.createAdaptiveWidget(root, { onTrigger, count: 3, ...options });
   const names = () => [...root.querySelectorAll('.ad-tile')].map(b => b.getAttribute('data-device'));
   const line = (id: string) => root.querySelector(`[data-device="${id}"] .ad-line`)!.textContent;
-  const greeting = () => (root.querySelector<HTMLElement>('.ad-greeting')!.style.display === 'none' ? null : root.querySelector('.ad-greeting')!.textContent);
-  return { w, root, names, line, greeting, onTrigger };
+  return { w, root, names, line, onTrigger };
 }
 const answer = (ids: string[], { pinned = [] as string[], enough = true, devices = null as any[] | null } = {}) => ({
   pinned, enough, state: devices ?? [...pinned, ...ids].map(id => dev(id)), ranked: ids.map(id => rank(id)),
@@ -35,10 +34,11 @@ describe('adaptiveSlots', () => {
 
 describe('render', () => {
   it('shows the pinned devices first, then the ranked ones, with why', () => {
-    const { w, names, line } = widget();
+    const { w, names, line, root } = widget();
     w.setState(answer(['b', 'c', 'd'], { pinned: ['a'] }));
     expect(names()).toEqual(['a', 'b', 'c']);
     expect(line('a')).toBe('Pinned');
+    expect(root.querySelectorAll('.ad-new')).toHaveLength(0); // nothing fades in on the first answer
     expect(line('b')).toBe('Usually now');
   });
 
@@ -52,22 +52,27 @@ describe('render', () => {
     expect(root.querySelector('[data-device="c"]')!.classList.contains('active')).toBe(false);
   });
 
-  it('greets by the time of day, says it is learning before enough, and can be turned off', () => {
-    const a = widget();
-    a.w.setState(answer(['a']));
-    expect(a.greeting()).toBe('Good morning — usually now:');
-    vi.setSystemTime(new Date(2026, 11, 2, 20, 0));
-    a.w.render();
-    expect(a.greeting()).toBe('This evening — usually now:');
-    const b = widget();
-    b.w.setState({ ...answer(['a'], { enough: false }), ranked: [rank('a', 'recent', Date.now() - 12 * 60e3)] });
-    expect(b.greeting()).toBe('Recently used — still learning');
-    expect(b.line('a')).toBe('12 min ago');
-    const c = widget({ greeting: false });
-    c.w.setState(answer(['a']));
-    expect(c.greeting()).toBeNull();
-    expect(win.adaptiveGreeting(3)).toBe('night');
-    expect(win.adaptiveGreeting(13)).toBe('afternoon');
+  it('says how long ago a device was used before it has learnt enough', () => {
+    const { w, line, root } = widget();
+    w.setState({ ...answer(['a'], { enough: false }), ranked: [rank('a', 'recent', Date.now() - 12 * 60e3)] });
+    expect(line('a')).toBe('12 min ago');
+    expect(root.querySelector('.ad-greeting')).toBeNull();
+  });
+
+  it('draws pills with the name and line beside the icon, and can leave the line out', () => {
+    const pill = widget({ tileStyle: 'pill' });
+    pill.w.setState(answer(['a']));
+    expect(pill.root.classList.contains('ad-pill')).toBe(true);
+    expect(pill.root.querySelector('[data-device="a"] .ad-text .ad-name')!.textContent).toBe('Device a');
+    expect(pill.line('a')).toBe('Usually now');
+    const square = widget();
+    square.w.setState(answer(['a']));
+    expect(square.root.classList.contains('ad-pill')).toBe(false);
+    expect(square.root.querySelector('.ad-text')).toBeNull();
+    const plain = widget({ details: false });
+    plain.w.setState(answer(['a']));
+    expect(plain.root.classList.contains('ad-plain')).toBe(true);
+    expect(square.root.classList.contains('ad-plain')).toBe(false);
   });
 
   it('says so when nothing was used yet', () => {
@@ -87,6 +92,8 @@ describe('calm order', () => {
     expect(w.shownIds()).toEqual(['a', 'b', 'c']);
     vi.advanceTimersByTime(2 * 60e3 + 100);
     expect(names()).toEqual(['d', 'b', 'c']);
+    expect(root.querySelector('[data-device="d"]')!.classList.contains('ad-new')).toBe(true);
+    expect(root.querySelector('[data-device="b"]')!.classList.contains('ad-new')).toBe(false);
   });
 
   it('starts over when the learning was reset', () => {

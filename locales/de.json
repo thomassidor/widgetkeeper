@@ -70,12 +70,7 @@
     "minutesAgo": "vor __count__ Min.",
     "hoursAgo": "vor __count__ Std.",
     "yesterday": "Gestern",
-    "daysAgo": "vor __count__ Tagen",
-    "morning": "Guten Morgen — meist jetzt:",
-    "afternoon": "Heute Nachmittag — meist jetzt:",
-    "evening": "Heute Abend — meist jetzt:",
-    "night": "Heute Nacht — meist jetzt:",
-    "learning": "Zuletzt benutzt — lernt noch"
+    "daysAgo": "vor __count__ Tagen"
   },
   "groupaction": {
     "selectDevices": "Wähle Geräte in den Widget-Einstellungen.",

@@ -70,12 +70,7 @@
     "minutesAgo": "__count__분 전",
     "hoursAgo": "__count__시간 전",
     "yesterday": "어제",
-    "daysAgo": "__count__일 전",
-    "morning": "좋은 아침이에요 — 지금 주로:",
-    "afternoon": "오후 — 지금 주로:",
-    "evening": "저녁 — 지금 주로:",
-    "night": "밤 — 지금 주로:",
-    "learning": "최근 사용 — 아직 학습 중"
+    "daysAgo": "__count__일 전"
   },
   "groupaction": {
     "selectDevices": "위젯 설정에서 기기를 선택하세요.",

@@ -250,7 +250,9 @@
       v('morning', 'Light · Morning: the coffee machine, the kitchen', { scene: 'morning' }, true),
       v('learning', 'Still learning: the most recently used', { scene: 'learning' }),
       v('nine', 'Nine tiles, two pinned', { count: '9', scene: 'nine' }),
-      v('three', 'Light · Three tiles, no greeting, in orange', { count: '3', greeting: false, color: 'orange' }, true),
+      v('pill', 'Pills', { tileStyle: 'pill' }),
+      v('pill-plain', 'Light · Pills without the reason line', { tileStyle: 'pill', details: false }, true),
+      v('three', 'Three tiles, without the reason line, in orange', { count: '3', details: false, color: 'orange' }),
       v('offline', 'A device unavailable', OFFLINE)],
     battery: [
       v('default', 'Lowest first', {}),

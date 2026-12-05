@@ -1,7 +1,7 @@
 /*
  * Adaptive Shortcuts: square buttons for the devices whose quick action is likely wanted now (the app ranks them from
- * every change on the Homey, by time of day), pinned devices first, under a greeting. A tap sets the quick action, as
- * Device Quick Actions' tiles do. The order is calm: a new ranking only refills the places of devices leaving, and
+ * every change on the Homey, by time of day), pinned devices first: square, or pills with the icon beside the name
+ * (`tileStyle`). A tap sets the quick action, as Device Quick Actions' tiles do. The order is calm: a new ranking only refills the places of devices leaving, and
  * never while the widget is in use.
  * Plain browser JS (served as-is).
  */
@@ -33,11 +33,6 @@
     hoursAgo: '__count__ h ago',
     yesterday: 'Yesterday',
     daysAgo: '__count__ days ago',
-    morning: 'Good morning — usually now:',
-    afternoon: 'This afternoon — usually now:',
-    evening: 'This evening — usually now:',
-    night: 'Tonight — usually now:',
-    learning: 'Recently used — still learning',
   };
 
   // Quick Actions' glyphs, for a device without an icon of its own (copied: Homey has no shared folder for them).
@@ -73,14 +68,6 @@
     return GLYPHS.power;
   }
 
-  /** The greeting's key for a local hour (0–23). */
-  function greetingKey(hour) {
-    if (hour >= 5 && hour < 11) return 'morning';
-    if (hour >= 11 && hour < 17) return 'afternoon';
-    if (hour >= 17 && hour < 23) return 'evening';
-    return 'night';
-  }
-
   /**
    * The learnt devices to show, calmly: those of `current` still `wanted` keep their places, the places of the others
    * go to the newly wanted ones in rank order, and any room left is filled after them. At most `slots`.
@@ -99,7 +86,7 @@
 
   /**
    * @param {HTMLElement} root
-   * @param {{ t?: (key: string, tokens?: object) => string, count?: number|string, greeting?: boolean,
+   * @param {{ t?: (key: string, tokens?: object) => string, count?: number|string, tileStyle?: string, details?: boolean,
    *   color?: string, colorStyle?: string, press?: 'single' | 'double' | 'long', pressFor?: 'all' | 'locks',
    *   onTrigger?: (deviceId: string, value: boolean) => Promise<any>, onHaptic?: () => void,
    *   now?: () => number, onHeight?: (h: number) => void }} opts
@@ -125,9 +112,10 @@
     const message = messageLine(() => render(), { clear: () => { devices.clear(); order = []; pinned = []; } });
 
     root.classList.add('ad');
+    root.classList.toggle('ad-pill', opts.tileStyle === 'pill');
+    root.classList.toggle('ad-plain', opts.details === false); // no line under the names
     applyColors(root, { style: opts.colorStyle, color: opts.color, fallback: 'blue' });
     root.style.setProperty('--ad-hold', `${guard.holdMs}ms`);
-    const greetingEl = el('div', { class: 'ad-greeting', dir: 'auto' }, root);
     const grid = el('div', { class: 'ad-grid' }, root);
     const messageEl = el('div', { class: 'ad-message', dir: 'auto' }, root);
     const touches = touchGuard();
@@ -232,20 +220,22 @@
       }
     }
 
-    function tileFor(id) {
+    function tileFor(id, fresh) {
       let tile = tiles.get(id);
       if (!tile) {
         const button = el('button', { type: 'button', class: 'ad-tile', 'data-device': id });
+        const pin = el('span', { class: 'ad-pin' }, button);
+        const icon = el('span', { class: 'ad-icon' }, button);
+        // A pill's name and line stack beside the icon; a square's under it.
+        const text = opts.tileStyle === 'pill' ? el('span', { class: 'ad-text' }, button) : button;
         tile = {
-          button,
-          pin: el('span', { class: 'ad-pin' }, button),
-          icon: el('span', { class: 'ad-icon' }, button),
-          name: el('span', { class: 'ad-name', dir: 'auto' }, button),
-          line: el('span', { class: 'ad-line', dir: 'auto' }, button),
+          button, pin, icon,
+          name: el('span', { class: 'ad-name', dir: 'auto' }, text),
+          line: el('span', { class: 'ad-line', dir: 'auto' }, text),
         };
         window.WidgetkeeperKit.setMask(tile.pin, PIN, '--ad-mask');
         // A new button fades in where the leaving one was (none on the first answer: nothing moves either way).
-        if (grid.childElementCount) button.classList.add('ad-new');
+        if (fresh) button.classList.add('ad-new');
         onTap(button, () => tap(id), { keys: false, guard: touches, hold: guard.hold(id, () => holds(id), () => press(id)) });
         tiles.set(id, tile);
       }
@@ -276,9 +266,10 @@
         if (!shown.has(id)) { tile.button.remove(); tiles.delete(id); }
       }
       let placed = null;
+      const fresh = tiles.size > 0; // tiles already drawn: a new one is a newcomer
       for (const id of ids) {
         const d = devices.get(id);
-        const tile = tileFor(id);
+        const tile = tileFor(id, fresh);
         const want = placed ? placed.nextSibling : grid.firstChild;
         if (tile.button !== want) grid.insertBefore(tile.button, want);
         placed = tile.button;
@@ -302,9 +293,6 @@
         tile.button.dataset.capability = qa ? qa.capabilityId : '';
       }
       const empty = answered && !ids.length && !message.text;
-      const greet = opts.greeting !== false && answered && ids.length > 0;
-      greetingEl.textContent = greet ? (enough ? t(greetingKey(new Date(now()).getHours())) : t('learning')) : '';
-      greetingEl.style.display = greet ? '' : 'none';
       grid.style.display = ids.length ? '' : 'none';
       const text = message.text || (empty ? t('empty') : '');
       messageEl.textContent = text;
@@ -324,5 +312,4 @@
 
   window.createAdaptiveWidget = createAdaptiveWidget;
   window.adaptiveSlots = adaptiveSlots;
-  window.adaptiveGreeting = greetingKey;
 })();

@@ -66,7 +66,6 @@ interface Window {
   valueMatrixRows: (devices: object[], mode?: string) => { key: string, name?: string, missing?: true, devices: object[], values: Record<string, number | null> }[];
   createAdaptiveWidget: (root: HTMLElement, opts?: object) => any;
   adaptiveSlots: (current: string[], wanted: string[], slots: number) => string[];
-  adaptiveGreeting: (hour: number) => 'morning' | 'afternoon' | 'evening' | 'night';
   createBatteryWidget: (root: HTMLElement, opts?: object) => any;
   batteryLevel: (device: { level?: number | null, low?: boolean | null }, limits?: { red?: number, yellow?: number }) => 'alert' | 'warn' | 'fine' | null;
   batteryOrder: (devices: object[]) => any[];
