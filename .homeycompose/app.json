@@ -88,6 +88,14 @@
       "method": "PUT",
       "path": "/time-format"
     },
+    "getAdaptive": {
+      "method": "GET",
+      "path": "/adaptive"
+    },
+    "putAdaptiveReset": {
+      "method": "PUT",
+      "path": "/adaptive/reset"
+    },
     "getTemperatureUnit": {
       "method": "GET",
       "path": "/temperature-unit"
@@ -327,6 +335,7 @@
   },
   "widgets": {
     "sensordots": {},
+    "adaptive": {},
     "battery": {},
     "cameras": {},
     "charts": {},

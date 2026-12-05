@@ -35,6 +35,7 @@
     { id: 'lookCard', title: 'lookTitle' },
     { id: 'kpCard', title: 'kpTitle' },
     { id: 'webCard', title: 'webTitle' },
+    { id: 'adaptCard', title: 'adaptTitle' },
     { id: 'updCard', title: 'updTitle' },
     { id: 'diagCard', title: 'title' },
   ];
@@ -265,6 +266,13 @@
         <!-- The backup is on the web dashboards page: my.homey.app runs this page in a frame that can't download a file. -->
         <div class="sub"${web ? ' hidden' : ''}><p class="help" data-i18n="webBackupHelp"></p></div>
       </div>`,
+
+      // What Adaptive Shortcuts has learnt (`lib/AdaptiveService.ts`; 1.5.0), and forgetting it.
+      adaptCard: `
+      <p class="help" data-i18n="adaptHelp"></p>
+      <p class="help" id="adaptSince" hidden></p>
+      <div class="row">${button('secondary', 'adaptForget', 'adaptForget', ' disabled')}</div>
+      <p class="help status" id="adaptStatus" role="status"></p>`,
 
       // Whether a feature release (a new major or minor version, not a fix) is posted to Homey's Timeline after the
       // update (`timelineUpdates`, on unless turned off; `lib/UpdateNotice.ts`).
@@ -572,6 +580,44 @@
     Homey.api('GET', '/temperature-unit', null, (err, res) => {
       if (err || !res) { $('tempStatus').textContent = err ? err.message || String(err) : ''; return; }
       showTemperatureUnit(res);
+    });
+
+    // ---- Adaptive Shortcuts: how much it has learnt, and forgetting it (a second tap within 4 s; no browser dialogs). ----
+    const adaptForget = $('adaptForget');
+    function showAdaptive(res) {
+      const events = Number(res && res.events) || 0;
+      setLine('adaptLine', res && res.enough ? t('adaptLineLearnt', { count: events }) : t('adaptLineNew'), !!(res && res.enough));
+      const since = res && (res.since || res.resetAt);
+      $('adaptSince').hidden = !since;
+      if (since) $('adaptSince').textContent = t('adaptSince', { date: new Date(since).toLocaleDateString() });
+      adaptForget.disabled = false;
+    }
+    adaptForget.addEventListener('click', () => {
+      if (adaptForget.disabled) return;
+      if (!adaptForget.dataset.armed) {
+        adaptForget.dataset.armed = '1';
+        adaptForget.textContent = t('adaptForgetAgain');
+        $('adaptStatus').textContent = t('adaptForgetConfirm');
+        setTimeout(() => {
+          delete adaptForget.dataset.armed;
+          adaptForget.textContent = t('adaptForget');
+          if ($('adaptStatus').textContent === t('adaptForgetConfirm')) $('adaptStatus').textContent = '';
+        }, 4000);
+        return;
+      }
+      delete adaptForget.dataset.armed;
+      adaptForget.textContent = t('adaptForget');
+      adaptForget.disabled = true;
+      Homey.api('PUT', '/adaptive/reset', null, (err, res) => {
+        adaptForget.disabled = false;
+        if (err || !res || !res.ok) { $('adaptStatus').textContent = err ? err.message || String(err) : ''; return; }
+        $('adaptStatus').textContent = t('adaptForgot');
+        showAdaptive({ events: 0, enough: false, since: null, resetAt: res.resetAt });
+      });
+    });
+    Homey.api('GET', '/adaptive', null, (err, res) => {
+      if (err || !res) { $('adaptStatus').textContent = err ? err.message || String(err) : ''; return; }
+      showAdaptive(res);
     });
 
     // ---- The Keypad's codes: checked and hashed by the app, never sent back. ----

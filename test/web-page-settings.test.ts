@@ -158,7 +158,7 @@ describe('the Settings dialog: App settings', () => {
     await flush();
     const list = document.querySelector('[role="tablist"]')!;
     expect([...list.children].filter(n => !(n as HTMLElement).hidden).map(n => n.textContent).slice(8)).toEqual(
-      ['appSettings', 'varTitle', 'namesTitle', 'timeTitle', 'tempTitle', 'lookTitle', 'kpTitle', 'webTitle', 'updTitle', 'title']);
+      ['appSettings', 'varTitle', 'namesTitle', 'timeTitle', 'tempTitle', 'lookTitle', 'kpTitle', 'webTitle', 'adaptTitle', 'updTitle', 'title']);
     // Each panel: its title, its line, that it's for the whole app, then the card in the page's own controls.
     (document.getElementById('wd-tab-app-timeCard') as HTMLButtonElement).click();
     const panel = shownPanel()[0];

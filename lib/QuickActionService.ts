@@ -37,11 +37,11 @@ export function quickActionId(device: any): string | null {
   return id && device.capabilitiesObj?.[id] ? id : null;
 }
 
-function isMomentary(capabilityId: string) {
+export function isMomentary(capabilityId: string) {
   return capabilityId.split('.')[0] === 'button';
 }
 
-function isActionable(cap: any) {
+export function isActionable(cap: any) {
   return cap?.type === 'boolean' && cap?.setable !== false;
 }
 

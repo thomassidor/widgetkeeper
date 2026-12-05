@@ -1143,6 +1143,8 @@
       ids: () => deviceIds,
       /** Whether a `/state` has come. */
       loaded: () => loaded,
+      /** Reads again now (once the ids are read; Adaptive Shortcuts, when its learning was forgotten). */
+      reload: () => { if (refresh) load(); },
     };
   }
 

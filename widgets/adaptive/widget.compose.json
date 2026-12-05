@@ -1,0 +1,636 @@
+{
+  "name": {
+    "en": "Adaptive Shortcuts",
+    "nl": "Slimme snelkoppelingen",
+    "de": "Lernende Verknüpfungen",
+    "fr": "Raccourcis adaptatifs",
+    "it": "Scorciatoie adattive",
+    "sv": "Adaptiva genvägar",
+    "no": "Adaptive snarveier",
+    "es": "Accesos adaptativos",
+    "da": "Adaptive genveje",
+    "ru": "Адаптивные ярлыки",
+    "pl": "Adaptacyjne skróty",
+    "ko": "적응형 바로 가기",
+    "ar": "اختصارات تكيفية"
+  },
+  "height": 240,
+  "transparent": true,
+  "devices": {
+    "type": "global",
+    "singular": false
+  },
+  "settings": [
+    {
+      "id": "count",
+      "type": "dropdown",
+      "title": {
+        "en": "Tiles",
+        "nl": "Tegels",
+        "de": "Kacheln",
+        "fr": "Tuiles",
+        "it": "Riquadri",
+        "sv": "Rutor",
+        "no": "Fliser",
+        "es": "Mosaicos",
+        "da": "Felter",
+        "ru": "Плитки",
+        "pl": "Kafelki",
+        "ko": "타일",
+        "ar": "البلاطات"
+      },
+      "hint": {
+        "en": "How many devices it shows, 3 per row. Devices picked for the widget are pinned: always shown first. The rest are the devices most used around this time of day, learnt from every change on the Homey.",
+        "nl": "Hoeveel apparaten het toont, 3 per rij. Apparaten die je voor de widget kiest, zijn vastgezet: altijd eerst getoond. De rest zijn de apparaten die rond deze tijd van de dag het meest worden gebruikt, geleerd van elke wijziging op de Homey.",
+        "de": "Wie viele Geräte angezeigt werden, 3 pro Zeile. Für das Widget gewählte Geräte sind angeheftet: immer zuerst angezeigt. Der Rest sind die Geräte, die um diese Tageszeit am meisten genutzt werden, gelernt aus jeder Änderung auf dem Homey.",
+        "fr": "Combien d'appareils il affiche, 3 par ligne. Les appareils choisis pour le widget sont épinglés : toujours affichés en premier. Les autres sont les plus utilisés à cette heure de la journée, appris de chaque changement sur le Homey.",
+        "it": "Quanti dispositivi mostra, 3 per riga. I dispositivi scelti per il widget sono fissati: sempre mostrati per primi. Gli altri sono i dispositivi più usati a quest'ora del giorno, appresi da ogni modifica sull'Homey.",
+        "sv": "Hur många enheter den visar, 3 per rad. Enheter som valts för widgeten är fästa: visas alltid först. Resten är de enheter som används mest vid den här tiden på dygnet, inlärda från varje ändring på Homey.",
+        "no": "Hvor mange enheter den viser, 3 per rad. Enheter valgt for widgeten er festet: vises alltid først. Resten er enhetene som brukes mest rundt denne tiden av døgnet, lært fra hver endring på Homey.",
+        "es": "Cuántos dispositivos muestra, 3 por fila. Los dispositivos elegidos para el widget están fijados: siempre se muestran primero. El resto son los más usados a esta hora del día, aprendidos de cada cambio en el Homey.",
+        "da": "Hvor mange enheder den viser, 3 pr. række. Enheder valgt til widgetten er fastgjort: vises altid først. Resten er de enheder, der bruges mest omkring dette tidspunkt på dagen, lært af hver ændring på Homey.",
+        "ru": "Сколько устройств показывать, по 3 в ряду. Устройства, выбранные для виджета, закреплены: всегда показываются первыми. Остальные — те, что чаще всего используются в это время суток, по каждому изменению на Homey.",
+        "pl": "Ile urządzeń pokazuje, 3 w rzędzie. Urządzenia wybrane dla widżetu są przypięte: zawsze pokazywane jako pierwsze. Reszta to urządzenia najczęściej używane o tej porze dnia, wyuczone z każdej zmiany na Homey.",
+        "ko": "표시할 기기 수, 한 줄에 3개. 위젯에 선택한 기기는 고정되어 항상 먼저 표시됩니다. 나머지는 Homey의 모든 변경에서 학습한, 이 시간대에 가장 많이 쓰는 기기입니다.",
+        "ar": "عدد الأجهزة المعروضة، 3 في كل صف. الأجهزة المختارة للأداة مثبّتة: تظهر أولًا دائمًا. الباقي هي الأجهزة الأكثر استخدامًا في هذا الوقت من اليوم، متعلَّمة من كل تغيير على Homey."
+      },
+      "value": "6",
+      "values": [
+        {
+          "id": "3",
+          "title": {
+            "en": "3",
+            "nl": "3",
+            "de": "3",
+            "fr": "3",
+            "it": "3",
+            "sv": "3",
+            "no": "3",
+            "es": "3",
+            "da": "3",
+            "ru": "3",
+            "pl": "3",
+            "ko": "3",
+            "ar": "3"
+          }
+        },
+        {
+          "id": "6",
+          "title": {
+            "en": "6",
+            "nl": "6",
+            "de": "6",
+            "fr": "6",
+            "it": "6",
+            "sv": "6",
+            "no": "6",
+            "es": "6",
+            "da": "6",
+            "ru": "6",
+            "pl": "6",
+            "ko": "6",
+            "ar": "6"
+          }
+        },
+        {
+          "id": "9",
+          "title": {
+            "en": "9",
+            "nl": "9",
+            "de": "9",
+            "fr": "9",
+            "it": "9",
+            "sv": "9",
+            "no": "9",
+            "es": "9",
+            "da": "9",
+            "ru": "9",
+            "pl": "9",
+            "ko": "9",
+            "ar": "9"
+          }
+        }
+      ]
+    },
+    {
+      "id": "greeting",
+      "type": "checkbox",
+      "title": {
+        "en": "Show a greeting",
+        "nl": "Begroeting tonen",
+        "de": "Begrüßung anzeigen",
+        "fr": "Afficher un message d'accueil",
+        "it": "Mostra un saluto",
+        "sv": "Visa en hälsning",
+        "no": "Vis en hilsen",
+        "es": "Mostrar un saludo",
+        "da": "Vis en hilsen",
+        "ru": "Показывать приветствие",
+        "pl": "Pokaż powitanie",
+        "ko": "인사말 표시",
+        "ar": "إظهار تحية"
+      },
+      "hint": {
+        "en": "A line above the tiles, such as Good morning — usually now:",
+        "nl": "Een regel boven de tegels, zoals Goedemorgen — meestal nu:",
+        "de": "Eine Zeile über den Kacheln, etwa Guten Morgen — meist jetzt:",
+        "fr": "Une ligne au-dessus des tuiles, comme Bonjour — d'habitude maintenant :",
+        "it": "Una riga sopra i riquadri, come Buongiorno — di solito ora:",
+        "sv": "En rad ovanför rutorna, som God morgon — brukar nu:",
+        "no": "En linje over flisene, som God morgen — pleier nå:",
+        "es": "Una línea sobre los mosaicos, como Buenos días — lo habitual ahora:",
+        "da": "En linje over felterne, som Godmorgen — plejer nu:",
+        "ru": "Строка над плитками, например «Доброе утро — обычно сейчас:»",
+        "pl": "Wiersz nad kafelkami, np. Dzień dobry — zwykle teraz:",
+        "ko": "타일 위의 한 줄, 예: 좋은 아침이에요 — 지금 주로:",
+        "ar": "سطر فوق البلاطات، مثل صباح الخير — عادةً الآن:"
+      },
+      "value": true
+    },
+    {
+      "id": "press",
+      "type": "dropdown",
+      "title": {
+        "en": "Activate with",
+        "nl": "Activeren met",
+        "de": "Auslösen mit",
+        "fr": "Activer par",
+        "it": "Attiva con",
+        "sv": "Aktivera med",
+        "no": "Aktiver med",
+        "es": "Activar con",
+        "da": "Aktivér med",
+        "ru": "Срабатывание",
+        "pl": "Uruchamiaj przez",
+        "ko": "실행 방식",
+        "ar": "التفعيل بـ"
+      },
+      "hint": {
+        "en": "Double press: the first tap turns the tile red and asks for a second within 3 seconds. Long press: hold the tile until it has filled. So a stray tap can't unlock a door.",
+        "nl": "Dubbele tik: de eerste tik kleurt de tegel rood en vraagt binnen 3 seconden om een tweede. Lang indrukken: houd de tegel vast tot hij gevuld is. Zo ontgrendelt een verdwaalde tik geen deur.",
+        "de": "Doppelt tippen: Das erste Tippen färbt die Kachel rot und verlangt innerhalb von 3 Sekunden ein zweites. Lange drücken: Halte die Kachel, bis sie gefüllt ist. So entriegelt ein versehentliches Tippen keine Tür.",
+        "fr": "Double appui : le premier appui colore la tuile en rouge et en demande un second dans les 3 secondes. Appui long : maintenez la tuile jusqu'à ce qu'elle soit remplie. Ainsi, un appui accidentel ne déverrouille pas une porte.",
+        "it": "Doppio tocco: il primo tocco colora il riquadro di rosso e ne chiede un secondo entro 3 secondi. Pressione lunga: tieni premuto il riquadro finché non si riempie. Così un tocco accidentale non sblocca una porta.",
+        "sv": "Dubbeltryck: det första trycket gör rutan röd och ber om ett andra inom 3 sekunder. Långt tryck: håll in rutan tills den har fyllts. Så låser ett oavsiktligt tryck inte upp en dörr.",
+        "no": "Dobbelttrykk: det første trykket gjør flisen rød og ber om et nytt innen 3 sekunder. Langt trykk: hold inne flisen til den er fylt. Slik låser ikke et utilsiktet trykk opp en dør.",
+        "es": "Doble toque: el primer toque pone el mosaico en rojo y pide otro en 3 segundos. Pulsación larga: mantén pulsado el mosaico hasta que se llene. Así un toque accidental no desbloquea una puerta.",
+        "da": "Dobbelttryk: det første tryk gør feltet rødt og beder om et til inden for 3 sekunder. Langt tryk: hold feltet inde, til det er fyldt. Så låser et utilsigtet tryk ikke en dør op.",
+        "ru": "Двойное нажатие: первое нажатие окрашивает плитку в красный и ждёт второго в течение 3 секунд. Долгое нажатие: удерживайте плитку, пока она не заполнится. Так случайное нажатие не отопрёт дверь.",
+        "pl": "Podwójne dotknięcie: pierwsze dotknięcie barwi kafelek na czerwono i czeka 3 sekundy na drugie. Długie przytrzymanie: przytrzymaj kafelek, aż się wypełni. Dzięki temu przypadkowe dotknięcie nie odblokuje drzwi.",
+        "ko": "두 번 탭: 첫 번째 탭은 타일을 빨간색으로 바꾸고 3초 안에 한 번 더 탭하도록 요청합니다. 길게 누르기: 타일이 가득 찰 때까지 누르고 있으세요. 그래서 실수로 탭해도 문 잠금이 해제되지 않습니다.",
+        "ar": "نقرة مزدوجة: النقرة الأولى تجعل المربع أحمر وتطلب نقرة ثانية خلال 3 ثوانٍ. ضغطة مطوّلة: اضغط على المربع حتى يمتلئ. وبذلك لا تفتح نقرة عابرة قفل باب."
+      },
+      "value": "single",
+      "values": [
+        {
+          "id": "single",
+          "title": {
+            "en": "Single press",
+            "nl": "Enkele tik",
+            "de": "Einmal tippen",
+            "fr": "Appui simple",
+            "it": "Tocco singolo",
+            "sv": "Ett tryck",
+            "no": "Ett trykk",
+            "es": "Toque simple",
+            "da": "Ét tryk",
+            "ru": "Одно нажатие",
+            "pl": "Jedno dotknięcie",
+            "ko": "한 번 탭",
+            "ar": "نقرة واحدة"
+          }
+        },
+        {
+          "id": "double",
+          "title": {
+            "en": "Double press",
+            "nl": "Dubbele tik",
+            "de": "Doppelt tippen",
+            "fr": "Double appui",
+            "it": "Doppio tocco",
+            "sv": "Dubbeltryck",
+            "no": "Dobbelttrykk",
+            "es": "Doble toque",
+            "da": "Dobbelttryk",
+            "ru": "Двойное нажатие",
+            "pl": "Podwójne dotknięcie",
+            "ko": "두 번 탭",
+            "ar": "نقرة مزدوجة"
+          }
+        },
+        {
+          "id": "long",
+          "title": {
+            "en": "Long press",
+            "nl": "Lang indrukken",
+            "de": "Lange drücken",
+            "fr": "Appui long",
+            "it": "Pressione lunga",
+            "sv": "Långt tryck",
+            "no": "Langt trykk",
+            "es": "Pulsación larga",
+            "da": "Langt tryk",
+            "ru": "Долгое нажатие",
+            "pl": "Długie przytrzymanie",
+            "ko": "길게 누르기",
+            "ar": "ضغطة مطوّلة"
+          }
+        }
+      ]
+    },
+    {
+      "id": "pressFor",
+      "type": "dropdown",
+      "title": {
+        "en": "  – Tiles",
+        "nl": "  – Tegels",
+        "de": "  – Kacheln",
+        "fr": "  – Tuiles",
+        "it": "  – Riquadri",
+        "sv": "  – Rutor",
+        "no": "  – Fliser",
+        "es": "  – Mosaicos",
+        "da": "  – Felter",
+        "ru": "  – Плитки",
+        "pl": "  – Kafelki",
+        "ko": "  – 타일",
+        "ar": "  – المربعات"
+      },
+      "value": "all",
+      "values": [
+        {
+          "id": "all",
+          "title": {
+            "en": "Every tile",
+            "nl": "Elke tegel",
+            "de": "Jede Kachel",
+            "fr": "Chaque tuile",
+            "it": "Ogni riquadro",
+            "sv": "Varje ruta",
+            "no": "Hver flis",
+            "es": "Cada mosaico",
+            "da": "Hvert felt",
+            "ru": "Все плитки",
+            "pl": "Każdy kafelek",
+            "ko": "모든 타일",
+            "ar": "كل المربعات"
+          }
+        },
+        {
+          "id": "locks",
+          "title": {
+            "en": "Locks and garage doors",
+            "nl": "Sloten en garagedeuren",
+            "de": "Schlösser und Garagentore",
+            "fr": "Serrures et portes de garage",
+            "it": "Serrature e porte del garage",
+            "sv": "Lås och garageportar",
+            "no": "Låser og garasjeporter",
+            "es": "Cerraduras y puertas de garaje",
+            "da": "Låse og garageporte",
+            "ru": "Замки и гаражные ворота",
+            "pl": "Zamki i bramy garażowe",
+            "ko": "잠금장치 및 차고 문",
+            "ar": "الأقفال وأبواب المرآب"
+          }
+        }
+      ]
+    },
+    {
+      "id": "color",
+      "type": "dropdown",
+      "title": {
+        "en": "Colour",
+        "nl": "Kleur",
+        "de": "Farbe",
+        "fr": "Couleur",
+        "it": "Colore",
+        "sv": "Färg",
+        "no": "Farge",
+        "es": "Color",
+        "da": "Farve",
+        "ru": "Цвет",
+        "pl": "Kolor",
+        "ko": "색상",
+        "ar": "اللون"
+      },
+      "value": "blue",
+      "values": [
+        {
+          "id": "blue",
+          "title": {
+            "en": "Blue",
+            "nl": "Blauw",
+            "de": "Blau",
+            "fr": "Bleu",
+            "it": "Blu",
+            "sv": "Blå",
+            "no": "Blå",
+            "es": "Azul",
+            "da": "Blå",
+            "ru": "Синий",
+            "pl": "Niebieski",
+            "ko": "파랑",
+            "ar": "أزرق"
+          }
+        },
+        {
+          "id": "red",
+          "title": {
+            "en": "Red",
+            "nl": "Rood",
+            "de": "Rot",
+            "fr": "Rouge",
+            "it": "Rosso",
+            "sv": "Röd",
+            "no": "Rød",
+            "es": "Rojo",
+            "da": "Rød",
+            "ru": "Красный",
+            "pl": "Czerwony",
+            "ko": "빨강",
+            "ar": "أحمر"
+          }
+        },
+        {
+          "id": "orange",
+          "title": {
+            "en": "Orange",
+            "nl": "Oranje",
+            "de": "Orange",
+            "fr": "Orange",
+            "it": "Arancione",
+            "sv": "Orange",
+            "no": "Oransje",
+            "es": "Naranja",
+            "da": "Orange",
+            "ru": "Оранжевый",
+            "pl": "Pomarańczowy",
+            "ko": "주황",
+            "ar": "برتقالي"
+          }
+        },
+        {
+          "id": "yellow",
+          "title": {
+            "en": "Yellow",
+            "nl": "Geel",
+            "de": "Gelb",
+            "fr": "Jaune",
+            "it": "Giallo",
+            "sv": "Gul",
+            "no": "Gul",
+            "es": "Amarillo",
+            "da": "Gul",
+            "ru": "Жёлтый",
+            "pl": "Żółty",
+            "ko": "노랑",
+            "ar": "أصفر"
+          }
+        },
+        {
+          "id": "green",
+          "title": {
+            "en": "Green",
+            "nl": "Groen",
+            "de": "Grün",
+            "fr": "Vert",
+            "it": "Verde",
+            "sv": "Grön",
+            "no": "Grønn",
+            "es": "Verde",
+            "da": "Grøn",
+            "ru": "Зелёный",
+            "pl": "Zielony",
+            "ko": "초록",
+            "ar": "أخضر"
+          }
+        },
+        {
+          "id": "purple",
+          "title": {
+            "en": "Purple",
+            "nl": "Paars",
+            "de": "Lila",
+            "fr": "Violet",
+            "it": "Viola",
+            "sv": "Lila",
+            "no": "Lilla",
+            "es": "Morado",
+            "da": "Lilla",
+            "ru": "Фиолетовый",
+            "pl": "Fioletowy",
+            "ko": "보라",
+            "ar": "بنفسجي"
+          }
+        },
+        {
+          "id": "teal",
+          "title": {
+            "en": "Teal",
+            "nl": "Blauwgroen",
+            "de": "Petrol",
+            "fr": "Bleu canard",
+            "it": "Verde acqua",
+            "sv": "Blågrön",
+            "no": "Blågrønn",
+            "es": "Verde azulado",
+            "da": "Blågrøn",
+            "ru": "Бирюзовый",
+            "pl": "Morski",
+            "ko": "청록",
+            "ar": "أزرق مخضر"
+          }
+        },
+        {
+          "id": "cyan",
+          "title": {
+            "en": "Cyan",
+            "nl": "Cyaan",
+            "de": "Cyan",
+            "fr": "Cyan",
+            "it": "Ciano",
+            "sv": "Cyan",
+            "no": "Cyan",
+            "es": "Cian",
+            "da": "Cyan",
+            "ru": "Голубой",
+            "pl": "Cyjan",
+            "ko": "하늘",
+            "ar": "سماوي"
+          }
+        },
+        {
+          "id": "indigo",
+          "title": {
+            "en": "Indigo",
+            "nl": "Indigo",
+            "de": "Indigo",
+            "fr": "Indigo",
+            "it": "Indaco",
+            "sv": "Indigo",
+            "no": "Indigo",
+            "es": "Índigo",
+            "da": "Indigo",
+            "ru": "Индиго",
+            "pl": "Indygo",
+            "ko": "남색",
+            "ar": "نيلي"
+          }
+        },
+        {
+          "id": "pink",
+          "title": {
+            "en": "Pink",
+            "nl": "Roze",
+            "de": "Rosa",
+            "fr": "Rose",
+            "it": "Rosa",
+            "sv": "Rosa",
+            "no": "Rosa",
+            "es": "Rosa",
+            "da": "Lyserød",
+            "ru": "Розовый",
+            "pl": "Różowy",
+            "ko": "분홍",
+            "ar": "وردي"
+          }
+        },
+        {
+          "id": "brown",
+          "title": {
+            "en": "Brown",
+            "nl": "Bruin",
+            "de": "Braun",
+            "fr": "Marron",
+            "it": "Marrone",
+            "sv": "Brun",
+            "no": "Brun",
+            "es": "Marrón",
+            "da": "Brun",
+            "ru": "Коричневый",
+            "pl": "Brązowy",
+            "ko": "갈색",
+            "ar": "بني"
+          }
+        },
+        {
+          "id": "grey",
+          "title": {
+            "en": "Grey",
+            "nl": "Grijs",
+            "de": "Grau",
+            "fr": "Gris",
+            "it": "Grigio",
+            "sv": "Grå",
+            "no": "Grå",
+            "es": "Gris",
+            "da": "Grå",
+            "ru": "Серый",
+            "pl": "Szary",
+            "ko": "회색",
+            "ar": "رمادي"
+          }
+        }
+      ],
+      "hint": {
+        "en": "The colour of a tile that's on.",
+        "nl": "De kleur van een tegel die aan staat.",
+        "de": "Die Farbe einer eingeschalteten Kachel.",
+        "fr": "La couleur d'une tuile allumée.",
+        "it": "Il colore di un riquadro acceso.",
+        "sv": "Färgen på en ruta som är på.",
+        "no": "Fargen på en flis som er på.",
+        "es": "El color de un mosaico encendido.",
+        "da": "Farven på et felt, der er tændt.",
+        "ru": "Цвет включённой плитки.",
+        "pl": "Kolor włączonego kafelka.",
+        "ko": "켜진 타일의 색입니다.",
+        "ar": "لون البلاطة المشغّلة."
+      }
+    },
+    {
+      "id": "colorStyle",
+      "type": "dropdown",
+      "title": {
+        "en": "Colour style",
+        "nl": "Kleurstijl",
+        "de": "Farbstil",
+        "fr": "Style de couleur",
+        "it": "Stile colori",
+        "sv": "Färgstil",
+        "no": "Fargestil",
+        "es": "Estilo de color",
+        "da": "Farvestil",
+        "ru": "Цветовой стиль",
+        "pl": "Styl kolorów",
+        "ko": "색상 스타일",
+        "ar": "نمط الألوان"
+      },
+      "hint": {
+        "en": "Vivid fills coloured tiles with a darker shade of the colour and white text.",
+        "nl": "Levendig vult gekleurde tegels met een donkerdere tint van de kleur en witte tekst.",
+        "de": "Kräftig füllt farbige Kacheln mit einem dunkleren Ton der Farbe und weißem Text.",
+        "fr": "Vives remplit les tuiles colorées d'une nuance plus foncée de la couleur, avec un texte blanc.",
+        "it": "Vivaci riempie i riquadri colorati con una tonalità più scura del colore e testo bianco.",
+        "sv": "Livfulla fyller färgade rutor med en mörkare nyans av färgen och vit text.",
+        "no": "Livlige fyller fargede fliser med en mørkere nyanse av fargen og hvit tekst.",
+        "es": "Vivos rellena los mosaicos de color con un tono más oscuro del color y texto blanco.",
+        "da": "Livlige fylder farvede felter med en mørkere nuance af farven og hvid tekst.",
+        "ru": "«Яркие» заливают цветные плитки более тёмным оттенком цвета с белым текстом.",
+        "pl": "Żywe wypełniają kolorowe kafelki ciemniejszym odcieniem koloru z białym tekstem.",
+        "ko": "선명하게는 색이 있는 타일을 더 어두운 색조로 채우고 글자를 흰색으로 표시합니다.",
+        "ar": "«زاهية» تملأ البلاطات الملوّنة بدرجة أغمق من اللون مع نص أبيض."
+      },
+      "value": "soft",
+      "values": [
+        {
+          "id": "soft",
+          "title": {
+            "en": "Muted",
+            "nl": "Gedempt",
+            "de": "Gedämpft",
+            "fr": "Atténuées",
+            "it": "Smorzati",
+            "sv": "Dämpade",
+            "no": "Dempede",
+            "es": "Suaves",
+            "da": "Dæmpede",
+            "ru": "Приглушённые",
+            "pl": "Stonowane",
+            "ko": "차분하게",
+            "ar": "هادئة"
+          }
+        },
+        {
+          "id": "deep",
+          "title": {
+            "en": "Vivid",
+            "nl": "Levendig",
+            "de": "Kräftig",
+            "fr": "Vives",
+            "it": "Vivaci",
+            "sv": "Livfulla",
+            "no": "Livlige",
+            "es": "Vivos",
+            "da": "Livlige",
+            "ru": "Яркие",
+            "pl": "Żywe",
+            "ko": "선명하게",
+            "ar": "زاهية"
+          }
+        }
+      ]
+    }
+  ],
+  "api": {
+    "getState": {
+      "method": "GET",
+      "path": "/state"
+    },
+    "trigger": {
+      "method": "POST",
+      "path": "/trigger"
+    }
+  }
+}

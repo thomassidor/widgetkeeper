@@ -32,6 +32,34 @@
     { id: 'ec3', name: 'Bedroom blind', kind: 'blind', caps: { windowcoverings_set: { value: 1, setable: true }, windowcoverings_state: { value: 'idle', setable: true } } },
     { id: 'ec4', name: 'Office', kind: 'curtain', caps: { windowcoverings_set: { value: 0.6, setable: true } } }];
 
+  // ---- Adaptive Shortcuts' house, as dev/adaptive-preview.html's: the shown time is the scene's, not the fixed clock's.
+  const ADAPTIVE_SCENES = (() => {
+    const ic = name => (window.ICONS && ICONS[name]) || null;
+    const qa = (capabilityId, value) => ({ capabilityId, value, actionable: true, momentary: false, icon: null });
+    const d = (id, name, icon, cap = 'onoff', value = false) => ({ id, name, icon: ic(icon), quickAction: qa(cap, value) });
+    const HOUSE = {
+      hall: d('hall', 'Hallway', 'light-hanging'), tv: d('tv', 'TV', 'tv', 'onoff', true), speaker: d('speaker', 'Speaker', 'speaker', 'speaker_playing'),
+      sofa: d('sofa', 'Sofa lamp', 'light-standing', 'onoff', true), window: d('window', 'Window lights', 'light-table'), front: d('front', 'Front door', 'lock', 'locked', true),
+      coffee: d('coffee', 'Coffee machine', 'coffee-machine', 'onoff', true), kitchen: d('kitchen', 'Kitchen lights', 'light-spot', 'onoff', true), kettle: d('kettle', 'Kettle', 'kettle'),
+      heat: d('heat', 'Bathroom heat', 'climate'), garage: d('garage', 'Garage door', 'garage-door', 'garagedoor_closed', true), washer: d('washer', 'Washer', 'washing-machine'),
+    };
+    const at = (h, m = 0) => new Date(2026, 11, 2, h, m).getTime();
+    const answer = (pinned, ranked, { enough = true, now } = {}) => scene => ({
+      pinned, enough,
+      state: [...pinned, ...ranked.map(r => r[0])].map(id => (scene === 'offline' && id === 'speaker' ? { ...HOUSE[id], offline: true } : HOUSE[id])),
+      ranked: ranked.map(([id, why, ago]) => ({ id, why, last: ago === undefined ? null : now - ago * 60e3 })),
+    });
+    const evening = at(20, 30), morning = at(7, 10);
+    const EVENING = [['tv', 'now'], ['speaker', 'now'], ['sofa', 'now'], ['window', 'now'], ['front', 'often'], ['kitchen', 'often'], ['heat', 'recent', 300], ['garage', 'recent', 600]];
+    return {
+      evening: { count: 6, now: evening, answer: answer(['hall'], EVENING, { now: evening }) },
+      offline: { count: 6, now: evening, answer: answer(['hall'], EVENING, { now: evening }) },
+      morning: { count: 6, now: morning, answer: answer(['hall'], [['coffee', 'now'], ['kitchen', 'now'], ['kettle', 'now'], ['heat', 'now'], ['front', 'often']], { now: morning }) },
+      learning: { count: 6, now: morning, answer: answer([], [['washer', 'recent', 2], ['kitchen', 'recent', 12], ['tv', 'recent', 75], ['front', 'recent', 180], ['kettle', 'recent', 1500], ['heat', 'recent', 3000]], { enough: false, now: morning }) },
+      nine: { count: 9, now: evening, answer: answer(['hall', 'front'], EVENING, { now: evening }) },
+    };
+  })();
+
   // ---- Batteries' house, as dev/battery-preview.html's.
   const batteryOf = (id, name, level, low = null) => ({ id, name, level, low });
   const BATTERY_HOUSE = [
@@ -379,6 +407,11 @@
       const w = findWidget('stack');
       const pages = [...w.pages.slice(first), ...w.pages.slice(0, first)];
       MOUNT.stack(el, withOpts({ ...w, pages }, o));
+    },
+    // Adaptive Shortcuts: a made-up house's quick actions on the fixed clock's evening, as dev/adaptive-preview.html's.
+    adaptive: (el, { scene, ...o } = {}) => {
+      const s = ADAPTIVE_SCENES[scene] || ADAPTIVE_SCENES.evening;
+      createAdaptiveWidget(el, { count: s.count, ...o, now: () => s.now }).setState(s.answer(scene));
     },
     // A made-up house's batteries, as dev/battery-preview.html's: Batteries has no README screenshot.
     battery: (el, { scene, ...o } = {}) => { createBatteryWidget(el, o).setState(BATTERY_SCENES[scene] || BATTERY_HOUSE); },

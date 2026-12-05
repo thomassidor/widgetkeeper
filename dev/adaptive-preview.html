@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Adaptive Shortcuts widget preview</title>
+  <link rel="stylesheet" href="../widgets/spacer/public/kit.css">
+  <link rel="stylesheet" href="../widgets/adaptive/public/widget.css">
+  <script src="../widgets/spacer/public/kit.js"></script>
+  <script>WidgetkeeperKit.setTimeFormat('24');</script>
+  <script src="../widgets/adaptive/public/widget.js"></script>
+  <script src="i18n.js"></script>
+  <link rel="stylesheet" href="preview.css">
+  <style>
+    /* The widget is transparent: it sits straight on the dashboard background. */
+    .dash { padding: 0; box-sizing: border-box; }
+    .light { background: #F2F3F5; padding: 12px; border-radius: 12px; }
+  </style>
+</head>
+<body>
+  <div class="col"><span>358 px (phone) · dark · 20:30 · the order changes every 6 s (not for 2 min after a touch)</span><div class="dash homey-dark-mode" style="width:358px"><div id="w1"></div></div></div>
+  <div class="col"><span>358 px · light · 07:10</span><div class="dash light" style="width:358px"><div id="w2"></div></div></div>
+  <div class="col"><span>358 px · dark · Vivid · 07:10</span><div class="dash homey-dark-mode" style="width:358px"><div id="w3"></div></div></div>
+  <div class="col"><span>358 px · dark · still learning</span><div class="dash homey-dark-mode" style="width:358px"><div id="w4"></div></div></div>
+  <div class="col"><span>358 px · dark · 9 tiles, 2 pinned · double press for locks</span><div class="dash homey-dark-mode" style="width:358px"><div id="w5"></div></div></div>
+  <div class="col"><span>300 px · dark · 3 tiles, no greeting, a device unavailable, one deleted</span><div class="dash homey-dark-mode" style="width:300px"><div id="w6"></div></div></div>
+  <div class="col"><span>358 px · nothing used yet</span><div class="dash homey-dark-mode" style="width:358px"><div id="w7"></div></div></div>
+
+  <script>
+    // A made-up house's quick actions (Solbakken); `?lang=de` for a language.
+    const qa = (capabilityId, value) => ({ capabilityId, value, actionable: true, momentary: false, icon: null });
+    const d = (id, name, cap = 'onoff', value = false) => ({ id, name, icon: null, quickAction: qa(cap, value) });
+    const HOUSE = Object.fromEntries([
+      d('hall', 'Hallway'), d('tv', 'TV', 'onoff', true), d('speaker', 'Speaker', 'speaker_playing'), d('sofa', 'Sofa lamp', 'onoff', true),
+      d('window', 'Window lights'), d('front', 'Front door', 'locked', true), d('coffee', 'Coffee machine', 'onoff', true), d('kitchen', 'Kitchen lights'),
+      d('kettle', 'Kettle'), d('heat', 'Bathroom heat'), d('garage', 'Garage door', 'garagedoor_closed', true), d('washer', 'Washer'),
+    ].map(x => [x.id, x]));
+    const at = (h, m) => new Date(2026, 11, 2, h, m).getTime();
+    const answer = (pinned, ranked, enough = true, now = Date.now()) => ({
+      pinned, enough, state: [...pinned, ...ranked.map(r => r[0])].map(id => ({ ...HOUSE[id] })),
+      ranked: ranked.map(([id, why, ago]) => ({ id, why, last: ago === undefined ? null : now - ago * 60e3 })),
+    });
+    const EVENING = [['tv', 'now'], ['speaker', 'now'], ['sofa', 'now'], ['window', 'now'], ['front', 'often'], ['kitchen', 'often'], ['heat', 'recent', 300]];
+    const MORNING = [['coffee', 'now'], ['kitchen', 'now'], ['kettle', 'now'], ['heat', 'now'], ['front', 'often']];
+    const make = (id, opts, res) => {
+      const w = createAdaptiveWidget(document.getElementById(id), { t: devT, count: 6, onTrigger: async () => {}, ...opts });
+      if (res) w.setState(res);
+      return w;
+    };
+    const evening = make('w1', { now: () => at(20, 30) }, answer(['hall'], EVENING, true, at(20, 30)));
+    make('w2', { now: () => at(7, 10) }, answer(['hall'], MORNING, true, at(7, 10)));
+    make('w3', { now: () => at(7, 10), colorStyle: 'deep' }, answer(['hall'], MORNING, true, at(7, 10)));
+    make('w4', {}, answer([], [['washer', 'recent', 2], ['kitchen', 'recent', 12], ['tv', 'recent', 75], ['front', 'recent', 180], ['kettle', 'recent', 1500], ['heat', 'recent', 3000]], false));
+    make('w5', { count: 9, press: 'double', pressFor: 'locks', now: () => at(20, 30) }, answer(['hall', 'front'], EVENING, true, at(20, 30)));
+    const w6 = answer([], [['tv', 'now'], ['speaker', 'now'], ['sofa', 'now']], true);
+    w6.state[1] = { ...w6.state[1], offline: true };
+    w6.state[2] = { id: 'sofa', missing: true };
+    make('w6', { count: 3, greeting: false }, w6);
+    make('w7', {}, answer([], []));
+    // A new ranking now and then: the devices that stay keep their places.
+    let turn = 0;
+    setInterval(() => {
+      turn++;
+      const shuffled = turn % 2 ? [EVENING[0], ['garage', 'now'], ...EVENING.slice(2)] : EVENING;
+      evening.setState(answer(['hall'], shuffled, true, at(20, 30)));
+    }, 6000);
+  </script>
+</body>
+</html>

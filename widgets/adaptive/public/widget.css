@@ -1,0 +1,105 @@
+/*
+ * Colours map to Homey widget tokens (https://apps.developer.homey.app/the-basics/widgets/styling).
+ * The fallbacks are the dark-theme values, used outside Homey (dev/adaptive-preview.html).
+ */
+.ad {
+  --ad-tile: var(--homey-background-color, #FFFFFF);
+  --ad-text: var(--homey-text-color, #EDEEF0);
+  --ad-muted: var(--homey-text-color-light, #9C9DA5);
+  --ad-accent: var(--wk-c); /* the colour setting (kit.css; blue by default) */
+  --ad-accent-icon: var(--ad-accent);
+  --ad-fs-small: var(--homey-font-size-small, 14px); --ad-lh-small: var(--homey-line-height-small, 20px);
+  --ad-bold: var(--homey-font-weight-bold, 700);
+  --ad-radius: 10px; /* Homey's native device tiles */
+  --ad-red-text: #D93B37; /* Quick Actions' Tap again */
+}
+/* Dark mode: native device tiles, darker than the default widget background (Quick Actions' tile). */
+.homey-dark-mode .ad, .ad.homey-dark-mode {
+  --ad-tile: var(--wk-surface, #181920); --ad-accent-icon: color-mix(in oklab, var(--ad-accent) 72%, #FFFFFF);
+  --ad-red-text: var(--wk-red);
+}
+.homey-dark-mode .ad[data-wk-color="blue"], .ad.homey-dark-mode[data-wk-color="blue"] { --ad-accent-icon: #5AA6FF; }
+
+/* On html, so a font Homey's widget stylesheet sets on body wins; this is the fallback outside Homey. */
+html { font-family: Roboto, -apple-system, system-ui, sans-serif; }
+html, body { margin: 0; }
+html, body { background: transparent !important; }
+
+.ad { display: flex; flex-direction: column; gap: var(--homey-su-2, 8px); min-width: 0; color: var(--ad-text); }
+.ad * { box-sizing: border-box; }
+.ad [dir="auto"] { text-align: left; }
+
+/* The greeting: 14 bold, the native tiles' name size, over the buttons. */
+.ad-greeting {
+  font-size: var(--ad-fs-small); line-height: var(--ad-lh-small); font-weight: var(--ad-bold); padding: 0 2px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.ad-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--homey-su-2, 8px); }
+
+/* A square button (104 px): the device's icon big and centred, the name, and why it's there or its state. */
+.ad-tile {
+  position: relative; appearance: none; border: 0; margin: 0; font: inherit; color: var(--ad-muted);
+  background: var(--ad-tile); border-radius: var(--ad-radius); padding: 10px 6px 8px; min-width: 0; height: 104px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
+  transition: background-color .15s, color .15s, transform .1s;
+  isolation: isolate; -webkit-touch-callout: none;
+}
+.homey-dark-mode .ad-tile::after, .ad.homey-dark-mode .ad-tile::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .05), inset 0 0 0 1px rgb(255 255 255 / .03);
+}
+.ad-tile:active:not(:disabled), .ad-tile.pressing:not(:disabled) { transform: scale(.97); }
+.ad-tile:disabled { cursor: default; }
+.ad-tile:disabled > * { opacity: .5; }
+.ad-tile.ad-new { animation: ad-fade .6s ease; }
+@keyframes ad-fade { from { opacity: 0; } to { opacity: 1; } }
+
+.ad-icon, .ad-pin {
+  flex-shrink: 0; background: currentColor;
+  -webkit-mask: var(--ad-mask) center / contain no-repeat; mask: var(--ad-mask) center / contain no-repeat;
+}
+.ad-icon { width: 34px; height: 34px; }
+.ad-icon.fallback {
+  background: none; -webkit-mask: none; mask: none;
+  border: 2px solid currentColor; border-radius: 6px; width: 28px; height: 28px; margin: 3px;
+}
+.ad-pin { position: absolute; top: 8px; left: 8px; width: 10px; height: 10px; }
+.ad-name, .ad-line {
+  max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center !important;
+}
+.ad-name {
+  margin-top: 8px; color: var(--ad-text);
+  font-size: var(--ad-fs-small); line-height: 18px; font-weight: var(--ad-bold);
+}
+.ad-line { font-size: 12px; line-height: 16px; min-height: 16px; } /* the 12/16 label size (no token) */
+
+/* Away from rest (on, unlocked, open, playing): Quick Actions' tint, its icon in the colour. */
+.ad-tile.active { background: color-mix(in srgb, var(--ad-accent) 22%, var(--ad-tile)); }
+.ad-tile.active .ad-icon { color: var(--ad-accent-icon); }
+/* Vivid (kit.css): solid, its text and icons in --wk-on. */
+.ad.wk-deep .ad-tile.active { background: var(--wk-c); --ad-text: var(--wk-on); color: var(--wk-on-muted); }
+.ad.wk-deep .ad-tile.active .ad-icon { color: var(--wk-on); }
+
+/* A long press (`press: long`): the button fills from the bottom while held, and acts once full. */
+.ad-tile::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
+  background: color-mix(in srgb, var(--ad-text) 18%, transparent); transform: scaleY(0); transform-origin: bottom center;
+}
+.ad-tile.holding::before { transform: scaleY(1); transition: transform var(--ad-hold, 600ms) linear; }
+
+/* Waiting for the second tap (`press: double`): Quick Actions' red Tap again. */
+.ad-tile.confirm { background: color-mix(in srgb, var(--wk-red) 22%, var(--ad-tile)); }
+.ad-tile.confirm, .ad-tile.confirm .ad-name, .ad-tile.confirm .ad-icon { color: var(--ad-red-text); }
+.ad.wk-deep .ad-tile.confirm { background: var(--wk-red); }
+.ad.wk-deep .ad-tile.confirm, .ad.wk-deep .ad-tile.confirm .ad-name, .ad.wk-deep .ad-tile.confirm .ad-icon { color: var(--wk-on-red); }
+
+.ad-message { font-size: var(--ad-fs-small); line-height: var(--ad-lh-small); color: var(--ad-muted); }
+.ad-message.error { color: var(--homey-color-red, #F25F5C); }
+
+.ad-tile.shake { animation: ad-shake .35s; }
+@keyframes ad-shake {
+  20%, 60% { transform: translateX(-4px); }
+  40%, 80% { transform: translateX(4px); }
+}
