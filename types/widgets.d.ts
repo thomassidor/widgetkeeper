@@ -64,6 +64,9 @@ interface Window {
   valueMatrixRange: (text: unknown, column?: { capabilityId?: string, units?: string | null } | null) => { min: number | null, max: number | null } | null;
   valueMatrixLevel: (value: unknown, range: { min: number | null, max: number | null } | null) => 'good' | 'out' | 'far' | 'plain' | 'none';
   valueMatrixRows: (devices: object[], mode?: string) => { key: string, name?: string, missing?: true, devices: object[], values: Record<string, number | null> }[];
+  createAdaptiveWidget: (root: HTMLElement, opts?: object) => any;
+  adaptiveSlots: (current: string[], wanted: string[], slots: number) => string[];
+  adaptiveGreeting: (hour: number) => 'morning' | 'afternoon' | 'evening' | 'night';
   createBatteryWidget: (root: HTMLElement, opts?: object) => any;
   batteryLevel: (device: { level?: number | null, low?: boolean | null }, limits?: { red?: number, yellow?: number }) => 'alert' | 'warn' | 'fine' | null;
   batteryOrder: (devices: object[]) => any[];
@@ -217,7 +220,7 @@ interface Window {
       times?: boolean,
       /** No devices is a pick too: `/state` is asked with none, and only `need()` holds it back. */
       devicesOptional?: boolean,
-    }) => { ids: () => string[], loaded: () => boolean },
+    }) => { ids: () => string[], loaded: () => boolean, reload: () => void },
     onDeviceNames: (Homey: any, load: () => void) => void,
     temperatureIn: (value: number, units: string | null | undefined, scale: string | null | undefined) => number,
     COLORS: string[],
@@ -308,6 +311,7 @@ interface Window {
   mountValueMatrixWidget: MountWidget;
   mountValueBoardWidget: MountWidget;
   mountBatteryWidget: MountWidget;
+  mountAdaptiveWidget: MountWidget;
   mountSparklinesWidget: MountWidget;
   mountChartsWidget: MountWidget;
   mountTotalsWidget: MountWidget;

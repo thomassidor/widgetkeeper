@@ -19,6 +19,8 @@ export const APP_SETTINGS_ROUTES: ReadonlyArray<readonly [method: string, path: 
   ['PUT', '/device-names', 'putDeviceNames'],
   ['GET', '/time-format', 'getTimeFormat'],
   ['PUT', '/time-format', 'putTimeFormat'],
+  ['GET', '/adaptive', 'getAdaptive'],
+  ['PUT', '/adaptive/reset', 'putAdaptiveReset'],
   ['GET', '/temperature-unit', 'getTemperatureUnit'],
   ['PUT', '/temperature-unit', 'putTemperatureUnit'],
   ['GET', '/keypad-codes', 'getKeypadCodes'],

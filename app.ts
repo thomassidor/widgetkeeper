@@ -30,6 +30,7 @@ import PopupService, {
   POPUP_ASK_CARD, POPUP_ASK_IMAGE_CARD, POPUP_CLOSE_CARD, POPUP_SHOW_CARD, POPUP_SHOW_IMAGE_CARD,
 } from './lib/PopupService.js';
 import QuickActionService from './lib/QuickActionService.js';
+import AdaptiveService from './lib/AdaptiveService.js';
 import RoomHealthService from './lib/RoomHealthService.js';
 import ValueBoardService from './lib/ValueBoardService.js';
 import BatteryService from './lib/BatteryService.js';
@@ -80,6 +81,8 @@ export default class WidgetkeeperApp extends Homey.App {
   /** Whether a Web Page widget's page refuses to be shown in a frame. */
   frameCheck!: FrameCheck;
   heatmap!: HeatmapService;
+  /** Adaptive Shortcuts: which devices' quick actions are likely wanted now, from the heatmap's recordings. */
+  adaptive!: AdaptiveService;
   cameras!: CameraService;
   values!: ValueService;
   lights!: LightService;
@@ -146,6 +149,7 @@ export default class WidgetkeeperApp extends Homey.App {
     this.frameCheck = new FrameCheck(this.homey, log, debug);
     this.heatmap = new HeatmapService(this.homey, log, debug);
     this.heatmap.start();
+    this.adaptive = new AdaptiveService(this.homey, this.quickActions, this.heatmap, log, debug);
     this.cameras = new CameraService(this.homey, log, debug);
     this.values = new ValueService(this.homey, log, debug);
     this.values.start();

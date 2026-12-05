@@ -244,6 +244,14 @@
       v('no-header', 'Light · Without the header', { showHeader: false }, true),
       v('below', 'Legend below', { legend: 'below' }),
       v('tall', 'Light · Tall', { plotHeight: 'tall' }, true)],
+    adaptive: [
+      v('default', 'Evening: the TV, the speaker and the lamps', {}),
+      LIGHT, VIVID,
+      v('morning', 'Light · Morning: the coffee machine, the kitchen', { scene: 'morning' }, true),
+      v('learning', 'Still learning: the most recently used', { scene: 'learning' }),
+      v('nine', 'Nine tiles, two pinned', { count: '9', scene: 'nine' }),
+      v('three', 'Light · Three tiles, no greeting, in orange', { count: '3', greeting: false, color: 'orange' }, true),
+      v('offline', 'A device unavailable', OFFLINE)],
     battery: [
       v('default', 'Lowest first', {}),
       LIGHT, VIVID,

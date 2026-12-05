@@ -72,7 +72,7 @@ describe('Widget Builder: built-in ready-mades', () => {
   it('has one for each normal widget but those needing a source or chart type of their own', () => {
     const made = WIDGETS.map((r: any) => r.id).sort();
     expect(new Set(made).size).toBe(made.length);
-    const left = ['custom', 'dailyrange', 'electricity', 'lightrooms', 'heatmap', 'keypad', 'popups', 'pollen', 'price', 'scatter', 'stacked', 'timeline', 'timers', 'totals', 'typicalday', 'weather', 'webpage'];
+    const left = ['adaptive', 'custom', 'dailyrange', 'electricity', 'lightrooms', 'heatmap', 'keypad', 'popups', 'pollen', 'price', 'scatter', 'stacked', 'timeline', 'timers', 'totals', 'typicalday', 'weather', 'webpage'];
     const all = readdirSync('widgets').filter(id => existsSync(`widgets/${id}/widget.compose.json`)).sort();
     expect([...made, ...left].sort()).toEqual(all);
   });

@@ -581,6 +581,25 @@ function batteries(t, theme) {
     <div style="display:grid;grid-template-columns:repeat(3,1fr);margin:0 -3px -3px 0;border-top:3px solid ${line}">${cells.map(cell).join('')}</div></div>`;
 }
 
+// Adaptive Shortcuts: a greeting over two rows of square buttons, each a big icon centred over a name and a reason; two on
+// (Quick Actions' tint), a pin on the first.
+function adaptive(t, theme) {
+  const dark = theme === 'dark';
+  const tileBg = dark ? '#181920' : '#FFFFFF';
+  const rim = dark ? ',inset 0 3px 0 rgba(255,255,255,.05),inset 0 0 0 3px rgba(255,255,255,.03)' : '';
+  const shadow = dark ? '0 12px 40px rgba(0,0,0,.45)' : '0 12px 40px rgba(17,18,23,.12)';
+  const onBg = dark ? '#1F3550' : '#E3EFFD', onIcon = dark ? '#5AA6FF' : '#2F8DF6';
+  const button = ([n, r, on, pin]) => `<div style="position:relative;height:262px;border-radius:32px;background:${on ? onBg : tileBg};box-shadow:${shadow}${rim};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px">
+      ${pin ? `<div style="position:absolute;top:24px;left:24px">${pill(26, 26, t.muted)}</div>` : ''}
+      ${pill(86, 86, on ? onIcon : t.muted, 'border-radius:24px')}
+      ${pill(n, 32, t.fg, 'opacity:.9')}${pill(r, 22, t.muted)}</div>`;
+  const buttons = [[150, 90, false, true], [90, 70, true], [170, 130], [140, 130, true], [170, 90], [150, 110]];
+  return `<div style="width:880px;display:flex;flex-direction:column;gap:26px">
+    <div style="padding:0 6px">${pill(560, 34, t.fg, 'opacity:.85')}</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:24px">${buttons.map(button).join('')}</div>
+  </div>`;
+}
+
 // Cameras: a 2×2 grid of 16:9 snapshot tiles (flat scenes), each with a name pill; one plays live.
 function cameras(t, theme) {
   const shadow = theme === 'dark' ? '0 12px 40px rgba(0,0,0,.45)' : '0 12px 40px rgba(17,18,23,.12)';
@@ -1409,6 +1428,8 @@ const PREVIEWS = [
   { id: 'qa-light',     label: '1f · Device Quick Actions — preview-light.png', theme: 'light', render: quickActions },
   { id: 'ga-dark',      label: '1f′ · Group Quick Action — preview-dark.png',  theme: 'dark',  render: groupAction },
   { id: 'ga-light',     label: '1f″ · Group Quick Action — preview-light.png', theme: 'light', render: groupAction },
+  { id: 'ad-dark',      label: '1f‴ · Adaptive Shortcuts — preview-dark.png',  theme: 'dark',  render: adaptive },
+  { id: 'ad-light',     label: '1f⁗ · Adaptive Shortcuts — preview-light.png', theme: 'light', render: adaptive },
   { id: 'sa-dark',      label: '1i · Sensor Alarms — preview-dark.png',          theme: 'dark',  render: sensorAlarms },
   { id: 'sa-light',     label: '1j · Sensor Alarms — preview-light.png',         theme: 'light', render: sensorAlarms },
   { id: 'sd-dark',      label: '1w · Activity Dots — preview-dark.png',            theme: 'dark',  render: sensorDots },

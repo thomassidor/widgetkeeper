@@ -248,6 +248,20 @@ const BUILD = {
     ] };
   },
 
+  async adaptive() {
+    // Its tiles come from the Homey's own use, so the pins are all a test picks.
+    const lights = where(d => cls(d) === 'light' && has(d, 'onoff'), 2);
+    const locks = where(d => has(d, 'locked'), 1);
+    return { cols: 2, widgets: [
+      w('adaptive', 'Defaults · six tiles, nothing pinned'),
+      w('adaptive', 'Nine tiles · two lights pinned · Vivid', { count: '9', colorStyle: 'deep' }, lights),
+      w('adaptive', 'Three tiles · no greeting · yellow', { count: '3', greeting: false, color: 'yellow' }),
+      w('adaptive', 'Double press · locks only · a lock pinned', { press: 'double', pressFor: 'locks' }, locks),
+      w('adaptive', 'Long press', { press: 'long' }),
+      w('adaptive', 'A deleted device pinned', {}, [MISSING]),
+    ] };
+  },
+
   async groupaction() {
     const lights = where(d => cls(d) === 'light' && has(d, 'onoff'), 5);
     const sockets = where(d => cls(d) === 'socket' && has(d, 'onoff'), 3);
