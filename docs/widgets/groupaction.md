@@ -16,6 +16,7 @@ A tap turns them all off when any is on, and all on when none is. Locks and gara
 <img src="../variants/groupaction-light.webp" alt="Group Quick Action: Light" width="300" align="top">
 <img src="../variants/groupaction-vivid.webp" alt="Group Quick Action: Vivid" width="300" align="top">
 <img src="../variants/groupaction-off.webp" alt="Group Quick Action: Everything off, the doors locked" width="300" align="top">
+<img src="../variants/groupaction-compact.webp" alt="Group Quick Action: Compact tile style" width="300" align="top">
 <img src="../variants/groupaction-yellow.webp" alt="Group Quick Action: Light · In yellow" width="300" align="top">
 <img src="../variants/groupaction-leftout.webp" alt="Group Quick Action: A device with another action left out" width="300" align="top">
 <img src="../variants/groupaction-buttons.webp" alt="Group Quick Action: Light · Buttons: a count, no switch" width="300" align="top">

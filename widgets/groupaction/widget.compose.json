@@ -57,6 +57,79 @@
       "value": ""
     },
     {
+      "id": "tileStyle",
+      "type": "dropdown",
+      "title": {
+        "en": "Tile style",
+        "nl": "Tegelstijl",
+        "de": "Kachelstil",
+        "fr": "Style des tuiles",
+        "it": "Stile dei riquadri",
+        "sv": "Rutstil",
+        "no": "Flisstil",
+        "es": "Estilo de mosaico",
+        "da": "Feltstil",
+        "ru": "Стиль плиток",
+        "pl": "Styl kafelków",
+        "ko": "타일 스타일",
+        "ar": "نمط البلاطات"
+      },
+      "hint": {
+        "en": "Compact: the darker tile with a thin rim of Device Quick Actions' compact tiles, in dark mode.",
+        "nl": "Compact: de donkerdere tegel met een dunne rand van de compacte tegels van Snelle apparaatacties, in donkere modus.",
+        "de": "Kompakt: die dunklere Kachel mit schmalem Rand der kompakten Kacheln von Geräte-Schnellaktionen, im dunklen Modus.",
+        "fr": "Compact : la tuile plus sombre au fin contour des tuiles compactes d'Actions rapides d'appareils, en mode sombre.",
+        "it": "Compatto: il riquadro più scuro con un bordo sottile dei riquadri compatti di Azioni rapide dispositivi, in modalità scura.",
+        "sv": "Kompakt: den mörkare rutan med tunn kant från de kompakta rutorna i Snabbåtgärder för enheter, i mörkt läge.",
+        "no": "Kompakt: den mørkere flisen med tynn kant fra de kompakte flisene i Hurtighandlinger for enheter, i mørk modus.",
+        "es": "Compacto: el mosaico más oscuro con un borde fino de los mosaicos compactos de Acciones rápidas de dispositivos, en modo oscuro.",
+        "da": "Kompakt: det mørkere felt med en tynd kant fra de kompakte felter i Hurtighandlinger for enheder, i mørk tilstand.",
+        "ru": "Компактный: более тёмная плитка с тонкой рамкой, как компактные плитки «Быстрых действий устройств», в тёмном режиме.",
+        "pl": "Kompaktowy: ciemniejszy kafelek z cienką ramką, jak kompaktowe kafelki Szybkich akcji urządzeń, w trybie ciemnym.",
+        "ko": "컴팩트: 다크 모드에서 기기 빠른 실행의 컴팩트 타일처럼 더 어둡고 얇은 테두리가 있는 타일입니다.",
+        "ar": "مدمج: البلاطة الأغمق ذات الحافة الرفيعة مثل البلاطات المدمجة في إجراءات سريعة للأجهزة، في الوضع الداكن."
+      },
+      "value": "pill",
+      "values": [
+        {
+          "id": "pill",
+          "title": {
+            "en": "Pill",
+            "nl": "Pil",
+            "de": "Kapsel",
+            "fr": "Pilule",
+            "it": "Pillola",
+            "sv": "Kapsel",
+            "no": "Kapsel",
+            "es": "Píldora",
+            "da": "Kapsel",
+            "ru": "Капсула",
+            "pl": "Pigułka",
+            "ko": "알약형",
+            "ar": "كبسولة"
+          }
+        },
+        {
+          "id": "compact",
+          "title": {
+            "en": "Compact",
+            "nl": "Compact",
+            "de": "Kompakt",
+            "fr": "Compact",
+            "it": "Compatto",
+            "sv": "Kompakt",
+            "no": "Kompakt",
+            "es": "Compacto",
+            "da": "Kompakt",
+            "ru": "Компактный",
+            "pl": "Kompaktowy",
+            "ko": "컴팩트",
+            "ar": "مدمج"
+          }
+        }
+      ]
+    },
+    {
       "id": "press",
       "type": "dropdown",
       "title": {
