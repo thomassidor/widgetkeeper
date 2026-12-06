@@ -319,7 +319,7 @@
       const count = d.parts.reduce((n, p) => n + 1 + (p.parts ? p.parts.length : 0), 0);
       const line = el('span', 'wd-muted wd-dash-count', aware ? t('builderContextCount', { count: d.contexts.length }) : t('builderPartCount', { count }));
       info.append(el('span', 'wd-dash-name', d.name || t('untitled')), line);
-      if (aware) awareArt(art, d, line);
+      if (aware) awareArt(art, d);
       link.append(info);
       card.append(link);
       if (!editing) return card;
@@ -360,9 +360,10 @@
 
     /**
      * A context aware widget's picture: a deck of sheets with what it shows now on the front one (the real widget, drawn
-     * by startLive()), and its contexts' names under it; the one showing is lit once the widget has said which.
+     * by startLive()), and its contexts' names under it; the one showing is lit once the widget has said which (the card's line is only the count:
+     * with what's showing too it ran to three lines).
      */
-    function awareArt(art, d, line) {
+    function awareArt(art, d) {
       for (let i = 0; i < 3; i++) art.prepend(el('span', 'wdb-sheet'));
       const chips = el('span', 'wdb-deck-names');
       const names = [...d.contexts.map(m => [m.id, m.name]), ['', t('builderDefault')]];
@@ -371,8 +372,6 @@
       art.append(chips);
       /** @type {any} */ (art).wdbShown = (shown) => {
         for (const [id, n] of nodes) n.classList.toggle('on', shown.includes(id));
-        const name = names.filter(([id]) => shown.includes(id)).map(x => x[1]).join(', ');
-        line.textContent = `${t('builderContextCount', { count: d.contexts.length })} · ${t('builderShowsNow', { name })}`;
         // The one showing first in the row, so it's never cut off.
         for (const id of [...shown].reverse()) if (nodes.has(id)) chips.prepend(nodes.get(id));
       };
@@ -553,8 +552,8 @@
       const form = el('form', 'wdb-new-form');
       const name = el('input', 'wd-input');
       name.maxLength = 40;
-      name.placeholder = t('builderName');
-      name.setAttribute('aria-label', t('builderName'));
+      name.placeholder = t('name');
+      name.setAttribute('aria-label', t('name'));
       const kinds = el('div', 'wdb-kinds');
       kinds.setAttribute('role', 'radiogroup');
       kinds.setAttribute('aria-label', t('builderNewWidget'));
@@ -619,7 +618,7 @@
       b = {
         design: clone(found), selected: keep ? keep.selected : null, libTab: keep ? keep.libTab : 'parts', tab: keep ? keep.tab : 'part',
         // A context aware widget's page (1.5.0): its Overview, or the canvas of a context (`edit`; null: Default).
-        mode: isAware(found) ? (keep ? keep.mode : 'overview') : 'design', edit: keep ? keep.edit : null, rows: new Map(),
+        mode: isAware(found) ? (keep ? keep.mode : 'overview') : 'design', edit: keep ? keep.edit : null, rows: new Map(), held: keep ? keep.held : {},
         width: keep ? keep.width : 440, dark: wd.isDark(), vivid: keep ? keep.vivid : false,
         query: '', undo: [], redo: [], state: null, rev: 1, saveTimer: null, previewTimer: null, status: 'saved', node: null,
         // The editor's own views (1.4.1): the selection's other components, hidden ones, tried values, zoom, outlines.
@@ -696,6 +695,8 @@
 
     /** How long a context may stay, in seconds (lib/customDesigns.ts' `CONTEXT_STAYS`, `MAX_CONTEXTS`, `MAX_CONDS`; a test checks). */
     const CONTEXT_STAYS = [0, 30, 60, 120, 300, 900];
+    /** The open condition's first control, where the focus goes when one is added. */
+    const COND_FIRST = '.wdb-cx-cond select, .wdb-cx-cond button';
     const MAX_CONTEXTS = 8;
     const MAX_CONDS = 6;
 
@@ -711,6 +712,9 @@
       redrawBuilder();
       showPreview();
       loadPreview(true);
+      // The page was drawn again under the focus: it goes to the bar's open tab.
+      const open = b.barNode && b.barNode.querySelector('.wdb-cxtab.sel .wdb-cxtab-pick');
+      if (open && document.activeElement === document.body) open.focus({ preventScroll: true });
     }
 
     /**
@@ -725,7 +729,7 @@
       const bar = aware && b.barNode && b.barNode.isConnected ? b.barNode : null;
       if (!bar) b.barNode = null;
       if (bar) { for (const n of [...root.children]) if (n !== bar) n.remove(); } else wd.clearRoot();
-      Object.assign(b, { widget: null, frame: null, overlay: null, canvas: null, sizer: null, inspNode: null, libNode: null, boardNode: null, whenNode: null, whyNode: null, sampleNode: null, rows: new Map() });
+      Object.assign(b, { widget: null, frame: null, overlay: null, canvas: null, sizer: null, inspNode: null, libNode: null, boardNode: null, whenNode: null, whyNode: null, tryNode: null, sampleNode: null, rows: new Map() });
       const page = el('div', `wdb${b.mode === 'overview' ? ' wdb-cx' : ''}`);
       b.node = page;
       if (b.mode === 'overview') page.append(contextsBoard(), contextsSide());
@@ -751,8 +755,10 @@
     }
     /** Make it standard: its Default stays, its contexts go (Undo brings them back). */
     function makeStandard() {
+      const had = (b.design.contexts || []).length;
       change(() => { delete b.design.contexts; delete b.design.several; delete b.design.height; }, { preview: false });
       setMode('design');
+      if (had) toast(t('builderMadeStandard'), { label: t('undo'), run: () => undoChange(), ms: 8000 });
     }
 
     const BAR_STORAGE = 'widgetkeeper.web.builderContexts';
@@ -765,6 +771,8 @@
       bar.classList.toggle('folded', saved ? saved === 'folded' : window.innerWidth <= 960);
       b.barNode = bar;
       b.barCards = new Map();
+      // Only the contexts scroll: Overview, Default and + stay in sight with eight of them (a phone scrolls the whole bar).
+      b.barScroll = el('div', 'wdb-cxbar-scroll');
       drawBar();
       return bar;
     }
@@ -801,21 +809,23 @@
       const over = card('overview:', 'over', go('overview'));
       if (!over.shot.firstChild) over.shot.append(toolIcon('overview'));
       say(over, t('builderOverview'), t('builderOverviewAbout'), '', b.mode === 'overview');
-      const nodes = [over.node];
+      const nodes = [];
       const canvas = (id) => { const c = card(id, id ? '' : 'other', go('design', id)); if (!c.frame) thumb(c, id); return c; };
       contexts.forEach((m, i) => {
         const c = canvas(m.id);
         const texts = m.conds.map((x) => { const { what, test } = condText(x); return `${what} ${test.charAt(0).toLowerCase()}${test.slice(1)}`; });
-        say(c, m.name, texts.join(` ${t(m.match === 'all' ? 'builderAnd' : 'builderOr')} `) || t('builderNoConds'), String(i + 1), b.mode === 'design' && b.edit === m.id);
+        const issue = contextIssue(m);
+        const when = issue === 'none' ? t('builderNoConds') : issue === 'trigger' ? t('builderContextNoTrigger') : texts.join(` ${t(m.match === 'all' ? 'builderAnd' : 'builderOr')} `);
+        say(c, m.name, when, String(i + 1), b.mode === 'design' && b.edit === m.id);
         nodes.push(c.node);
       });
       const other = canvas('');
       say(other, t('builderDefault'), t('builderDefaultWhen'), '', b.mode === 'design' && !b.edit);
       const add = card('add:', 'add', () => addContext());
       if (!add.shot.firstChild) add.shot.append(icon('plus'));
-      say(add, t('builderAddContext'), '', '', false);
-      add.pick.disabled = contexts.length >= MAX_CONTEXTS;
-      nodes.push(other.node, add.node);
+      const full = contexts.length >= MAX_CONTEXTS;
+      say(add, t('builderAddContext'), full ? t('builderContextsMax', { count: MAX_CONTEXTS }) : '', '', false);
+      add.pick.disabled = full;
       let fold = bar.querySelector(':scope > .wdb-cxbar-fold');
       if (!fold) {
         fold = button('wd-icon small wdb-cxbar-fold', '', () => {
@@ -831,9 +841,11 @@
       fold.setAttribute('aria-label', label);
       fold.setAttribute('aria-expanded', String(!bar.classList.contains('folded')));
       fold.replaceChildren(icon(bar.classList.contains('folded') ? 'down' : 'up'));
-      for (const [id, c] of [...b.barCards]) if (!nodes.includes(c.node)) { c.node.remove(); b.barCards.delete(id); }
-      nodes.forEach((n, i) => { if (bar.children[i] !== n) bar.insertBefore(n, bar.children[i] || null); });
-      const sel = nodes.find(n => n.classList.contains('sel'));
+      const fixed = [over.node, b.barScroll, other.node, add.node, fold];
+      for (const [id, c] of [...b.barCards]) if (!nodes.includes(c.node) && !fixed.includes(c.node)) { c.node.remove(); b.barCards.delete(id); }
+      fixed.forEach((n, i) => { if (bar.children[i] !== n) bar.insertBefore(n, bar.children[i] || null); });
+      nodes.forEach((n, i) => { if (b.barScroll.children[i] !== n) b.barScroll.insertBefore(n, b.barScroll.children[i] || null); });
+      const sel = [...nodes, ...fixed].find(n => n.classList.contains('sel'));
       if (sel && b.barSel !== sel) { b.barSel = sel; requestAnimationFrame(() => { if (sel.isConnected && sel.scrollIntoView) sel.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }); }
     }
 
@@ -855,9 +867,114 @@
     /** What shows a context's trigger, drawn again: the bar, and the Overview or the line over the canvas. */
     function redrawContexts() {
       if (!isAware(b.design)) return;
+      const back = focusKey();
       drawBar();
-      if (b.mode === 'overview') drawBoard(b.boardNode); else drawWhen();
+      if (b.mode === 'overview') { drawBoard(b.boardNode); drawTry(); } else drawWhen();
       contextTags();
+      focusBack(back);
+    }
+
+    /**
+     * Where the focus is before a redraw (the part of the page, `data-fk`, and which of its controls), and the focus put
+     * back after it: every change draws the cards again, and the keyboard was left on nothing. `b.focusWant` (a
+     * selector) names what was just added instead.
+     */
+    const FOCUSABLE = 'button, input, select, textarea';
+    function focusKey() {
+      const a = document.activeElement;
+      const scope = a && a.closest ? a.closest('[data-fk]') : null;
+      if (!scope || !root.contains(scope)) return null;
+      return { fk: /** @type {HTMLElement} */ (scope).dataset.fk, at: [...scope.querySelectorAll(FOCUSABLE)].indexOf(a) };
+    }
+    function focusBack(key) {
+      const want = b.focusWant;
+      b.focusWant = null;
+      let node = want ? root.querySelector(want) : null;
+      if (!node && key) {
+        const a = document.activeElement;
+        if (a && a !== document.body && a.isConnected) return;
+        const scope = [...root.querySelectorAll('[data-fk]')].find(n => /** @type {HTMLElement} */ (n).dataset.fk === key.fk);
+        const list = scope ? [...scope.querySelectorAll(FOCUSABLE)] : [];
+        const usable = n => n && !n.disabled;
+        // The same control, or the nearest one that can take it (Move up at the top is disabled).
+        for (let d = 0; d < list.length && !node; d++) node = [list[key.at + d], list[key.at - d]].find(usable) || null;
+      }
+      if (node && node.focus) node.focus({ preventScroll: !want });
+    }
+
+    /**
+     * A yes/no value's two words as the widget says them (a contact's Open and Closed, Motion, Alarm, else On and Off; a
+     * variable's or a Flow input's Yes and No); null for a value that isn't a yes/no, or isn't read yet.
+     */
+    function yesNoWords(src) {
+      if (!src) return null;
+      const own = (key, fallback) => { const c = strings().custom; return (c && c[key]) || fallback; };
+      if (src.slot) {
+        const key = tryKey(src);
+        const e = key && b.state && b.state.values ? b.state.values[key.slice(2)] : null;
+        if (!e || !e.capability || e.capability.type !== 'boolean') return null;
+        const base = String(src.slot.split(':')[1] || '').split('.')[0];
+        if (base === 'alarm_contact') return [own('open', 'Open'), own('closed', 'Closed')];
+        if (base === 'alarm_motion') return [own('motion', 'Motion'), own('noMotion', 'No motion')];
+        if (base.startsWith('alarm_')) return [own('alarm', 'Alarm'), own('ok', 'OK')];
+        return [own('on', 'On'), own('off', 'Off')];
+      }
+      const v = src.variable && b.state && b.state.variables ? b.state.variables[src.variable] : null;
+      const input = src.input ? inputById(src.input) : null;
+      return (v && v.type === 'boolean') || (input && input.type === 'yesno') ? [t('builderYes'), t('builderNo')] : null;
+    }
+    const YES_WORD = /^(on|yes|true|open|1)$/i;
+    const NO_WORD = /^(off|no|false|closed|0)$/i;
+
+    /** Whether a condition can ever hold: a value picked and something to compare it with. */
+    function condReady(c) {
+      const key = tryKey(c.of);
+      if (!key || /^s:[^:]*:?$/.test(key) || key === 'v:' || key === 'i:') return false;
+      const typed = v => v != null && String(v).trim() !== '';
+      return typed(c.value) || (c.op === 'between' && typed(c.to));
+    }
+    /**
+     * What keeps a context from working: `none` (no conditions) or `trigger` (one that isn't finished, so with *all* it
+     * never holds, and with *any* only when none is), else `empty` (nothing on its canvas: a blank widget while it
+     * shows), else null.
+     */
+    function contextIssue(m) {
+      if (!m.conds.length) return 'none';
+      const ready = m.conds.filter(condReady).length;
+      if (m.match === 'all' ? ready < m.conds.length : !ready) return 'trigger';
+      return m.parts.length ? null : 'empty';
+    }
+    /** A context's name as a field, and its tools: up and down (the Overview's), Duplicate, Delete (a second tap). */
+    function contextName(m, i) {
+      const name = el('input', 'wd-input wdb-cx-name');
+      name.value = m.name;
+      name.maxLength = 40;
+      name.setAttribute('aria-label', t('name'));
+      name.addEventListener('change', () => change(() => { m.name = name.value.trim().slice(0, 40) || t('builderContextN', { n: i + 1 }); }, { preview: false }));
+      return name;
+    }
+    function contextTools(m, i, moves) {
+      const contexts = b.design.contexts;
+      const tools = el('span', 'wdb-cx-tools');
+      if (moves) {
+        const up = button('wd-icon small', '', () => change(() => { contexts.splice(i - 1, 0, ...contexts.splice(i, 1)); }, { preview: false }), t('builderMoveUp'));
+        up.append(icon('up'));
+        up.disabled = i === 0;
+        const down = button('wd-icon small', '', () => change(() => { contexts.splice(i + 1, 0, ...contexts.splice(i, 1)); }, { preview: false }), t('builderMoveDown'));
+        down.append(icon('down'));
+        down.disabled = i === contexts.length - 1;
+        tools.append(up, down);
+      }
+      const copy = button('wd-icon small', '', () => duplicateContext(i), t('duplicate'));
+      copy.append(icon('copy'));
+      copy.disabled = contexts.length >= MAX_CONTEXTS;
+      tools.append(copy, confirmButton('wd-icon small', icon('trash'), () => {
+        const open = b.mode === 'design' && b.edit === m.id;
+        change(() => { contexts.splice(i, 1); });
+        // Its canvas was open: back to the Overview.
+        if (open) setMode('overview');
+      }, t('tapAgain'), t('builderDeleteContext')));
+      return tools;
     }
 
     /** Over a context's canvas: when it shows and how long it stays; over Default's, that it's the rest of the time. */
@@ -866,17 +983,29 @@
       if (!box) return;
       box.textContent = '';
       b.whenChips = [];
+      box.dataset.fk = 'when';
       const m = editedContext();
       const line = el('div', 'wdb-cxwhen-line');
       box.append(line);
-      if (!m) { line.append(el('span', 'wd-muted', t('builderDefaultWhen'))); return; }
-      line.append(el('span', 'wd-muted', t('builderWhen')));
+      // Values tried in the Overview still show here: said, with the way back.
+      const trying = () => (Object.keys(b.tries).length ? [button('wd-btn quiet small wdb-cx-trying', t('builderTryClear'), () => { b.tries = {}; showPreview(); redrawContexts(); redrawInspector(); })] : []);
+      if (!m) {
+        line.append(el('span', 'wd-muted', t('builderDefaultWhen')), ...trying());
+        if (!b.design.parts.length) line.append(el('span', 'wd-muted wdb-cx-issue', t(b.design.height === 'fit' ? 'builderDefaultHides' : 'builderDefaultEmpty')));
+        return;
+      }
+      const at = b.design.contexts.indexOf(m);
+      line.append(contextName(m, at), el('span', 'wd-muted', t('builderWhen')));
       if (m.conds.length > 1) line.append(matchPick(m));
       m.conds.forEach((c, k) => { const chip = condChip(m, c, k); b.whenChips.push(chip); line.append(chip); });
       if (!m.conds.length) line.append(el('span', 'wd-muted', t('builderNoConds')));
-      line.append(addCond(m), el('span', 'wd-muted', t('builderStays')), stayPick(m), el('span', 'wd-muted', t('builderStaysHint')));
+      const stays = el('span', 'wdb-cxwhen-stay');
+      stays.append(el('span', 'wd-muted', t('builderStays')), stayPick(m), el('span', 'wd-muted', t('builderStaysHint')));
+      line.append(addCond(m), stays, ...trying(), contextTools(m, at, false));
       const open = m.conds.findIndex((c, k) => b.openCond === `${m.id}:${k}`);
       if (open >= 0) box.append(condEditor(m, m.conds[open], open));
+      const issue = contextIssue(m);
+      if (issue === 'trigger' || issue === 'empty') box.append(el('p', 'wd-hint wdb-cx-issue', t(issue === 'trigger' ? 'builderContextNoTrigger' : 'builderContextEmpty')));
     }
 
     /** A trigger's controls, the same in the Overview's card and over the canvas. */
@@ -892,6 +1021,7 @@
       const { what, test } = condText(c);
       const chip = button(`wdb-cx-chip${open ? ' open' : ''}`, '', () => { b.openCond = open ? null : key; redrawContexts(); });
       chip.setAttribute('aria-expanded', String(open));
+      chip.classList.toggle('unset', !condReady(c));
       chip.append(el('span', 'wdb-cx-chip-what', what), el('span', 'wdb-cx-chip-test', test));
       return chip;
     }
@@ -899,6 +1029,7 @@
       const add = addButton(t('builderAddCond'), () => change(() => {
         m.conds.push({ of: { slot: '' }, op: 'is', value: 'on' });
         b.openCond = `${m.id}:${m.conds.length - 1}`;
+        b.focusWant = COND_FIRST;
       }, { preview: false }));
       add.disabled = m.conds.length >= MAX_CONDS;
       return add;
@@ -916,7 +1047,9 @@
     /** What a condition says, on its chip: the value (device · capability), then the test (Is above 24). */
     function condText(c) {
       const sum = sourceSummary(c.of);
-      const test = `${t(`builderOp_${c.op}`)} ${c.value === '' || c.value == null ? '…' : c.value}${c.op === 'between' ? ` – ${c.to || '…'}` : ''}`;
+      const words = yesNoWords(c.of);
+      const said = words && ['is', 'isNot'].includes(c.op) && (YES_WORD.test(c.value) ? words[0] : NO_WORD.test(c.value) ? words[1] : '');
+      const test = said ? `${t(`builderOp_${c.op}`)} ${said}` : `${t(`builderOp_${c.op}`)} ${c.value === '' || c.value == null ? '…' : c.value}${c.op === 'between' ? ` – ${c.to || '…'}` : ''}`;
       return { what: sum.sub ? `${sum.title} · ${sum.sub}` : sum.title, test };
     }
 
@@ -933,6 +1066,7 @@
       let head = main.querySelector(':scope > .wdb-cx-head');
       if (!head) { head = el('div', 'wdb-cx-head'); main.prepend(head); }
       head.textContent = '';
+      head.dataset.fk = 'opts';
       head.append(el('h2', 'wdb-cx-title', t('builderOverview')), el('p', 'wd-hint', t('builderContextsHint')));
       if (contexts.length) {
         const opts = el('div', 'wdb-cx-opts');
@@ -957,6 +1091,8 @@
           r = { node: el('div', 'wdb-cx-row'), n: el('span', 'wdb-cx-n'), card: el('div', 'wdb-cx-card'), arrow: el('span', 'wdb-cx-arrow'), shot: el('div', 'wdb-cx-shot'), stay: el('div', 'wdb-cx-stay') };
           r.arrow.setAttribute('aria-hidden', 'true');
           r.node.append(r.n, r.card, r.arrow, r.shot, r.stay);
+          r.card.dataset.fk = `card:${id}`;
+          r.stay.dataset.fk = `stay:${id}`;
           rows.set(id, r);
           thumb(r, id);
         }
@@ -977,33 +1113,20 @@
       const intro = list.querySelector(':scope > .wdb-cx-intro');
       if (intro) intro.remove();
       if (!contexts.length) add.after(el('p', 'wd-hint wdb-cx-intro', t('builderContextsIntro')));
-      let tryBox = main.querySelector(':scope > .wdb-cx-try');
-      if (!tryBox) { tryBox = el('div', 'wdb-cx-try'); main.append(tryBox); }
-      tryBox.textContent = '';
-      contextsTry(tryBox);
+      else if (add.disabled) add.after(el('p', 'wd-hint wdb-cx-intro', t('builderContextsMax', { count: MAX_CONTEXTS })));
+    }
+    /** *Try a value*, under the preview it changes (it sat under the last row, out of sight with two contexts). */
+    function drawTry() {
+      if (!b.tryNode) return;
+      b.tryNode.textContent = '';
+      contextsTry(b.tryNode);
     }
 
     /** A Context's card: its name and tools, When any/all of its conditions (a tap opens one), how long it stays. */
     function contextCard(r, m, i) {
-      const contexts = b.design.contexts;
       const top = el('div', 'wdb-cx-cardhead');
-      const name = el('input', 'wd-input wdb-cx-name');
-      name.value = m.name;
-      name.setAttribute('aria-label', t('builderName'));
-      name.addEventListener('change', () => change(() => { m.name = name.value.trim().slice(0, 40) || t('builderContextN', { n: i + 1 }); }, { preview: false }));
-      const tools = el('span', 'wdb-cx-tools');
-      const up = button('wd-icon small', '', () => change(() => { contexts.splice(i - 1, 0, ...contexts.splice(i, 1)); }, { preview: false }), t('builderMoveUp'));
-      up.append(icon('up'));
-      up.disabled = i === 0;
-      const down = button('wd-icon small', '', () => change(() => { contexts.splice(i + 1, 0, ...contexts.splice(i, 1)); }, { preview: false }), t('builderMoveDown'));
-      down.append(icon('down'));
-      down.disabled = i === contexts.length - 1;
-      const copy = button('wd-icon small', '', () => duplicateContext(i), t('duplicate'));
-      copy.append(icon('copy'));
-      copy.disabled = contexts.length >= MAX_CONTEXTS;
-      tools.append(up, down, copy, confirmButton('wd-icon small', icon('trash'), () => change(() => {
-        contexts.splice(i, 1);
-      }), t('tapAgain'), t('builderDeleteContext')));
+      const name = contextName(m, i);
+      const tools = contextTools(m, i, true);
       const tag = el('span', 'wdb-cx-tag');
       tag.hidden = true;
       r.tag = tag;
@@ -1024,6 +1147,8 @@
       });
       if (!m.conds.length) r.card.append(el('p', 'wd-hint', t('builderNoConds')));
       r.card.append(addCond(m));
+      const issue = contextIssue(m);
+      if (issue === 'trigger' || issue === 'empty') r.card.append(el('p', 'wd-hint wdb-cx-issue', t(issue === 'trigger' ? 'builderContextNoTrigger' : 'builderContextEmpty')));
       setShotOpen(r, m.id);
       // How long it stays after its trigger stops.
       r.stay.append(el('span', 'wdb-label', t('builderStays')), stayPick(m), el('span', 'wd-hint', t('builderStaysHint')));
@@ -1037,12 +1162,17 @@
         // A yes/no picked: *is on*; a number: *is above*, typed next.
         const e = src.slot && b.state && b.state.values && b.state.values[src.slot];
         const type = e && e.capability && e.capability.type;
-        if (type === 'boolean' && !['is', 'isNot'].includes(c.op)) { c.op = 'is'; c.value = 'on'; delete c.to; }
+        if (type === 'boolean' && (!['is', 'isNot'].includes(c.op) || !(YES_WORD.test(c.value) || NO_WORD.test(c.value)))) { c.op = ['is', 'isNot'].includes(c.op) ? c.op : 'is'; c.value = 'on'; delete c.to; }
         if (type === 'number' && ['is', 'isNot'].includes(c.op) && /^(on|off)$/i.test(c.value)) { c.op = 'above'; c.value = ''; }
       })));
       const line = el('div', 'wdb-rule');
-      line.append(selectOf(RULE_OPS.map(o => [o, t(`builderOp_${o}`)]), c.op, v => change(() => { c.op = v; if (v === 'between') c.to = c.to || ''; else delete c.to; }, { preview: false })),
-        ...testValues(c, next => change(() => { c.value = next.value; if (c.op === 'between') c.to = next.to || ''; }, { preview: false })));
+      // A yes/no: is or is not one of its two words (it was a field to type *on* in, beside a reading that said Open).
+      const words = yesNoWords(c.of);
+      const ops = words ? RULE_OPS.filter(o => o === 'is' || o === 'isNot' || o === c.op) : RULE_OPS;
+      const pickWord = words && ['is', 'isNot'].includes(c.op);
+      line.append(selectOf(ops.map(o => [o, t(`builderOp_${o}`)]), c.op, v => change(() => { c.op = v; if (v === 'between') c.to = c.to || ''; else delete c.to; }, { preview: false })),
+        ...(pickWord ? [selectOf([['on', words[0]], ['off', words[1]]], NO_WORD.test(c.value) ? 'off' : 'on', v => change(() => { c.value = v; }, { preview: false }))]
+          : testValues(c, next => change(() => { c.value = next.value; if (c.op === 'between') c.to = next.to || ''; }, { preview: false }))));
       box.append(line);
       box.append(button('wd-btn quiet small wdb-item-remove', t('remove'), () => change(() => { m.conds.splice(k, 1); b.openCond = null; }, { preview: false })));
       return box;
@@ -1058,7 +1188,8 @@
       r.card.append(top, el('p', 'wdb-cx-otherwhen', t('builderDefaultWhen')));
       r.chips = [];
       setShotOpen(r, '');
-      if (!b.design.parts.length && b.design.height === 'fit') r.stay.append(el('span', 'wd-hint', t('builderDefaultHides')));
+      // Empty: said, or *Showing* beside an empty preview looked like something hadn't loaded.
+      if (!b.design.parts.length) r.card.append(el('p', 'wd-hint wdb-cx-issue', t(b.design.height === 'fit' ? 'builderDefaultHides' : 'builderDefaultEmpty')));
     }
 
     /** Edit, over a canvas's small widget: its canvas opens. */
@@ -1130,7 +1261,10 @@
       const why = el('p', 'wdb-cx-why');
       why.setAttribute('role', 'status');
       b.whyNode = why;
-      side.append(box, why);
+      b.tryNode = el('div', 'wdb-cx-try');
+      b.tryNode.dataset.fk = 'try';
+      side.append(box, why, b.tryNode);
+      drawTry();
       b.frame = frame;
       frame.srcdoc = frameDoc();
       frame.addEventListener('load', () => {
@@ -1139,7 +1273,15 @@
         const doc = win.document;
         doc.documentElement.classList.toggle('homey-dark-mode', b.dark);
         const lookup = key => key.split('.').reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), strings());
-        const fit = () => queueMicrotask(() => { frame.style.height = `${Math.max(24, Math.ceil(doc.body.scrollHeight))}px`; });
+        // Drawn at the canvas's width and scaled down to the box (a phone's is narrower: it was cut off on the right).
+        const fit = () => queueMicrotask(() => {
+          const h = Math.max(24, Math.ceil(doc.body.scrollHeight));
+          const room = box.clientWidth - 24;
+          const scale = room > 0 ? Math.min(1, room / b.width) : 1;
+          frame.style.height = `${h}px`;
+          frame.style.transform = scale < 1 ? `scale(${scale})` : '';
+          frame.style.marginBottom = scale < 1 ? `${Math.ceil(h * scale) - h}px` : '';
+        });
         b.widget = win.createCustomWidget(doc.getElementById('root'), {
           t: key => lookup(key) || key,
           colorStyle: b.vivid ? 'deep' : 'soft',
@@ -1147,8 +1289,10 @@
           onHeight: fit,
           onImage: part => request('POST', '/web/designs/image', { device: part.image.device }),
         });
+        if (b.widget.holdContexts) b.widget.holdContexts(b.held);
         showContextsPreview();
         fit();
+        if (typeof ResizeObserver === 'function') new ResizeObserver(fit).observe(box);
       });
       return side;
     }
@@ -1173,6 +1317,8 @@
       if (!b || !b.widget || !b.widget.contexts) return;
       const now = b.widget.contexts();
       const contexts = b.design.contexts || [];
+      // When each trigger last held, for the next preview's widget (the Overview's, a canvas's): a stay goes on there.
+      for (const m of now.list) if (m.at != null) b.held[m.id] = m.at;
       for (const [id, r] of [...b.rows, ...(b.barNode ? b.barCards : [])]) {
         if (!r.tag || /:$/.test(id)) continue;
         const m = now.list.find(x => x.id === id);
@@ -1184,6 +1330,9 @@
         else if (m && m.on) { text = t('builderMatches'); cls = 'also'; }
         // The bar is narrow: Now, or the time left.
         if (r.pick) text = staying ? clockLeft(m.left) : at >= 0 ? t('builderNow') : '';
+        // Nothing to say about now, and it can't work yet: said, so it doesn't look finished.
+        const design = contexts.find(x => x.id === id);
+        if (!text && design && contextIssue(design)) { text = t('builderContextUnset'); cls = 'unset'; }
         r.tag.textContent = text;
         r.tag.hidden = !text;
         r.tag.className = `wdb-cx-tag ${cls}`;
@@ -1229,7 +1378,8 @@
         const yesNo = (e && e.capability && e.capability.type === 'boolean') || ['is', 'isNot'].includes(c.op) && /^(on|off|yes|no|true|false|open|closed)$/i.test(String(c.value).trim());
         const set = (v) => { if (v === '' || v == null) delete b.tries[key]; else b.tries[key] = v; showContextsPreview(); redrawContexts(); };
         const now = b.tries[key];
-        if (yesNo) items.append(row(label, segs([['', t('builderTryReal')], ['yes', t('builderYes')], ['no', t('builderNo')]], now === 'yes' || now === 'no' ? now : '', set)));
+        const words = yesNoWords(c.of) || [t('builderYes'), t('builderNo')];
+        if (yesNo) items.append(row(label, segs([['', t('builderTryReal')], ['yes', words[0]], ['no', words[1]]], now === 'yes' || now === 'no' ? now : '', set)));
         else {
           const field = el('input', 'wd-input');
           field.value = now != null ? now : '';
@@ -1248,7 +1398,7 @@
       if (contexts.length >= MAX_CONTEXTS) return;
       if (b.mode !== 'overview') setMode('overview');
       const m = { id: partId(), name: t('builderContextN', { n: contexts.length + 1 }), match: 'any', conds: [{ of: { slot: '' }, op: 'is', value: 'on' }], stay: 60, parts: [] };
-      change(() => { b.design.contexts = [...contexts, m]; b.openCond = `${m.id}:0`; }, { preview: false });
+      change(() => { b.design.contexts = [...contexts, m]; b.openCond = `${m.id}:0`; b.focusWant = COND_FIRST; }, { preview: false });
     }
 
     /** A copy of a context under it, its components with new ids (references among them following). */
@@ -1742,6 +1892,8 @@
         onHeight: () => queueMicrotask(drawOverlay),
         onImage: part => request('POST', '/web/designs/image', { device: part.image.device }),
       });
+      // A stay that was running in the Overview goes on here.
+      if (b.widget.holdContexts) b.widget.holdContexts(b.held);
       showPreview();
     }
 
@@ -5699,7 +5851,7 @@
       addToDashboard: { icon: 'plus', label: 'builderAddTo', run: () => addToDashboard() },
       deleteDesign: { icon: 'trash', label: 'builderDelete', confirm: true, run: () => deleteDesign() },
       makeAware: { icon: 'contexts', label: 'builderMakeAware', run: () => makeAware() },
-      makeStandard: { icon: 'standard', label: 'builderMakeStandard', confirm: true, run: () => makeStandard() },
+      makeStandard: { icon: 'standard', label: 'builderMakeStandard', confirm: true, confirmLabel: 'builderMakeStandardConfirm', run: () => makeStandard() },
     };
     const labelOf = (c) => { const l = typeof c.label === 'function' ? c.label() : c.label; return /\s/.test(l) ? l : t(l); };
     const iconOf = c => (typeof c.icon === 'function' ? c.icon() : c.icon);
@@ -5743,7 +5895,7 @@
     function fillCommand(node, c) {
       const armed = !!node.armedAt;
       node.classList.toggle('armed', armed);
-      const label = armed ? t('tapAgain') : labelOf(c);
+      const label = armed ? t(c.confirmLabel || 'tapAgain') : labelOf(c);
       const title = `${c.title ? t(c.title) : label}${c.keys ? ` (${c.keys})` : ''}`;
       node.title = title;
       node.setAttribute('aria-label', title);
@@ -5775,14 +5927,20 @@
       head.classList.add('wdb-bar', 'wdb-rhead');
       const panel = el('div', 'wdb-rpanel');
       panel.setAttribute('role', 'tabpanel');
+      // The Overview has no components to work on: only the tabs and tools for the whole design (Home's and Arrange's
+      // were a panel of greyed-out buttons where a context aware widget opens). The tab kept is the canvas's.
+      const over = b.mode === 'overview';
+      const toolsOf = (group, ids) => (group === 'kind' ? (b.design.ready ? [] : [isAware(b.design) ? 'makeStandard' : 'makeAware']) : ids).filter(id => !over || ANYWHERE.has(id));
+      const shown = RIBBON.filter(([, groups]) => /** @type {any[]} */ (groups).some(([group, ids]) => toolsOf(group, ids).length));
       const draw = () => {
         tabs.textContent = '';
-        for (const [id] of RIBBON) {
-          const on = id === state.tab && !state.collapsed;
+        const open = shown.some(([id]) => id === state.tab) ? state.tab : 'design';
+        for (const [id] of shown) {
+          const on = id === open && !state.collapsed;
           const tb = button(`wdb-rtab${on ? ' on' : ''}`, t(`builderRibbon_${id}`), () => {
             state.tab = id;
             state.collapsed = false;
-            storageSet(RIBBON_STORAGE, id);
+            if (!over) storageSet(RIBBON_STORAGE, id);
             draw();
           });
           // A double click on a tab folds the ribbon away, as Office's.
@@ -5801,9 +5959,9 @@
         panel.textContent = '';
         panel.hidden = state.collapsed;
         if (state.collapsed) return;
-        for (const [group, ids] of RIBBON.find(([id]) => id === state.tab)[1]) {
+        for (const [group, ids] of RIBBON.find(([id]) => id === open)[1]) {
           // Standard or context aware (a ready-made is one component: neither).
-          const tools = group === 'kind' ? (b.design.ready ? [] : [isAware(b.design) ? 'makeStandard' : 'makeAware']) : ids;
+          const tools = toolsOf(group, ids);
           if (!tools.length) continue;
           const g = el('div', 'wdb-rgroup');
           const btns = el('div', 'wdb-rbtns');
@@ -5812,7 +5970,7 @@
           panel.append(g);
         }
         // Where it's seen while building: the same at the end of Home.
-        if (state.tab === 'home' && !b.design.ready && !isAware(b.design)) {
+        if (open === 'home' && !b.design.ready && !isAware(b.design)) {
           const make = button('wd-btn small wdb-make', '', () => makeAware(), t('builderMakeAware'));
           make.append(toolIcon('contexts'), el('span', null, t('builderMakeAware')));
           panel.append(make);

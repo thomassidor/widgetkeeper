@@ -1521,6 +1521,8 @@ label.wdb-input-opt { cursor: pointer; }
 .wdb-rbtn:disabled { opacity: .35; cursor: default; }
 .wdb-rbtn.armed, .wdb-rbtn.armed:hover { max-width: none; color: #FFFFFF; background: var(--wd-red); } /* tap again to delete the design */
 .wdb-rbtn[aria-pressed="true"] { background: color-mix(in srgb, var(--wd-accent) 16%, transparent); color: var(--wd-accent); }
+/* Too long for a tool's width in every language, and the only word on what they do. */
+.wdb-rbtn[data-cmd="makeAware"], .wdb-rbtn[data-cmd="makeStandard"] { max-width: none; }
 .wdb-rlabel { font-size: 12px; line-height: 16px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .wdb-ricon, .wdb-rbtn svg, .wdb-menu-item svg, .wdb-multi-tools svg, .wdb-head-icon .wdb-ricon {
   width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
@@ -1617,19 +1619,26 @@ label.wdb-input-opt { cursor: pointer; }
 .wdb-cx-opts { display: flex; flex-wrap: wrap; gap: 12px 28px; margin-top: 10px; }
 .wdb-cx-opts .wdb-row { max-width: 360px; }
 .wdb-cx-rows { display: flex; flex-direction: column; gap: 14px; max-width: 980px; }
-.wdb-cx-row { display: grid; grid-template-columns: 26px minmax(220px, 320px) 40px minmax(160px, 260px) 136px; align-items: center; gap: 10px; }
+.wdb-cx-row { display: grid; grid-template-columns: 26px minmax(220px, 340px) 40px minmax(160px, 260px) 136px; align-items: center; gap: 10px; }
 .wdb-cx-n { width: 24px; height: 24px; border-radius: 50%; background: var(--wd-raised); color: var(--wd-muted); display: grid; place-items: center; font-size: 12px; font-weight: 700; }
 .wdb-cx-card { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 10px 12px; border-radius: 12px; background: var(--wd-tile); border: 1px solid var(--wd-line); min-width: 0; }
 .wdb-cx-row.other .wdb-cx-card { border-style: dashed; background: transparent; }
-.wdb-cx-cardhead { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.wdb-cx-name { flex: 1; min-width: 0; min-height: 30px !important; padding: 3px 6px !important; font-weight: 700; border-color: transparent !important; background: transparent !important; }
-.wdb-cx-name:hover, .wdb-cx-name:focus { border-color: var(--wd-line) !important; background: var(--wd-bg) !important; }
+/* The tools go under the name where the card is narrow (at 1024 px the name had no room left at all). */
+.wdb-cx-cardhead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+/* A field's line always: without one the name read as a heading, and a touch screen has no hover to say otherwise. */
+.wdb-cx-name { flex: 1 1 100px; min-width: 100px; min-height: 30px !important; padding: 3px 6px !important; font-weight: 700; border-color: var(--wd-line) !important; background: transparent !important; }
+.wdb-cx-name:hover, .wdb-cx-name:focus { background: var(--wd-bg) !important; }
 .wdb-cx-othername { flex: 1; padding: 4px 0; }
 .wdb-cx-otherwhen { margin: 0; font-size: 13px; line-height: 18px; color: var(--wd-muted); }
-.wdb-cx-tools { display: flex; flex: none; color: var(--wd-muted); }
+.wdb-cx-tools { display: flex; flex: none; margin-left: auto; color: var(--wd-muted); }
+.wdb-cx-tools .wd-icon { position: relative; } /* its *Tap again to confirm* beside it (unplaced, the words were drawn off the page) */
 .wdb-cx-tag { flex: none; font-size: 11px; line-height: 16px; font-weight: 700; padding: 1px 7px; border-radius: 99px; background: var(--wd-raised); color: var(--wd-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .wdb-cx-tag.on { background: var(--homey-color-green, #3FC700); color: #111; }
 .wdb-cx-tag.stay { background: var(--homey-color-orange, #FF8400); color: #111; }
+.wdb-cx-tag.unset { background: transparent; color: var(--homey-color-orange, #FF8400); box-shadow: inset 0 0 0 1px currentColor; }
+html:not(.homey-dark-mode) .wdb-cx-tag.unset { color: #A85700; }
+.wdb-cx-issue { margin: 0; color: #A85700; }
+html.homey-dark-mode .wdb-cx-issue { color: var(--homey-color-orange, #FF8400); }
 .wdb-cx-when { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; line-height: 18px; color: var(--wd-muted); }
 .wdb-cx-when .wd-seg-option { font-size: 12px; line-height: 16px; }
 .wdb-cx-chip {
@@ -1637,6 +1646,7 @@ label.wdb-input-opt { cursor: pointer; }
   background: var(--wd-bg); color: var(--wd-text); font: inherit; cursor: pointer; min-width: 0;
 }
 .wdb-cx-chip:hover, .wdb-cx-chip.open { border-color: var(--wd-accent); }
+.wdb-cx-chip.unset { border-style: dashed; border-color: color-mix(in srgb, var(--homey-color-orange, #FF8400) 70%, var(--wd-line)); }
 .wdb-cx-chip.holds { border-color: var(--homey-color-green, #3FC700); box-shadow: inset 3px 0 0 var(--homey-color-green, #3FC700); }
 .wdb-cx-chip-what { font-size: 14px; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wdb-cx-chip-test { font-size: 12px; line-height: 16px; color: var(--wd-muted); }
@@ -1670,19 +1680,23 @@ label.wdb-input-opt { cursor: pointer; }
 .wdb-cx-stay .wd-input { min-height: 32px; padding: 5px 8px; font-size: 14px; }
 .wdb-cx-add { align-self: flex-start; margin-left: 36px; }
 .wdb-cx-intro { margin: -6px 0 0 36px; max-width: 560px; }
-.wdb-cx-try { max-width: 980px; margin-top: 18px; }
-.wdb-cx-tries { display: flex; flex-wrap: wrap; gap: 12px 24px; }
+.wdb-cx-try { margin-top: 18px; }
+.wdb-cx-try:empty { display: none; }
+.wdb-cx-tries { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 8px; }
 .wdb-cx-tries .wdb-row { min-width: 200px; }
 .wdb-cx-tries .wd-input { min-height: 32px; padding: 5px 10px; font-size: 14px; max-width: 160px; }
-.wdb-cx-side { padding: 12px 18px 24px; border-left: 1px solid var(--wd-line); background: color-mix(in srgb, var(--wd-tile) 55%, var(--wd-bg)); overflow: auto; }
+.wdb-cx-side { box-sizing: border-box; width: clamp(300px, 36vw, 506px); padding: 12px 18px 24px; border-left: 1px solid var(--wd-line); background: color-mix(in srgb, var(--wd-tile) 55%, var(--wd-bg)); overflow: auto; }
 .wdb-cx-side > .wdb-h3 { margin-top: 4px; }
-.wdb-cx-live { padding: 12px; border-radius: 14px; border: 1px dashed var(--wd-line); }
-.wdb-cx-live .wdb-frame { width: auto; }
-.wdb-cx-why { margin: 10px 2px 0; font-size: 13px; line-height: 18px; color: var(--wd-muted); max-width: 300px; }
+.wdb-cx-live { padding: 12px; border-radius: 14px; border: 1px dashed var(--wd-line); overflow: hidden; }
+.wdb-cx-live .wdb-frame { max-width: none; transform-origin: 0 0; } /* scaled to the box by contextsSide() */
+.wdb-cx-why { margin: 10px 2px 0; font-size: 13px; line-height: 18px; color: var(--wd-muted); }
 /* The contexts across the top (`temp/context-aware-mockup.html`): small live widgets, the open one joined to the page under it. */
 html { --wdb-ctx: #6B3FD6; }
 html.homey-dark-mode { --wdb-ctx: #9B78F0; }
-.wdb-cxbar { position: relative; display: flex; align-items: stretch; gap: 6px; padding: 8px 14px 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; background: color-mix(in srgb, var(--wdb-ctx) 6%, var(--wd-bg)); border-top: 1px solid var(--wd-line); border-bottom: 1px solid var(--wd-line); }
+.wdb-cxbar { position: relative; display: flex; align-items: stretch; gap: 6px; padding: 8px 14px 0; overflow: hidden; background: color-mix(in srgb, var(--wdb-ctx) 6%, var(--wd-bg)); border-top: 1px solid var(--wd-line); border-bottom: 1px solid var(--wd-line); }
+/* Only the contexts scroll, so Overview, Default and + stay in sight (with eight, Default was off the right edge). */
+.wdb-cxbar-scroll { display: flex; align-items: stretch; gap: 6px; flex: 0 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+.wdb-cxbar-scroll:empty { display: none; }
 .wdb-cxtab { position: relative; flex: none; width: 168px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; padding: 8px 8px 8px; border: 1px solid transparent; border-bottom: 0; border-radius: 12px 12px 0 0; }
 .wdb-cxtab:hover { background: color-mix(in srgb, var(--wd-raised) 55%, transparent); }
 .wdb-cxtab.sel { background: var(--wd-bg); border-color: var(--wd-line); box-shadow: inset 0 3px 0 var(--wdb-ctx); }
@@ -1694,10 +1708,6 @@ html.homey-dark-mode { --wdb-ctx: #9B78F0; }
 .wdb-cxtab-shot { position: relative; display: block; height: 58px; border-radius: 8px; border: 1px solid var(--wd-line); background: var(--wd-bg); overflow: hidden; }
 .wdb-cxtab-shot > svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; }
 .wdb-cxtab.other .wdb-cxtab-shot { border-style: dashed; }
-/* Else: Default. */
-.wdb-cxtab:not(.over) + .wdb-cxtab.other { margin-left: 26px; }
-.wdb-cxtab:not(.over) + .wdb-cxtab.other::before { content: "→"; position: absolute; left: -24px; top: 26px; color: var(--wd-muted); }
-.wdb-cxbar.folded .wdb-cxtab.other::before { top: 8px !important; }
 .wdb-cxtab.shown .wdb-cxtab-shot { border-color: var(--homey-color-green, #3FC700); box-shadow: 0 0 0 1px var(--homey-color-green, #3FC700); }
 .wdb-cxtab.staying .wdb-cxtab-shot { border-color: var(--homey-color-orange, #FF8400); box-shadow: 0 0 0 1px var(--homey-color-orange, #FF8400); }
 .wdb-cxtab.over .wdb-cxtab-shot, .wdb-cxtab.add .wdb-cxtab-shot { display: grid; place-items: center; color: var(--wdb-ctx); background: color-mix(in srgb, var(--wdb-ctx) 8%, transparent); }
@@ -1713,7 +1723,13 @@ html.homey-dark-mode { --wdb-ctx: #9B78F0; }
 .wdb-cxbar.folded { padding-top: 4px; }
 .wdb-cxbar.folded .wdb-cxtab { width: auto; max-width: 200px; padding: 8px 12px; justify-content: center; }
 .wdb-cxbar.folded .wdb-cxtab-shot, .wdb-cxbar.folded .wdb-cxtab-when { display: none; }
-.wdb-cxbar-fold { position: sticky; right: -14px; z-index: 2; flex: none; align-self: center; margin-left: auto; background: color-mix(in srgb, var(--wdb-ctx) 6%, var(--wd-bg)); }
+.wdb-cxbar-fold { flex: none; align-self: center; margin-left: auto; }
+/* A phone: the whole bar scrolls, as there's no room to keep three of its cards still. */
+@media (max-width: 600px) {
+  .wdb-cxbar { overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+  .wdb-cxbar-scroll { flex: none; overflow: visible; }
+  .wdb-cxbar-fold { position: sticky; right: -14px; z-index: 2; background: color-mix(in srgb, var(--wdb-ctx) 6%, var(--wd-bg)); }
+}
 /* When a context shows, over its canvas. */
 .wdb-cxwhen { align-self: stretch; box-sizing: border-box; margin-bottom: 10px; padding: 8px 12px; border-radius: 12px; background: var(--wd-tile); border: 1px solid var(--wd-line); font-size: 13px; line-height: 18px; }
 .wdb-cxwhen-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
@@ -1722,6 +1738,12 @@ html.homey-dark-mode { --wdb-ctx: #9B78F0; }
 .wdb-cxwhen .wdb-cx-chip-what, .wdb-cxwhen .wdb-cx-chip-test { font-size: 13px; line-height: 18px; }
 .wdb-cxwhen-line > select { width: auto; min-height: 30px; padding: 3px 8px; font-size: 13px; }
 .wdb-cxwhen .wdb-cx-cond { margin-top: 8px; max-width: 480px; }
+.wdb-cxwhen .wdb-cx-name { flex: 0 1 200px; width: 200px; font-size: 14px; }
+.wdb-cxwhen > .wdb-cx-issue { margin-top: 6px; }
+.wdb-cxwhen-stay { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.wdb-cxwhen-stay > select { width: auto; min-height: 30px; padding: 3px 8px; font-size: 13px; }
+/* Values tried in the Overview, still on: an orange dot before the way back. */
+.wdb-cx-trying::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--homey-color-orange, #FF8400); }
 .wdb-cxwhen .wdb-cx-cond .wd-input { min-height: 32px; padding: 5px 10px; font-size: 14px; box-sizing: border-box; min-width: 0; width: 100%; }
 /* Which kind it is, beside its name, and the way to the other. */
 .wdb-kind { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 99px; font-size: 12px; line-height: 18px; font-weight: 500; background: var(--wd-raised); color: var(--wd-muted); white-space: nowrap; }
@@ -1766,9 +1788,14 @@ html.homey-dark-mode { --wdb-ctx: #9B78F0; }
 @media (min-width: 961px) {
   .wd > .wdb.wdb-cx > .wdb-cx-main, .wd > .wdb.wdb-cx > .wdb-cx-side { overflow: auto; }
 }
+/* A tablet on its side: the stay under the canvas, so the cards keep their width beside the preview. */
+@media (min-width: 961px) and (max-width: 1100px) {
+  .wdb-cx-row { grid-template-columns: 26px minmax(220px, 1fr) 40px minmax(160px, 1fr); }
+  .wdb-cx-stay { grid-column: 4; }
+}
 @media (max-width: 960px) {
   .wdb.wdb-cx { grid-template-columns: minmax(0, 1fr); }
-  .wdb-cx-side { border-left: 0; border-top: 1px solid var(--wd-line); order: -1; }
+  .wdb-cx-side { width: auto; border-left: 0; border-top: 1px solid var(--wd-line); order: -1; }
   .wdb-cx-row { grid-template-columns: 26px minmax(0, 1fr); }
   .wdb-cx-arrow { display: none; }
   .wdb-cx-shot, .wdb-cx-stay { grid-column: 2; }
