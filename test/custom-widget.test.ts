@@ -1229,3 +1229,102 @@ describe("the 1.4.2 review's fixes", () => {
     expect(win.customYesNoWords).toEqual([[...YES_WORDS], [...NO_WORDS]]);
   });
 });
+
+describe('Contexts (1.5.0)', () => {
+  const tile = (id: string, y = 0, h = 3) => part(id, 'text', { text: id, at: { x: 0, y, w: 6, h } });
+  const context = (id: string, conds: object[], o: object = {}) => ({ id, name: id, match: 'any', conds, stay: 0, parts: [tile(`${id}-t`)], ...o });
+  const on = (slot: string) => ({ of: { slot }, op: 'is', value: 'on' });
+  let saved = 1;
+  const cxState = (contexts: object[], vals: Record<string, boolean>, o: object = {}) => {
+    const s: any = state([tile('own', 0, 6)], Object.entries(vals).map(([k, v]) => value(k, v, { type: 'boolean', units: null })));
+    // A changed design comes with a new updatedAt (the widget keeps what it built for the same one).
+    Object.assign(s.design, { contexts, updatedAt: ++saved }, o);
+    return s;
+  };
+  const shown = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>('.wb-grid:not(.wb-off)')].map(g => g.dataset.canvas);
+
+  it("shows Default until a Context's trigger holds, then the highest one; with stack the two highest", () => {
+    const ms = [context('tv', [on('tv:onoff')]), context('door', [on('door:alarm_contact')])];
+    const { w, root } = widget(cxState(ms, { 'tv:onoff': false, 'door:alarm_contact': false }));
+    expect(shown(root)).toEqual(['']);
+    w.setState(cxState(ms, { 'tv:onoff': true, 'door:alarm_contact': true }));
+    expect(shown(root)).toEqual(['tv']);
+    w.setState(cxState(ms, { 'tv:onoff': true, 'door:alarm_contact': true }, { several: 'stack' }));
+    expect(shown(root)).toEqual(['tv', 'door']);
+    expect(w.contexts().shown).toEqual(['tv', 'door']);
+  });
+
+  it('holds on any or all conditions, and never on an unavailable device or a Context without conditions', () => {
+    const conds = [on('a:onoff'), on('b:onoff')];
+    const both = (match: string, a: boolean, b: boolean) => cxState([context('m', conds, { match })], { 'a:onoff': a, 'b:onoff': b });
+    const { w, root } = widget(both('any', true, false));
+    expect(shown(root)).toEqual(['m']);
+    w.setState(both('all', true, false));
+    expect(shown(root)).toEqual(['']);
+    w.setState(both('all', true, true));
+    expect(shown(root)).toEqual(['m']);
+    const off = both('any', true, false);
+    off.values['a:onoff'].offline = true;
+    w.setState(off);
+    expect(shown(root)).toEqual(['']);
+    w.setState(cxState([context('m', [])], {}));
+    expect(shown(root)).toEqual(['']);
+    const message = root.querySelector<HTMLElement>('.wb-message');
+    expect(!message || message.hidden === true).toBe(true);
+  });
+
+  it('stays its time after the trigger stops, then gives way', () => {
+    vi.useFakeTimers();
+    const ms = [context('tv', [on('tv:onoff')], { stay: 60 })];
+    const { w, root } = widget(cxState(ms, { 'tv:onoff': true }));
+    expect(shown(root)).toEqual(['tv']);
+    w.setState(cxState(ms, { 'tv:onoff': false }));
+    expect(shown(root)).toEqual(['tv']);
+    expect(w.contexts().list[0]).toMatchObject({ holds: false, on: true });
+    vi.advanceTimersByTime(59e3);
+    expect(shown(root)).toEqual(['tv']);
+    vi.advanceTimersByTime(2e3);
+    expect(shown(root)).toEqual(['']);
+  });
+
+  it('keeps what shows for 10 s after a touch', () => {
+    vi.useFakeTimers();
+    const ms = [context('tv', [on('tv:onoff')])];
+    const { w, root } = widget(cxState(ms, { 'tv:onoff': true }));
+    root.dispatchEvent(new Event('pointerdown'));
+    w.setState(cxState(ms, { 'tv:onoff': false }));
+    expect(shown(root)).toEqual(['tv']);
+    vi.advanceTimersByTime(10.1e3);
+    expect(shown(root)).toEqual(['']);
+  });
+
+  it("shows the builder's pick whatever the triggers say, and lets them choose again with null", () => {
+    const ms = [context('tv', [on('tv:onoff')])];
+    const { w, root } = widget(cxState(ms, { 'tv:onoff': false }), { preview: true });
+    w.showCanvas('tv');
+    expect(shown(root)).toEqual(['tv']);
+    // What the bar marks Now is still the triggers'.
+    expect(w.contexts().shown).toEqual(['']);
+    w.showCanvas('');
+    expect(shown(root)).toEqual(['']);
+    w.showCanvas(null);
+    expect(shown(root)).toEqual(['']);
+  });
+
+  it('is as tall as the tallest canvas unless it fits what it shows', () => {
+    const ms = [context('tv', [on('tv:onoff')], { parts: [tile('big', 0, 10)] })];
+    const { w, root } = widget(cxState(ms, { 'tv:onoff': false }));
+    const box = root.querySelector<HTMLElement>('.wb-canvases')!;
+    expect(box.style.minHeight).toBe(`${10 * 16 + 9 * 8}px`);
+    w.setState(cxState(ms, { 'tv:onoff': false }, { height: 'fit' }));
+    expect(box.style.minHeight).toBe('');
+  });
+
+  it('reports no height when it fits and an empty Default shows', () => {
+    const heights: number[] = [];
+    const s = cxState([context('tv', [on('tv:onoff')])], { 'tv:onoff': false }, { height: 'fit' });
+    s.design.parts = [];
+    widget(s, { onHeight: (h: number) => heights.push(h) });
+    expect(heights.at(-1)).toBe(0);
+  });
+});

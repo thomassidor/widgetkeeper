@@ -350,10 +350,24 @@
     part('leave', 'button', at(2, 2, 2), { name: 'Leaving', icon: 'leave', color: 'blue' }),
     part('night', 'button', at(2, 3, 2), { name: 'Good night', icon: 'moon', color: 'indigo', press: 'confirm' }),
   ];
+  // Contexts (1.5.0): canvases shown instead of the design's own while their trigger holds. `contexts` is a design with
+  // the garage open (true in VALUES) and the doorbell's battery low, stacked.
+  DESIGNS.contexts = DESIGNS.living;
+  const CONTEXTS = {
+    contexts: { several: 'stack', contexts: [
+      { id: 'cx-garage', name: 'Garage open', match: 'any', stay: 60, conds: [{ of: { slot: 'garage:alarm_contact' }, op: 'is', value: 'on' }], parts: [
+        part('mg', 'switch', at(0, 0, 2), { slot: 'garagelight:onoff', name: 'Garage light', icon: 'bulb' }),
+        READY.value('mgd', at(2, 0, 2), 'garage:alarm_contact', { name: 'Garage door' }),
+      ] },
+      { id: 'cx-bell', name: 'Doorbell battery', match: 'any', stay: 0, conds: [{ of: { slot: 'bell:measure_battery' }, op: 'below', value: '20' }], parts: [
+        READY.value('mb', at(0, 0, 4), 'bell:measure_battery', { name: 'Doorbell battery' }),
+      ] },
+    ] },
+  };
   // The repeaters' devices, as the app finds them (every device with the capability, by name).
   const REPEATS = { more: { doors: ['back:alarm_contact', 'window:alarm_contact', 'garage:alarm_contact', 'shed:alarm_contact'] } };
   REPEATS.more.open = REPEATS.more.doors;
-  const NAMES = { living: 'Living room', container: 'Living room card', free: 'Entrance', rules: 'Garage', controls: 'Bedroom', blocks: 'At a glance', more: 'Home', split: 'Energy', bare: 'Bare parts', widgets: 'As the widgets', door: 'Front door', energy: 'Energy', bedroom: 'Bedroom', hallway: 'Hallway' };
+  const NAMES = { living: 'Living room', container: 'Living room card', free: 'Entrance', rules: 'Garage', controls: 'Bedroom', blocks: 'At a glance', more: 'Home', split: 'Energy', bare: 'Bare parts', widgets: 'As the widgets', door: 'Front door', energy: 'Energy', bedroom: 'Bedroom', hallway: 'Hallway', contexts: 'Living room · Contexts' };
   // What Flows set: the entrance's message.
   /** The Flow inputs each scene reads (lib/CustomWidgetService.ts' `inputs`): the front door's message, set by a Flow. */
   const INPUTS = {
@@ -365,9 +379,11 @@
   window.mockCustomState = function (scene = 'living') {
     // Drawn in the old grid's cells (4 columns of 64 px rows), as lib/customDesigns.ts' readDesign() reads a design kept
     // before 1.4.1's 12 columns of 16 px rows: each top-level cell 3 × 3.
-    const parts = (DESIGNS[scene] || DESIGNS.living).map(p => ({ ...p, at: { x: p.at.x * 3, y: p.at.y * 3, w: p.at.w * 3, h: p.at.h * 3 } }));
+    const cells = list => list.map(p => ({ ...p, at: { x: p.at.x * 3, y: p.at.y * 3, w: p.at.w * 3, h: p.at.h * 3 } }));
+    const parts = cells(DESIGNS[scene] || DESIGNS.living);
+    const mo = CONTEXTS[scene] ? { ...CONTEXTS[scene], contexts: CONTEXTS[scene].contexts.map(m => ({ ...m, parts: cells(m.parts) })) } : {};
     return JSON.parse(JSON.stringify({
-      design: { id: `d-${scene}`, name: NAMES[scene] || scene, updatedAt: 1, grid: 12, parts },
+      design: { id: `d-${scene}`, name: NAMES[scene] || scene, updatedAt: 1, grid: 12, parts, ...mo },
       values: VALUES, variables: VARIABLES, flows: FLOWS, histories: HISTORIES, inputs: INPUTS[scene] || {}, repeats: REPEATS[scene] || {}, language: 'en', timeFormat: '24', now: NOW,
     }));
   };

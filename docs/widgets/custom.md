@@ -47,6 +47,17 @@ A **container** is a tile, a pill or just a background (a colour or a gradient),
 - *A Widget Builder Flow input is a value* (a condition)
 - *A Widget Builder button was tapped* and *A Widget Builder choice was made* (triggers)
 
+**Context aware widgets:** a widget that changes with what's going on: the TV's remote while the TV is on, the garage's light and door while the door is open, your usual tiles the rest of the time. **New widget** asks which kind to make, a **standard widget** (one layout) or a **context aware widget**, and the Widget Builder's front page lists each kind in its own section. **Make it context aware** in the editor turns a standard widget into one, with its layout as the Default; **Make it standard** (the **Design** tab) keeps only the Default.
+
+Each **context** has a trigger and a layout of its own. They're in a bar across the top of the editor: the **Overview**, each context in order, then **Default**, shown while no context's trigger holds. Tap one to build its layout, with its trigger above the canvas. The arrow at the end of the bar folds it to the names.
+- **Trigger:** any value (a device's, a variable, a Flow input or a calculated value), tested as a rule tests it; several conditions, any or all of them. A device that's unavailable never counts.
+- **Stays:** how long a context stays after its trigger stops: not at all, or from 30 seconds to 15 minutes.
+- **Order:** the highest context whose trigger holds wins. Reorder them with the arrows in the Overview.
+- **When several hold** (Overview): show the highest, or stack the top two.
+- **Height** (Overview): *Steady* keeps the widget as tall as its tallest layout, so the dashboard doesn't move; *Fits what shows* changes with it.
+- **Try a value** (Overview) sets the values the triggers read, in the builder only, and the widget beside it shows what would show and why.
+- A touch on the widget keeps what it shows for 10 seconds, so a context doesn't go away under your finger.
+
 Starting a Flow or setting a variable needs the [API key](../../README.md#api-key).
 
 **Settings:** the design; the device, for a design that works with any device; [colour style](../../README.md#colour-style).

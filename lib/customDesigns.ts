@@ -21,8 +21,19 @@ const OLD_COLUMNS = 4;
 export const FINE_COLUMNS = 12;
 export const FINE_ROW_PX = 8;
 export const MAX_DESIGNS = 50;
-/** Every part of a design, the parts inside containers too. */
+/** Every part of one of a design's canvases (Default, each context), the parts inside containers too. */
 export const MAX_PARTS = 80;
+/**
+ * contexts (1.5.0, the user's pick of three mocked-up editors, 2026-12-06: the storyboard): canvases a design shows
+ * instead of its own while a trigger holds, the highest first; the design's own `parts` are *Default*, shown when none
+ * does. A forum user's ask: the Apple TV's controls while it's on, the Zidoo's while it plays, nothing otherwise.
+ */
+export const MAX_CONTEXTS = 8;
+/** A trigger's conditions. */
+export const MAX_CONDS = 6;
+/** How long a context stays after its trigger stops, in seconds (the builder offers `CONTEXT_STAYS`). */
+export const MAX_STAY = 3600;
+export const CONTEXT_STAYS = [0, 30, 60, 120, 300, 900] as const;
 export const MAX_RULES = 6;
 export const MAX_CHOICES = 6;
 const MAX_NAME = 40;
@@ -406,7 +417,22 @@ export type BackgroundDim = typeof BACKGROUND_DIMS[number];
  * ready-made component (the builder's library, a Repeater's item), not a widget of its own: its first part is the
  * component. `sample`: the device the builder shows the widget's device (`@`) with.
  */
-export type Design = { id: string, name: string, updatedAt: number, grid: typeof GRID_COLUMNS, parts: Part[], span?: number, ready?: true, sample?: string };
+export type Design = {
+  id: string, name: string, updatedAt: number, grid: typeof GRID_COLUMNS, parts: Part[], span?: number, ready?: true, sample?: string,
+  contexts?: Context[], several?: 'stack', height?: 'fit',
+};
+
+/**
+ * A condition of a context's trigger: a value (`of`, any source) tested as a rule tests it (`ruleHolds()`).
+ */
+export type Cond = { of: Source, op: RuleOp, value: string, to?: string };
+/**
+ * A Context: a canvas of its own (`parts`, on the top grid as the design's) shown while its trigger holds (`any` or
+ * `all` of `conds`) and `stay` seconds after. Design-wide: `several: 'stack'` shows the two highest that hold above
+ * each other (else only the highest), `height: 'fit'` lets the widget's height follow what shows, down to nothing for
+ * an empty Default (else it keeps the tallest canvas's, so the dashboard doesn't move).
+ */
+export type Context = { id: string, name: string, match: 'any' | 'all', conds: Cond[], stay: number, parts: Part[] };
 
 const HEX = /^#[0-9a-f]{6}$/;
 const ID = /^[A-Za-z0-9_-]{1,24}$/;
@@ -655,6 +681,7 @@ export function readDesign(v: unknown, fallbackId = newId()): Design | null {
   // Kept before the 12-column grid: narrowed (a design from before one-column designs), then each cell 3 × 3.
   const old = d.grid !== GRID_COLUMNS;
   const narrow = old && span > 1 && wideLayout(d.parts) ? span : 1;
+  // Part ids are unique across the whole design (Contexts too): a `{part}` source or a request names one.
   const seen = new Set<string>();
   let count = 0;
   const partsOf = (list: unknown, where: 'top' | 'grid' | 'free'): Part[] => {
@@ -688,6 +715,32 @@ export function readDesign(v: unknown, fallbackId = newId()): Design | null {
     parts: partsOf(d.parts, 'top'),
   };
   if (span > 1) design.span = span;
+  // Contexts: each a canvas of its own with its own count of parts; never on a ready-made (it's one component).
+  if (Array.isArray(d.contexts) && d.ready !== true) {
+    const ids = new Set<string>();
+    const contexts: Context[] = [];
+    for (const raw of d.contexts) {
+      if (contexts.length >= MAX_CONTEXTS) break;
+      if (!raw || typeof raw !== 'object') continue;
+      const m = raw as Record<string, unknown>;
+      let mid = typeof m.id === 'string' && ID.test(m.id) && !isReservedKey(m.id) ? m.id : newId();
+      while (ids.has(mid)) mid = newId();
+      ids.add(mid);
+      count = 0;
+      contexts.push({
+        id: mid,
+        name: str(m.name, MAX_NAME) || `Context ${contexts.length + 1}`,
+        match: m.match === 'all' ? 'all' : 'any',
+        conds: condsOf(m.conds),
+        stay: num(m.stay, 0, MAX_STAY, 60),
+        parts: partsOf(m.parts, 'top'),
+      });
+    }
+    // Kept when empty too: the list is what makes a design context aware (one just made has only its Default).
+    design.contexts = contexts;
+  }
+  if (design.contexts && d.several === 'stack') design.several = 'stack';
+  if (design.contexts && d.height === 'fit') design.height = 'fit';
   if (d.ready === true) design.ready = true;
   const sample = idOf(d.sample, 100);
   if (sample && sample !== '@') design.sample = sample;
@@ -720,6 +773,29 @@ function checkPartSources(design: Design) {
     if (p.nav === 'state' && !p.pageBy) p.nav = 'tabs';
     if (p.actions) p.actions = p.actions.filter(a => a.do !== 'state' || kindOf.get(a.part) === 'state');
   }
+  // A condition may read a calculated value, widget state or List of any canvas.
+  for (const m of design.contexts ?? []) m.conds = m.conds.filter(c => ok(c.of, ''));
+}
+
+/** A source the builder has started but not picked yet (`{slot: ''}` …), kept so the condition isn't lost meanwhile. */
+function emptySource(v: unknown): Source | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const r = v as Record<string, unknown>;
+  for (const key of ['slot', 'variable', 'input'] as const) if (r[key] === '') return { [key]: '' } as Source;
+  return undefined;
+}
+
+/** A trigger's conditions: each a source and a test; one without a source is kept (the builder's, not picked yet). */
+function condsOf(v: unknown): Cond[] {
+  if (!Array.isArray(v)) return [];
+  const out: Cond[] = [];
+  for (const c of v.slice(0, MAX_CONDS)) {
+    if (!c || typeof c !== 'object' || !RULE_OPS.includes(c.op)) continue;
+    const of = sourceOf(c.of) ?? emptySource(c.of);
+    if (!of) continue;
+    out.push({ of, op: c.op, value: str(String(c.value ?? ''), 60), ...toOf(c.op, c.to) });
+  }
+  return out;
 }
 
 function actionOf(v: unknown): Action | null {
@@ -1061,9 +1137,15 @@ export function readPart(v: unknown, where: 'top' | 'grid' | 'free' = 'top'): Pa
   return p;
 }
 
-/** Every part of a design, those in containers too, in drawing order. */
-export function allParts(design: Design): Part[] {
-  return design.parts.flatMap(p => (p.kind === 'container' ? [p, ...(p.parts ?? [])] : [p]));
+/** Every part of a design, those in containers too, in drawing order: Default's, then each context's. */
+export function allParts(design: Pick<Design, 'parts' | 'contexts'>): Part[] {
+  return [design.parts, ...(design.contexts ?? []).map(m => m.parts)]
+    .flatMap(list => list.flatMap(p => (p.kind === 'container' ? [p, ...(p.parts ?? [])] : [p])));
+}
+
+/** Whether a design has nothing to show in any canvas. */
+export function isEmptyDesign(design: Pick<Design, 'parts' | 'contexts'>): boolean {
+  return !design.parts.length && !(design.contexts ?? []).some(m => m.parts.length);
 }
 
 export function findPart(design: Design, partId: string): Part | undefined {
@@ -1091,6 +1173,7 @@ function designSources(design: Design): Source[] {
     for (const a of p.actions ?? []) if (a.do === 'set') out.push({ slot: a.slot }); else if (a.do === 'variable') out.push({ variable: a.variable }); else if (a.do === 'input') out.push({ input: a.input });
     for (const id of Object.values(p.bind ?? {})) out.push({ input: id });
   }
+  for (const m of design.contexts ?? []) for (const c of m.conds) out.push(c.of);
   return out;
 }
 
@@ -1202,6 +1285,7 @@ export function detachUses(design: Design, readyId: string, source: Part): boole
     return [copy];
   });
   design.parts = swap(design.parts, false);
+  for (const m of design.contexts ?? []) m.parts = swap(m.parts, false);
   return changed;
 }
 

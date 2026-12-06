@@ -142,7 +142,7 @@ function mockWebApi({ lang = 'en', dashboards = [], front: frontIn = {}, zones =
   }
 
   /** The Widget Builder's library: the made-up designs, when mock-custom.js is loaded. */
-  const designs = window.mockCustomState ? ['living', 'container', 'free', 'controls', 'blocks', 'more', 'split', 'bare'].map(s => window.mockCustomState(s).design) : [];
+  const designs = window.mockCustomState ? ['living', 'container', 'free', 'controls', 'blocks', 'more', 'split', 'bare', 'contexts'].map(s => window.mockCustomState(s).design) : [];
 
   /** The Widget Builder's Flow inputs (lib/CustomWidgetService.ts' `inputSummary()`), kept for the page's life. */
   const inputs = [
@@ -159,6 +159,8 @@ function mockWebApi({ lang = 'en', dashboards = [], front: frontIn = {}, zones =
     // The widget's device (`@:`) as the preview's device, as lib/customDesigns.ts' bindDevice().
     const bind = (v, dev) => (dev ? JSON.parse(JSON.stringify(v).replace(/"@:/g, `"${dev}:`).replace(/"device":"@"/g, `"device":"${dev}"`)) : v);
     const design = bind(saved, saved.sample);
+    // Every canvas's parts: Default's and each context's (lib/customDesigns.ts' allParts()).
+    const canvases = [design.parts, ...(design.contexts || []).map(m => m.parts)].flat();
     // A Repeater's component, once per device (those picked, or every made-up one with its capability).
     const each = {};
     const copies = [];
@@ -180,15 +182,17 @@ function mockWebApi({ lang = 'en', dashboards = [], front: frontIn = {}, zones =
         }
         eachPart(x.parts);
       }
-    })(design.parts);
+    })(canvases);
     const slots = [];
     // Every value a design reads, as lib/customDesigns.ts' designSlots(): its own, its rules' and texts' and inputs'.
     const walk = parts => (parts || []).forEach((x) => {
       for (const src of [x, ...(x.rules || []).map(r => r.of), ...(x.refs || []), ...(x.inputs || []), ...(x.rings || []).map(r => r.src), ...(x.segments || []).map(r => r.src), ...(x.series || []), ...(x.actions || []), x.colorBy && x.colorBy.src]) if (src && src.slot) slots.push(src.slot);
       walk(x.parts);
     });
-    walk(design.parts);
+    walk(canvases);
     walk(copies);
+    // A Context's conditions read values too.
+    for (const m of design.contexts || []) for (const c of m.conds || []) if (c.of && c.of.slot) slots.push(c.of.slot);
     const values = {};
     for (const slot of slots) {
       if (base.values[slot]) { values[slot] = base.values[slot]; continue; }
@@ -211,7 +215,7 @@ function mockWebApi({ lang = 'en', dashboards = [], front: frontIn = {}, zones =
         }
         eachRepeat(x.parts);
       }
-    })(design.parts);
+    })(canvases);
     for (const slot of slots) {
       if (values[slot]) continue;
       if (base.values[slot]) { values[slot] = base.values[slot]; continue; }
@@ -228,7 +232,7 @@ function mockWebApi({ lang = 'en', dashboards = [], front: frontIn = {}, zones =
 
   /** The inputs a design reads, as `/state` sends them: its type, per device or not, and the shared value. */
   function previewInputs(design) {
-    const json = JSON.stringify(design.parts);
+    const json = JSON.stringify([design.parts, design.contexts || []]);
     const out = {};
     for (const x of inputs) {
       if (!json.includes(`"${x.id}"`)) continue;
