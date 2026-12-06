@@ -1171,6 +1171,7 @@
     "bgHardToRead": "Text kan bli svårläst på den här färgen.",
     "widgetBackground": "Widgetbakgrund",
     "arrangeHint": "Dra instrumentpanelerna för att ändra ordningen eller avsnittet.",
+    "arrangeHintNone": "Dra för att ändra ordningen. Lägg till avsnitt för att gruppera instrumentpanelerna.",
     "addSection": "Lägg till avsnitt",
     "newSection": "Nytt avsnitt",
     "sectionName": "Avsnittets namn",

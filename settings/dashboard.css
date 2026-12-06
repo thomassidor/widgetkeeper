@@ -292,18 +292,29 @@ textarea.wd-input { width: 100%; resize: vertical; }
 /* The front page's sections: a heading over each one's cards; in edit mode the name is typed in place (as the editor's
    bar's), with ↑ ↓ and delete, and an empty one is a dashed place to drag dashboards into. */
 .wd-group-title { margin: 12px 0 0; font-size: 20px; line-height: 28px; font-weight: 700; overflow-wrap: break-word; }
+/* The heading is a button that folds its cards away; the arrow as the side pane's. */
+.wd-group-fold {
+  -webkit-appearance: none; appearance: none; border: 0; margin: -6px -10px; padding: 6px 10px; border-radius: 10px; background: transparent; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 8px; max-width: calc(100% + 20px); min-height: 44px; box-sizing: border-box; font: inherit; color: inherit; text-align: left;
+}
+.wd-group-fold:hover { background: color-mix(in srgb, var(--wd-text) 8%, transparent); }
+.wd-group-fold:focus-visible { outline: 2px solid var(--wd-accent); outline-offset: -2px; }
+.wd-group-label { min-width: 0; overflow-wrap: anywhere; }
+.wd-group-count { flex: none; font-size: 14px; line-height: 20px; font-weight: 400; color: var(--wd-muted); }
+.wd-group-fold svg { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--wd-muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; }
+.wd-group-fold.folded svg { transform: rotate(-90deg); }
 .wd-group-head { display: flex; align-items: center; gap: 4px; margin-top: 12px; }
 .wd-group-name {
-  grid-area: 1 / 1; width: 0; min-width: 100%; min-height: 36px; padding: 4px 10px; border-color: transparent; border-radius: 10px;
+  grid-area: 1 / 1; width: 0; min-width: 100%; min-height: 36px; padding: 4px 10px; border-color: var(--wd-line); border-radius: 10px;
   background: transparent; font-size: 20px; line-height: 28px; font-weight: 700;
 }
 /* A section's name field as wide as its text: a hidden copy in the same grid cell sets the width. */
-.wd-group-namebox { display: inline-grid; flex: 0 1 auto; min-width: 0; max-width: 100%; margin-left: -10px; margin-right: 4px; }
+.wd-group-namebox { display: inline-grid; flex: 0 1 auto; min-width: 0; max-width: 100%; margin-right: 4px; }
 .wd-group-namebox::after {
   content: attr(data-value) ' '; grid-area: 1 / 1; visibility: hidden; white-space: pre; overflow: hidden;
   padding: 4px 10px; border: 1px solid transparent; font-size: 20px; line-height: 28px; font-weight: 700;
 }
-.wd-group-name:hover { border-color: var(--wd-line); }
+.wd-group-name:hover { border-color: var(--wd-muted); }
 .wd-group-name:focus { border-color: var(--wd-accent); outline: none; background: var(--wd-tile); }
 .wd-group-head .wd-icon:disabled { opacity: .35; cursor: default; background: transparent; color: var(--wd-muted); }
 .wd-group-delete:hover { color: var(--wd-red); }
@@ -314,6 +325,9 @@ textarea.wd-input { width: 100%; resize: vertical; }
 }
 .arranging .wd-dashboards:not(:has(> .wd-dash)) > .wd-group-empty { display: block; }
 .wd-group-add { align-self: flex-start; }
+.wd-group-add.quiet { color: var(--wd-muted); }
+.wd-group-add.quiet:hover, .wd-group-add.quiet:focus-visible { color: var(--wd-text); }
+.wd-section-head .wd-group-add { flex: none; align-self: flex-end; }
 .wd-dash {
   position: relative; display: flex; flex-direction: column; overflow: hidden; border-radius: 16px;
   container-type: inline-size; /* the miniature's rows (cqw) */
@@ -361,10 +375,12 @@ textarea.wd-input { width: 100%; resize: vertical; }
 
 /* The front page's edit mode: the cards are dragged into order (a grip, the dragged one lifted), each with a pen to its
    editor, and the carousel has a switch; turned off, it's faded here and gone from the front page. */
-.arranging .wd-dash { cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
+.arranging .wd-dash { cursor: grab; -webkit-user-select: none; user-select: none; }
 .arranging .wd-dash:focus-visible { outline: 2px solid var(--wd-accent); outline-offset: 2px; }
-.wd-dash-grip { position: absolute; right: 10px; bottom: 6px; z-index: 1; pointer-events: none; }
+.wd-dash-grip { position: absolute; right: 10px; bottom: 6px; z-index: 1; cursor: grab; touch-action: none; }
 .wd-dash-grip svg { stroke-width: 3; }
+/* A finger drags by the grip only (a swipe on the card scrolls), so there it looks like something to hold. */
+@media (pointer: coarse) { .wd-dash-grip { color: var(--wd-text); background: color-mix(in srgb, var(--wd-text) 12%, transparent); } }
 .wd-dash-edit { position: absolute; right: 50px; bottom: 6px; z-index: 1; }
 .wd-dash-copy { position: absolute; right: 90px; bottom: 6px; z-index: 1; }
 .wd-dash-delete { position: absolute; right: 130px; bottom: 6px; z-index: 1; }
@@ -514,7 +530,7 @@ textarea.wd-input { width: 100%; resize: vertical; }
   .wd-dash-new { flex-direction: row; min-height: 72px; }
   .wd-dash-plus { width: 36px; height: 36px; }
 }
-@media (prefers-reduced-motion: reduce) { .wd-dash, .wd-spot-art, .wd-spot-text { transition: none; } .wd-dash:hover { transform: none; } .wd-dash.fresh { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .wd-dash, .wd-spot-art, .wd-spot-text, .wd-group-fold svg { transition: none; } .wd-dash:hover { transform: none; } .wd-dash.fresh { animation: none; } }
 
 /* The dashboard: columns of widgets, as wide as a phone's or a tablet's dashboard column; one column on a phone. */
 .wd-grid {

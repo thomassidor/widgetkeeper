@@ -7,6 +7,9 @@
 (function () {
   'use strict';
 
+  /** The sections folded on the front page, a list of ids: this browser's own, as the side pane's. */
+  const FOLDED_STORAGE = 'widgetkeeper.web.frontFolded';
+
   window.WidgetkeeperWeb.part('front', (wd) => {
     const { applyDim, AWAKE_STORAGE, button, confirmButton, deleted, DIM_CHANGED_STORAGE, DIM_SCHEDULE_STORAGE, DIM_STORAGE, dimLevel, dimScheduleOf, DRAG_SLOP, EDGE_PX, el,
       failed, icon, keepAwake, LAYOUT, loadSetup, MAX_DIM, newId, request, root, route,
@@ -25,11 +28,14 @@
       const head = el('div', 'wd-section-head');
       const titles = el('div', 'wd-section-titles');
       titles.append(el('h1', 'wd-h1', t('yourDashboards')));
-      if (editing) titles.append(el('p', 'wd-muted', t('arrangeHint')));
       head.append(titles);
       // The dashboards in no section under Your dashboards, then each section under its heading, each ending in a
       // New dashboard card that makes one there (not while editing).
       const sections = wd.frontPage.sections || [];
+      if (editing) {
+        titles.append(el('p', 'wd-muted', t(sections.length ? 'arrangeHint' : 'arrangeHintNone')));
+        head.append(addSectionButton());
+      }
       const sectionOf = d => (sections.some(x => x.id === d.section) ? d.section : '');
       const grid = dashboardGrid('');
       for (const d of wd.dashboards) if (!sectionOf(d)) grid.append(dashboardCard(d, editing));
@@ -42,13 +48,10 @@
         const g = dashboardGrid(section.id);
         for (const d of wd.dashboards) if (sectionOf(d) === section.id) g.append(dashboardCard(d, editing));
         if (!editing) g.append(newDashboardCard(section.id));
-        page.append(editing ? sectionEditHead(section, i) : el('h2', 'wd-group-title', section.name || t('untitled')), g);
+        page.append(editing ? sectionEditHead(section, i) : sectionHead(section, g), g);
       });
       if (editing) {
-        const add = button('wd-btn wd-group-add', '', () => addSection(), t('addSection'));
-        add.append(icon('plus'), el('span', null, t('addSection')));
-        add.disabled = sections.length >= wd.maxSections;
-        page.append(add);
+        page.append(addSectionButton());
         arrangeCards(page);
         if (wd.types.size) page.append(widgetCarousel(true));
         const settings = button('wd-btn quiet', '', () => pageSettings(), t('pageSettings'));
@@ -59,7 +62,14 @@
         // Settings is in the side pane; where there's none (kiosk mode), here.
         root.append(frontBar(wd.brand(), el('span', 'wd-spacer'), ...(wd.navBlocked() ? [settings] : []), done), page);
         wd.showNav({ inactive: true });
+        nameNewSection();
         return;
+      }
+      // Here too, not only in edit mode: a user never found that sections exist. Not on a kiosk's screen.
+      if (wd.dashboards.length && sections.length < wd.maxSections && !document.documentElement.classList.contains('wd-kiosk')) {
+        const add = addSectionButton();
+        add.classList.add('quiet');
+        page.append(add);
       }
       if (wd.types.size && wd.frontPage.widgets) page.append(widgetCarousel());
 
@@ -107,6 +117,44 @@
       grid.dataset.section = section;
       if (section) grid.append(el('p', 'wd-group-empty wd-muted', t('sectionEmpty')));
       return grid;
+    }
+
+    /** Add section: under the sections, and in edit mode also at the top, as the cards can fill several screens. */
+    function addSectionButton() {
+      const add = button('wd-btn wd-group-add', '', () => addSection(), t('addSection'));
+      add.append(icon('plus'), el('span', null, t('addSection')));
+      add.disabled = (wd.frontPage.sections || []).length >= wd.maxSections;
+      return add;
+    }
+
+    /** The sections this browser has folded, whatever is stored. */
+    function foldedSections() {
+      let list = null;
+      try { list = JSON.parse(storageGet(FOLDED_STORAGE)); } catch (e) { /* damaged: none */ }
+      return Array.isArray(list) ? list : [];
+    }
+
+    /** A section's heading: a tap folds its cards (`grid`) away and back; folded, it says how many dashboards it holds. */
+    function sectionHead(section, grid) {
+      const head = el('h2', 'wd-group-title');
+      const fold = button('wd-group-fold', '', () => {
+        const known = (wd.frontPage.sections || []).map(x => x.id);
+        const others = foldedSections().filter(id => id !== section.id && known.includes(id));
+        const list = grid.hidden ? others : [...others, section.id];
+        storageSet(FOLDED_STORAGE, list.length ? JSON.stringify(list) : null);
+        show(!grid.hidden);
+      });
+      const count = el('span', 'wd-group-count', String(grid.querySelectorAll('.wd-dash[data-id]').length));
+      const show = (folded) => {
+        grid.hidden = folded;
+        count.hidden = !folded;
+        fold.classList.toggle('folded', folded);
+        fold.setAttribute('aria-expanded', String(!folded));
+      };
+      fold.append(el('span', 'wd-group-label', section.name || t('untitled')), count, icon('down'));
+      show(foldedSections().includes(section.id));
+      head.append(fold);
+      return head;
     }
 
     /** A section's heading in edit mode: its name to type in, ↑ ↓ to move it, and delete (its dashboards stay, in none). */
@@ -158,18 +206,26 @@
       return head;
     }
 
-    /** Edit mode: a new section at the end, its name selected to type over. */
+    /** A new section at the end, its name selected to type over: in edit mode, which the front page's button opens. */
     function addSection() {
       if ((wd.frontPage.sections || []).length >= wd.maxSections) return;
       const section = { id: newId(), name: t('newSection') };
       wd.frontPage = { ...wd.frontPage, sections: [...(wd.frontPage.sections || []), section] };
       saveFront({ sections: wd.frontPage.sections });
-      renderList(true);
-      const name = /** @type {HTMLInputElement} */ (root.querySelector(`.wd-group-name[data-section="${section.id}"]`));
+      newSection = section.id;
+      if (location.hash === '#/edit') renderList(true);
+      else location.hash = '#/edit';
+    }
+
+    /** Edit mode just drawn after Add section: the new one in the middle of the window, so its empty place shows too. */
+    let newSection = null;
+    function nameNewSection() {
+      const name = newSection && /** @type {HTMLInputElement} */ (root.querySelector(`.wd-group-name[data-section="${newSection}"]`));
+      newSection = null;
       if (!name) return;
-      name.scrollIntoView({ block: 'nearest' });
-      name.focus();
+      name.focus({ preventScroll: true });
       name.select();
+      name.scrollIntoView({ block: 'center' });
     }
 
     /** A dashboard in a section (`''`: none). */
@@ -890,6 +946,8 @@
       };
       page.addEventListener('pointerdown', (e) => {
         const card = /** @type {Element} */ (e.target).closest('.wd-dashboards > .wd-dash[data-id]');
+        // A finger drags by the grip only: the cards fill a phone's width, so a swipe on one has to scroll the page.
+        if (['touch', 'pen'].includes(e.pointerType) && !/** @type {Element} */ (e.target).closest('.wd-dash-grip')) return;
         // A card's own buttons (the pen, Duplicate) are pressed, not dragged: the page's capture would take their click.
         // The card's own link has no href here.
         if (move || !card || e.button !== 0 || /** @type {Element} */ (e.target).closest('button, a[href]')) return;

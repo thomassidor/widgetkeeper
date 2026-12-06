@@ -1171,6 +1171,7 @@
     "bgHardToRead": "Tekst może być słabo czytelny na tym kolorze.",
     "widgetBackground": "Tło widżetów",
     "arrangeHint": "Przeciągnij pulpity, aby zmienić ich kolejność lub sekcję.",
+    "arrangeHintNone": "Przeciągnij, aby zmienić kolejność. Dodaj sekcje, aby pogrupować pulpity.",
     "addSection": "Dodaj sekcję",
     "newSection": "Nowa sekcja",
     "sectionName": "Nazwa sekcji",

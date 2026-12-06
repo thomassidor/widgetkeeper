@@ -1171,6 +1171,7 @@
     "bgHardToRead": "Le texte risque d'être peu lisible sur cette couleur.",
     "widgetBackground": "Fond des widgets",
     "arrangeHint": "Faites glisser les tableaux de bord pour changer leur ordre ou leur section.",
+    "arrangeHintNone": "Faites glisser pour changer l'ordre. Ajoutez des sections pour regrouper vos tableaux de bord.",
     "addSection": "Ajouter une section",
     "newSection": "Nouvelle section",
     "sectionName": "Nom de la section",
