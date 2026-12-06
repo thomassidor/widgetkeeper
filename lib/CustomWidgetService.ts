@@ -432,7 +432,7 @@ export default class CustomWidgetService {
     const lists = new Map<string, Part>(allParts(design).filter(p => p.kind === 'repeat').map(p => [p.id, p]));
     for (const [id, e] of Object.entries(each)) {
       if (!e.part || !e.devices.length) continue;
-      for (const p of allParts({ ...design, parts: [e.part] })) if (p.kind === 'repeat') lists.set(`${id}/${p.id}`, p);
+      for (const p of allParts({ parts: [e.part] })) if (p.kind === 'repeat') lists.set(`${id}/${p.id}`, p);
     }
     const repeats = Object.fromEntries(await Promise.all([...lists].map(async ([id, p]) => [id, await this.repeatSlots(p).catch((err) => {
       this.log('Widget Builder: a list\'s devices failed:', err);

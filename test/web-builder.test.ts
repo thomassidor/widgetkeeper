@@ -51,6 +51,15 @@ describe('web dashboards: the Widget Builder', () => {
     expect(readFileSync('settings/dashboard-builder.js', 'utf8')).toContain(`const MAX_DESIGNS = ${MAX_DESIGNS};`);
   });
 
+  it("the page's Contexts limits and stay times are the app's", async () => {
+    const { MAX_CONTEXTS, MAX_CONDS, CONTEXT_STAYS } = await import('../lib/customDesigns.js');
+    const { readFileSync } = await import('node:fs');
+    const page = readFileSync('settings/dashboard-builder.js', 'utf8');
+    expect(page).toContain(`const MAX_CONTEXTS = ${MAX_CONTEXTS};`);
+    expect(page).toContain(`const MAX_CONDS = ${MAX_CONDS};`);
+    expect(page).toContain(`const CONTEXT_STAYS = [${CONTEXT_STAYS.join(', ')}];`);
+  });
+
   it("previews a design that isn't saved, reading only what it shows", async () => {
     const { homey, deps, custom } = setup();
     const state: any = await api.postWebDesignPreview({ homey, body: { design: { name: 'Draft', parts: [{ kind: 'text', text: '{1}', refs: [{ slot: 'd1:measure_temperature' }], at: { x: 0, y: 0, w: 2, h: 1 } }] } } });

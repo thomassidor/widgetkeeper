@@ -167,6 +167,14 @@
 
     /** The builder now: the design being built, the selection, the view's choices, undo, the preview. */
     let b = null;
+    /** A context aware widget: one with a list of contexts, empty or not (lib/customDesigns.ts); the rest are standard. */
+    const isAware = d => !!d && !d.ready && Array.isArray(d.contexts);
+    /** The design's canvases: Default (the design's own parts, id '') and each context, highest first. */
+    const canvasesOf = d => [{ id: '', parts: d.parts }, ...(d.contexts || [])];
+    /** The context whose canvas is open, or null for Default's. */
+    const editedContext = () => (b && b.edit ? (b.design.contexts || []).find(m => m.id === b.edit) || null : null);
+    /** What the canvas edits: the context open, else the design itself (Default). */
+    const ed = () => editedContext() || b.design;
     /**
      * The web dashboard columns the design is shown over (the preview's width, and Add to dashboard's), and its grid's
      * columns: always 12 (4 guides), as a design is made for one column and stretches over more as a normal widget does (the user,
@@ -232,17 +240,32 @@
       const titles = el('div', 'wd-section-titles');
       titles.append(el('h1', 'wd-h1', t('builderTitle')), el('p', 'wd-muted', t(editing ? 'builderArrangeHint' : 'builderHomeHint')));
       head.append(titles);
-      const grid = el('div', 'wd-dashboards wdb-cards');
-      grid.dataset.section = 'designs';
-      for (const d of designs().filter(x => !x.ready)) grid.append(designCard(d, editing));
-      if (!editing) {
-        const add = button('wd-dash wd-dash-new', '', () => newDesign(add));
-        const plus = el('span', 'wd-dash-plus');
-        plus.append(icon('plus'));
-        add.append(plus, el('span', 'wd-dash-new-text', t('builderNew')));
-        grid.append(add);
+      page.append(head);
+      // The two kinds, each a section with its own New card (the dialog asks which, that one picked). Standard widgets
+      // first until there's a context aware one.
+      const own = designs().filter(x => !x.ready);
+      const kinds = own.some(isAware) ? [true, false] : [false, true];
+      for (const aware of kinds) {
+        const list = own.filter(d => isAware(d) === aware);
+        if (editing && !list.length) continue;
+        const title = el('h2', 'wd-group-title wdb-kind-title');
+        if (aware) title.append(toolIcon('contexts'));
+        title.append(el('span', null, t(aware ? 'builderAwareTitle' : 'builderStandardTitle')));
+        const grid = el('div', 'wd-dashboards wdb-cards');
+        grid.dataset.section = aware ? 'aware' : 'designs';
+        for (const d of list) grid.append(designCard(d, editing));
+        if (!editing) {
+          const add = button(`wd-dash wd-dash-new${aware ? ' wdb-new-aware' : ''}`, '', () => newWidget(aware));
+          const plus = el('span', 'wd-dash-plus');
+          plus.append(icon('plus'));
+          add.append(plus, el('span', 'wd-dash-new-text', t(aware ? 'builderNewAware' : 'builderNewStandard')));
+          add.disabled = designs().length >= MAX_DESIGNS;
+          grid.append(add);
+        }
+        const about = el('div', 'wdb-kind-head');
+        about.append(title, el('p', 'wd-muted', t(aware ? 'builderAwareHint' : 'builderStandardHint')));
+        page.append(about, grid);
       }
-      page.append(head, grid);
       const ready = designs().filter(x => x.ready);
       if (ready.length) {
         page.append(el('h2', 'wd-group-title', t('builderGroup_mine')), el('p', 'wd-muted wdb-home-note', t('builderMineHint')));
@@ -270,7 +293,10 @@
       edit.title = t('edit');
       edit.setAttribute('aria-label', t('edit'));
       edit.append(icon('pen'));
-      const node = wd.bar(wd.navButton(), wd.brand(), el('span', 'wd-spacer'), imp, edit);
+      const add = button('wd-btn primary', '', () => newWidget(false), t('builderNewWidget'));
+      add.append(icon('plus'), el('span', 'wd-bar-label', t('builderNewWidget')));
+      add.disabled = designs().length >= MAX_DESIGNS;
+      const node = wd.bar(wd.navButton(), wd.brand(), el('span', 'wd-spacer'), imp, edit, add);
       node.classList.add('wd-bar-front');
       root.append(node, page);
       wd.showNav();
@@ -283,12 +309,17 @@
     function designCard(d, editing = false) {
       const card = el('div', 'wd-dash wdb-card');
       card.dataset.id = d.id;
-      card.append(designArt(d, 'wd-dash-art wdb-art wdb-art-bare'));
+      const aware = isAware(d);
+      const art = designArt(d, `wd-dash-art wdb-art wdb-art-bare${aware ? ' wdb-art-aware' : ''}`);
+      card.classList.toggle('wdb-card-aware', aware);
+      card.append(art);
       const link = el('a', 'wd-dash-link');
       if (!editing) link.href = `#/builder/${d.id}`;
       const info = el('span', 'wd-dash-info');
       const count = d.parts.reduce((n, p) => n + 1 + (p.parts ? p.parts.length : 0), 0);
-      info.append(el('span', 'wd-dash-name', d.name || t('untitled')), el('span', 'wd-muted wd-dash-count', t('builderPartCount', { count })));
+      const line = el('span', 'wd-muted wd-dash-count', aware ? t('builderContextCount', { count: d.contexts.length }) : t('builderPartCount', { count }));
+      info.append(el('span', 'wd-dash-name', d.name || t('untitled')), line);
+      if (aware) awareArt(art, d, line);
       link.append(info);
       card.append(link);
       if (!editing) return card;
@@ -325,6 +356,26 @@
           await request('PUT', '/web/designs/order', { order });
         } catch (err) { failed(err); }
       });
+    }
+
+    /**
+     * A context aware widget's picture: a deck of sheets with what it shows now on the front one (the real widget, drawn
+     * by startLive()), and its contexts' names under it; the one showing is lit once the widget has said which.
+     */
+    function awareArt(art, d, line) {
+      for (let i = 0; i < 3; i++) art.prepend(el('span', 'wdb-sheet'));
+      const chips = el('span', 'wdb-deck-names');
+      const names = [...d.contexts.map(m => [m.id, m.name]), ['', t('builderDefault')]];
+      const nodes = new Map(names.map(([id, name]) => [id, el('span', 'wdb-deck-name', name)]));
+      chips.append(...nodes.values());
+      art.append(chips);
+      /** @type {any} */ (art).wdbShown = (shown) => {
+        for (const [id, n] of nodes) n.classList.toggle('on', shown.includes(id));
+        const name = names.filter(([id]) => shown.includes(id)).map(x => x[1]).join(', ');
+        line.textContent = `${t('builderContextCount', { count: d.contexts.length })} · ${t('builderShowsNow', { name })}`;
+        // The one showing first in the row, so it's never cut off.
+        for (const id of [...shown].reverse()) if (nodes.has(id)) chips.prepend(nodes.get(id));
+      };
     }
 
     /** Edit mode's Duplicate: the app puts the copy last in its group; it's shown, focused and marked for a moment. */
@@ -392,7 +443,7 @@
 
     /** The design's widget in a frame over its sketch, once the card scrolls into view; the sketch stays if it fails. */
     function livePreview(art, d) {
-      if (typeof IntersectionObserver !== 'function' || !d.parts.length) return;
+      if (typeof IntersectionObserver !== 'function' || !canvasesOf(d).some(c => c.parts.length)) return;
       if (!liveSeen) {
         liveSeen = new IntersectionObserver((entries) => {
           for (const e of entries) {
@@ -469,7 +520,15 @@
           });
           const state = await liveState(d);
           if (!art.isConnected) return;
-          widget.setState({ ...state, design: { ...bindSample(d), updatedAt: d.updatedAt || 1 } });
+          // A context aware widget at the height of what it shows, not of its tallest context.
+          widget.setState({ ...state, design: { ...bindSample(d), ...(isAware(d) ? { height: 'fit' } : {}), updatedAt: d.updatedAt || 1 } });
+          if (isAware(d)) {
+            const { shown } = widget.contexts();
+            if (/** @type {any} */ (art).wdbShown) /** @type {any} */ (art).wdbShown(shown);
+            // Nothing on it now (an empty Default): the first that has components, so the card isn't blank.
+            const full = canvasesOf(d).filter(c => c.parts.length).map(c => c.id);
+            if (!shown.some(id => full.includes(id))) widget.showCanvas(full[0]);
+          }
         } catch (err) {
           console.error(err);
           frame.remove();
@@ -484,16 +543,65 @@
       art.append(frame);
     }
 
-    async function newDesign(node) {
-      if (node) node.disabled = true;
-      try {
-        const res = await request('PUT', '/web/designs', { name: t('builderUntitled'), grid: GRID.cols, parts: [] });
-        wd.designs = res.designs;
-        location.hash = `#/builder/${res.design.id}`;
-      } catch (err) {
-        if (node) node.disabled = false;
-        failed(err);
+    /**
+     * New widget: its name and which kind, each with a drawing of it (the user's ask, 2026-12-06). A standard one opens on
+     * its empty canvas, a context aware one on its Overview.
+     */
+    function newWidget(aware) {
+      const { d, body } = wd.dialog(t('builderNewWidget'));
+      d.classList.add('wdb-new');
+      const form = el('form', 'wdb-new-form');
+      const name = el('input', 'wd-input');
+      name.maxLength = 40;
+      name.placeholder = t('builderName');
+      name.setAttribute('aria-label', t('builderName'));
+      const kinds = el('div', 'wdb-kinds');
+      kinds.setAttribute('role', 'radiogroup');
+      kinds.setAttribute('aria-label', t('builderNewWidget'));
+      for (const kind of [false, true]) {
+        const label = el('label', `wdb-kindpick${kind ? ' aware' : ''}`);
+        const radio = el('input');
+        radio.type = 'radio';
+        radio.name = 'wdb-kind';
+        radio.checked = kind === aware;
+        radio.addEventListener('change', () => { aware = kind; });
+        label.append(radio, kindArt(kind), el('strong', null, t(kind ? 'builderAwareOne' : 'builderStandardOne')), el('span', 'wd-muted', t(kind ? 'builderAwareText' : 'builderStandardText')));
+        kinds.append(label);
       }
+      const acts = el('div', 'wdb-new-acts');
+      const create = el('button', 'wd-btn primary', t('builderCreate'));
+      create.type = 'submit';
+      acts.append(button('wd-btn', t('cancel'), () => d.close()), create);
+      form.append(name, kinds, el('p', 'wd-hint', t('builderKindLater')), acts);
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (create.disabled) return;
+        create.disabled = true;
+        try {
+          const res = await request('PUT', '/web/designs', { name: name.value.trim() || t('builderNewWidget'), grid: GRID.cols, parts: [], ...(aware ? { contexts: [] } : {}) });
+          wd.designs = res.designs;
+          d.close();
+          location.hash = `#/builder/${res.design.id}`;
+        } catch (err) {
+          create.disabled = false;
+          failed(err);
+        }
+      });
+      body.append(form);
+      d.showModal();
+      name.focus();
+    }
+
+    /** The dialog's drawings: one layout, or three with the first lit. */
+    function kindArt(aware) {
+      const art = el('span', 'wdb-kindart');
+      art.setAttribute('aria-hidden', 'true');
+      for (const look of aware ? ['a', 'b', 'c'] : ['c']) {
+        const sheet = el('span', `wdb-kindsheet ${look}`);
+        for (let i = 0; i < 4; i++) sheet.append(el('i'));
+        art.append(sheet);
+      }
+      return art;
     }
 
     // ---- The builder -------------------------------------------------------------------------------------------
@@ -507,21 +615,22 @@
       wd.applyTheme('auto');
       wd.hideNav();
       const keep = b && b.design.id === id ? b : null;
+      if (keep) clearInterval(keep.cxTicker);
       b = {
         design: clone(found), selected: keep ? keep.selected : null, libTab: keep ? keep.libTab : 'parts', tab: keep ? keep.tab : 'part',
+        // A context aware widget's page (1.5.0): its Overview, or the canvas of a context (`edit`; null: Default).
+        mode: isAware(found) ? (keep ? keep.mode : 'overview') : 'design', edit: keep ? keep.edit : null, rows: new Map(),
         width: keep ? keep.width : 440, dark: wd.isDark(), vivid: keep ? keep.vivid : false,
         query: '', undo: [], redo: [], state: null, rev: 1, saveTimer: null, previewTimer: null, status: 'saved', node: null,
         // The editor's own views (1.4.1): the selection's other components, hidden ones, tried values, zoom, outlines.
         multi: [], hiddenIds: new Set(keep ? keep.hiddenIds : []), tries: {}, zoom: keep ? keep.zoom : 1,
         outlines: keep ? keep.outlines : false, guides: keep ? keep.guides : true,
       };
-      const page = el('div', 'wdb');
-      page.append(library(), stage(), inspector());
-      root.append(...ribbon(), page);
-      b.node = page;
+      if (b.edit && !editedContext()) b.edit = null;
+      redrawBuilder();
       loadPreview(true);
       // The device values, for the picked ones' names and readings (shared with the value picker for 30 s).
-      wd.valueDevices('values').then((list) => { if (b && b.design.id === id) { b.devices = list; redrawInspector(); } }, () => {});
+      wd.valueDevices('values').then((list) => { if (b && b.design.id === id) { b.devices = list; redrawContexts(); redrawInspector(); } }, () => {});
     }
 
     /** The ribbon's head, before its tabs: back and the design's name. */
@@ -535,7 +644,12 @@
       name.value = b.design.name;
       name.setAttribute('aria-label', t('builderName'));
       name.addEventListener('change', () => change(() => { b.design.name = name.value.trim().slice(0, 40) || t('builderUntitled'); }, { preview: false }));
-      return [back, name];
+      if (b.design.ready) return [back, name];
+      const aware = isAware(b.design);
+      const kind = el('span', `wdb-kind${aware ? ' aware' : ''}`);
+      if (aware) kind.append(toolIcon('contexts'));
+      kind.append(el('span', null, t(aware ? 'builderAware' : 'builderStandard')));
+      return [back, name, kind];
     }
 
     /** The ribbon's head, after its tabs: whether it's saved, Undo and Redo (always at hand, as Office's quick access) and Done. */
@@ -572,7 +686,579 @@
       b.dark = !b.dark;
       storageSet(THEME_STORAGE, b.dark ? 'dark' : 'light');
       wd.applyTheme('auto');
-      mountPreview();
+      if (isAware(b.design)) { b.barNode = null; redrawBuilder(); } else mountPreview();
+    }
+
+    // ---- Context aware widgets (1.5.0): several contexts, each a canvas shown while its trigger holds ---------------
+    // The user's picks from mocked-up editors (2026-12-06): the storyboard (`temp/moments-mockup.html`, layout C) as the
+    // Overview, and the contexts across the top as small live widgets (`temp/context-aware-mockup.html`): Overview, each
+    // context by priority, Default, + Context. A context's canvas is edited with everything a standard widget has.
+
+    /** How long a context may stay, in seconds (lib/customDesigns.ts' `CONTEXT_STAYS`, `MAX_CONTEXTS`, `MAX_CONDS`; a test checks). */
+    const CONTEXT_STAYS = [0, 30, 60, 120, 300, 900];
+    const MAX_CONTEXTS = 8;
+    const MAX_CONDS = 6;
+
+    /** The Overview (`overview`) or a canvas (`design`; `edit` a context's id, null: Default): the page drawn again. */
+    function setMode(mode, edit = null) {
+      if (!b) return;
+      b.mode = mode;
+      b.edit = mode === 'design' ? edit || null : null;
+      b.selected = null;
+      b.multi = [];
+      b.editPage = {};
+      b.openCond = null;
+      redrawBuilder();
+      showPreview();
+      loadPreview(true);
+    }
+
+    /**
+     * The builder's page: the library, stage and inspector, or a context aware widget's Overview. Its context bar stays
+     * in the page from one to the other: a frame taken out and put back loads again.
+     */
+    function redrawBuilder() {
+      closePopover();
+      closeMenu();
+      clearInterval(b.cxTicker);
+      const aware = isAware(b.design);
+      const bar = aware && b.barNode && b.barNode.isConnected ? b.barNode : null;
+      if (!bar) b.barNode = null;
+      if (bar) { for (const n of [...root.children]) if (n !== bar) n.remove(); } else wd.clearRoot();
+      Object.assign(b, { widget: null, frame: null, overlay: null, canvas: null, sizer: null, inspNode: null, libNode: null, boardNode: null, whenNode: null, whyNode: null, sampleNode: null, rows: new Map() });
+      const page = el('div', `wdb${b.mode === 'overview' ? ' wdb-cx' : ''}`);
+      b.node = page;
+      if (b.mode === 'overview') page.append(contextsBoard(), contextsSide());
+      else page.append(library(), stage(), inspector());
+      if (bar) {
+        bar.before(...ribbon());
+        bar.after(page);
+        drawBar();
+      } else root.append(...ribbon(), ...(aware ? [contextBar()] : []), page);
+      if (aware) {
+        // The stays count down, and the tags and the line on why with them.
+        const mine = b;
+        b.cxTicker = setInterval(() => { if (b !== mine || !page.isConnected) clearInterval(mine.cxTicker); else contextTags(); }, 1000);
+      }
+      undoButtons();
+      setStatus(b.status);
+    }
+
+    /** Make it context aware: what there is becomes its Default, and the Overview opens for the first context. */
+    function makeAware() {
+      change(() => { b.design.contexts = []; }, { preview: false });
+      setMode('overview');
+    }
+    /** Make it standard: its Default stays, its contexts go (Undo brings them back). */
+    function makeStandard() {
+      change(() => { delete b.design.contexts; delete b.design.several; delete b.design.height; }, { preview: false });
+      setMode('design');
+    }
+
+    const BAR_STORAGE = 'widgetkeeper.web.builderContexts';
+
+    /** The contexts across the top: each a small live widget with its name and trigger; folded, only the names. */
+    function contextBar() {
+      const bar = el('nav', 'wdb-cxbar');
+      bar.setAttribute('aria-label', t('builderContexts'));
+      const saved = storageGet(BAR_STORAGE);
+      bar.classList.toggle('folded', saved ? saved === 'folded' : window.innerWidth <= 960);
+      b.barNode = bar;
+      b.barCards = new Map();
+      drawBar();
+      return bar;
+    }
+
+    function drawBar() {
+      const bar = b && b.barNode;
+      if (!bar || !isAware(b.design)) return;
+      const contexts = b.design.contexts;
+      const card = (id, cls, open) => {
+        let c = b.barCards.get(id);
+        if (!c) {
+          c = { node: el('div', `wdb-cxtab ${cls}`), shot: el('span', 'wdb-cxtab-shot'), n: el('span', 'wdb-cx-n'), name: el('span', 'wdb-cxtab-text'), tag: el('span', 'wdb-cx-tag'), when: el('span', 'wdb-cxtab-when') };
+          c.tag.hidden = true;
+          const line = el('span', 'wdb-cxtab-name');
+          line.append(c.n, c.name, c.tag);
+          // The button covers the card: a frame can't be inside one.
+          c.pick = button('wdb-cxtab-pick', '', open);
+          c.node.append(c.shot, line, c.when, c.pick);
+          b.barCards.set(id, c);
+        }
+        return c;
+      };
+      const say = (c, name, when, n, on) => {
+        c.name.textContent = name;
+        c.when.textContent = when;
+        c.n.textContent = n;
+        c.n.hidden = !n;
+        c.node.classList.toggle('sel', on);
+        c.pick.setAttribute('aria-label', when ? `${name}: ${when}` : name);
+        c.node.title = when;
+        if (on) c.pick.setAttribute('aria-current', 'page'); else c.pick.removeAttribute('aria-current');
+      };
+      const go = (mode, id) => () => { if (b.mode !== mode || (b.edit || '') !== (id || '')) setMode(mode, id); };
+      const over = card('overview:', 'over', go('overview'));
+      if (!over.shot.firstChild) over.shot.append(toolIcon('overview'));
+      say(over, t('builderOverview'), t('builderOverviewAbout'), '', b.mode === 'overview');
+      const nodes = [over.node];
+      const canvas = (id) => { const c = card(id, id ? '' : 'other', go('design', id)); if (!c.frame) thumb(c, id); return c; };
+      contexts.forEach((m, i) => {
+        const c = canvas(m.id);
+        const texts = m.conds.map((x) => { const { what, test } = condText(x); return `${what} ${test.charAt(0).toLowerCase()}${test.slice(1)}`; });
+        say(c, m.name, texts.join(` ${t(m.match === 'all' ? 'builderAnd' : 'builderOr')} `) || t('builderNoConds'), String(i + 1), b.mode === 'design' && b.edit === m.id);
+        nodes.push(c.node);
+      });
+      const other = canvas('');
+      say(other, t('builderDefault'), t('builderDefaultWhen'), '', b.mode === 'design' && !b.edit);
+      const add = card('add:', 'add', () => addContext());
+      if (!add.shot.firstChild) add.shot.append(icon('plus'));
+      say(add, t('builderAddContext'), '', '', false);
+      add.pick.disabled = contexts.length >= MAX_CONTEXTS;
+      nodes.push(other.node, add.node);
+      let fold = bar.querySelector(':scope > .wdb-cxbar-fold');
+      if (!fold) {
+        fold = button('wd-icon small wdb-cxbar-fold', '', () => {
+          const folded = bar.classList.toggle('folded');
+          storageSet(BAR_STORAGE, folded ? 'folded' : 'open');
+          drawBar();
+          if (!folded) for (const c of b.barCards.values()) if (c.fit) c.fit();
+        });
+        bar.append(fold);
+      }
+      const label = t(bar.classList.contains('folded') ? 'builderBarShow' : 'builderBarHide');
+      fold.title = label;
+      fold.setAttribute('aria-label', label);
+      fold.setAttribute('aria-expanded', String(!bar.classList.contains('folded')));
+      fold.replaceChildren(icon(bar.classList.contains('folded') ? 'down' : 'up'));
+      for (const [id, c] of [...b.barCards]) if (!nodes.includes(c.node)) { c.node.remove(); b.barCards.delete(id); }
+      nodes.forEach((n, i) => { if (bar.children[i] !== n) bar.insertBefore(n, bar.children[i] || null); });
+      const sel = nodes.find(n => n.classList.contains('sel'));
+      if (sel && b.barSel !== sel) { b.barSel = sel; requestAnimationFrame(() => { if (sel.isConnected && sel.scrollIntoView) sel.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }); }
+    }
+
+    /** The bar anew (the colour style changed: a widget takes it when it's made). */
+    function redoBar() {
+      if (!b.barNode || !b.barNode.isConnected) return;
+      const old = b.barNode;
+      old.replaceWith(contextBar());
+    }
+
+    /** The bar's small widgets as the design is now, a moment after the last change (a drag redraws often). */
+    function fillBarSoon() {
+      if (!b || !b.barNode) return;
+      clearTimeout(b.barTimer);
+      const mine = b;
+      b.barTimer = setTimeout(() => { if (b === mine && b.barNode && b.barNode.isConnected) for (const c of b.barCards.values()) fillThumb(c); }, 250);
+    }
+
+    /** What shows a context's trigger, drawn again: the bar, and the Overview or the line over the canvas. */
+    function redrawContexts() {
+      if (!isAware(b.design)) return;
+      drawBar();
+      if (b.mode === 'overview') drawBoard(b.boardNode); else drawWhen();
+      contextTags();
+    }
+
+    /** Over a context's canvas: when it shows and how long it stays; over Default's, that it's the rest of the time. */
+    function drawWhen() {
+      const box = b.whenNode;
+      if (!box) return;
+      box.textContent = '';
+      b.whenChips = [];
+      const m = editedContext();
+      const line = el('div', 'wdb-cxwhen-line');
+      box.append(line);
+      if (!m) { line.append(el('span', 'wd-muted', t('builderDefaultWhen'))); return; }
+      line.append(el('span', 'wd-muted', t('builderWhen')));
+      if (m.conds.length > 1) line.append(matchPick(m));
+      m.conds.forEach((c, k) => { const chip = condChip(m, c, k); b.whenChips.push(chip); line.append(chip); });
+      if (!m.conds.length) line.append(el('span', 'wd-muted', t('builderNoConds')));
+      line.append(addCond(m), el('span', 'wd-muted', t('builderStays')), stayPick(m), el('span', 'wd-muted', t('builderStaysHint')));
+      const open = m.conds.findIndex((c, k) => b.openCond === `${m.id}:${k}`);
+      if (open >= 0) box.append(condEditor(m, m.conds[open], open));
+    }
+
+    /** A trigger's controls, the same in the Overview's card and over the canvas. */
+    const matchPick = m => segs([['any', t('builderMatchAny')], ['all', t('builderMatchAll')]], m.match, v => change(() => { m.match = v; }, { preview: false }));
+    const stayPick = (m) => {
+      const pick = selectOf(CONTEXT_STAYS.map(s => [String(s), s ? stayName(s) : t('builderStayNone')]), String(m.stay), v => change(() => { m.stay = Number(v); }, { preview: false }));
+      pick.setAttribute('aria-label', t('builderStays'));
+      return pick;
+    };
+    function condChip(m, c, k) {
+      const key = `${m.id}:${k}`;
+      const open = b.openCond === key;
+      const { what, test } = condText(c);
+      const chip = button(`wdb-cx-chip${open ? ' open' : ''}`, '', () => { b.openCond = open ? null : key; redrawContexts(); });
+      chip.setAttribute('aria-expanded', String(open));
+      chip.append(el('span', 'wdb-cx-chip-what', what), el('span', 'wdb-cx-chip-test', test));
+      return chip;
+    }
+    function addCond(m) {
+      const add = addButton(t('builderAddCond'), () => change(() => {
+        m.conds.push({ of: { slot: '' }, op: 'is', value: 'on' });
+        b.openCond = `${m.id}:${m.conds.length - 1}`;
+      }, { preview: false }));
+      add.disabled = m.conds.length >= MAX_CONDS;
+      return add;
+    }
+
+    /** A length of time as the page's language writes it short (`30 s`, `1 min`). */
+    function stayName(s) {
+      const lang = (wd.setup && wd.setup.language) || 'en';
+      const [n, unit] = s < 60 ? [s, 'second'] : [s / 60, 'minute'];
+      try { return new Intl.NumberFormat(lang, { style: 'unit', unit, unitDisplay: 'short' }).format(n); } catch (e) { return `${n} ${unit === 'second' ? 's' : 'min'}`; }
+    }
+    /** m:ss of a stay's time left. */
+    const clockLeft = ms => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+
+    /** What a condition says, on its chip: the value (device · capability), then the test (Is above 24). */
+    function condText(c) {
+      const sum = sourceSummary(c.of);
+      const test = `${t(`builderOp_${c.op}`)} ${c.value === '' || c.value == null ? '…' : c.value}${c.op === 'between' ? ` – ${c.to || '…'}` : ''}`;
+      return { what: sum.sub ? `${sum.title} · ${sum.sub}` : sum.title, test };
+    }
+
+    /** The storyboard: what decides, then a row per context and Default's, and the Try strip. */
+    function contextsBoard() {
+      const main = el('div', 'wdb-cx-main');
+      b.boardNode = main;
+      drawBoard(main);
+      return main;
+    }
+    function drawBoard(main) {
+      const contexts = b.design.contexts || [];
+      // The design-wide choices, kept on its rows' frames: only these change here.
+      let head = main.querySelector(':scope > .wdb-cx-head');
+      if (!head) { head = el('div', 'wdb-cx-head'); main.prepend(head); }
+      head.textContent = '';
+      head.append(el('h2', 'wdb-cx-title', t('builderOverview')), el('p', 'wd-hint', t('builderContextsHint')));
+      if (contexts.length) {
+        const opts = el('div', 'wdb-cx-opts');
+        opts.append(
+          row(t('builderSeveral'), segs([['top', t('builderSeveralTop')], ['stack', t('builderSeveralStack')]], b.design.several === 'stack' ? 'stack' : 'top',
+            v => change(() => { if (v === 'stack') b.design.several = 'stack'; else delete b.design.several; }, { preview: false }))),
+          row(t('builderHeight'), segs([['steady', t('builderHeightSteady')], ['fit', t('builderHeightFit')]], b.design.height === 'fit' ? 'fit' : 'steady',
+            v => change(() => { if (v === 'fit') b.design.height = 'fit'; else delete b.design.height; }, { preview: false })),
+          t(b.design.height === 'fit' ? 'builderHeightFitHint' : 'builderHeightSteadyHint')),
+        );
+        head.append(opts);
+      }
+      // A row per canvas, kept from the last draw so its small widget isn't loaded again; moved only when the order changed.
+      let list = main.querySelector(':scope > .wdb-cx-rows');
+      if (!list) { list = el('div', 'wdb-cx-rows'); main.append(list); }
+      const ids = [...contexts.map(m => m.id), ''];
+      const rows = b.rows;
+      for (const [id, r] of [...rows]) if (!ids.includes(id)) { r.node.remove(); rows.delete(id); }
+      ids.forEach((id, i) => {
+        let r = rows.get(id);
+        if (!r) {
+          r = { node: el('div', 'wdb-cx-row'), n: el('span', 'wdb-cx-n'), card: el('div', 'wdb-cx-card'), arrow: el('span', 'wdb-cx-arrow'), shot: el('div', 'wdb-cx-shot'), stay: el('div', 'wdb-cx-stay') };
+          r.arrow.setAttribute('aria-hidden', 'true');
+          r.node.append(r.n, r.card, r.arrow, r.shot, r.stay);
+          rows.set(id, r);
+          thumb(r, id);
+        }
+        r.node.classList.toggle('other', id === '');
+        r.n.textContent = id ? String(i + 1) : '–';
+        r.card.textContent = '';
+        r.stay.textContent = '';
+        if (id) contextCard(r, contexts[i], i); else otherCard(r);
+        if (list.children[i] !== r.node) list.insertBefore(r.node, list.children[i] || null);
+      });
+      // + Context, between the contexts and Default.
+      let add = list.querySelector(':scope > .wdb-cx-add');
+      if (add) add.remove();
+      add = addButton(t('builderAddContext'), () => addContext());
+      add.classList.add('wdb-cx-add');
+      add.disabled = contexts.length >= MAX_CONTEXTS;
+      list.insertBefore(add, rows.get('').node);
+      const intro = list.querySelector(':scope > .wdb-cx-intro');
+      if (intro) intro.remove();
+      if (!contexts.length) add.after(el('p', 'wd-hint wdb-cx-intro', t('builderContextsIntro')));
+      let tryBox = main.querySelector(':scope > .wdb-cx-try');
+      if (!tryBox) { tryBox = el('div', 'wdb-cx-try'); main.append(tryBox); }
+      tryBox.textContent = '';
+      contextsTry(tryBox);
+    }
+
+    /** A Context's card: its name and tools, When any/all of its conditions (a tap opens one), how long it stays. */
+    function contextCard(r, m, i) {
+      const contexts = b.design.contexts;
+      const top = el('div', 'wdb-cx-cardhead');
+      const name = el('input', 'wd-input wdb-cx-name');
+      name.value = m.name;
+      name.setAttribute('aria-label', t('builderName'));
+      name.addEventListener('change', () => change(() => { m.name = name.value.trim().slice(0, 40) || t('builderContextN', { n: i + 1 }); }, { preview: false }));
+      const tools = el('span', 'wdb-cx-tools');
+      const up = button('wd-icon small', '', () => change(() => { contexts.splice(i - 1, 0, ...contexts.splice(i, 1)); }, { preview: false }), t('builderMoveUp'));
+      up.append(icon('up'));
+      up.disabled = i === 0;
+      const down = button('wd-icon small', '', () => change(() => { contexts.splice(i + 1, 0, ...contexts.splice(i, 1)); }, { preview: false }), t('builderMoveDown'));
+      down.append(icon('down'));
+      down.disabled = i === contexts.length - 1;
+      const copy = button('wd-icon small', '', () => duplicateContext(i), t('duplicate'));
+      copy.append(icon('copy'));
+      copy.disabled = contexts.length >= MAX_CONTEXTS;
+      tools.append(up, down, copy, confirmButton('wd-icon small', icon('trash'), () => change(() => {
+        contexts.splice(i, 1);
+      }), t('tapAgain'), t('builderDeleteContext')));
+      const tag = el('span', 'wdb-cx-tag');
+      tag.hidden = true;
+      r.tag = tag;
+      top.append(name, tag, tools);
+      r.card.append(top);
+      // When any or all of these (the choice only with two or more).
+      const lead = el('div', 'wdb-cx-when');
+      lead.append(el('span', null, t('builderWhen')));
+      if (m.conds.length > 1) lead.append(matchPick(m));
+      r.card.append(lead);
+      r.chips = [];
+      m.conds.forEach((c, k) => {
+        const chip = condChip(m, c, k);
+        if (k) r.card.append(el('span', 'wdb-cx-join', t(m.match === 'all' ? 'builderAnd' : 'builderOr')));
+        r.card.append(chip);
+        r.chips.push(chip);
+        if (b.openCond === `${m.id}:${k}`) r.card.append(condEditor(m, c, k));
+      });
+      if (!m.conds.length) r.card.append(el('p', 'wd-hint', t('builderNoConds')));
+      r.card.append(addCond(m));
+      setShotOpen(r, m.id);
+      // How long it stays after its trigger stops.
+      r.stay.append(el('span', 'wdb-label', t('builderStays')), stayPick(m), el('span', 'wd-hint', t('builderStaysHint')));
+    }
+
+    /** One condition opened: what it reads (any source but the time) and its test, and Remove. */
+    function condEditor(m, c, k) {
+      const box = el('div', 'wdb-cx-cond');
+      box.append(sourcePicker(c.of, src => change(() => {
+        c.of = src;
+        // A yes/no picked: *is on*; a number: *is above*, typed next.
+        const e = src.slot && b.state && b.state.values && b.state.values[src.slot];
+        const type = e && e.capability && e.capability.type;
+        if (type === 'boolean' && !['is', 'isNot'].includes(c.op)) { c.op = 'is'; c.value = 'on'; delete c.to; }
+        if (type === 'number' && ['is', 'isNot'].includes(c.op) && /^(on|off)$/i.test(c.value)) { c.op = 'above'; c.value = ''; }
+      })));
+      const line = el('div', 'wdb-rule');
+      line.append(selectOf(RULE_OPS.map(o => [o, t(`builderOp_${o}`)]), c.op, v => change(() => { c.op = v; if (v === 'between') c.to = c.to || ''; else delete c.to; }, { preview: false })),
+        ...testValues(c, next => change(() => { c.value = next.value; if (c.op === 'between') c.to = next.to || ''; }, { preview: false })));
+      box.append(line);
+      box.append(button('wd-btn quiet small wdb-item-remove', t('remove'), () => change(() => { m.conds.splice(k, 1); b.openCond = null; }, { preview: false })));
+      return box;
+    }
+
+    /** Default's card: shown when no context's trigger holds. */
+    function otherCard(r) {
+      const top = el('div', 'wdb-cx-cardhead');
+      const tag = el('span', 'wdb-cx-tag');
+      tag.hidden = true;
+      r.tag = tag;
+      top.append(el('strong', 'wdb-cx-othername', t('builderDefault')), tag);
+      r.card.append(top, el('p', 'wdb-cx-otherwhen', t('builderDefaultWhen')));
+      r.chips = [];
+      setShotOpen(r, '');
+      if (!b.design.parts.length && b.design.height === 'fit') r.stay.append(el('span', 'wd-hint', t('builderDefaultHides')));
+    }
+
+    /** Edit, over a canvas's small widget: its canvas opens. */
+    function setShotOpen(r, id) {
+      if (r.shotOpen) r.shotOpen.remove();
+      r.shotOpen = button('wd-btn small wdb-cx-open', t('edit'), () => setMode('design', id));
+      r.shot.append(r.shotOpen);
+      // The whole small widget opens it too; the button is the keyboard's and the touch screen's way in.
+      r.shot.onclick = e => { if (!(/** @type {Element} */ (e.target)).closest('.wdb-cx-open')) setMode('design', id); };
+    }
+
+    /** A canvas's small widget: the real one in a frame, showing only that canvas, scaled to the row. */
+    function thumb(r, id) {
+      const frame = /** @type {HTMLIFrameElement} */ (el('iframe', 'wdb-cx-frame'));
+      frame.title = id ? t('builderContext') : t('builderDefault');
+      frame.tabIndex = -1;
+      frame.setAttribute('scrolling', 'no');
+      frame.setAttribute('aria-hidden', 'true');
+      const width = b.width;
+      frame.style.width = `${width}px`;
+      r.shot.prepend(frame);
+      r.frame = frame;
+      frame.srcdoc = frameDoc();
+      frame.addEventListener('load', () => {
+        const win = /** @type {any} */ (frame.contentWindow);
+        if (!win || !win.createCustomWidget) return;
+        const doc = win.document;
+        doc.documentElement.classList.toggle('homey-dark-mode', b.dark);
+        doc.documentElement.style.overflow = 'hidden';
+        const lookup = key => key.split('.').reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), strings());
+        const fit = () => queueMicrotask(() => {
+          const host = doc.getElementById('root');
+          const h = host ? Math.ceil(host.getBoundingClientRect().height) : 0;
+          const scale = Math.min(1, (r.shot.clientWidth || 200) / width);
+          frame.style.height = `${Math.max(h, 1)}px`;
+          frame.style.transform = `scale(${scale})`;
+          r.shot.style.setProperty('--wdb-cx-h', `${Math.max(64, Math.min(220, h * scale))}px`);
+          r.shot.classList.toggle('empty', !h);
+          r.shot.classList.toggle('cut', h * scale > 220);
+        });
+        r.widget = win.createCustomWidget(doc.getElementById('root'), {
+          t: key => lookup(key) || key,
+          colorStyle: b.vivid ? 'deep' : 'soft',
+          preview: true,
+          onHeight: fit,
+          onImage: part => request('POST', '/web/designs/image', { device: part.image.device }),
+        });
+        r.canvasId = id;
+        r.fit = fit;
+        fillThumb(r);
+      });
+    }
+    function fillThumb(r) {
+      if (!r.widget) return;
+      r.widget.setState({ ...tryState(b.state || { values: {}, variables: {}, flows: {}, histories: {}, inputs: {} }), design: { ...bindSample(b.design), updatedAt: b.rev } });
+      r.widget.showCanvas(r.canvasId);
+      r.fit();
+    }
+
+    /** The preview beside the storyboard: the widget as the dashboard shows it now, the triggers choosing, and why. */
+    function contextsSide() {
+      const side = el('aside', 'wdb-cx-side');
+      side.append(el('h3', 'wdb-h3', t('builderOnDashboard')));
+      const box = el('div', 'wdb-cx-live');
+      const frame = /** @type {HTMLIFrameElement} */ (el('iframe', 'wdb-frame'));
+      frame.title = t('builderPreview');
+      frame.style.width = `${b.width}px`;
+      box.append(frame);
+      const why = el('p', 'wdb-cx-why');
+      why.setAttribute('role', 'status');
+      b.whyNode = why;
+      side.append(box, why);
+      b.frame = frame;
+      frame.srcdoc = frameDoc();
+      frame.addEventListener('load', () => {
+        const win = /** @type {any} */ (frame.contentWindow);
+        if (!win || !win.createCustomWidget) return;
+        const doc = win.document;
+        doc.documentElement.classList.toggle('homey-dark-mode', b.dark);
+        const lookup = key => key.split('.').reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), strings());
+        const fit = () => queueMicrotask(() => { frame.style.height = `${Math.max(24, Math.ceil(doc.body.scrollHeight))}px`; });
+        b.widget = win.createCustomWidget(doc.getElementById('root'), {
+          t: key => lookup(key) || key,
+          colorStyle: b.vivid ? 'deep' : 'soft',
+          preview: true,
+          onHeight: fit,
+          onImage: part => request('POST', '/web/designs/image', { device: part.image.device }),
+        });
+        showContextsPreview();
+        fit();
+      });
+      return side;
+    }
+
+    /** The preview and every row's small widget as the design and the tried values are now. */
+    function showContextsPreview() {
+      if (!b || b.mode !== 'overview') return;
+      if (b.widget) {
+        b.widget.setState({ ...tryState(b.state || { values: {}, variables: {}, flows: {}, histories: {}, inputs: {} }), design: { ...bindSample(b.design), updatedAt: b.rev } });
+        b.widget.showCanvas(null);
+      }
+      for (const r of b.rows.values()) fillThumb(r);
+      fillBarSoon();
+      contextTags();
+    }
+
+    /**
+     * Each row's tag (Showing, Stacked, Stays 0:42, Matches), each condition's chip lit while it holds, and the line on
+     * why, from the preview's widget.
+     */
+    function contextTags() {
+      if (!b || !b.widget || !b.widget.contexts) return;
+      const now = b.widget.contexts();
+      const contexts = b.design.contexts || [];
+      for (const [id, r] of [...b.rows, ...(b.barNode ? b.barCards : [])]) {
+        if (!r.tag || /:$/.test(id)) continue;
+        const m = now.list.find(x => x.id === id);
+        const at = now.shown.indexOf(id);
+        const staying = !!(at >= 0 && m && m.left > 0);
+        let text = '';
+        let cls = '';
+        if (at >= 0) { text = staying ? t('builderStaysLeft', { time: clockLeft(m.left) }) : t(at ? 'builderStacked' : 'builderShowing'); cls = staying ? 'stay' : 'on'; }
+        else if (m && m.on) { text = t('builderMatches'); cls = 'also'; }
+        // The bar is narrow: Now, or the time left.
+        if (r.pick) text = staying ? clockLeft(m.left) : at >= 0 ? t('builderNow') : '';
+        r.tag.textContent = text;
+        r.tag.hidden = !text;
+        r.tag.className = `wdb-cx-tag ${cls}`;
+        r.node.classList.toggle('shown', at >= 0);
+        r.node.classList.toggle('staying', staying);
+        (r.chips || []).forEach((chip, k) => chip.classList.toggle('holds', !!(m && m.conds && m.conds[k])));
+      }
+      const edited = now.list.find(x => x.id === b.edit);
+      if (b.mode === 'design') (b.whenChips || []).forEach((chip, k) => chip.classList.toggle('holds', !!(edited && edited.conds[k])));
+      if (b.whyNode) b.whyNode.textContent = whyText(now, contexts);
+    }
+    function whyText(now, contexts) {
+      const name = id => { const m = contexts.find(x => x.id === id); return m ? m.name : ''; };
+      const shown = now.shown.filter(Boolean);
+      if (!contexts.length) return t('builderWhyNone');
+      if (!shown.length) return t('builderWhyDefault');
+      const first = now.list.find(x => x.id === shown[0]);
+      const lead = shown.length > 1 ? t('builderWhyStacked', { first: name(shown[0]), second: name(shown[1]) }) : t('builderWhyShowing', { name: name(shown[0]) });
+      return first && first.left > 0 ? `${lead} ${t('builderWhyStays', { time: clockLeft(first.left) })}` : lead;
+    }
+
+    /**
+     * Try: each value a trigger reads, set by hand in the preview only (as the Rules tab's *Try a value*): a yes/no as
+     * Real/Yes/No, anything else typed.
+     */
+    function contextsTry(box) {
+      const seen = new Set();
+      const list = [];
+      for (const m of b.design.contexts || []) for (const c of m.conds) {
+        const k = tryKey(c.of);
+        if (!k || /^s:[^:]*:?$/.test(k) || k === 'v:' || k === 'i:' || seen.has(k)) continue;
+        seen.add(k);
+        list.push(c);
+      }
+      if (!list.length) return;
+      box.append(el('h3', 'wdb-h3', t('builderTry')), el('p', 'wd-hint', t('builderContextsTryHint')));
+      const items = el('div', 'wdb-cx-tries');
+      for (const c of list) {
+        const key = tryKey(c.of);
+        const sum = sourceSummary(c.of);
+        const label = sum.sub ? `${sum.title} · ${sum.sub}` : sum.title;
+        const e = c.of.slot && b.state && b.state.values ? b.state.values[tryKey(c.of).slice(2)] : null;
+        const yesNo = (e && e.capability && e.capability.type === 'boolean') || ['is', 'isNot'].includes(c.op) && /^(on|off|yes|no|true|false|open|closed)$/i.test(String(c.value).trim());
+        const set = (v) => { if (v === '' || v == null) delete b.tries[key]; else b.tries[key] = v; showContextsPreview(); redrawContexts(); };
+        const now = b.tries[key];
+        if (yesNo) items.append(row(label, segs([['', t('builderTryReal')], ['yes', t('builderYes')], ['no', t('builderNo')]], now === 'yes' || now === 'no' ? now : '', set)));
+        else {
+          const field = el('input', 'wd-input');
+          field.value = now != null ? now : '';
+          field.placeholder = sum.value != null && sum.value !== '' ? String(sum.value) : '';
+          field.addEventListener('change', () => set(field.value.trim()));
+          items.append(row(label, field));
+        }
+      }
+      box.append(items);
+      if (Object.keys(b.tries).length) box.append(button('wd-btn quiet small', t('builderTryClear'), () => { b.tries = {}; showContextsPreview(); redrawContexts(); }));
+    }
+
+    /** A new context at the end of the list, with one condition opened to pick its value. */
+    function addContext() {
+      const contexts = b.design.contexts || [];
+      if (contexts.length >= MAX_CONTEXTS) return;
+      if (b.mode !== 'overview') setMode('overview');
+      const m = { id: partId(), name: t('builderContextN', { n: contexts.length + 1 }), match: 'any', conds: [{ of: { slot: '' }, op: 'is', value: 'on' }], stay: 60, parts: [] };
+      change(() => { b.design.contexts = [...contexts, m]; b.openCond = `${m.id}:0`; }, { preview: false });
+    }
+
+    /** A copy of a context under it, its components with new ids (references among them following). */
+    function duplicateContext(i) {
+      const contexts = b.design.contexts;
+      const m = contexts[i];
+      const copy = freshCopy({ id: m.id, parts: m.parts, conds: m.conds });
+      change(() => {
+        contexts.splice(i + 1, 0, { ...clone(m), id: copy.id, name: t('builderCopyOf', { name: m.name }).slice(0, 40), parts: copy.parts, conds: copy.conds });
+      });
     }
 
     // ---- The library: parts to add, and Layers ---------------------------------------------------------------------
@@ -597,6 +1283,7 @@
 
     function redrawLibrary() {
       const old = b.libNode;
+      if (!old) return;
       old.replaceWith(library());
     }
 
@@ -784,7 +1471,7 @@
       const fy = (y - c.top) / zoomOf();
       if (kind !== 'container') {
         // The last drawn (on top) first.
-        for (const box of b.design.parts.filter(p => p.kind === 'container').reverse()) {
+        for (const box of ed().parts.filter(p => p.kind === 'container').reverse()) {
           const r = boxes ? boxes.get(box.id) : innerRect(box.id);
           if (!r) continue;
           if (fx < r.left || fx > r.right || fy < r.top || fy > r.bottom) continue;
@@ -823,7 +1510,7 @@
     /** Every top-level container's inner box now: where a drag looks for one to drop into (see startDrag()). */
     function containerRects() {
       const m = new Map();
-      for (const box of b.design.parts) if (box.kind === 'container') { const r = innerRect(box.id); if (r) m.set(box.id, r); }
+      for (const box of ed().parts) if (box.kind === 'container') { const r = innerRect(box.id); if (r) m.set(box.id, r); }
       return m;
     }
 
@@ -886,7 +1573,7 @@
         r.append(pick, eye, lock, up, down);
         list.append(r);
       };
-      const siblingsOf = (x) => { const parent = parentOf(x.id); return parent ? parent.parts : b.design.parts; };
+      const siblingsOf = (x) => { const parent = parentOf(x.id); return parent ? parent.parts : ed().parts; };
       const frontFirst = (siblings, depth) => {
         const done = new Set();
         for (let i = siblings.length - 1; i >= 0; i--) {
@@ -900,11 +1587,11 @@
           for (let j = siblings.length - 1; j >= 0; j--) if (siblings[j].group === p.group) row(siblings[j], depth + 1, siblings, j);
         }
       };
-      frontFirst(b.design.parts, 0);
-      if (!b.design.parts.length) list.append(el('p', 'wd-muted', t('builderEmpty')));
+      frontFirst(ed().parts, 0);
+      if (!ed().parts.length) list.append(el('p', 'wd-muted', t('builderEmpty')));
       body.append(list);
       // Components may overlap anywhere (a grid only snaps them to its cells), so which is on top matters.
-      if (b.design.parts.length) body.append(el('p', 'wd-hint', t('builderLayersHint')));
+      if (ed().parts.length) body.append(el('p', 'wd-hint', t('builderLayersHint')));
     }
 
     function partTitle(p) {
@@ -944,8 +1631,14 @@
         // How many dashboard columns it's shown over (stretched), and a column's width here.
         group(t('columns'), spanSeg),
         group(t('columnWidth'), seg(WIDTHS.map(w => [w, `${w} px`]), b.width, (w) => { b.width = w; sizeCanvas(); })),
-        group(settingTitle('values', 'colorStyle') || t('builderMuted'), seg([[false, t('builderMuted')], [true, t('builderVivid')]], b.vivid, (v) => { b.vivid = v; mountPreview(); })),
+        group(settingTitle('values', 'colorStyle') || t('builderMuted'), seg([[false, t('builderMuted')], [true, t('builderVivid')]], b.vivid, (v) => { b.vivid = v; mountPreview(); redoBar(); })),
       );
+      // A context aware widget: when this canvas shows, above the tools.
+      if (isAware(b.design)) {
+        b.whenNode = el('div', 'wdb-cxwhen');
+        drawWhen();
+        node.append(b.whenNode);
+      }
       // A design that works with any device: which device the preview fills in.
       const sampleBox = el('div', 'wdb-sample');
       b.sampleNode = sampleBox;
@@ -996,7 +1689,7 @@
       if (!box) return;
       box.textContent = '';
       // Its own parts, or a linked ready-made without a device of its own whose ready-made uses it.
-      box.hidden = !usesAnyDevice(b.design.parts) && !everyPart().some((p) => {
+      box.hidden = !usesAnyDevice(canvasesOf(b.design).flatMap(c => c.parts)) && !everyPart().some((p) => {
         const d = p.kind === 'use' && !p.device && sourceOf(p);
         return d && usesAnyDevice(d.parts);
       });
@@ -1053,6 +1746,7 @@
     }
 
     function sizeCanvas() {
+      if (!b.canvas) return;
       b.canvas.style.width = `${b.width * spanOf() + COLUMN_GAP * (spanOf() - 1)}px`;
       b.canvas.classList.toggle('outlines', !!b.outlines);
       b.guide.hidden = b.guides === false;
@@ -1063,11 +1757,15 @@
 
     /** The design as it is now, with the preview's values (read again a moment after a change that needs them). */
     function showPreview() {
+      if (b.mode === 'overview') { showContextsPreview(); return; }
       drawSample();
       if (!b.widget) return;
       const state = tryState(b.state || { values: {}, variables: {}, flows: {}, histories: {}, inputs: {} });
       // The widget's device (`@:`) as the preview's device, as the app fills it in (lib/customDesigns.ts' bindDevice()).
       b.widget.setState({ ...state, design: { ...bindSample(b.design), updatedAt: b.rev } });
+      // Only the canvas being edited, whatever the triggers say.
+      if (b.widget.showCanvas) b.widget.showCanvas(b.edit || '');
+      if (isAware(b.design)) { fillBarSoon(); contextTags(); }
       fillShowsAs();
       // The page each pages container is being edited on.
       for (const [id, page] of Object.entries(b.editPage || {})) if (b.widget.showPage) b.widget.showPage(id, page);
@@ -1085,7 +1783,9 @@
         try {
           const state = await request('POST', '/web/designs/preview', { design: mine.design });
           if (b !== mine) return;
+          const first = !b.state;
           b.state = state;
+          if (first) redrawContexts();
           showPreview();
         } catch (err) {
           console.error(err);
@@ -1103,7 +1803,7 @@
     }
 
     /** The canvas's rows: the design's and a guide row under it, at least three guide rows, in whole guide rows. */
-    const rowsOf = () => STEP * Math.ceil(Math.max(3 * STEP, ...b.design.parts.map(p => p.at.y + p.at.h + STEP)) / STEP);
+    const rowsOf = () => STEP * Math.ceil(Math.max(3 * STEP, ...ed().parts.map(p => p.at.y + p.at.h + STEP)) / STEP);
 
     /** The guides: the old grid's cells (4 columns of 64 px rows), under the finer one parts snap to. */
     function drawGuide() {
@@ -1165,7 +1865,7 @@
         }
         o.append(node);
       };
-      for (const p of b.design.parts) {
+      for (const p of ed().parts) {
         box(p, null);
         if (p.kind === 'container') for (const k of p.parts || []) box(k, p);
       }
@@ -1284,7 +1984,7 @@
         if (!r.width && !r.height) return;
         if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) out.push({ p, parent });
       };
-      for (const p of [...b.design.parts].reverse()) {
+      for (const p of [...ed().parts].reverse()) {
         if (p.kind === 'container') for (const k of [...(p.parts || [])].reverse()) hit(k, p);
         hit(p, null);
       }
@@ -1391,7 +2091,7 @@
       const g = gridOf(parent);
       const from = { ...p.at };
       // Where everything was: put back while it's over another container, until it's dropped there.
-      const siblings = parent ? parent.parts : b.design.parts;
+      const siblings = parent ? parent.parts : ed().parts;
       const places = new Map(siblings.map(x => [x, { ...x.at }]));
       const start = { x: e.clientX, y: e.clientY };
       // Where in its box it was grabbed (0–1 across and down): a move into another container lands with that point
@@ -1554,12 +2254,12 @@
 
     /** Moves a part (not a container) into another container, or out to the top, at `to` (`{into, x, y, w, h}`). */
     function moveTo(p, from, to) {
-      const list = from ? from.parts : b.design.parts;
+      const list = from ? from.parts : ed().parts;
       list.splice(list.findIndex(x => x.id === p.id), 1);
       delete p.page;
       if (!to.into) {
         p.at = { x: clamp(to.x, 0, cols() - to.w), y: Math.max(0, to.y), w: to.w, h: to.h };
-        b.design.parts.push(p);
+        ed().parts.push(p);
       } else if (to.into.mode === 'free') {
         p.at = { x: Math.round(to.x * 10) / 10, y: Math.round(to.y * 10) / 10, w: to.w, h: to.h };
         to.into.parts.push(p);
@@ -1654,8 +2354,8 @@
         top: Math.min(...mine.map(r => r.top)), bottom: Math.max(...mine.map(r => r.bottom)),
       };
       const parent = guided.parent;
-      const others = (parent ? parent.parts : b.design.parts).filter(k => !guided.ids.includes(k.id)).map(k => rectOf(k.id)).filter(Boolean);
-      const outer = parent ? nodeOf(parent.id) && nodeOf(parent.id).querySelector('.wb-inner') : doc.querySelector('.wb-grid');
+      const others = (parent ? parent.parts : ed().parts).filter(k => !guided.ids.includes(k.id)).map(k => rectOf(k.id)).filter(Boolean);
+      const outer = parent ? nodeOf(parent.id) && nodeOf(parent.id).querySelector('.wb-inner') : doc.querySelector('.wb-grid:not(.wb-off)');
       const holder = outer ? outer.getBoundingClientRect() : null;
       const edges = (r, axis) => axis === 'x' ? [r.left, (r.left + r.right) / 2, r.right] : [r.top, (r.top + r.bottom) / 2, r.bottom];
       const lines = new Map();
@@ -1691,6 +2391,7 @@
       fn();
       tidyGroups();
       b.rev++;
+      redrawContexts();
       showPreview();
       if (preview) loadPreview();
       saveSoon();
@@ -1729,13 +2430,19 @@
     /** The design as an Undo or Redo step had it, drawn, saved and read again. */
     function restore(json) {
       const span = b.design.span;
+      const was = isAware(b.design);
       b.design = JSON.parse(json);
       if (span) b.design.span = span; else delete b.design.span;
       b.nudged = null;
+      const edit = b.edit;
+      if (b.edit && !editedContext()) b.edit = null;
       if (b.selected && !findPart(b.selected)) b.selected = null;
       undoButtons();
-      sizeCanvas();
       b.rev++;
+      // Made context aware or standard, or a context gone that was open: another page.
+      if (was !== isAware(b.design) || edit !== b.edit) { saveSoon(); setMode(b.mode === 'overview' && isAware(b.design) ? 'overview' : 'design', b.edit); return; }
+      redrawContexts();
+      if (b.mode === 'design') sizeCanvas();
       showPreview();
       loadPreview();
       saveSoon();
@@ -1802,8 +2509,9 @@
         wd.designs = res.designs;
         if (refusedRepeated(res)) return;
         const fresh = res.designs.find(x => x.id === b.design.id);
-        if (fresh && JSON.stringify(fresh.parts) !== JSON.stringify(b.design.parts)) {
+        if (fresh && JSON.stringify(canvasesOf(fresh).map(c => c.parts)) !== JSON.stringify(canvasesOf(b.design).map(c => c.parts))) {
           b.design = clone(fresh);
+          if (!editedContext()) b.edit = null;
           if (b.selected && !findPart(b.selected)) b.selected = null;
           showPreview();
           loadPreview();
@@ -1846,7 +2554,7 @@
             const next = clone(dash);
             if (!next.columns.length) next.columns.push([]);
             // As wide as it's made for, and a design for any device with its preview device to start with.
-            const anyDevice = JSON.stringify(b.design.parts).includes('"@:');
+            const anyDevice = JSON.stringify(canvasesOf(b.design).map(c => c.parts)).includes('"@:');
             const widget = {
               id: wd.newId(), type: 'custom', title: b.design.name, settings: { design: { id: b.design.id, name: b.design.name } },
               deviceIds: anyDevice && b.design.sample ? [b.design.sample] : [], ...(spanOf() > 1 ? { span: spanOf() } : {}),
@@ -1865,7 +2573,7 @@
 
     // ---- Adding and selecting parts --------------------------------------------------------------------------
 
-    function findPart(id, parts = b.design.parts) {
+    function findPart(id, parts = ed().parts) {
       for (const p of parts) {
         if (p.id === id) return p;
         if (p.kind === 'container') { const k = findPart(id, p.parts || []); if (k) return k; }
@@ -1873,7 +2581,7 @@
       return null;
     }
     function parentOf(id) {
-      return b.design.parts.find(p => p.kind === 'container' && (p.parts || []).some(k => k.id === id)) || null;
+      return ed().parts.find(p => p.kind === 'container' && (p.parts || []).some(k => k.id === id)) || null;
     }
 
     /** The container a new part goes into: the selected one, or the one holding the selected part. */
@@ -2017,7 +2725,7 @@
         if (p.page !== undefined) copy.page = p.page;
         else delete copy.page;
         const parent = parentOf(p.id);
-        const list = parent ? parent.parts : b.design.parts;
+        const list = parent ? parent.parts : ed().parts;
         list.splice(list.indexOf(p), 1, copy);
         b.selected = copy.id;
       });
@@ -2041,9 +2749,9 @@
       if (!into) {
         change(() => {
           const w = Math.min(part.at.w, cols());
-          const y = drop ? Math.max(0, drop.y) : b.design.parts.reduce((m, q) => Math.max(m, q.at.y + q.at.h), 0);
+          const y = drop ? Math.max(0, drop.y) : ed().parts.reduce((m, q) => Math.max(m, q.at.y + q.at.h), 0);
           part.at = { x: drop ? clamp(drop.x, 0, cols() - w) : 0, y, w, h: part.at.h };
-          b.design.parts.push(part);
+          ed().parts.push(part);
           b.selected = part.id;
         });
         return;
@@ -2074,13 +2782,13 @@
       change(() => {
         if (!into) {
           const w = Math.min(rw, cols());
-          const y = drop ? Math.max(0, drop.y) : b.design.parts.reduce((m, q) => Math.max(m, q.at.y + q.at.h), 0);
+          const y = drop ? Math.max(0, drop.y) : ed().parts.reduce((m, q) => Math.max(m, q.at.y + q.at.h), 0);
           const box = {
             id: partId(), kind: 'container', name, color: null, icon: null, style: 'tile', rules: [],
-            mode: 'free', background: { kind: 'none' }, parts: kids, at: { x: drop && !drop.into ? clamp(drop.x, 0, cols() - w) : 0, y: drop && drop.into ? b.design.parts.reduce((m, q) => Math.max(m, q.at.y + q.at.h), 0) : y, w, h: rh },
+            mode: 'free', background: { kind: 'none' }, parts: kids, at: { x: drop && !drop.into ? clamp(drop.x, 0, cols() - w) : 0, y: drop && drop.into ? ed().parts.reduce((m, q) => Math.max(m, q.at.y + q.at.h), 0) : y, w, h: rh },
             ...own,
           };
-          b.design.parts.push(box);
+          ed().parts.push(box);
           b.selected = select !== undefined && kids[select] ? kids[select].id : box.id;
           return;
         }
@@ -2169,9 +2877,9 @@
         const w = Number(def.w);
         const h = Number(def.h);
         if (!into) {
-          const y = drop ? Math.max(0, drop.y) : b.design.parts.reduce((m, q) => Math.max(m, q.at.y + q.at.h), 0);
+          const y = drop ? Math.max(0, drop.y) : ed().parts.reduce((m, q) => Math.max(m, q.at.y + q.at.h), 0);
           p.at = { x: drop ? clamp(drop.x, 0, cols() - w) : 0, y, w, h };
-          b.design.parts.push(p);
+          ed().parts.push(p);
         } else if (into.mode === 'free') {
           const n = (into.parts || []).length;
           const pw = Math.min(48, Math.round(w * 8));
@@ -2201,7 +2909,7 @@
     function removePart(id) {
       change(() => {
         const parent = parentOf(id);
-        const list = parent ? parent.parts : b.design.parts;
+        const list = parent ? parent.parts : ed().parts;
         list.splice(list.findIndex(p => p.id === id), 1);
         b.selected = null;
       });
@@ -2782,8 +3490,8 @@
       body.append(fold);
     }
 
-    /** Every calculated value of the design: what a `{part}` source may name. */
-    const everyPart = () => b.design.parts.flatMap(p => [p, ...(p.parts || [])]);
+    /** Every component of every canvas (Default and each context): what a `{part}` source may name, among others. */
+    const everyPart = () => canvasesOf(b.design).flatMap(c => c.parts).flatMap(p => [p, ...(p.parts || [])]);
     /** The components another may read: calculated values, widget states and repeaters (how many they show). */
     const allCalcs = () => everyPart().filter(p => SOURCE_KINDS.includes(p.kind));
     const sourceKind = src => (!src || 'slot' in src ? 'device' : 'time' in src || 'since' in src || 'until' in src ? 'time' : 'part' in src ? 'calc' : 'input' in src ? 'input' : 'variable');
@@ -3827,6 +4535,8 @@
       const sel = b.selected && findPart(b.selected);
       const key = e.key.toLowerCase();
       const code = e.code || '';
+      // The Overview has no canvas: only Undo, Redo and the list of keys.
+      if (b.mode === 'overview' && e.key !== '?' && !((e.ctrlKey || e.metaKey) && !e.altKey && ['z', 'y'].includes(key))) return;
       const run = (id) => { const c = COMMANDS[id]; if (c && (!c.can || c.can())) { e.preventDefault(); c.run(); } else e.preventDefault(); };
       if (e.ctrlKey || e.metaKey) {
         if (e.altKey && code === 'KeyC') run('copyLook');
@@ -3924,7 +4634,7 @@
       if (!p) return;
       const parent = parentOf(id);
       change(() => {
-        const list = parent ? parent.parts : b.design.parts;
+        const list = parent ? parent.parts : ed().parts;
         const copy = freshCopy(p);
         list.splice(list.indexOf(p) + 1, 0, copy);
         if (parent && parent.mode === 'free') {
@@ -3965,13 +4675,13 @@
     function groupOf(p) {
       if (!p || !p.group) return p ? [p] : [];
       const parent = parentOf(p.id);
-      return (parent ? parent.parts : b.design.parts).filter(x => x.group === p.group);
+      return (parent ? parent.parts : ed().parts).filter(x => x.group === p.group);
     }
     /** Whether a list is one whole group, all of it. */
     const wholeGroup = list => list.length > 1 && !!list[0].group && list.every(x => x.group === list[0].group) && groupOf(list[0]).length === list.length;
     /** A group left with fewer than two (one deleted, moved into a container, copied alone) is no group. */
     function tidyGroups() {
-      const lists = [b.design.parts, ...b.design.parts.filter(p => p.kind === 'container').map(p => p.parts || [])];
+      const lists = [ed().parts, ...ed().parts.filter(p => p.kind === 'container').map(p => p.parts || [])];
       for (const list of lists) {
         const count = new Map();
         for (const x of list) if (x.group) count.set(x.group, (count.get(x.group) || 0) + 1);
@@ -3995,7 +4705,7 @@
     /** The selection in the order they're drawn (the saved order), for copies that keep it. */
     function inOrder(list) {
       const parent = list[0] && parentOf(list[0].id);
-      const all = parent ? parent.parts : b.design.parts;
+      const all = parent ? parent.parts : ed().parts;
       return [...list].sort((x, y) => all.indexOf(x) - all.indexOf(y));
     }
     /** Where a component sits: the top grid, a container's fine grid, or free-form. */
@@ -4029,7 +4739,7 @@
     function selectAll() {
       const home = b.selected ? (findPart(b.selected).kind === 'container' && picked().length === 1 ? null : parentOf(b.selected)) : null;
       const page = home && home.mode === 'pages' ? ((b.editPage && b.editPage[home.id]) || 0) : null;
-      const list = (home ? home.parts : b.design.parts).filter(x => !x.locked && !b.hiddenIds.has(x.id) && (page === null || (x.page || 0) === page));
+      const list = (home ? home.parts : ed().parts).filter(x => !x.locked && !b.hiddenIds.has(x.id) && (page === null || (x.page || 0) === page));
       selectMany(list.map(x => x.id));
     }
 
@@ -4049,7 +4759,7 @@
         if (!box) { box = el('div', 'wdb-marquee'); node.append(box); }
         const r = { left: Math.min(a.x, c.x), top: Math.min(a.y, c.y), right: Math.max(a.x, c.x), bottom: Math.max(a.y, c.y) };
         Object.assign(box.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.right - r.left}px`, height: `${r.bottom - r.top}px` });
-        hits = b.design.parts.filter((p) => {
+        hits = ed().parts.filter((p) => {
           const n = nodeOf(p.id);
           if (!n || p.locked || b.hiddenIds.has(p.id)) return false;
           const q = n.getBoundingClientRect();
@@ -4078,7 +4788,7 @@
       const node = b.overlay;
       node.setPointerCapture(e.pointerId);
       const g = gridOf(parent);
-      const siblings = parent ? parent.parts : b.design.parts;
+      const siblings = parent ? parent.parts : ed().parts;
       const moving = parts.filter(x => !x.locked);
       const from = new Map(moving.map(x => [x, { ...x.at }]));
       const bounds = {
@@ -4183,7 +4893,7 @@
       change(() => {
         for (const p of list) {
           const parent = parentOf(p.id);
-          const all = parent ? parent.parts : b.design.parts;
+          const all = parent ? parent.parts : ed().parts;
           const i = all.indexOf(p);
           if (i >= 0) all.splice(i, 1);
         }
@@ -4260,7 +4970,7 @@
       regroup(parts);
       const where = whereOf(into);
       change(() => {
-        const list = into ? into.parts : b.design.parts;
+        const list = into ? into.parts : ed().parts;
         const page = into && into.mode === 'pages' ? ((b.editPage && b.editPage[into.id]) || 0) : undefined;
         const bottom = list.filter(q => (q.page || 0) === (page || 0)).reduce((m, q) => Math.max(m, q.at.y + q.at.h), 0);
         if (where !== clip.where) {
@@ -4339,7 +5049,7 @@
     function placeInfo(list) {
       const parent = parentOf(list[0].id);
       const free = !!parent && parent.mode === 'free';
-      return { parent, free, n: free ? 100 : parent ? FINE.cols : cols(), all: parent ? parent.parts : b.design.parts };
+      return { parent, free, n: free ? 100 : parent ? FINE.cols : cols(), all: parent ? parent.parts : ed().parts };
     }
     const VERTICAL = ['top', 'middle', 'bottom'];
     /** Aligning one alone goes by its box (its container's, the widget's width); up and down only free-form, where it has a height. */
@@ -4449,7 +5159,7 @@
           c.at = at;
           return c;
         });
-        b.design.parts.splice(b.design.parts.indexOf(box), 1, ...kids);
+        ed().parts.splice(ed().parts.indexOf(box), 1, ...kids);
         b.multi = kids.map(k => k.id);
         b.selected = kids.length ? kids[kids.length - 1].id : null;
       });
@@ -4770,7 +5480,9 @@
     /** Replace device: each device the design names, how often, and another picked for it, everywhere at once. */
     function replaceDevice() {
       const uses = new Map();
-      mapDevices(b.design.parts, (d) => { uses.set(d, (uses.get(d) || 0) + 1); return d; });
+      for (const c of canvasesOf(b.design)) mapDevices(c.parts, (d) => { uses.set(d, (uses.get(d) || 0) + 1); return d; });
+      // A Context's conditions name devices too.
+      for (const m of b.design.contexts || []) mapDevices(m.conds, (d) => { uses.set(d, (uses.get(d) || 0) + 1); return d; });
       const { d, body } = wd.dialog(t('builderReplaceDevice'));
       body.append(el('p', 'wd-hint', t('builderReplaceHint')));
       if (!uses.size) body.append(el('p', 'wd-muted', t('builderReplaceNone')));
@@ -4793,7 +5505,9 @@
               if (!to || to === id) return;
               d.close();
               change(() => {
-                b.design.parts = mapDevices(b.design.parts, dev => (dev === id ? to : dev));
+                const swap = dev => (dev === id ? to : dev);
+                b.design.parts = mapDevices(b.design.parts, swap);
+                for (const m of b.design.contexts || []) { m.parts = mapDevices(m.parts, swap); m.conds = mapDevices(m.conds, swap); }
                 if (b.design.sample === id) b.design.sample = to;
               });
               toast(t('builderReplaced', { n }));
@@ -4815,6 +5529,7 @@
         return x;
       });
       const parts = inline(b.design.parts);
+      const contexts = (b.design.contexts || []).map(m => ({ ...clone(m), parts: inline(m.parts) }));
       const readies = [];
       const walk = (list) => {
         for (const p of list) {
@@ -4826,7 +5541,12 @@
         }
       };
       walk(parts);
-      return { widgetkeeper: 'design', version: 1, name: b.design.name, grid: b.design.grid || GRID.cols, ...(b.design.span ? { span: b.design.span } : {}), parts, ...(readies.length ? { readies } : {}) };
+      for (const m of contexts) walk(m.parts);
+      return {
+        widgetkeeper: 'design', version: 1, name: b.design.name, grid: b.design.grid || GRID.cols, ...(b.design.span ? { span: b.design.span } : {}), parts,
+        ...(contexts.length ? { contexts, ...(b.design.several ? { several: b.design.several } : {}), ...(b.design.height ? { height: b.design.height } : {}) } : {}),
+        ...(readies.length ? { readies } : {}),
+      };
     }
 
     function exportDesign() {
@@ -4885,7 +5605,10 @@
           }
           const remap = x => (Array.isArray(x) ? x.map(remap) : x && typeof x === 'object'
             ? Object.fromEntries(Object.entries(x).map(([k, y]) => [k, k === 'ready' && typeof y === 'string' && ids[y] ? ids[y] : remap(y)])) : x);
-          const res = await request('PUT', '/web/designs', { name: design.name, grid: design.grid, span: design.span, parts: remap(design.parts) });
+          const res = await request('PUT', '/web/designs', {
+            name: design.name, grid: design.grid, span: design.span, parts: remap(design.parts),
+            ...(Array.isArray(design.contexts) ? { contexts: remap(design.contexts), several: design.several, height: design.height } : {}),
+          });
           wd.designs = res.designs;
           d.close();
           toast(t('builderImported', { name: res.design.name }));
@@ -4934,7 +5657,7 @@
       pasteLook: { icon: 'brush', label: 'builderPasteLook', keys: `${MOD}+${ALT}+V`, can: () => !!lookClip && hasSel(), run: pasteLook },
       duplicate: { icon: 'duplicate', label: 'duplicate', keys: `${MOD}+D`, can: hasSel, run: duplicateSelection },
       delete: { icon: 'trash', label: 'codeDelete', keys: 'Del', can: hasSel, run: () => deleteParts(picked()) },
-      selectAll: { icon: 'selectAll', label: 'selectAll', keys: `${MOD}+A`, can: () => b.design.parts.length > 0, run: selectAll },
+      selectAll: { icon: 'selectAll', label: 'selectAll', keys: `${MOD}+A`, can: () => ed().parts.length > 0, run: selectAll },
       alignLeft: { icon: 'alignLeft', label: 'builderAlignLeft', keys: `${ALT}+A`, can: () => canAlign('left'), run: () => alignParts('left') },
       alignCenter: { icon: 'alignCenter', label: 'builderAlignCenter', keys: `${ALT}+H`, can: () => canAlign('center'), run: () => alignParts('center') },
       alignRight: { icon: 'alignRight', label: 'builderAlignRight', keys: `${ALT}+D`, can: () => canAlign('right'), run: () => alignParts('right') },
@@ -4975,20 +5698,25 @@
       duplicateDesign: { icon: 'copy', label: 'duplicate', run: () => duplicateDesign() },
       addToDashboard: { icon: 'plus', label: 'builderAddTo', run: () => addToDashboard() },
       deleteDesign: { icon: 'trash', label: 'builderDelete', confirm: true, run: () => deleteDesign() },
+      makeAware: { icon: 'contexts', label: 'builderMakeAware', run: () => makeAware() },
+      makeStandard: { icon: 'standard', label: 'builderMakeStandard', confirm: true, run: () => makeStandard() },
     };
     const labelOf = (c) => { const l = typeof c.label === 'function' ? c.label() : c.label; return /\s/.test(l) ? l : t(l); };
     const iconOf = c => (typeof c.icon === 'function' ? c.icon() : c.icon);
+
+    /** What the Overview's ribbon can do: the whole design's tools. The rest work on a canvas's components. */
+    const ANYWHERE = new Set(['theme', 'duplicateDesign', 'addToDashboard', 'deleteDesign', 'makeStandard', 'replaceDevice', 'exportDesign', 'importDesign', 'shortcuts']);
 
     /** The ribbon's tabs, each of groups of tools (Office's way: the tools under the tab, the group's name under them). */
     const RIBBON = [
       ['home', [['clipboard', ['paste', 'cut', 'copy', 'copyLook', 'pasteLook']], ['edit', ['duplicate', 'delete', 'selectAll']]]],
       ['arrange', [['align', ['alignLeft', 'alignCenter', 'alignRight', 'alignTop', 'alignMiddle', 'alignBottom']], ['distribute', ['distributeH', 'distributeV', 'sameWidth', 'sameHeight']], ['group', ['group', 'ungroup']], ['order', ['forward', 'backward']], ['layer', ['lock', 'hide']]]],
       ['view', [['zoom', ['zoomOut', 'zoom100', 'zoomIn', 'zoomFit']], ['canvas', ['outlines', 'snapGuides', 'guides']], ['theme', ['theme']]]],
-      ['design', [['design', ['duplicateDesign', 'addToDashboard', 'deleteDesign']], ['devices', ['replaceDevice']], ['share', ['exportDesign', 'importDesign']], ['help', ['shortcuts']]]],
+      ['design', [['design', ['duplicateDesign', 'addToDashboard', 'deleteDesign']], ['kind', []], ['devices', ['replaceDevice']], ['share', ['exportDesign', 'importDesign']], ['help', ['shortcuts']]]],
     ];
 
     /** A group's caption: its own string, or one the page has already (View's Theme). */
-    const captionOf = group => t(group === 'theme' ? 'theme' : `builderRg_${group}`);
+    const captionOf = group => t(group === 'theme' ? 'theme' : group === 'kind' ? 'builderAware' : `builderRg_${group}`);
 
     /**
      * A tool's button: its icon and name (`wdb-rbtn`), or only its icon with the name as its tooltip. A `confirm` tool
@@ -5021,7 +5749,7 @@
       node.setAttribute('aria-label', title);
       node.replaceChildren(toolIcon(iconOf(c)));
       if (node.classList.contains('wdb-rbtn')) node.append(el('span', 'wdb-rlabel', label));
-      node.disabled = !!c.can && !c.can();
+      node.disabled = (b.mode === 'overview' && !ANYWHERE.has(node.dataset.cmd)) || (!!c.can && !c.can());
       if (c.pressed) node.setAttribute('aria-pressed', String(!!c.pressed()));
     }
     /** Every tool's button as things are now: what can be done, what's on, the zoom. */
@@ -5074,11 +5802,20 @@
         panel.hidden = state.collapsed;
         if (state.collapsed) return;
         for (const [group, ids] of RIBBON.find(([id]) => id === state.tab)[1]) {
+          // Standard or context aware (a ready-made is one component: neither).
+          const tools = group === 'kind' ? (b.design.ready ? [] : [isAware(b.design) ? 'makeStandard' : 'makeAware']) : ids;
+          if (!tools.length) continue;
           const g = el('div', 'wdb-rgroup');
           const btns = el('div', 'wdb-rbtns');
-          for (const id of ids) btns.append(commandButton(id));
+          for (const id of tools) btns.append(commandButton(id));
           g.append(btns, el('span', 'wdb-rcap', captionOf(group)));
           panel.append(g);
+        }
+        // Where it's seen while building: the same at the end of Home.
+        if (state.tab === 'home' && !b.design.ready && !isAware(b.design)) {
+          const make = button('wd-btn small wdb-make', '', () => makeAware(), t('builderMakeAware'));
+          make.append(toolIcon('contexts'), el('span', null, t('builderMakeAware')));
+          panel.append(make);
         }
       };
       draw();
@@ -5087,6 +5824,9 @@
 
     /** The tools' own icons (24 px, stroked as the page's), beside the page's (`icon()`). */
     const TOOL_ICONS = {
+      contexts: 'M5.5 7h8A2.5 2.5 0 0 1 16 9.5v8a2.5 2.5 0 0 1-2.5 2.5h-8A2.5 2.5 0 0 1 3 17.5v-8A2.5 2.5 0 0 1 5.5 7zM7 4h10.5A2.5 2.5 0 0 1 20 6.5V17',
+      standard: 'M6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-11A2.5 2.5 0 0 1 6.5 4z',
+      overview: 'M4 4h5v5H4zM4 15h5v5H4zM13 4h7v5h-7zM13 15h7v5h-7zM9 6.5h4M9 17.5h4',
       cut: 'M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12',
       paste: 'M9 3h6v4H9zM9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2',
       pipette: 'M14 6 5.5 14.5 4.5 19.5 9.5 18.5 18 10M13 5l6 6M16.5 3.5a2.1 2.1 0 0 1 3 0l1 1a2.1 2.1 0 0 1 0 3L18 10l-4-4z',

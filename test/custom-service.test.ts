@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeApi, fakeDevice, fakeHomey, homeyApiMock } from './helpers/fakeHomey.js';
-import { MAX_INPUTS, MAX_PARTS, allParts, bindDevice, designCharts, designInputs, designRooms, detachUses, inputValue, readInputs, renewIds, designFlows as designFlowsOf, designSlots, designVariables, readDesign, readPart, ruleHolds, usesDevice } from '../lib/customDesigns.js';
+import { MAX_CONDS, MAX_INPUTS, MAX_CONTEXTS, MAX_PARTS, MAX_STAY, allParts, isEmptyDesign, bindDevice, designCharts, designInputs, designRooms, detachUses, inputValue, readInputs, renewIds, designFlows as designFlowsOf, designSlots, designVariables, readDesign, readPart, ruleHolds, usesDevice } from '../lib/customDesigns.js';
 import CustomWidgetService, {
   CUSTOM_CHOICE_CARD, CUSTOM_DESIGN_EVENT, CUSTOM_DESIGNS_SETTING, CUSTOM_INPUT_EVENT, CUSTOM_INPUT_VALUES_SETTING, CUSTOM_INPUTS_SETTING, CUSTOM_TAPPED_CARD, spanWindow,
 } from '../lib/CustomWidgetService.js';
@@ -142,6 +142,51 @@ describe('readDesign: a design as kept', () => {
     ] })!;
     expect(d.parts[0].refs).toEqual([{ since: { input: 'w' } }, null]);
     expect(designInputs(d)).toEqual(['w']);
+  });
+});
+
+describe('readDesign: Contexts (1.5.0)', () => {
+  const cond = (of: unknown, o: object = {}) => ({ of, op: 'is', value: 'on', ...o });
+  it('keeps each Context as a canvas of its own with its trigger and stay, ids unique across the design', () => {
+    const d = readDesign({ grid: 12, several: 'stack', height: 'fit', parts: [part('a', 'text'), part('calc', 'calc', { op: 'count', inputs: [] })], contexts: [
+      { id: 'tv', name: '  TV ', match: 'all', stay: 99999, conds: [cond({ slot: 'tv:onoff' }), cond({ slot: '' }), cond({ part: 'calc' }), cond({ part: 'nope' }), cond({ slot: 'x:y' }, { op: 'sideways' }), cond(null)],
+        parts: [part('a', 'text'), part('b', 'switch', { slot: 'tv:onoff' })] },
+      { id: 'tv', match: 'odd', stay: 'x', conds: 'no', parts: [] },
+      'junk',
+    ] })!;
+    expect(d.several).toBe('stack');
+    expect(d.height).toBe('fit');
+    const [tv, second] = d.contexts!;
+    expect(tv).toMatchObject({ id: 'tv', name: 'TV', match: 'all', stay: MAX_STAY });
+    // An unpicked source is kept for the builder; a calculated value of the design counts, an unknown part doesn't.
+    expect(tv.conds.map(c => c.of)).toEqual([{ slot: 'tv:onoff' }, { slot: '' }, { part: 'calc' }]);
+    expect(second.id).not.toBe('tv');
+    expect(second).toMatchObject({ name: 'Context 2', match: 'any', stay: 60, conds: [], parts: [] });
+    expect(new Set(allParts(d).map(p => p.id)).size).toBe(allParts(d).length);
+    expect(allParts(d)).toHaveLength(4);
+    // The trigger's device is one the widget reads; the unpicked one isn't.
+    expect(designSlots(d)).toEqual(['tv:onoff']);
+  });
+
+  it('caps the Contexts, the conditions and each canvas on its own; keeps none on a ready-made or without Contexts', () => {
+    const many = readDesign({ grid: 12, parts: Array.from({ length: MAX_PARTS }, (_, i) => part(`p${i}`, 'text')), contexts: Array.from({ length: MAX_CONTEXTS + 3 }, (_, i) => ({
+      id: `m${i}`, conds: Array.from({ length: MAX_CONDS + 2 }, () => cond({ slot: 'a:b' })), parts: [part(`k${i}`, 'text')],
+    })) })!;
+    expect(many.parts).toHaveLength(MAX_PARTS);
+    expect(many.contexts).toHaveLength(MAX_CONTEXTS);
+    expect(many.contexts!.every(m => m.conds.length === MAX_CONDS && m.parts.length === 1)).toBe(true);
+    expect(readDesign({ ready: true, parts: [], contexts: [{ id: 'm', parts: [] }] })!.contexts).toBeUndefined();
+    // An empty list is a context aware widget with only its Default.
+    expect(readDesign({ parts: [], contexts: [] })!.contexts).toEqual([]);
+    const none = readDesign({ parts: [], several: 'stack', height: 'fit' })!;
+    expect(none).not.toHaveProperty('contexts');
+    expect(none).not.toHaveProperty('several');
+    expect(none).not.toHaveProperty('height');
+  });
+
+  it("counts a design with only a Context's parts as not empty", () => {
+    expect(isEmptyDesign(readDesign({ parts: [] })!)).toBe(true);
+    expect(isEmptyDesign(readDesign({ grid: 12, parts: [], contexts: [{ id: 'm', parts: [part('a', 'text')] }] })!)).toBe(false);
   });
 });
 

@@ -454,7 +454,20 @@
     const formulas = new Map();
     let ticker = null;
 
-    const grid = el('div', { class: 'wb-grid' }, root);
+    // The canvases: each context's (in priority order), then Default's, the design's own (`grid`); those not shown are
+    // `wb-off`. Two shown at once (several: stack) sit 8 px apart.
+    const canvasBox = el('div', { class: 'wb-canvases' }, root);
+    const grid = el('div', { class: 'wb-grid', 'data-canvas': '' }, canvasBox);
+    /** context id → its canvas. */
+    let contextGrids = new Map();
+    /** When each context's trigger last held (ms), for its stay. */
+    const heldAt = new Map();
+    /** The canvases shown now ('' for Default), kept while a touch holds them (`holdUntil`). */
+    let shownNow = null;
+    let holdUntil = 0;
+    /** The builder's pick of the canvas it edits ('' Default, a context's id), else null: chosen by the triggers. */
+    let forcedCanvas = null;
+    let contextTimer = null;
     const note = el('div', { class: 'wb-message', role: 'status', hidden: '' }, root);
     const msg = K.messageLine(() => {
       note.hidden = !msg.text;
@@ -1913,6 +1926,8 @@
 
     function rebuild() {
       grid.textContent = '';
+      for (const g of contextGrids.values()) g.remove();
+      contextGrids = new Map();
       views = [];
       builtFor = state && state.design;
       calcs = new Map();
@@ -1921,10 +1936,104 @@
       for (const { timer } of imageTimers) clearInterval(timer);
       imageTimers = [];
       if (!builtFor) { tick(); return; }
+      const contexts = builtFor.contexts || [];
       for (const part of builtFor.parts) register(part);
+      for (const m of contexts) for (const part of m.parts) register(part);
       for (const part of builtFor.parts) grid.appendChild(build(part, 'top'));
+      for (const m of contexts) {
+        const g = el('div', { class: 'wb-grid wb-context', 'data-canvas': m.id });
+        canvasBox.insertBefore(g, grid);
+        for (const part of m.parts) g.appendChild(build(part, 'top'));
+        contextGrids.set(m.id, g);
+      }
       tick();
     }
+
+    // ------------------------------------------------------------ Contexts
+
+    /** Whether a condition holds now: its value tested as a rule's; an unavailable device's or a missing value never. */
+    function condHolds(c) {
+      const e = c && c.of ? sourceEntry(c.of) : null;
+      if (!e || e.missing || e.offline) return false;
+      return ruleHolds(c, e.value);
+    }
+    /** Whether a context's trigger holds: any or all of its conditions (none: never). */
+    function triggerHolds(m) {
+      const conds = m.conds || [];
+      if (!conds.length) return false;
+      return m.match === 'all' ? conds.every(condHolds) : conds.some(condHolds);
+    }
+    /**
+     * Each context as things are now: `holds` (its trigger), `on` (it holds, or held less than its stay ago), `left`
+     * (ms of its stay left after its trigger stopped) and `conds` (whether each condition holds).
+     */
+    function contextsNow(now = Date.now()) {
+      const design = builtFor || (state && state.design);
+      return ((design && design.contexts) || []).map((m) => {
+        const holds = triggerHolds(m);
+        if (holds) heldAt.set(m.id, now);
+        const at = heldAt.get(m.id);
+        const left = !holds && at !== undefined ? at + (Number(m.stay) || 0) * 1000 - now : 0;
+        return { id: m.id, name: m.name, holds, on: holds || left > 0, left: holds ? 0 : Math.max(0, left), conds: (m.conds || []).map(condHolds) };
+      });
+    }
+    /** What the triggers alone pick: the highest that's on, the two highest with `several: 'stack'`, else Default (''). */
+    function triggered(list) {
+      const on = list.filter(m => m.on).map(m => m.id).slice(0, builtFor && builtFor.several === 'stack' ? 2 : 1);
+      return on.length ? on : [''];
+    }
+    /**
+     * The canvases to show: the highest context that's on, or the two highest with `several: 'stack'`, else Default
+     * (''). A touch in the last 10 s keeps what shows, so nothing moves under a finger.
+     */
+    function pickCanvases() {
+      const now = Date.now();
+      const list = contextsNow(now);
+      if (forcedCanvas !== null) return [forcedCanvas];
+      const next = triggered(list);
+      if (shownNow && now < holdUntil && shownNow.every(id => id === '' || contextGrids.has(id))) return shownNow;
+      return next;
+    }
+    /** Shows the canvases picked, fading in one that wasn't shown; wakes again when a stay or a hold runs out. */
+    function showCanvases() {
+      const contexts = (builtFor && builtFor.contexts) || [];
+      clearTimeout(contextTimer);
+      contextTimer = null;
+      if (!contexts.length) { shownNow = ['']; grid.classList.remove('wb-off'); canvasBox.style.minHeight = ''; return; }
+      const pick = pickCanvases();
+      const before = shownNow;
+      shownNow = pick;
+      const all = [...contextGrids.entries(), ['', grid]];
+      for (const [id, g] of all) {
+        const on = pick.includes(id);
+        g.classList.toggle('wb-off', !on);
+        if (on && before && !before.includes(id) && !opts.preview) {
+          g.classList.remove('wb-enter');
+          void g.offsetWidth; // restart the fade
+          g.classList.add('wb-enter');
+        }
+      }
+      // Steady height (the default): the tallest canvas's, so the dashboard doesn't move as contexts come and go.
+      canvasBox.style.minHeight = builtFor.height === 'fit' || forcedCanvas !== null ? '' : `${tallest()}px`;
+      // The next change no value brings: a stay or a hold running out.
+      const now = Date.now();
+      const ends = contextsNow(now).filter(m => m.left > 0).map(m => now + m.left);
+      if (holdUntil > now) ends.push(holdUntil);
+      if (ends.length) contextTimer = setTimeout(() => update(), Math.max(50, Math.min(...ends) - now + 20));
+    }
+    /** The tallest canvas's height in px, from its parts' rows (16 px rows, 8 px apart). */
+    function tallest() {
+      const design = builtFor;
+      const rows = list => list.reduce((m, p) => Math.max(m, (p.at ? p.at.y + p.at.h : 0)), 0);
+      const most = Math.max(rows(design.parts), ...(design.contexts || []).map(m => rows(m.parts)));
+      return most ? most * 16 + (most - 1) * 8 : 0;
+    }
+    // A touch on the widget holds what it shows for 10 s (the user may be reaching for a button).
+    root.addEventListener('pointerdown', () => {
+      if (!builtFor || !(builtFor.contexts || []).length || opts.preview) return;
+      holdUntil = Date.now() + 10e3;
+      showCanvases();
+    }, true);
 
     /** The `{part}` sources a part reads itself (its own fields, not its container's parts). */
     function partRefs(part) {
@@ -1990,8 +2099,11 @@
       if (!state || !state.design) { report(); return; }
       if (state.design !== builtFor) rebuild();
       for (const v of views) v.update();
-      grid.hidden = !!message;
+      showCanvases();
+      canvasBox.hidden = !!message;
       report();
+      // Nothing shown (an empty Default with the height fitting): Homey gets 0, which the reporter never sends.
+      if (!message && opts.onHeight && !Math.ceil(root.getBoundingClientRect().height)) opts.onHeight(0);
       if (timed()) tick();
     }
 
@@ -1999,7 +2111,7 @@
       if (transient) { msg.set(text, true); return; }
       message = text;
       msg.set(text, false);
-      grid.hidden = !!text;
+      canvasBox.hidden = !!text;
       report();
     }
 
@@ -2007,7 +2119,13 @@
       t,
       /** `/state`'s answer: a design and its values. */
       setState(next) {
-        if (next && next.missing) { state = null; builtFor = null; grid.textContent = ''; setMessage(t('missing')); return; }
+        if (next && next.missing) {
+          state = null; builtFor = null; grid.textContent = '';
+          for (const g of contextGrids.values()) g.remove();
+          contextGrids = new Map();
+          setMessage(t('missing'));
+          return;
+        }
         if (!next || !next.design || !Array.isArray(next.design.parts)) { setMessage(t('error')); return; }
         const sameDesign = state && next && state.design && next.design && state.design.updatedAt === next.design.updatedAt && state.design.id === next.design.id;
         state = next;
@@ -2018,9 +2136,17 @@
         // The note goes with the message (reset() doesn't draw): an empty design's, once it has components.
         note.hidden = !msg.text;
         note.textContent = msg.text || '';
-        if (!state.design.parts.length) {
+        const empty = !state.design.parts.length && !(state.design.contexts || []).some(m => m.parts && m.parts.length);
+        // An empty Default with contexts is fine: nothing shows until one does.
+        if (empty && !(state.design.contexts || []).length) {
           // The builder's canvas shows its empty grid itself; the message only gets in the way there.
-          if (opts.preview) { grid.textContent = ''; builtFor = null; views = []; grid.hidden = false; report(); return; }
+          if (opts.preview) {
+            grid.textContent = ''; builtFor = null; views = []; canvasBox.hidden = false;
+            for (const g of contextGrids.values()) g.remove();
+            contextGrids = new Map();
+            report();
+            return;
+          }
           setMessage(t('empty'));
           return;
         }
@@ -2054,6 +2180,19 @@
       setMessage,
       /** The parts' ids that need a history (for the dev pages). */
       update,
+      /**
+       * The builder: shows one canvas ('' Default, a context's id) whatever the triggers say, or with null lets them
+       * choose again.
+       */
+      showCanvas(id) {
+        forcedCanvas = id === null || id === undefined ? null : String(id);
+        update();
+      },
+      /** The contexts as things are now and what the triggers pick, whatever `showCanvas()` shows: the builder's tags, a card's line. */
+      contexts() {
+        const list = contextsNow();
+        return { list, shown: triggered(list) };
+      },
       /** The builder: shows a pages container's page (null: back to its own). */
       showPage(id, page) {
         if (page === null || page === undefined) forcedPage.delete(id); else forcedPage.set(id, page);
