@@ -1171,6 +1171,7 @@
     "bgHardToRead": "Text ist auf dieser Farbe eventuell schlecht lesbar.",
     "widgetBackground": "Widget-Hintergrund",
     "arrangeHint": "Ziehe die Dashboards, um ihre Reihenfolge oder ihren Abschnitt zu ändern.",
+    "arrangeHintNone": "Ziehe, um die Reihenfolge zu ändern. Füge Abschnitte hinzu, um deine Dashboards zu gruppieren.",
     "addSection": "Abschnitt hinzufügen",
     "newSection": "Neuer Abschnitt",
     "sectionName": "Name des Abschnitts",

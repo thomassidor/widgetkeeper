@@ -1171,6 +1171,7 @@
     "bgHardToRead": "Tekst kan være svær at læse på denne farve.",
     "widgetBackground": "Widgetbaggrund",
     "arrangeHint": "Træk dashboardene for at ændre deres rækkefølge eller sektion.",
+    "arrangeHintNone": "Træk for at ændre rækkefølgen. Tilføj sektioner for at gruppere dine dashboards.",
     "addSection": "Tilføj sektion",
     "newSection": "Ny sektion",
     "sectionName": "Sektionens navn",

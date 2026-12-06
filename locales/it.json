@@ -1171,6 +1171,7 @@
     "bgHardToRead": "Il testo potrebbe essere poco leggibile su questo colore.",
     "widgetBackground": "Sfondo dei widget",
     "arrangeHint": "Trascina le dashboard per cambiarne l'ordine o la sezione.",
+    "arrangeHintNone": "Trascina per cambiare l'ordine. Aggiungi sezioni per raggruppare le dashboard.",
     "addSection": "Aggiungi sezione",
     "newSection": "Nuova sezione",
     "sectionName": "Nome della sezione",

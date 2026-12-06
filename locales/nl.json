@@ -1171,6 +1171,7 @@
     "bgHardToRead": "Tekst is op deze kleur misschien slecht leesbaar.",
     "widgetBackground": "Widgetachtergrond",
     "arrangeHint": "Sleep de dashboards om hun volgorde of sectie te wijzigen.",
+    "arrangeHintNone": "Sleep om de volgorde te wijzigen. Voeg secties toe om je dashboards te groeperen.",
     "addSection": "Sectie toevoegen",
     "newSection": "Nieuwe sectie",
     "sectionName": "Naam van de sectie",

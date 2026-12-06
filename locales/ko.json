@@ -1171,6 +1171,7 @@
     "bgHardToRead": "이 색상에서는 글자가 잘 보이지 않을 수 있습니다.",
     "widgetBackground": "위젯 배경",
     "arrangeHint": "대시보드를 끌어서 순서나 섹션을 바꾸세요.",
+    "arrangeHintNone": "끌어서 순서를 바꾸세요. 섹션을 추가해 대시보드를 묶을 수 있습니다.",
     "addSection": "섹션 추가",
     "newSection": "새 섹션",
     "sectionName": "섹션 이름",
