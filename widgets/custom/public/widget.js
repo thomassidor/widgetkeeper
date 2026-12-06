@@ -1965,7 +1965,8 @@
     }
     /**
      * Each context as things are now: `holds` (its trigger), `on` (it holds, or held less than its stay ago), `left`
-     * (ms of its stay left after its trigger stopped) and `conds` (whether each condition holds).
+     * (ms of its stay left after its trigger stopped), `at` (when it last held, if it has) and `conds` (whether each
+     * condition holds).
      */
     function contextsNow(now = Date.now()) {
       const design = builtFor || (state && state.design);
@@ -1974,7 +1975,7 @@
         if (holds) heldAt.set(m.id, now);
         const at = heldAt.get(m.id);
         const left = !holds && at !== undefined ? at + (Number(m.stay) || 0) * 1000 - now : 0;
-        return { id: m.id, name: m.name, holds, on: holds || left > 0, left: holds ? 0 : Math.max(0, left), conds: (m.conds || []).map(condHolds) };
+        return { id: m.id, name: m.name, holds, on: holds || left > 0, left: holds ? 0 : Math.max(0, left), at, conds: (m.conds || []).map(condHolds) };
       });
     }
     /** What the triggers alone pick: the highest that's on, the two highest with `several: 'stack'`, else Default (''). */
@@ -2186,6 +2187,14 @@
        */
       showCanvas(id) {
         forcedCanvas = id === null || id === undefined ? null : String(id);
+        update();
+      },
+      /**
+       * The builder: when each context's trigger last held (`{[id]: ms}`, a `contexts()` list's `at`), from the preview
+       * it showed before this one, so a stay that was running goes on rather than starting over as never held.
+       */
+      holdContexts(times) {
+        for (const [id, at] of Object.entries(times || {})) if (Number.isFinite(at)) heldAt.set(id, at);
         update();
       },
       /** The contexts as things are now and what the triggers pick, whatever `showCanvas()` shows: the builder's tags, a card's line. */

@@ -52,8 +52,8 @@ A **container** is a tile, a pill or just a background (a colour or a gradient),
 Each **context** has a trigger and a layout of its own. They're in a bar across the top of the editor: the **Overview**, each context in order, then **Default**, shown while no context's trigger holds. Tap one to build its layout, with its trigger above the canvas. The arrow at the end of the bar folds it to the names.
 - **Trigger:** any value (a device's, a variable, a Flow input or a calculated value), tested as a rule tests it; several conditions, any or all of them. A device that's unavailable never counts.
 - **Stays:** how long a context stays after its trigger stops: not at all, or from 30 seconds to 15 minutes.
-- **Order:** the highest context whose trigger holds wins. Reorder them with the arrows in the Overview.
-- **When several hold** (Overview): show the highest, or stack the top two.
+- **Order:** the first context whose trigger holds wins. Reorder them with the arrows in the Overview.
+- **When several hold** (Overview): show the first, or stack the first two.
 - **Height** (Overview): *Steady* keeps the widget as tall as its tallest layout, so the dashboard doesn't move; *Fits what shows* changes with it.
 - **Try a value** (Overview) sets the values the triggers read, in the builder only, and the widget beside it shows what would show and why.
 - A touch on the widget keeps what it shows for 10 seconds, so a context doesn't go away under your finger.

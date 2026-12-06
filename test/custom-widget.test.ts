@@ -1287,6 +1287,25 @@ describe('Contexts (1.5.0)', () => {
     expect(shown(root)).toEqual(['']);
   });
 
+  it("goes on with a stay another preview's widget had running (the builder's holdContexts)", () => {
+    vi.useFakeTimers();
+    const ms = [context('tv', [on('tv:onoff')], { stay: 60 })];
+    const first = widget(cxState(ms, { 'tv:onoff': true }));
+    first.w.setState(cxState(ms, { 'tv:onoff': false }));
+    vi.advanceTimersByTime(20e3);
+    const { at } = first.w.contexts().list[0];
+    expect(typeof at).toBe('number');
+    // A new widget that never saw the trigger hold: Default, until it's told when it last did.
+    const { w, root } = widget(cxState(ms, { 'tv:onoff': false }));
+    expect(shown(root)).toEqual(['']);
+    expect(w.contexts().list[0].at).toBeUndefined();
+    w.holdContexts({ tv: at, gone: at, bad: 'x' });
+    expect(shown(root)).toEqual(['tv']);
+    expect(Math.round(w.contexts().list[0].left / 1000)).toBe(40);
+    vi.advanceTimersByTime(41e3);
+    expect(shown(root)).toEqual(['']);
+  });
+
   it('keeps what shows for 10 s after a touch', () => {
     vi.useFakeTimers();
     const ms = [context('tv', [on('tv:onoff')])];
