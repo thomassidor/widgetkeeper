@@ -469,6 +469,7 @@
     let holdUntil = 0;
     /** The builder's pick of the canvas it edits ('' Default, a context's id), else null: chosen by the triggers. */
     let forcedCanvas = null;
+    let builtCanvas = null; // the one canvas `rebuild()` built (`showCanvas()`'s), null: every one
     let contextTimer = null;
     const note = el('div', { class: 'wb-message', role: 'status', hidden: '' }, root);
     const msg = K.messageLine(() => {
@@ -1941,8 +1942,13 @@
       const contexts = builtFor.contexts || [];
       for (const part of builtFor.parts) register(part);
       for (const m of contexts) for (const part of m.parts) register(part);
-      for (const part of builtFor.parts) grid.appendChild(build(part, 'top'));
+      // Only the canvas the builder picked: its small widgets each show one, and building them all in each was most of
+      // the Overview's loading. Every part is registered all the same, as a trigger or part may read another canvas's.
+      builtCanvas = contexts.length ? forcedCanvas : null;
+      const wanted = id => builtCanvas === null || builtCanvas === id;
+      if (wanted('')) for (const part of builtFor.parts) grid.appendChild(build(part, 'top'));
       for (const m of contexts) {
+        if (!wanted(m.id)) continue;
         const g = el('div', { class: 'wb-grid wb-context', 'data-canvas': m.id });
         canvasBox.insertBefore(g, grid);
         for (const part of m.parts) g.appendChild(build(part, 'top'));
@@ -2103,7 +2109,7 @@
 
     function update() {
       if (!state || !state.design) { report(); return; }
-      if (state.design !== builtFor) rebuild();
+      if (state.design !== builtFor || (builtCanvas !== null && builtCanvas !== forcedCanvas)) rebuild();
       for (const v of views) v.update();
       showCanvases();
       canvasBox.hidden = !!message;
@@ -2188,7 +2194,7 @@
       update,
       /**
        * The builder: shows one canvas ('' Default, a context's id) whatever the triggers say, or with null lets them
-       * choose again.
+       * choose again. Called before `setState()`, only that canvas is built.
        */
       showCanvas(id) {
         forcedCanvas = id === null || id === undefined ? null : String(id);

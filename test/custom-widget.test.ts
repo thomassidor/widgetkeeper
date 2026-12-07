@@ -1344,6 +1344,24 @@ describe('Contexts (1.5.0)', () => {
     expect(shown(root)).toEqual(['']);
   });
 
+  it("builds only the builder's pick when it's picked first, its triggers still read, and the others when they're asked for", () => {
+    const ms = [context('tv', [on('tv:onoff')], { parts: [tile('a', 0, 3)] }), context('door', [on('door:onoff')], { parts: [tile('b', 0, 3)] })];
+    const root = document.createElement('div');
+    document.body.append(root);
+    const w = win.createCustomWidget(root, { preview: true });
+    const built = () => [...root.querySelectorAll<HTMLElement>('.wb-canvases [data-part]')].map(n => n.dataset.part);
+    w.showCanvas('door');
+    w.setState(cxState(ms, { 'tv:onoff': true, 'door:onoff': false }));
+    expect(built()).toEqual(['b']);
+    expect(shown(root)).toEqual(['door']);
+    expect(w.contexts().shown).toEqual(['tv']);
+    w.showCanvas('tv');
+    expect(built()).toEqual(['a']);
+    w.showCanvas(null);
+    expect(built()).toEqual(expect.arrayContaining(['a', 'b']));
+    expect(shown(root)).toEqual(['tv']);
+  });
+
   it('is as tall as the tallest canvas unless it fits what it shows', () => {
     const ms = [context('tv', [on('tv:onoff')], { parts: [tile('big', 0, 10)] })];
     const { w, root } = widget(cxState(ms, { 'tv:onoff': false }));
