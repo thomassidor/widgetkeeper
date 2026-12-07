@@ -325,6 +325,17 @@ describe('HeatmapService', () => {
     await service.stop();
   });
 
+  it("reads Insights once for a recording asked for with `once` while it's subscribed; the others still do again", async () => {
+    const { api, service } = setup({ logEntries: () => ({ values: [] }) });
+    await service.getChanges('hue', 'alarm_motion', 0, { once: true });
+    vi.setSystemTime(Date.now() + TEN_MINUTES);
+    await service.getChanges('hue', 'alarm_motion', 0, { once: true });
+    expect(api.insights.getLogEntries).toHaveBeenCalledTimes(1);
+    await service.getChanges('hue', 'alarm_motion', 0);
+    expect(api.insights.getLogEntries).toHaveBeenCalledTimes(2);
+    await service.stop();
+  });
+
   it('tries a failed backfill again after a minute, not on every request', async () => {
     let busy = true;
     const { api, service } = setup({

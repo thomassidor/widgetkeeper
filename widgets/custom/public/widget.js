@@ -426,7 +426,7 @@
     root.classList.add('wb');
     root.classList.toggle('wb-preview', !!opts.preview);
     const guard = K.touchGuard();
-    const report = K.heightReporter(root, opts);
+    const report = K.heightReporter(root, opts, { zero: true }); // 0: an empty Default with the height fitting
     const drags = new Map();
     /** partId → {value, until}: a value just sent, shown over the reported one. */
     const hoped = new Map();
@@ -462,6 +462,8 @@
     let contextGrids = new Map();
     /** When each context's trigger last held (ms), for its stay. */
     const heldAt = new Map();
+    /** The contexts whose trigger held when last looked at: one that doesn't any more stopped now. */
+    const holding = new Set();
     /** The builder's *Try it*: contexts switched on or off by hand (`{[id]: boolean}`), over their triggers. */
     let triedContexts = {};
     /** The canvases shown now ('' for Default), kept while a touch holds them (`holdUntil`). */
@@ -1985,7 +1987,9 @@
         const tried = triedContexts[m.id];
         if (typeof tried === 'boolean') return { id: m.id, name: m.name, holds: tried, on: tried, left: 0, at: heldAt.get(m.id), conds: (m.conds || []).map(condHolds) };
         const holds = triggerHolds(m);
-        if (holds) heldAt.set(m.id, now);
+        // Its stay counts from when it stops: nothing may have been drawn (or looked at) for minutes while it held.
+        if (holds || holding.has(m.id)) heldAt.set(m.id, now);
+        if (holds) holding.add(m.id); else holding.delete(m.id);
         const at = heldAt.get(m.id);
         const left = !holds && at !== undefined ? at + (Number(m.stay) || 0) * 1000 - now : 0;
         return { id: m.id, name: m.name, holds, on: holds || left > 0, left: holds ? 0 : Math.max(0, left), at, conds: (m.conds || []).map(condHolds) };
@@ -2037,12 +2041,14 @@
       if (holdUntil > now) ends.push(holdUntil);
       if (ends.length) contextTimer = setTimeout(() => update(), Math.max(50, Math.min(...ends) - now + 20));
     }
-    /** The tallest canvas's height in px, from its parts' rows (16 px rows, 8 px apart). */
+    /** The most the widget can be in px, from the canvases' rows (16 px rows, 8 px apart): the tallest, or with `stack` the two tallest contexts. */
     function tallest() {
       const design = builtFor;
       const rows = list => list.reduce((m, p) => Math.max(m, (p.at ? p.at.y + p.at.h : 0)), 0);
-      const most = Math.max(rows(design.parts), ...(design.contexts || []).map(m => rows(m.parts)));
-      return most ? most * 16 + (most - 1) * 8 : 0;
+      const px = list => Math.max(0, rows(list) * 24 - 8);
+      const tall = (design.contexts || []).map(m => px(m.parts)).sort((a, b) => b - a);
+      const top = design.several === 'stack' && tall.length > 1 ? tall[0] + 8 + tall[1] : tall[0] || 0;
+      return Math.max(px(design.parts), top);
     }
     // A touch on the widget holds what it shows for 10 s (the user may be reaching for a button).
     root.addEventListener('pointerdown', () => {
@@ -2097,7 +2103,10 @@
       if (!every) return;
       ticker = setTimeout(() => {
         if (typeof document === 'undefined' || !document.hidden) {
-          if (state && state.design) for (const v of views) if (v.every) v.update();
+          if (state && state.design) {
+            for (const v of views) if (v.every) v.update();
+            if (builtFor && (builtFor.contexts || []).length) showCanvases(); // a trigger may read a time since
+          }
           report();
         }
         tick();
@@ -2118,8 +2127,6 @@
       showCanvases();
       canvasBox.hidden = !!message;
       report();
-      // Nothing shown (an empty Default with the height fitting): Homey gets 0, which the reporter never sends.
-      if (!message && opts.onHeight && !Math.ceil(root.getBoundingClientRect().height)) opts.onHeight(0);
       if (timed()) tick();
     }
 
@@ -2146,7 +2153,7 @@
         const sameDesign = state && next && state.design && next.design && state.design.updatedAt === next.design.updatedAt && state.design.id === next.design.id;
         state = next;
         if (state.timeFormat) K.setTimeFormat(state.timeFormat); // the app's, riding along
-        if (sameDesign) state.design = builtFor; // keep the built parts (and a drag on a slider)
+        if (sameDesign && builtFor) state.design = builtFor; // keep the built parts (and a drag on a slider)
         message = null;
         msg.reset();
         // The note goes with the message (reset() doesn't draw): an empty design's, once it has components.
@@ -2163,6 +2170,7 @@
             report();
             return;
           }
+          builtFor = null; // what was built before it was emptied isn't this design's
           setMessage(t('empty'));
           return;
         }

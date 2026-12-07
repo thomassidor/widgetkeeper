@@ -163,9 +163,25 @@ describe('AdaptiveService', () => {
     expect(homey.settings.get(ADAPTIVE_RESET_SETTING)).toBe(wed(7) + 60e3);
     expect(homey.api.realtime).toHaveBeenCalledWith(ADAPTIVE_RESET_EVENT, expect.anything());
     const r = await service.getRanking();
-    expect(heatmap.getChanges).toHaveBeenLastCalledWith(expect.any(String), 'onoff', wed(7) + 60e3);
+    expect(heatmap.getChanges).toHaveBeenLastCalledWith(expect.any(String), 'onoff', wed(7) + 60e3, { once: true });
     expect(r.ranked.every(x => x.last === null)).toBe(true);
     expect(await service.summary()).toMatchObject({ events: 0, enough: false, resetAt: wed(7) + 60e3 });
+  });
+
+  it('answers with the last ranking while a new one is made, but not with one over half an hour old', async () => {
+    const { service, heatmap } = setup({});
+    const first = await service.getRanking();
+    let finish = () => {};
+    const slow = () => heatmap.getChanges.mockImplementation(() => new Promise((r) => { const before = finish; finish = () => { before(); r({ changes: [], since: null }); }; }));
+    slow();
+    vi.setSystemTime(wed(7) + 11 * 60e3);
+    expect(await service.getRanking()).toBe(first);
+    await vi.waitFor(() => expect(heatmap.getChanges).toHaveBeenCalledTimes(6));
+    finish();
+    await vi.waitFor(async () => expect((await service.getRanking()).at).toBe(wed(7) + 11 * 60e3));
+    heatmap.getChanges.mockImplementation(async () => ({ changes: [], since: null }));
+    vi.setSystemTime(wed(9));
+    expect((await service.getRanking()).at).toBe(wed(9));
   });
 
   it('describes the last ranking for diagnostics', async () => {

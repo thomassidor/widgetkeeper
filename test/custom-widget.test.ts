@@ -1254,6 +1254,28 @@ describe('Contexts (1.5.0)', () => {
     expect(w.contexts().shown).toEqual(['tv', 'door']);
   });
 
+  it('takes Homey variables as triggers (yes/no, number, text) and follows their changes live', () => {
+    const ms = [
+      context('guests', [{ of: { variable: 'v1' }, op: 'is', value: 'on' }]),
+      context('many', [{ of: { variable: 'v2' }, op: 'above', value: '3' }]),
+      context('away', [{ of: { variable: 'v3' }, op: 'is', value: 'away' }]),
+    ];
+    const s = cxState(ms, {});
+    s.variables = {
+      v1: { id: 'v1', name: 'Guests', type: 'boolean', value: false },
+      v2: { id: 'v2', name: 'Count', type: 'number', value: 3 },
+      v3: { id: 'v3', name: 'Mode', type: 'string', value: 'Home' },
+    };
+    const { w, root } = widget(s);
+    expect(shown(root)).toEqual(['']);
+    w.pushVariable({ id: 'v3', value: 'Away' });
+    expect(shown(root)).toEqual(['away']);
+    w.pushVariable({ id: 'v2', value: 4 });
+    expect(shown(root)).toEqual(['many']);
+    w.pushVariable({ id: 'v1', value: true });
+    expect(shown(root)).toEqual(['guests']);
+  });
+
   it('puts the two highest side by side with side, and one alone, Default or an edited canvas at the full width', () => {
     const ms = [context('tv', [on('tv:onoff')]), context('door', [on('door:alarm_contact')]), context('c', [on('tv:onoff')])];
     const side = (tv: boolean, door: boolean) => cxState(ms, { 'tv:onoff': tv, 'door:alarm_contact': door }, { several: 'side' });
@@ -1396,5 +1418,56 @@ describe('Contexts (1.5.0)', () => {
     s.design.parts = [];
     widget(s, { onHeight: (h: number) => heights.push(h) });
     expect(heights.at(-1)).toBe(0);
+  });
+
+  it('tells its height again when a context comes back after nothing showed', () => {
+    const heights: number[] = [];
+    const root = document.createElement('div');
+    root.getBoundingClientRect = () => ({ height: shown(root).includes('tv') ? 64 : 0 }) as DOMRect;
+    const w = win.createCustomWidget(root, { onHeight: (h: number) => heights.push(h) });
+    const s = cxState([context('tv', [on('tv:onoff')])], { 'tv:onoff': true }, { height: 'fit' });
+    s.design.parts = [];
+    w.setState(s);
+    for (const v of [false, true]) w.pushValue({ deviceId: 'tv', capabilityId: 'onoff', value: v });
+    expect(heights).toEqual([64, 0, 64]);
+  });
+
+  it('stays from when its trigger stops, however long nothing was drawn before', () => {
+    vi.useFakeTimers();
+    const { w, root } = widget(cxState([context('tv', [on('tv:onoff')], { stay: 60 })], { 'tv:onoff': true }));
+    vi.advanceTimersByTime(4 * 60e3);
+    w.pushValue({ deviceId: 'tv', capabilityId: 'onoff', value: false });
+    expect(shown(root)).toEqual(['tv']);
+    vi.advanceTimersByTime(59e3);
+    expect(shown(root)).toEqual(['tv']);
+    vi.advanceTimersByTime(2e3);
+    expect(shown(root)).toEqual(['']);
+  });
+
+  it('follows a trigger that reads a time since as the minutes pass', () => {
+    vi.useFakeTimers();
+    const s = cxState([context('m', [{ of: { part: 'c' }, op: 'above', value: '2' }])], { 'door:alarm_contact': true });
+    s.design.parts.push(part('c', 'calc', { op: 'since', inputs: [{ slot: 'door:alarm_contact' }] }));
+    s.values['door:alarm_contact'].updatedAt = Date.now();
+    const { root } = widget(s);
+    expect(shown(root)).toEqual(['']);
+    vi.advanceTimersByTime(4.5 * 60e3);
+    expect(shown(root)).toEqual(['m']);
+  });
+
+  it('keeps room for the two tallest contexts when two show above each other', () => {
+    const ms = [6, 3, 6].map((h, i) => context(`c${i}`, [on('tv:onoff')], { parts: [tile(`p${i}`, 0, h)] }));
+    const { root } = widget(cxState(ms, { 'tv:onoff': false }, { several: 'stack' }));
+    expect(root.querySelector<HTMLElement>('.wb-canvases')!.style.minHeight).toBe(`${136 + 8 + 136}px`);
+  });
+
+  it('says an empty design is empty on every read, also one emptied after it was drawn', () => {
+    const { w, root } = widget(state([tile('a')]));
+    const empty = () => { const s: any = state([]); s.design.updatedAt = 2; return s; };
+    for (let i = 0; i < 3; i++) {
+      w.setState(empty());
+      expect(root.querySelector<HTMLElement>('.wb-message')!.hidden).toBe(false);
+      expect(root.querySelector<HTMLElement>('.wb-canvases')!.hidden).toBe(true);
+    }
   });
 });

@@ -173,7 +173,7 @@
           const settings = {};
           for (const st of custom.settings) settings[st.id] = clone(st.value);
           settings.design = { id: x.id, name: x.name };
-          const anyDevice = JSON.stringify(x.parts).includes('"@:');
+          const anyDevice = wd.designUsesDevice(x);
           const w = { id: newId(), type: 'custom', title: '', settings, deviceIds: anyDevice && x.sample ? [x.sample] : [] };
           // As wide as it's made for, where the columns to the right allow.
           if (x.span > 1) w.span = x.span;
@@ -181,7 +181,7 @@
           wd.syncGrid();
           editWidget(w.id, { pickDevices: anyDevice, isNew: true });
         });
-        const count = x.parts.reduce((n, p) => n + 1 + (p.parts ? p.parts.length : 0), 0);
+        const count = wd.designPartCount(x);
         const text = el('span', 'wd-type-text');
         text.append(el('span', 'wd-type-name', x.name || t('untitled')), el('span', 'wd-type-about', t('builderPartCount', { count })));
         b.append(wd.designArt(x, 'wd-type-preview wdb-art wdb-type-art'), text);
@@ -240,7 +240,7 @@
           const shows = () => {
             const id = draft.settings.design && draft.settings.design.id;
             const x = (wd.designs || (wd.setup && wd.setup.designs) || []).find(y => y.id === id);
-            picker.hidden = !(x && JSON.stringify(x.parts).includes('"@:'));
+            picker.hidden = !(x && wd.designUsesDevice(x));
           };
           shows();
           updates.push(shows);

@@ -127,7 +127,7 @@ interface Window {
     },
     shake: (node: Element | null | undefined) => void,
     translator: (ns: string, defaults: Record<string, string>, opts: { t?: (key: string, tokens?: object) => string }) => (key: string, tokens?: object) => string,
-    heightReporter: (root: Element, hooks: { onHeight?: (h: number) => void }) => () => void,
+    heightReporter: (root: Element, hooks: { onHeight?: (h: number) => void }, opts?: { zero?: boolean }) => () => void,
     svgIcon: (icon: { d: string, fill?: boolean }, cls: string) => SVGSVGElement,
     /** The mount's vibration for a tap that acts; `together`: once for what's sent at once. */
     wireHaptic: (Homey: any, opts?: { together?: boolean }) => () => void,

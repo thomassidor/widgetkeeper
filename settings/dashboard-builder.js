@@ -936,7 +936,8 @@
     /** Whether a condition can ever hold: a value picked and something to compare it with. */
     function condReady(c) {
       const key = tryKey(c.of);
-      if (!key || /^s:[^:]*:?$/.test(key) || key === 'v:' || key === 'i:') return false;
+      // A component (a calculated value, a widget state, a List) has no key to try: it only has to be there.
+      if (c.of && c.of.part ? !allCalcs().some(p => p.id === c.of.part) : !key || /^s:[^:]*:?$/.test(key) || key === 'v:' || key === 'i:') return false;
       const typed = v => v != null && String(v).trim() !== '';
       return typed(c.value) || (c.op === 'between' && typed(c.to));
     }
@@ -1919,7 +1920,7 @@
       if (!box) return;
       box.textContent = '';
       // Its own parts, or a linked ready-made without a device of its own whose ready-made uses it.
-      box.hidden = !usesAnyDevice(canvasesOf(b.design).flatMap(c => c.parts)) && !everyPart().some((p) => {
+      box.hidden = !designUsesDevice(b.design) && !everyPart().some((p) => {
         const d = p.kind === 'use' && !p.device && sourceOf(p);
         return d && usesAnyDevice(d.parts);
       });
@@ -2831,7 +2832,7 @@
             const next = clone(dash);
             if (!next.columns.length) next.columns.push([]);
             // As wide as it's made for, and a design for any device with its preview device to start with.
-            const anyDevice = JSON.stringify(canvasesOf(b.design).map(c => c.parts)).includes('"@:');
+            const anyDevice = designUsesDevice(b.design);
             const widget = {
               id: wd.newId(), type: 'custom', title: b.design.name, settings: { design: { id: b.design.id, name: b.design.name } },
               deviceIds: anyDevice && b.design.sample ? [b.design.sample] : [], ...(spanOf() > 1 ? { span: spanOf() } : {}),
@@ -3400,6 +3401,10 @@
       const json = JSON.stringify(parts);
       return json.includes('"@:') || json.includes('"device":"@"');
     }
+    /** The same for a whole design: every canvas's components and the contexts' conditions. */
+    const designUsesDevice = d => usesAnyDevice([d.parts, ...(d.contexts || []).map(m => [m.parts, m.conds])]);
+    /** How many components a design has, on every canvas, those in containers too. */
+    const designPartCount = d => canvasesOf(d).flatMap(c => c.parts).reduce((n, p) => n + 1 + (p.parts ? p.parts.length : 0), 0);
 
     function partTab(body, p, parent) {
       const set = (fn, opts) => change(fn, opts);
@@ -5821,7 +5826,7 @@
       for (const m of contexts) walk(m.parts);
       return {
         widgetkeeper: 'design', version: 1, name: b.design.name, grid: b.design.grid || GRID.cols, ...(b.design.span ? { span: b.design.span } : {}), parts,
-        ...(contexts.length ? { contexts, ...(b.design.several ? { several: b.design.several } : {}), ...(b.design.height ? { height: b.design.height } : {}) } : {}),
+        ...(isAware(b.design) ? { contexts, ...(b.design.several ? { several: b.design.several } : {}), ...(b.design.height ? { height: b.design.height } : {}) } : {}),
         ...(readies.length ? { readies } : {}),
       };
     }
@@ -6145,6 +6150,6 @@
     document.addEventListener('keyup', (e) => { if (e.key === 'Alt' && b && b.measure) setMeasure(null); });
     document.addEventListener('keydown', onKey);
 
-    Object.assign(wd, { builderPromo, renderBuilderHome, renderBuilder, flushBuilder: flush, designArt });
+    Object.assign(wd, { builderPromo, renderBuilderHome, renderBuilder, flushBuilder: flush, designArt, designUsesDevice, designPartCount });
   });
 })();
