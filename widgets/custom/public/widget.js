@@ -455,7 +455,7 @@
     let ticker = null;
 
     // The canvases: each context's (in priority order), then Default's, the design's own (`grid`); those not shown are
-    // `wb-off`. Two shown at once (several: stack) sit 8 px apart.
+    // `wb-off`. Two shown at once (several: stack, or side in a row: `wb-side`) sit 8 px apart.
     const canvasBox = el('div', { class: 'wb-canvases' }, root);
     const grid = el('div', { class: 'wb-grid', 'data-canvas': '' }, canvasBox);
     /** context id → its canvas. */
@@ -1657,6 +1657,8 @@
         // Big values' units as Chart · Gauge's (17), Large ones' as Charts' header (14).
         const big = (size === 'display' || size === 'large') && !postit;
         let shown = null;
+        // Measured again when its width changes: a context coming on (nothing to measure while hidden), or at half the width.
+        if (overflow === 'scroll' && typeof ResizeObserver === 'function') new ResizeObserver(() => scrollText(wrap, txt)).observe(wrap);
         // A Flow's text replaces the whole text, its {1} … left as typed; a Flow's value (with its units) too.
         return (c, flow) => {
           const pieces = (flow && flow.text) ? [flow.text] : (flow && flow.value !== undefined) ? [textOf(part, null, flow)] : fillPieces(part.text || '', part.refs, big);
@@ -1989,13 +1991,13 @@
         return { id: m.id, name: m.name, holds, on: holds || left > 0, left: holds ? 0 : Math.max(0, left), at, conds: (m.conds || []).map(condHolds) };
       });
     }
-    /** What the triggers alone pick: the highest that's on, the two highest with `several: 'stack'`, else Default (''). */
+    /** What the triggers alone pick: the highest that's on, the two highest with a `several`, else Default (''). */
     function triggered(list) {
-      const on = list.filter(m => m.on).map(m => m.id).slice(0, builtFor && builtFor.several === 'stack' ? 2 : 1);
+      const on = list.filter(m => m.on).map(m => m.id).slice(0, builtFor && builtFor.several ? 2 : 1);
       return on.length ? on : [''];
     }
     /**
-     * The canvases to show: the highest context that's on, or the two highest with `several: 'stack'`, else Default
+     * The canvases to show: the highest context that's on, or the two highest with a `several`, else Default
      * (''). A touch in the last 10 s keeps what shows, so nothing moves under a finger.
      */
     function pickCanvases() {
@@ -2011,10 +2013,12 @@
       const contexts = (builtFor && builtFor.contexts) || [];
       clearTimeout(contextTimer);
       contextTimer = null;
-      if (!contexts.length) { shownNow = ['']; grid.classList.remove('wb-off'); canvasBox.style.minHeight = ''; return; }
+      if (!contexts.length) { shownNow = ['']; grid.classList.remove('wb-off'); canvasBox.classList.remove('wb-side'); canvasBox.style.minHeight = ''; return; }
       const pick = pickCanvases();
       const before = shownNow;
       shownNow = pick;
+      // Side by side: half the width each, only while there are two.
+      canvasBox.classList.toggle('wb-side', builtFor.several === 'side' && pick.length > 1);
       const all = [...contextGrids.entries(), ['', grid]];
       for (const [id, g] of all) {
         const on = pick.includes(id);

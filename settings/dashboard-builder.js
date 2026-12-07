@@ -1118,7 +1118,9 @@
       const set = (key, value, standard) => change(() => { if (value === standard) delete b.design[key]; else b.design[key] = value; }, { preview: false });
       const fit = b.design.height === 'fit';
       b.optsNode.append(
-        row(t('builderSeveral'), segs([['top', t('builderSeveralTop')], ['stack', t('builderSeveralStack')]], b.design.several === 'stack' ? 'stack' : 'top', v => set('several', v, 'top'))),
+        // A list, not buttons: three choices in words don't fit the column.
+        row(t('builderSeveral'), selectOf([['top', t('builderSeveralTop')], ['stack', t('builderSeveralStack')], ['side', t('builderSeveralSide')]], b.design.several || 'top', v => set('several', v, 'top')),
+          b.design.several === 'side' ? t('builderSeveralSideHint') : ''),
         row(t('builderHeight'), segs([['steady', t('builderHeightSteady')], ['fit', t('builderHeightFit')]], fit ? 'fit' : 'steady', v => set('height', v, 'steady')),
           t(fit ? 'builderHeightFitHint' : 'builderHeightSteadyHint')),
       );
@@ -1338,7 +1340,7 @@
         const staying = !!(at >= 0 && m && m.left > 0);
         let text = '';
         let cls = '';
-        if (at >= 0) { text = staying ? t('builderStaysLeft', { time: clockLeft(m.left) }) : t(at ? 'builderStacked' : 'builderShowing'); cls = staying ? 'stay' : 'on'; }
+        if (at >= 0) { text = staying ? t('builderStaysLeft', { time: clockLeft(m.left) }) : t(!at ? 'builderShowing' : b.design.several === 'side' ? 'builderBeside' : 'builderStacked'); cls = staying ? 'stay' : 'on'; }
         else if (m && m.on) { text = t('builderMatches'); cls = 'also'; }
         // The bar is narrow: Now, or the time left.
         if (r.pick) text = staying ? clockLeft(m.left) : at >= 0 ? t('builderNow') : '';
@@ -1364,7 +1366,7 @@
       if (!contexts.length) return t('builderWhyNone');
       if (!shown.length) return t('builderWhyDefault');
       const first = now.list.find(x => x.id === shown[0]);
-      const lead = shown.length > 1 ? t('builderWhyStacked', { first: name(shown[0]), second: name(shown[1]) }) : t('builderWhyShowing', { name: name(shown[0]) });
+      const lead = shown.length > 1 ? t(b.design.several === 'side' ? 'builderWhyBeside' : 'builderWhyStacked', { first: name(shown[0]), second: name(shown[1]) }) : t('builderWhyShowing', { name: name(shown[0]) });
       return first && first.left > 0 ? `${lead} ${t('builderWhyStays', { time: clockLeft(first.left) })}` : lead;
     }
 
@@ -1853,7 +1855,10 @@
       };
       const spanSeg = seg([1, 2, 3].map(n => [n, t('builderSpanN', { n })]), spanOf(), (n) => setSpan(n));
       b.spanSeg = spanSeg;
+      // Contexts side by side: this one's layout as it is alone, or at the half it gets beside another.
+      b.halfGroup = group(t('builderWidth'), seg([[false, t('builderWidthFull')], [true, t('builderWidthHalf')]], !!b.half, (v) => { b.half = v; sizeCanvas(); }));
       tools.append(
+        b.halfGroup,
         // How many dashboard columns it's shown over (stretched), and a column's width here.
         group(t('columns'), spanSeg),
         group(t('columnWidth'), seg(WIDTHS.map(w => [w, `${w} px`]), b.width, (w) => { b.width = w; sizeCanvas(); })),
@@ -2016,7 +2021,10 @@
 
     function sizeCanvas() {
       if (!b.canvas) return;
-      b.canvas.style.width = `${b.width * spanOf() + COLUMN_GAP * (spanOf() - 1)}px`;
+      const full = b.width * spanOf() + COLUMN_GAP * (spanOf() - 1);
+      const side = !!b.edit && b.design.several === 'side';
+      if (b.halfGroup) b.halfGroup.hidden = !side;
+      b.canvas.style.width = `${side && b.half ? (full - GRID.gap) / 2 : full}px`;
       b.canvas.classList.toggle('outlines', !!b.outlines);
       b.guide.hidden = b.guides === false;
       fitSizer();
