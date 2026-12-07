@@ -1624,7 +1624,9 @@ label.wdb-input-opt { cursor: pointer; }
 .wdb-cx-opts .wdb-row + .wdb-row { border-top: 1px solid var(--wd-line); }
 .wdb-cx-opts .wdb-row > .wd-hint { flex-basis: 100%; margin: 0; }
 .wdb-cx-opts .wd-seg { align-self: center; }
-.wdb-cx-opts select.wd-input { flex: 1 1 auto; width: auto; min-width: 0; max-width: 100%; }
+/* When several are met: three choices, a line of their own across the card. */
+.wdb-cx-opts .wdb-row:first-child .wd-seg { flex: 1 1 100%; }
+.wdb-cx-opts .wdb-row:first-child .wd-seg-option { flex: 1 1 auto; padding-inline: 8px; }
 .wdb-cx-rows { display: flex; flex-direction: column; gap: 14px; max-width: 980px; }
 .wdb-cx-row { display: grid; grid-template-columns: 26px minmax(220px, 340px) 40px minmax(160px, 260px) 136px; align-items: center; gap: 10px; }
 .wdb-cx-n { width: 24px; height: 24px; border-radius: 50%; background: var(--wd-raised); color: var(--wd-muted); display: grid; place-items: center; font-size: 12px; font-weight: 700; }

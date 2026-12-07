@@ -1118,9 +1118,8 @@
       const set = (key, value, standard) => change(() => { if (value === standard) delete b.design[key]; else b.design[key] = value; }, { preview: false });
       const fit = b.design.height === 'fit';
       b.optsNode.append(
-        // A list, not buttons: three choices in words don't fit the column.
-        row(t('builderSeveral'), selectOf([['top', t('builderSeveralTop')], ['stack', t('builderSeveralStack')], ['side', t('builderSeveralSide')]], b.design.several || 'top', v => set('several', v, 'top')),
-          b.design.several === 'side' ? t('builderSeveralSideHint') : ''),
+        row(t('builderSeveral'), segs([['top', t('builderSeveralTop')], ['stack', t('builderSeveralStack')], ['side', t('builderSeveralSide')]], b.design.several || 'top', v => set('several', v, 'top')),
+          t({ stack: 'builderSeveralStackHint', side: 'builderSeveralSideHint' }[b.design.several] || 'builderSeveralTopHint')),
         row(t('builderHeight'), segs([['steady', t('builderHeightSteady')], ['fit', t('builderHeightFit')]], fit ? 'fit' : 'steady', v => set('height', v, 'steady')),
           t(fit ? 'builderHeightFitHint' : 'builderHeightSteadyHint')),
       );
