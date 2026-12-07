@@ -1211,12 +1211,15 @@
     };
   }
 
-  /** A function that tells `hooks.onHeight` the root's height (rounded up) whenever it's changed since the last call. */
-  function heightReporter(root, hooks) {
-    let last = 0;
+  /**
+   * A function that tells `hooks.onHeight` the root's height (rounded up) whenever it's changed since the last call.
+   * A height of 0 (nothing drawn yet) isn't told, unless `zero`: a widget that may show nothing at all.
+   */
+  function heightReporter(root, hooks, { zero = false } = {}) {
+    let last = zero ? -1 : 0;
     return () => {
       const h = Math.ceil(root.getBoundingClientRect().height);
-      if (h && h !== last) { last = h; if (hooks.onHeight) hooks.onHeight(h); }
+      if ((h || zero) && h !== last) { last = h; if (hooks.onHeight) hooks.onHeight(h); }
     };
   }
 

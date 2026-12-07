@@ -131,4 +131,21 @@ describe('dragging a card', () => {
       document.body.textContent = '';
     }
   });
+
+  it('keeps a card in its own group with `within` (the Widget Builder home), also over a card of another', () => {
+    for (const within of [false, true]) {
+      const { wd } = mount();
+      const page = el('div');
+      page.innerHTML = '<div class="wd-dashboards" data-section="a"><div class="wd-dash" data-id="x"></div></div><div class="wd-dashboards" data-section="b"><div class="wd-dash" data-id="y"></div></div>';
+      document.body.append(page);
+      const [x, y] = [...page.querySelectorAll<HTMLElement>('.wd-dash')];
+      const box = (top: number) => () => ({ left: 0, right: 100, top, bottom: top + 40 }) as DOMRect;
+      x.getBoundingClientRect = box(0);
+      y.getBoundingClientRect = box(50);
+      wd.arrangeCards(page, { within, save: () => {} });
+      press(x, 'mouse');
+      expect(x.parentElement!.dataset.section).toBe(within ? 'a' : 'b');
+      document.body.textContent = '';
+    }
+  });
 });

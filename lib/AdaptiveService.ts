@@ -31,6 +31,8 @@ export const ENOUGH_EVENTS = 20;
 export const ENOUGH_SPAN = 3 * DAY;
 /** How long one ranking serves every widget. */
 const RANKING_AGE = 10 * MINUTE;
+/** While a new ranking is made, the last one still serves if it's at most this old (older: another time of day). */
+const STALE_AGE = 30 * MINUTE;
 /** What a change on the other kind of day (weekday against weekend) counts for. */
 const OTHER_DAY = 0.3;
 /** How much the overall use counts beside this hour's (it orders devices this hour says nothing about). */
@@ -213,9 +215,13 @@ export default class AdaptiveService {
     return { ok: true, resetAt: at };
   }
 
-  /** The current ranking (one for every widget, read again after 10 min). */
+  /** The current ranking (one for every widget, made again after 10 min; the last one meanwhile, so no widget waits for it). */
   getRanking(): Promise<AdaptiveRanking> {
-    return this.ranking.get(RANKING_AGE);
+    const next = this.ranking.get(RANKING_AGE);
+    const last = this.last;
+    if (!last || Date.now() - last.at > STALE_AGE) return next;
+    next.catch(err => this.log('Adaptive Shortcuts: a new ranking failed:', err));
+    return Promise.resolve(last);
   }
 
   private async rank(): Promise<AdaptiveRanking> {
@@ -223,9 +229,10 @@ export default class AdaptiveService {
     const now = Date.now();
     const [devices] = await tm.time('devices', () => devicesAndZones(this.homey));
     const candidates = adaptiveCandidates(devices, now);
-    const from = Math.max(now - LEARN_SPAN, this.resetAt());
+    const reset = this.resetAt();
+    const from = Math.max(now - LEARN_SPAN, reset);
     const lists = await tm.time('changes', () => Promise.all(candidates.map(c => (c.logged
-      ? this.heatmap.getChanges(c.id, c.capabilityId, from).then(r => changeEvents(c.id, r.changes, from), (err) => {
+      ? this.heatmap.getChanges(c.id, c.capabilityId, from, { once: true }).then(r => changeEvents(c.id, r.changes, from), (err) => {
         this.debug(`Adaptive Shortcuts: no changes of ${c.id} ${c.capabilityId}:`, String((err as any)?.message ?? err));
         return [];
       })
@@ -239,7 +246,7 @@ export default class AdaptiveService {
       at: now, ranked, enough, events: kept.length, bursts: dropped, candidates: candidates.length,
       since: times.length ? Math.min(...times) : null,
     };
-    this.last = out;
+    if (this.resetAt() === reset) this.last = out; // not one the reset overtook
     this.debug(`Adaptive Shortcuts ranked ${candidates.length} devices from ${kept.length} changes (${dropped} in bursts), ${enough ? 'by time of day' : 'by last use'}: ${tm.summary()}`);
     return out;
   }

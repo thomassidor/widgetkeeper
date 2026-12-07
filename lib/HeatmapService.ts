@@ -158,6 +158,8 @@ export default class HeatmapService {
   private recorded = new Map<string, Recorded>();
   private instances = new Map<string, any>();
   private backfilledAt = new Map<string, number>();
+  /** Recordings whose backfill has worked since the app started (`once`). */
+  private backfilled = new Set<string>();
   /** Each recording's `lastRequested` as last written, so a recording that's only read is written hourly, not on each read. */
   private requestSaved = new Map<string, number>();
   private saved: DebouncedSetting;
@@ -313,9 +315,10 @@ export default class HeatmapService {
 
   /**
    * A boolean's recording, started on the first request (the Heatmap's `/history`, the Timeline's `/state`), backfilled
-   * from Insights at most every 5 min and subscribed to its changes; written only when something changed.
+   * from Insights at most every 5 min and subscribed to its changes; written only when something changed. `once`: not
+   * backfilled again while it's subscribed, as each change is then recorded as it comes.
    */
-  private async recording(api: any, deviceId: string, capabilityId: string, device: any): Promise<Recorded> {
+  private async recording(api: any, deviceId: string, capabilityId: string, device: any, once = false): Promise<Recorded> {
     const k = key(deviceId, capabilityId);
     let r = this.recorded.get(k);
     if (!r) {
@@ -326,7 +329,8 @@ export default class HeatmapService {
     r.lastRequested = Date.now();
     // Written only when something changed: a read alone would rewrite the whole history every few minutes.
     let changed = r.lastRequested - (this.requestSaved.get(k) ?? 0) > SEEN_SAVE;
-    if (Date.now() - (this.backfilledAt.get(k) ?? 0) > BACKFILL_TTL) {
+    const live = once && this.instances.has(k) && this.backfilled.has(k);
+    if (!live && Date.now() - (this.backfilledAt.get(k) ?? 0) > BACKFILL_TTL) {
       try {
         const res: any = await limitInsights(() => api.insights.getLogEntries({
           uri: `homey:device:${deviceId}`, id: `homey:device:${deviceId}:${capabilityId}`, resolution: 'last7Days',
@@ -337,6 +341,7 @@ export default class HeatmapService {
           .filter(([t]) => Number.isFinite(t));
         if (mergeInto(r.changes, incoming)) changed = true;
         this.backfilledAt.set(k, Date.now());
+        this.backfilled.add(k);
       } catch (err) {
         this.log(`Insights backfill of ${capabilityId} of ${device.name} failed:`, err);
         this.backfilledAt.set(k, Date.now() - BACKFILL_TTL + BACKFILL_RETRY);
@@ -353,15 +358,15 @@ export default class HeatmapService {
    * Chart · Timeline's rows: a logged boolean's recorded changes from `from` on (`[t, 0 | 1]`, oldest first), led by the
    * last one before `from` (the state the window starts in) where there is one; `since` is the first change known (before
    * it, the state isn't known), null without any. Starts the recording as the Heatmap's `/history` does. Throws for a
-   * device without that logged boolean.
+   * device without that logged boolean. `once`: see `recording()` (Adaptive Shortcuts, which asks for many at a time).
    */
-  async getChanges(deviceId: string, capabilityId: string, from: number): Promise<{ changes: [number, 0 | 1][], since: number | null }> {
+  async getChanges(deviceId: string, capabilityId: string, from: number, { once = false } = {}): Promise<{ changes: [number, 0 | 1][], since: number | null }> {
     const api = await getAppApi(this.homey);
     const device: any = await api.devices.getDevice({ id: deviceId });
     const capability = heatmapCaps(device).find(c => c.id === capabilityId);
     if (capability?.type !== 'boolean') throw new Error(`${device.name} has no logged boolean ${capabilityId}`);
     this.types.set(key(deviceId, capabilityId), 'boolean');
-    const r = await this.recording(api, deviceId, capabilityId, device);
+    const r = await this.recording(api, deviceId, capabilityId, device, once);
     let i = r.changes.length;
     while (i > 0 && r.changes[i - 1][0] >= from) i--;
     return { changes: r.changes.slice(Math.max(0, i - 1)), since: r.changes.length ? r.changes[0][0] : null };
@@ -467,6 +472,7 @@ export default class HeatmapService {
         this.unsubscribe(k);
         this.recorded.delete(k);
         this.backfilledAt.delete(k);
+        this.backfilled.delete(k);
         this.requestSaved.delete(k);
         this.retrySubscribe.delete(k);
         this.debug(`Stopped recording ${r.capabilityId} of ${r.deviceId}`);

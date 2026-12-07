@@ -967,7 +967,7 @@
         if (e.clientY < EDGE_PX) window.scrollBy(0, -16);
         else if (e.clientY > h - EDGE_PX) window.scrollBy(0, 16);
         const all = cards();
-        const over = all.find(c => c !== move.card && under(c, e));
+        const over = all.find(c => c !== move.card && (!within || c.parentElement === move.card.parentElement) && under(c, e));
         if (over) {
           const after = all.indexOf(over) > all.indexOf(move.card);
           over.parentElement.insertBefore(move.card, after ? over.nextSibling : over);
