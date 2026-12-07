@@ -623,7 +623,7 @@
         width: keep ? keep.width : 440, dark: wd.isDark(), vivid: keep ? keep.vivid : false,
         query: '', undo: [], redo: [], state: null, rev: 1, saveTimer: null, previewTimer: null, status: 'saved', node: null,
         // The editor's own views (1.4.1): the selection's other components, hidden ones, tried values, zoom, outlines.
-        multi: [], hiddenIds: new Set(keep ? keep.hiddenIds : []), tries: {}, zoom: keep ? keep.zoom : 1,
+        multi: [], hiddenIds: new Set(keep ? keep.hiddenIds : []), tries: {}, tried: {}, tryOpen: null, zoom: keep ? keep.zoom : 1,
         outlines: keep ? keep.outlines : false, guides: keep ? keep.guides : true,
       };
       if (b.edit && !editedContext()) b.edit = null;
@@ -989,7 +989,7 @@
       const line = el('div', 'wdb-cxwhen-line');
       box.append(line);
       // Values tried in the Overview still show here: said, with the way back.
-      const trying = () => (Object.keys(b.tries).length ? [button('wd-btn quiet small wdb-cx-trying', t('builderTryClear'), () => { b.tries = {}; showPreview(); redrawContexts(); redrawInspector(); })] : []);
+      const trying = () => [tryingPill()];
       if (!m) {
         line.append(el('span', 'wd-muted', t('builderDefaultWhen')), ...trying());
         if (!b.design.parts.length) line.append(el('span', 'wd-muted wdb-cx-issue', t(b.design.height === 'fit' ? 'builderDefaultHides' : 'builderDefaultEmpty')));
@@ -1117,7 +1117,7 @@
           t(fit ? 'builderHeightFitHint' : 'builderHeightSteadyHint')),
       );
     }
-    /** *Try a value*, under the preview it changes (it sat under the last row, out of sight with two contexts). */
+    /** *Try it*, under the preview it changes (it sat under the last row, out of sight with two contexts). */
     function drawTry() {
       if (!b.tryNode) return;
       b.tryNode.textContent = '';
@@ -1307,6 +1307,7 @@
       if (!b || b.mode !== 'overview') return;
       if (b.widget) {
         b.widget.setState({ ...tryState(b.state || { values: {}, variables: {}, flows: {}, histories: {}, inputs: {} }), design: { ...bindSample(b.design), updatedAt: b.rev } });
+        passTried();
         b.widget.showCanvas(null);
       }
       for (const r of b.rows.values()) fillThumb(r);
@@ -1345,6 +1346,8 @@
         r.node.classList.toggle('staying', staying);
         (r.chips || []).forEach((chip, k) => chip.classList.toggle('holds', !!(m && m.conds && m.conds[k])));
       }
+      // Try it's switches follow what's met.
+      for (const m of now.list) { const sw = b.trySwitches && b.trySwitches.get(m.id); if (sw) sw.checked = m.on; }
       const edited = now.list.find(x => x.id === b.edit);
       if (b.mode === 'design') (b.whenChips || []).forEach((chip, k) => chip.classList.toggle('holds', !!(edited && edited.conds[k])));
       if (b.whyNode) b.whyNode.textContent = whyText(now, contexts);
@@ -1359,42 +1362,104 @@
       return first && first.left > 0 ? `${lead} ${t('builderWhyStays', { time: clockLeft(first.left) })}` : lead;
     }
 
+    /** Whether the preview shows anything but the real values: a value tried, or a context switched by hand. */
+    const isTrying = () => Object.keys(b.tries).length > 0 || (b.design.contexts || []).some(m => m.id in b.tried);
+    /** *Trying values* with Reset: wherever the preview isn't showing the real ones (hidden while it is). */
+    function tryingPill() {
+      const pill = el('span', 'wdb-trying');
+      pill.hidden = !isTrying();
+      pill.append(el('span', null, t('builderTrying')), button('wdb-trying-reset', t('builderTryReset'), () => {
+        b.tries = {};
+        b.tried = {};
+        showPreview();
+        redrawContexts();
+        redrawInspector();
+      }));
+      return pill;
+    }
+    /** The preview's widget told which contexts are switched by hand. */
+    const passTried = () => { if (b.widget && b.widget.tryContexts) b.widget.tryContexts(b.tried); };
+
     /**
-     * Try: each value a trigger reads, set by hand in the preview only (as the Rules tab's *Try a value*): a yes/no as
-     * Real/Yes/No, anything else typed.
+     * Try it: a row per context with a switch (on while it's met; switched by hand, over its trigger) that opens to the
+     * values its trigger reads: a yes/no as Real/Yes/No, anything else typed. All in the preview only. It was every
+     * trigger's values in one heap (the user, 2026-12-07: very messy).
      */
     function contextsTry(box) {
-      const seen = new Set();
-      const list = [];
-      for (const m of b.design.contexts || []) for (const c of m.conds) {
+      const contexts = b.design.contexts || [];
+      b.trySwitches = new Map();
+      if (!contexts.length) return;
+      const head = el('div', 'wdb-try-head');
+      head.append(el('h3', 'wdb-h3', t('builderContextsTry')), tryingPill());
+      box.append(head, el('p', 'wd-hint', t('builderContextsTryHint')));
+      const card = el('div', 'wdb-try-card');
+      contexts.forEach((m, i) => card.append(tryContext(m, i)));
+      box.append(card);
+    }
+    function tryContext(m, i) {
+      const item = el('div', 'wdb-try-item');
+      const conds = [];
+      for (const c of m.conds) {
         const k = tryKey(c.of);
-        if (!k || /^s:[^:]*:?$/.test(k) || k === 'v:' || k === 'i:' || seen.has(k)) continue;
-        seen.add(k);
-        list.push(c);
+        if (k && !/^s:[^:]*:?$/.test(k) && k !== 'v:' && k !== 'i:' && !conds.some(x => tryKey(x.of) === k)) conds.push(c);
       }
-      if (!list.length) return;
-      box.append(el('h3', 'wdb-h3', t('builderTry')), el('p', 'wd-hint', t('builderContextsTryHint')));
-      const items = el('div', 'wdb-cx-tries');
-      for (const c of list) {
-        const key = tryKey(c.of);
-        const sum = sourceSummary(c.of);
-        const label = sum.sub ? `${sum.title} · ${sum.sub}` : sum.title;
-        const e = c.of.slot && b.state && b.state.values ? b.state.values[tryKey(c.of).slice(2)] : null;
-        const yesNo = (e && e.capability && e.capability.type === 'boolean') || ['is', 'isNot'].includes(c.op) && /^(on|off|yes|no|true|false|open|closed)$/i.test(String(c.value).trim());
-        const set = (v) => { if (v === '' || v == null) delete b.tries[key]; else b.tries[key] = v; showContextsPreview(); redrawContexts(); };
-        const now = b.tries[key];
-        const words = yesNoWords(c.of) || [t('builderYes'), t('builderNo')];
-        if (yesNo) items.append(row(label, segs([['', t('builderTryReal')], ['yes', words[0]], ['no', words[1]]], now === 'yes' || now === 'no' ? now : '', set)));
-        else {
-          const field = el('input', 'wd-input');
-          field.value = now != null ? now : '';
-          field.placeholder = sum.value != null && sum.value !== '' ? String(sum.value) : '';
-          field.addEventListener('change', () => set(field.value.trim()));
-          items.append(row(label, field));
-        }
+      const open = conds.length > 0 && b.tryOpen === m.id;
+      const line = el('div', 'wdb-try-line');
+      const name = button('wdb-try-name', '', () => { b.tryOpen = open ? null : m.id; redrawContexts(); });
+      name.append(el('span', 'wdb-cx-n', String(i + 1)), el('span', 'wdb-try-label', m.name));
+      name.disabled = !conds.length;
+      if (conds.length) { name.setAttribute('aria-expanded', String(open)); name.append(icon(open ? 'up' : 'down')); }
+      const sw = /** @type {HTMLInputElement} */ (el('input', 'wd-switch'));
+      sw.type = 'checkbox';
+      sw.setAttribute('role', 'switch');
+      sw.setAttribute('aria-label', m.name);
+      sw.addEventListener('change', () => {
+        const want = sw.checked;
+        // Back to what its trigger says where that's the same, so nothing is left tried.
+        delete b.tried[m.id];
+        passTried();
+        const now = b.widget && b.widget.contexts ? b.widget.contexts().list.find(x => x.id === m.id) : null;
+        if (!now || now.on !== want) b.tried[m.id] = want;
+        showContextsPreview();
+        redrawContexts();
+      });
+      b.trySwitches.set(m.id, sw);
+      line.append(name, sw);
+      item.append(line);
+      if (open) {
+        const values = el('div', 'wdb-try-values');
+        for (const c of conds) values.append(tryValueRow(m, c));
+        item.append(values);
       }
-      box.append(items);
-      if (Object.keys(b.tries).length) box.append(button('wd-btn quiet small', t('builderTryClear'), () => { b.tries = {}; showContextsPreview(); redrawContexts(); }));
+      return item;
+    }
+    /** A value a trigger reads: its device over its name on the left, what to try on the right. */
+    function tryValueRow(m, c) {
+      const key = tryKey(c.of);
+      const sum = sourceSummary(c.of);
+      const r = el('label', 'wdb-try-value');
+      const label = el('span', 'wdb-try-what');
+      label.append(el('span', null, sum.title));
+      if (sum.sub) label.append(el('span', 'wd-muted', sum.sub));
+      const e = c.of.slot && b.state && b.state.values ? b.state.values[key.slice(2)] : null;
+      const yesNo = (e && e.capability && e.capability.type === 'boolean') || ['is', 'isNot'].includes(c.op) && /^(on|off|yes|no|true|false|open|closed)$/i.test(String(c.value).trim());
+      const set = (v) => {
+        if (v === '' || v == null) delete b.tries[key]; else b.tries[key] = v;
+        delete b.tried[m.id]; // its trigger decides again, or the value would change nothing
+        showContextsPreview();
+        redrawContexts();
+      };
+      const now = b.tries[key];
+      const words = yesNoWords(c.of) || [t('builderYes'), t('builderNo')];
+      if (yesNo) r.append(label, segs([['', t('builderTryReal')], ['yes', words[0]], ['no', words[1]]], now === 'yes' || now === 'no' ? now : '', set));
+      else {
+        const field = el('input', 'wd-input');
+        field.value = now != null ? now : '';
+        field.placeholder = sum.value != null && sum.value !== '' ? String(sum.value) : '';
+        field.addEventListener('change', () => set(field.value.trim()));
+        r.append(label, field);
+      }
+      return r;
     }
 
     /** A new context at the end of the list, with one condition opened to pick its value. */
@@ -1920,6 +1985,7 @@
       const state = tryState(b.state || { values: {}, variables: {}, flows: {}, histories: {}, inputs: {} });
       // The widget's device (`@:`) as the preview's device, as the app fills it in (lib/customDesigns.ts' bindDevice()).
       b.widget.setState({ ...state, design: { ...bindSample(b.design), updatedAt: b.rev } });
+      passTried();
       // Only the canvas being edited, whatever the triggers say.
       if (b.widget.showCanvas) b.widget.showCanvas(b.edit || '');
       if (isAware(b.design)) { fillBarSoon(); contextTags(); }
@@ -5567,12 +5633,12 @@
         field.addEventListener('input', () => {
           if (field.value.trim()) b.tries[key] = field.value; else delete b.tries[key];
           showPreview();
-          clearTry.hidden = !Object.keys(b.tries).length;
+          clearTry.hidden = !isTrying();
         });
         body.append(row(sum.sub ? `${sum.title} · ${sum.sub}` : sum.title, field));
       }
-      const clearTry = button('wd-btn quiet small', t('builderTryClear'), () => { b.tries = {}; showPreview(); redrawInspector(); });
-      clearTry.hidden = !Object.keys(b.tries).length;
+      const clearTry = tryingPill();
+      clearTry.hidden = !isTrying();
       body.append(clearTry);
     }
 
