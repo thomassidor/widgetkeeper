@@ -53,7 +53,7 @@ Each **context** has a trigger and a layout of its own. They're in a bar across 
 - **Trigger:** any value (a device's, a variable, a Flow input or a calculated value), tested as a rule tests it; several conditions, any or all of them. A device that's unavailable never counts.
 - **Stays:** how long a context stays after its trigger stops: no extra time, or from 30 seconds to 15 minutes.
 - **Order:** the first context whose trigger is met is shown. Reorder them with the arrows in the Overview.
-- **When several are met** (Overview): show the first, or the first two, one above the other or side by side. Side by side, each gets half the widget's width, with texts and buttons at their normal size, so a layout has to work at both widths: while you edit a context, **Width** switches its canvas between *Full* and *Half*. A context that's met alone, and Default, take the full width.
+- **When several are met** (Overview): *First only*, or the first two, *Top and bottom* or *Side by side*. Side by side, each gets half the widget's width, with texts and buttons at their normal size, so a layout has to work at both widths: while you edit a context, **Width** switches its canvas between *Full* and *Half*. A context that's met alone, and Default, take the full width.
 - **Height** (Overview): *Fixed* keeps the widget as tall as its tallest layout, so the dashboard doesn't move; *Fits what's shown* grows and shrinks with it.
 - **Try a value** (Overview) sets the values the triggers read, in the builder only, and the widget beside it shows what would show and why.
 - A touch on the widget keeps what it shows for 10 seconds, so a context doesn't go away under your finger.
