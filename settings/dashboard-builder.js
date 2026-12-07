@@ -441,21 +441,27 @@
     const liveStates = new Map(); // `<id>:<updatedAt>` → the preview's answer (a promise), for this page's life
     let liveSeen = null;
 
-    /** The design's widget in a frame over its sketch, once the card scrolls into view; the sketch stays if it fails. */
-    function livePreview(art, d) {
-      if (typeof IntersectionObserver !== 'function' || !canvasesOf(d).some(c => c.parts.length)) return;
+    /** Runs `go` once `node` is in view or nearly (folded or hidden: once it shows); at once where that can't be told. */
+    function whenSeen(node, go) {
+      if (typeof IntersectionObserver !== 'function') { go(); return; }
       if (!liveSeen) {
         liveSeen = new IntersectionObserver((entries) => {
           for (const e of entries) {
             if (!e.isIntersecting) continue;
             liveSeen.unobserve(e.target);
-            const go = /** @type {any} */ (e.target).wdbLive;
-            if (go) go();
+            const run = /** @type {any} */ (e.target).wdbLive;
+            if (run) run();
           }
         }, { rootMargin: '200px' });
       }
-      /** @type {any} */ (art).wdbLive = () => startLive(art, d);
-      liveSeen.observe(art);
+      /** @type {any} */ (node).wdbLive = go;
+      liveSeen.observe(node);
+    }
+
+    /** The design's widget in a frame over its sketch, once the card scrolls into view; the sketch stays if it fails. */
+    function livePreview(art, d) {
+      if (typeof IntersectionObserver !== 'function' || !canvasesOf(d).some(c => c.parts.length)) return;
+      whenSeen(art, () => startLive(art, d));
     }
 
     function liveState(d) {
@@ -539,7 +545,7 @@
         art.classList.add('wdb-art-live');
         if (typeof ResizeObserver === 'function') new ResizeObserver(fit).observe(art);
       });
-      frame.srcdoc = frameDoc();
+      fillFrame(frame);
       art.append(frame);
     }
 
@@ -1203,7 +1209,7 @@
       r.shot.onclick = e => { if (!(/** @type {Element} */ (e.target)).closest('.wdb-cx-open')) setMode('design', id); };
     }
 
-    /** A canvas's small widget: the real one in a frame, showing only that canvas, scaled to the row. */
+    /** A canvas's small widget: the real one in a frame, with only that canvas, scaled to the row; loaded once in view. */
     function thumb(r, id) {
       const frame = /** @type {HTMLIFrameElement} */ (el('iframe', 'wdb-cx-frame'));
       frame.title = id ? t('builderContext') : t('builderDefault');
@@ -1214,7 +1220,7 @@
       frame.style.width = `${width}px`;
       r.shot.prepend(frame);
       r.frame = frame;
-      frame.srcdoc = frameDoc();
+      whenSeen(r.shot, () => { if (frame.isConnected) fillFrame(frame); });
       frame.addEventListener('load', () => {
         const win = /** @type {any} */ (frame.contentWindow);
         if (!win || !win.createCustomWidget) return;
@@ -1246,8 +1252,8 @@
     }
     function fillThumb(r) {
       if (!r.widget) return;
+      r.widget.showCanvas(r.canvasId); // first, so only that canvas is built
       r.widget.setState({ ...tryState(b.state || { values: {}, variables: {}, flows: {}, histories: {}, inputs: {} }), design: { ...bindSample(b.design), updatedAt: b.rev } });
-      r.widget.showCanvas(r.canvasId);
       r.fit();
     }
 
@@ -1271,7 +1277,7 @@
       drawOpts();
       drawTry();
       b.frame = frame;
-      frame.srcdoc = frameDoc();
+      fillFrame(frame);
       frame.addEventListener('load', () => {
         const win = /** @type {any} */ (frame.contentWindow);
         if (!win || !win.createCustomWidget) return;
@@ -1897,7 +1903,7 @@
         setZoom(zoomOf() * (e.deltaY < 0 ? 1.1 : 1 / 1.1));
       }, { passive: false });
       node.append(tools, sizer, el('p', 'wd-hint wdb-tip', t('builderTip')));
-      frame.srcdoc = frameDoc();
+      fillFrame(frame);
       frame.addEventListener('load', () => mountPreview());
       sizeCanvas();
       return node;
@@ -1928,20 +1934,61 @@
     /**
      * The widget's own files, from where this page loaded the kit: the Homey serves a widget's `public/` as its folder
      * (`../widgets/spacer/kit.js`), the dev pages the repo (`../widgets/spacer/public/kit.js`). Homey's widget stylesheet
-     * too where the page has it, for its tokens.
+     * too where the page has it, for its tokens. `scripts` and `styles` are addresses.
      */
-    function frameDoc() {
+    function frameFiles() {
       const kit = document.querySelector('script[src*="spacer/"][src$="kit.js"]');
       const kitUrl = new URL(kit ? kit.getAttribute('src') : '../widgets/spacer/kit.js', location.href).href;
       const pub = /\/public\/kit\.js$/.test(kitUrl);
       const base = kitUrl.replace(/spacer\/(public\/)?kit\.js$/, '');
       const at = (f) => { const [id, file] = f.split('/'); return `${base}${id}/${pub ? 'public/' : ''}${file}`; };
       const homeyCss = /** @type {HTMLLinkElement | null} */ (document.querySelector('link[href*="homey.widgets.css"]'));
-      return '<!DOCTYPE html><html><head><meta charset="utf-8">'
-        + (homeyCss ? `<link rel="stylesheet" href="${homeyCss.href}">` : '')
-        + `<link rel="stylesheet" href="${at('spacer/kit.css')}"><link rel="stylesheet" href="${at('custom/widget.css')}">`
-        + `<script src="${at('spacer/kit.js')}"><\/script><script src="${at('spacer/icons.js')}"><\/script><script src="${at('custom/widget.js')}"><\/script>`
-        + '<style>body{margin:0;padding:0}</style></head><body class="homey-widget-full"><div id="root"></div></body></html>';
+      return {
+        styles: [...(homeyCss ? [homeyCss.href] : []), at('spacer/kit.css'), at('custom/widget.css')],
+        scripts: [at('spacer/kit.js'), at('spacer/icons.js'), at('custom/widget.js')],
+      };
+    }
+
+    const frameDoc = head => `<!DOCTYPE html><html><head><meta charset="utf-8">${head}<style>body{margin:0;padding:0}</style></head><body class="homey-widget-full"><div id="root"></div></body></html>`;
+
+    async function readText(url) {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`${url}: ${res.status}`);
+      return res.text();
+    }
+
+    /** A stylesheet's text to put in a page: its imports in their place and its other addresses whole. */
+    async function readCss(url, depth = 0) {
+      const text = await readText(url);
+      const IMPORT = /@import\s+(?:url\(\s*)?["']?([^"')\s;]+)["']?\s*\)?\s*;/g;
+      const parts = depth < 3 ? await Promise.all([...text.matchAll(IMPORT)].map(m => readCss(new URL(m[1], url).href, depth + 1))) : [];
+      const own = text.replace(/url\(\s*(["']?)(?!["']?(?:data:|#))([^"')]+)\1\s*\)/g, (m, q, to) => `url("${new URL(to.trim(), url).href}")`);
+      let i = 0;
+      const css = own.replace(IMPORT, m => (i < parts.length ? parts[i++] : m));
+      // An import with a condition, or one nested too deep: not worth reading, the frames load the files themselves.
+      if (/@import\s|<\/style/i.test(css)) throw new Error(`${url}: can't be put in a page`);
+      return css;
+    }
+
+    let frameHtml = null; // the frames' page with the files in it (a promise), for this page's life
+
+    /**
+     * A frame's page, the widget's files in it: read once for all of them. The Homey serves them to be asked for again
+     * each time (`max-age=0`), about fourteen with its own stylesheet's imports, and an Overview with eight contexts has
+     * 19 frames. Where they can't be read, the frame loads them itself.
+     */
+    function fillFrame(frame) {
+      if (!frameHtml) {
+        const { styles, scripts } = frameFiles();
+        frameHtml = Promise.all([Promise.all(styles.map(u => readCss(u))), Promise.all(scripts.map(readText))])
+          .then(([css, js]) => frameDoc(css.map(x => `<style>${x}</style>`).join('') + js.map(x => `<script>${x.replace(/<\/(script)/gi, '<\\/$1')}<\/script>`).join('')))
+          .catch((err) => {
+            console.error(err);
+            frameHtml = null;
+            return frameDoc(styles.map(u => `<link rel="stylesheet" href="${u}">`).join('') + scripts.map(u => `<script src="${u}"><\/script>`).join(''));
+          });
+      }
+      frameHtml.then((html) => { frame.srcdoc = html; });
     }
 
     function mountPreview() {
@@ -1984,10 +2031,10 @@
       if (!b.widget) return;
       const state = tryState(b.state || { values: {}, variables: {}, flows: {}, histories: {}, inputs: {} });
       // The widget's device (`@:`) as the preview's device, as the app fills it in (lib/customDesigns.ts' bindDevice()).
+      // Only the canvas being edited, whatever the triggers say (first, so only that one is built).
+      if (b.widget.showCanvas) b.widget.showCanvas(b.edit || '');
       b.widget.setState({ ...state, design: { ...bindSample(b.design), updatedAt: b.rev } });
       passTried();
-      // Only the canvas being edited, whatever the triggers say.
-      if (b.widget.showCanvas) b.widget.showCanvas(b.edit || '');
       if (isAware(b.design)) { fillBarSoon(); contextTags(); }
       fillShowsAs();
       // The page each pages container is being edited on.
