@@ -419,7 +419,7 @@ export type BackgroundDim = typeof BACKGROUND_DIMS[number];
  */
 export type Design = {
   id: string, name: string, updatedAt: number, grid: typeof GRID_COLUMNS, parts: Part[], span?: number, ready?: true, sample?: string,
-  contexts?: Context[], several?: 'stack', height?: 'fit',
+  contexts?: Context[], several?: 'stack' | 'side', height?: 'fit',
 };
 
 /**
@@ -429,7 +429,7 @@ export type Cond = { of: Source, op: RuleOp, value: string, to?: string };
 /**
  * A Context: a canvas of its own (`parts`, on the top grid as the design's) shown while its trigger holds (`any` or
  * `all` of `conds`) and `stay` seconds after. Design-wide: `several: 'stack'` shows the two highest that hold above
- * each other (else only the highest), `height: 'fit'` lets the widget's height follow what shows, down to nothing for
+ * each other, `'side'` beside each other at half the width (else only the highest), `height: 'fit'` lets the widget's height follow what shows, down to nothing for
  * an empty Default (else it keeps the tallest canvas's, so the dashboard doesn't move).
  */
 export type Context = { id: string, name: string, match: 'any' | 'all', conds: Cond[], stay: number, parts: Part[] };
@@ -739,7 +739,7 @@ export function readDesign(v: unknown, fallbackId = newId()): Design | null {
     // Kept when empty too: the list is what makes a design context aware (one just made has only its Default).
     design.contexts = contexts;
   }
-  if (design.contexts && d.several === 'stack') design.several = 'stack';
+  if (design.contexts && (d.several === 'stack' || d.several === 'side')) design.several = d.several;
   if (design.contexts && d.height === 'fit') design.height = 'fit';
   if (d.ready === true) design.ready = true;
   const sample = idOf(d.sample, 100);

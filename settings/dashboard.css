@@ -1156,6 +1156,7 @@ textarea.wd-input { width: 100%; resize: vertical; }
 /* The builder bar's Undo and Redo while there's nothing to undo or redo. */
 .wdb-bar .wd-icon:disabled { opacity: .35; cursor: default; background: transparent; }
 .wdb-toolgroup { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.wdb-toolgroup[hidden] { display: none; }
 .wdb-toollabel { font-size: 12px; line-height: 16px; color: var(--wd-muted); }
 /* The stage's choices as the panes' tabs and choices: 13 px medium. */
 .wdb-tools .wd-seg-option { font-size: 13px; line-height: 18px; }
@@ -1623,6 +1624,7 @@ label.wdb-input-opt { cursor: pointer; }
 .wdb-cx-opts .wdb-row + .wdb-row { border-top: 1px solid var(--wd-line); }
 .wdb-cx-opts .wdb-row > .wd-hint { flex-basis: 100%; margin: 0; }
 .wdb-cx-opts .wd-seg { align-self: center; }
+.wdb-cx-opts select.wd-input { flex: 1 1 auto; width: auto; min-width: 0; max-width: 100%; }
 .wdb-cx-rows { display: flex; flex-direction: column; gap: 14px; max-width: 980px; }
 .wdb-cx-row { display: grid; grid-template-columns: 26px minmax(220px, 340px) 40px minmax(160px, 260px) 136px; align-items: center; gap: 10px; }
 .wdb-cx-n { width: 24px; height: 24px; border-radius: 50%; background: var(--wd-raised); color: var(--wd-muted); display: grid; place-items: center; font-size: 12px; font-weight: 700; }

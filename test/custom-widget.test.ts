@@ -1254,6 +1254,25 @@ describe('Contexts (1.5.0)', () => {
     expect(w.contexts().shown).toEqual(['tv', 'door']);
   });
 
+  it('puts the two highest side by side with side, and one alone, Default or an edited canvas at the full width', () => {
+    const ms = [context('tv', [on('tv:onoff')]), context('door', [on('door:alarm_contact')]), context('c', [on('tv:onoff')])];
+    const side = (tv: boolean, door: boolean) => cxState(ms, { 'tv:onoff': tv, 'door:alarm_contact': door }, { several: 'side' });
+    const { w, root } = widget(side(true, true));
+    const row = () => root.querySelector('.wb-canvases')!.classList.contains('wb-side');
+    expect(shown(root)).toEqual(['tv', 'door']);
+    expect(row()).toBe(true);
+    w.showCanvas('tv');
+    expect([shown(root), row()]).toEqual([['tv'], false]);
+    w.showCanvas(null);
+    expect(row()).toBe(true);
+    w.setState(side(false, true));
+    expect([shown(root), row()]).toEqual([['door'], false]);
+    w.setState(side(false, false));
+    expect([shown(root), row()]).toEqual([[''], false]);
+    w.setState(cxState(ms, { 'tv:onoff': true, 'door:alarm_contact': true }, { several: 'stack' }));
+    expect(row()).toBe(false);
+  });
+
   it('holds on any or all conditions, and never on an unavailable device or a Context without conditions', () => {
     const conds = [on('a:onoff'), on('b:onoff')];
     const both = (match: string, a: boolean, b: boolean) => cxState([context('m', conds, { match })], { 'a:onoff': a, 'b:onoff': b });

@@ -178,6 +178,8 @@ describe('readDesign: Contexts (1.5.0)', () => {
     expect(readDesign({ ready: true, parts: [], contexts: [{ id: 'm', parts: [] }] })!.contexts).toBeUndefined();
     // An empty list is a context aware widget with only its Default.
     expect(readDesign({ parts: [], contexts: [] })!.contexts).toEqual([]);
+    expect(readDesign({ parts: [], contexts: [], several: 'side' })!.several).toBe('side');
+    expect(readDesign({ parts: [], contexts: [], several: 'odd' })!).not.toHaveProperty('several');
     const none = readDesign({ parts: [], several: 'stack', height: 'fit' })!;
     expect(none).not.toHaveProperty('contexts');
     expect(none).not.toHaveProperty('several');
