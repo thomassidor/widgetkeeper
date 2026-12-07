@@ -491,6 +491,7 @@ textarea.wd-input { width: 100%; resize: vertical; }
 @media (prefers-reduced-motion: reduce) { .wd-widget.fresh { animation: none; } }
 .wd-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 480px) { .wd-bar-label { display: none; } } /* the icon alone on a phone */
+@media (max-width: 700px) { .wd-bar-front .wd-bar-label { display: none; } } /* three pills (the Widget Builder's home) left the title no room */
 .wd-carousel-show { margin-left: auto; display: inline-flex; align-items: center; gap: 10px; font-size: 14px; line-height: 20px; color: var(--wd-muted); cursor: pointer; }
 .wd-carousel.off .wd-spot { opacity: .4; }
 

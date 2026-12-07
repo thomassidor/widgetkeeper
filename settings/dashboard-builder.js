@@ -288,15 +288,16 @@
       // Import a shared design (its code or file).
       const imp = button('wd-btn', '', () => importDesign(), t('builderImportDesign'));
       imp.append(toolIcon('import'), el('span', 'wd-bar-label', t('builderImportDesign')));
-      const edit = el('a', 'wd-icon');
+      // A pill as the two beside it: a bare pen between them looked messy (the user, 2026-12-07).
+      const edit = el('a', 'wd-btn');
       edit.href = '#/builder/edit';
       edit.title = t('edit');
       edit.setAttribute('aria-label', t('edit'));
-      edit.append(icon('pen'));
+      edit.append(icon('pen'), el('span', 'wd-bar-label', t('edit')));
       const add = button('wd-btn primary', '', () => newWidget(false), t('builderNewWidget'));
       add.append(icon('plus'), el('span', 'wd-bar-label', t('builderNewWidget')));
       add.disabled = designs().length >= MAX_DESIGNS;
-      const node = wd.bar(wd.navButton(), wd.brand(), el('span', 'wd-spacer'), imp, edit, add);
+      const node = wd.bar(wd.navButton(), wd.brand(), el('span', 'wd-spacer'), edit, imp, add);
       node.classList.add('wd-bar-front');
       root.append(node, page);
       wd.showNav();
