@@ -1687,9 +1687,38 @@ html.homey-dark-mode .wdb-cx-issue { color: var(--homey-color-orange, #FF8400); 
 .wdb-cx-intro { margin: -6px 0 0 36px; max-width: 560px; }
 .wdb-cx-try { margin-top: 18px; }
 .wdb-cx-try:empty { display: none; }
-.wdb-cx-tries { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 8px; }
-.wdb-cx-tries .wdb-row { min-width: 200px; }
-.wdb-cx-tries .wd-input { min-height: 32px; padding: 5px 10px; font-size: 14px; max-width: 160px; }
+.wdb-try-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; margin-bottom: 4px; }
+.wdb-try-head .wdb-h3 { margin: 0 2px; }
+.wdb-try-card { margin-top: 10px; border: 1px solid var(--wd-line); border-radius: 12px; background: var(--wd-tile); overflow: hidden; }
+.wdb-try-item + .wdb-try-item { border-top: 1px solid var(--wd-line); }
+.wdb-try-line { display: flex; align-items: center; gap: 12px; padding-right: 12px; }
+.wdb-try-name {
+  -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; padding: 6px 0 6px 12px;
+  border: 0; background: none; color: var(--wd-text); font: inherit; font-size: 14px; line-height: 20px; font-weight: 500; text-align: left; cursor: pointer;
+}
+.wdb-try-name:disabled { cursor: default; }
+.wdb-try-name:focus-visible { outline: 2px solid var(--wd-accent); outline-offset: -2px; border-radius: 12px; }
+.wdb-try-name .wdb-cx-n { flex: none; }
+.wdb-try-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wdb-try-name svg { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--wd-muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.wdb-try-values { padding: 0 12px 10px 46px; display: grid; gap: 8px; }
+.wdb-try-value { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.wdb-try-what { flex: 1 1 120px; min-width: 0; display: grid; font-size: 13px; line-height: 18px; }
+.wdb-try-what > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wdb-try-what > .wd-muted { font-size: 12px; line-height: 16px; }
+.wdb-try-value .wd-input { width: 130px; min-height: 32px; padding: 5px 10px; font-size: 14px; }
+.wdb-try-value .wd-seg-option { font-size: 13px; line-height: 18px; min-height: 28px; padding: 3px 10px; }
+/* The preview isn't showing the real values: said, with the way back. */
+.wdb-trying {
+  display: inline-flex; align-items: center; gap: 8px; flex: none; padding: 2px 2px 2px 12px; border-radius: 14px; white-space: nowrap;
+  font-size: 13px; line-height: 18px; font-weight: 500; color: var(--wd-text); background: color-mix(in srgb, var(--homey-color-orange, #FF8400) 18%, var(--wd-tile));
+}
+.wdb-trying[hidden] { display: none; }
+.wdb-trying-reset {
+  -webkit-appearance: none; appearance: none; margin: 0; border: 0; cursor: pointer; min-height: 24px; padding: 0 10px; border-radius: 12px;
+  background: var(--wd-tile); color: var(--wd-text); font: inherit; font-weight: 700;
+}
+.wdb-trying-reset:focus-visible { outline: 2px solid var(--wd-accent); outline-offset: 1px; }
 .wdb-cx-side { box-sizing: border-box; width: clamp(300px, 36vw, 506px); padding: 12px 18px 24px; border-left: 1px solid var(--wd-line); background: color-mix(in srgb, var(--wd-tile) 55%, var(--wd-bg)); overflow: auto; }
 .wdb-cx-side > .wdb-h3 { margin-top: 4px; }
 .wdb-cx-live { padding: 12px; border-radius: 14px; border: 1px dashed var(--wd-line); overflow: hidden; }
@@ -1748,7 +1777,6 @@ html.homey-dark-mode { --wdb-ctx: #9B78F0; }
 .wdb-cxwhen-stay { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .wdb-cxwhen-stay > select { width: auto; min-height: 30px; padding: 3px 8px; font-size: 13px; }
 /* Values tried in the Overview, still on: an orange dot before the way back. */
-.wdb-cx-trying::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--homey-color-orange, #FF8400); }
 .wdb-cxwhen .wdb-cx-cond .wd-input { min-height: 32px; padding: 5px 10px; font-size: 14px; box-sizing: border-box; min-width: 0; width: 100%; }
 /* Which kind it is, beside its name, and the way to the other. */
 .wdb-kind { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 99px; font-size: 12px; line-height: 18px; font-weight: 500; background: var(--wd-raised); color: var(--wd-muted); white-space: nowrap; }

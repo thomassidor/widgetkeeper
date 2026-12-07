@@ -462,6 +462,8 @@
     let contextGrids = new Map();
     /** When each context's trigger last held (ms), for its stay. */
     const heldAt = new Map();
+    /** The builder's *Try it*: contexts switched on or off by hand (`{[id]: boolean}`), over their triggers. */
+    let triedContexts = {};
     /** The canvases shown now ('' for Default), kept while a touch holds them (`holdUntil`). */
     let shownNow = null;
     let holdUntil = 0;
@@ -1971,6 +1973,9 @@
     function contextsNow(now = Date.now()) {
       const design = builtFor || (state && state.design);
       return ((design && design.contexts) || []).map((m) => {
+        // The builder's *Try it*: switched on or off whatever its trigger says, with no stay of its own to run out.
+        const tried = triedContexts[m.id];
+        if (typeof tried === 'boolean') return { id: m.id, name: m.name, holds: tried, on: tried, left: 0, at: heldAt.get(m.id), conds: (m.conds || []).map(condHolds) };
         const holds = triggerHolds(m);
         if (holds) heldAt.set(m.id, now);
         const at = heldAt.get(m.id);
@@ -2195,6 +2200,11 @@
        */
       holdContexts(times) {
         for (const [id, at] of Object.entries(times || {})) if (Number.isFinite(at)) heldAt.set(id, at);
+        update();
+      },
+      /** The builder's *Try it*: contexts on or off whatever their triggers say (`{[id]: boolean}`; one left out follows its trigger). */
+      tryContexts(map) {
+        triedContexts = { ...map };
         update();
       },
       /** The contexts as things are now and what the triggers pick, whatever `showCanvas()` shows: the builder's tags, a card's line. */

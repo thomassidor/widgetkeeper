@@ -1306,6 +1306,20 @@ describe('Contexts (1.5.0)', () => {
     expect(shown(root)).toEqual(['']);
   });
 
+  it("shows or leaves out a context switched by hand, without a stay (the builder's tryContexts)", () => {
+    vi.useFakeTimers();
+    const ms = [context('tv', [on('tv:onoff')], { stay: 60 }), context('door', [on('door:onoff')], { stay: 60 })];
+    const { w, root } = widget(cxState(ms, { 'tv:onoff': true, 'door:onoff': false }));
+    expect(shown(root)).toEqual(['tv']);
+    w.tryContexts({ tv: false, door: true });
+    expect(shown(root)).toEqual(['door']);
+    expect(w.contexts().list.map((m: any) => m.on)).toEqual([false, true]);
+    w.tryContexts({ tv: false });
+    expect(shown(root)).toEqual(['']);
+    w.tryContexts({});
+    expect(shown(root)).toEqual(['tv']);
+  });
+
   it('keeps what shows for 10 s after a touch', () => {
     vi.useFakeTimers();
     const ms = [context('tv', [on('tv:onoff')])];
