@@ -1615,10 +1615,14 @@ label.wdb-input-opt { cursor: pointer; }
 .wdb-cxdes .wd-seg-option { font-size: 13px; line-height: 18px; }
 .wdb.wdb-cx { grid-template-columns: minmax(0, 1fr) auto; }
 .wdb-cx-main { padding: 16px 18px 24px; min-width: 0; overflow: auto; background: var(--wd-bg); }
-.wdb-cx-head { display: grid; gap: 4px; margin: 0 0 14px; max-width: 980px; }
-.wdb-cx-title { margin: 0; font-size: 17px; line-height: 24px; font-weight: 700; }
-.wdb-cx-opts { display: flex; flex-wrap: wrap; gap: 12px 28px; margin-top: 10px; }
-.wdb-cx-opts .wdb-row { max-width: 360px; }
+.wdb-cx-lead { margin: 0 0 14px; max-width: 980px; }
+/* The whole widget's choices under the preview: a line each, the name left and the choice right. */
+.wdb-cx-opts { margin-top: 16px; border: 1px solid var(--wd-line); border-radius: 12px; background: var(--wd-tile); }
+.wdb-cx-opts:empty { display: none; }
+.wdb-cx-opts .wdb-row { flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 10px 12px; }
+.wdb-cx-opts .wdb-row + .wdb-row { border-top: 1px solid var(--wd-line); }
+.wdb-cx-opts .wdb-row > .wd-hint { flex-basis: 100%; margin: 0; }
+.wdb-cx-opts .wd-seg { align-self: center; }
 .wdb-cx-rows { display: flex; flex-direction: column; gap: 14px; max-width: 980px; }
 .wdb-cx-row { display: grid; grid-template-columns: 26px minmax(220px, 340px) 40px minmax(160px, 260px) 136px; align-items: center; gap: 10px; }
 .wdb-cx-n { width: 24px; height: 24px; border-radius: 50%; background: var(--wd-raised); color: var(--wd-muted); display: grid; place-items: center; font-size: 12px; font-weight: 700; }

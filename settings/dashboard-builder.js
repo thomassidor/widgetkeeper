@@ -730,7 +730,7 @@
       const bar = aware && b.barNode && b.barNode.isConnected ? b.barNode : null;
       if (!bar) b.barNode = null;
       if (bar) { for (const n of [...root.children]) if (n !== bar) n.remove(); } else wd.clearRoot();
-      Object.assign(b, { widget: null, frame: null, overlay: null, canvas: null, sizer: null, inspNode: null, libNode: null, boardNode: null, whenNode: null, whyNode: null, tryNode: null, sampleNode: null, rows: new Map() });
+      Object.assign(b, { widget: null, frame: null, overlay: null, canvas: null, sizer: null, inspNode: null, libNode: null, boardNode: null, whenNode: null, whyNode: null, optsNode: null, tryNode: null, sampleNode: null, rows: new Map() });
       const page = el('div', `wdb${b.mode === 'overview' ? ' wdb-cx' : ''}`);
       b.node = page;
       if (b.mode === 'overview') page.append(contextsBoard(), contextsSide());
@@ -870,7 +870,7 @@
       if (!isAware(b.design)) return;
       const back = focusKey();
       drawBar();
-      if (b.mode === 'overview') { drawBoard(b.boardNode); drawTry(); } else drawWhen();
+      if (b.mode === 'overview') { drawBoard(b.boardNode); drawOpts(); drawTry(); } else drawWhen();
       contextTags();
       focusBack(back);
     }
@@ -1054,7 +1054,7 @@
       return { what: sum.sub ? `${sum.title} · ${sum.sub}` : sum.title, test };
     }
 
-    /** The storyboard: what decides, then a row per context and Default's, and the Try strip. */
+    /** The storyboard: what decides, then a row per context and Default's. */
     function contextsBoard() {
       const main = el('div', 'wdb-cx-main');
       b.boardNode = main;
@@ -1063,23 +1063,8 @@
     }
     function drawBoard(main) {
       const contexts = b.design.contexts || [];
-      // The design-wide choices, kept on its rows' frames: only these change here.
-      let head = main.querySelector(':scope > .wdb-cx-head');
-      if (!head) { head = el('div', 'wdb-cx-head'); main.prepend(head); }
-      head.textContent = '';
-      head.dataset.fk = 'opts';
-      head.append(el('h2', 'wdb-cx-title', t('builderOverview')), el('p', 'wd-hint', t('builderContextsHint')));
-      if (contexts.length) {
-        const opts = el('div', 'wdb-cx-opts');
-        opts.append(
-          row(t('builderSeveral'), segs([['top', t('builderSeveralTop')], ['stack', t('builderSeveralStack')]], b.design.several === 'stack' ? 'stack' : 'top',
-            v => change(() => { if (v === 'stack') b.design.several = 'stack'; else delete b.design.several; }, { preview: false }))),
-          row(t('builderHeight'), segs([['steady', t('builderHeightSteady')], ['fit', t('builderHeightFit')]], b.design.height === 'fit' ? 'fit' : 'steady',
-            v => change(() => { if (v === 'fit') b.design.height = 'fit'; else delete b.design.height; }, { preview: false })),
-          t(b.design.height === 'fit' ? 'builderHeightFitHint' : 'builderHeightSteadyHint')),
-        );
-        head.append(opts);
-      }
+      // No title: the open tab right above says Overview.
+      if (!main.querySelector(':scope > .wdb-cx-lead')) main.prepend(el('p', 'wd-hint wdb-cx-lead', t('builderContextsHint')));
       // A row per canvas, kept from the last draw so its small widget isn't loaded again; moved only when the order changed.
       let list = main.querySelector(':scope > .wdb-cx-rows');
       if (!list) { list = el('div', 'wdb-cx-rows'); main.append(list); }
@@ -1115,6 +1100,22 @@
       if (intro) intro.remove();
       if (!contexts.length) add.after(el('p', 'wd-hint wdb-cx-intro', t('builderContextsIntro')));
       else if (add.disabled) add.after(el('p', 'wd-hint wdb-cx-intro', t('builderContextsMax', { count: MAX_CONTEXTS })));
+    }
+    /**
+     * The whole widget's choices (when several are met, its height), under the preview that shows what they do: above the
+     * rows they lined up with nothing and looked like a part of the storyboard (the user, 2026-12-07).
+     */
+    function drawOpts() {
+      if (!b.optsNode) return;
+      b.optsNode.textContent = '';
+      if (!(b.design.contexts || []).length) return;
+      const set = (key, value, standard) => change(() => { if (value === standard) delete b.design[key]; else b.design[key] = value; }, { preview: false });
+      const fit = b.design.height === 'fit';
+      b.optsNode.append(
+        row(t('builderSeveral'), segs([['top', t('builderSeveralTop')], ['stack', t('builderSeveralStack')]], b.design.several === 'stack' ? 'stack' : 'top', v => set('several', v, 'top'))),
+        row(t('builderHeight'), segs([['steady', t('builderHeightSteady')], ['fit', t('builderHeightFit')]], fit ? 'fit' : 'steady', v => set('height', v, 'steady')),
+          t(fit ? 'builderHeightFitHint' : 'builderHeightSteadyHint')),
+      );
     }
     /** *Try a value*, under the preview it changes (it sat under the last row, out of sight with two contexts). */
     function drawTry() {
@@ -1262,9 +1263,12 @@
       const why = el('p', 'wdb-cx-why');
       why.setAttribute('role', 'status');
       b.whyNode = why;
+      b.optsNode = el('div', 'wdb-cx-opts');
+      b.optsNode.dataset.fk = 'opts';
       b.tryNode = el('div', 'wdb-cx-try');
       b.tryNode.dataset.fk = 'try';
-      side.append(box, why, b.tryNode);
+      side.append(box, why, b.optsNode, b.tryNode);
+      drawOpts();
       drawTry();
       b.frame = frame;
       frame.srcdoc = frameDoc();
