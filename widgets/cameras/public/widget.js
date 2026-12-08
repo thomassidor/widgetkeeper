@@ -9,6 +9,7 @@
  * the last picture, so showing the page asks no camera until a picture is due; with Only by Flow (`refreshMs`
  * Infinity) only the Flow card takes a new one. A battery camera's caption shows its battery when it's low (or always,
  * or never: the `battery` setting): yellow below 20 %, red below 10 % or with its low-battery alarm on.
+ * `showNames` off leaves the name off the pictures, for cameras that write text in them.
  * Plain browser JS (served as-is).
  */
 (function () {
@@ -106,7 +107,7 @@
    *   report?: (text: string, warn?: boolean) => void, onHeight?: (h: number) => void,
    *   now?: () => number, renameTiles?: boolean, onRename?: (key: string, name: string) => Promise<any>,
    *   liveView?: boolean, liveFor?: string, autoLive?: string, layout?: string, timeFormat?: string,
-   *   battery?: string, batteryPercent?: boolean }} opts
+   *   showNames?: boolean, battery?: string, batteryPercent?: boolean }} opts
    */
   function createCamerasWidget(root, opts = {}) {
     const t = window.WidgetkeeperKit.translator('cameras', DEFAULT_STRINGS, opts);
@@ -159,6 +160,9 @@
       setMessage(t('renameFailed'), true);
     });
     root.classList.toggle('renaming', names.renaming);
+    // `showNames` off: the CSS hides the name over a picture; not while renaming, whose fields are on the caption.
+    const hideNames = opts.showNames === false && !names.renaming;
+    root.classList.toggle('no-names', hideNames);
     const grid = el('div', { class: 'cw-grid' }, root);
     const messageEl = el('div', { class: 'cw-message', dir: 'auto' }, root);
     /**
@@ -661,6 +665,7 @@
         placed = tile.tile;
         const missing = 'missing' in d;
         tile.name.textContent = missing ? t('unavailable') : names.name(d.id, d.name);
+        tile.img.alt = hideNames && !missing ? tile.name.textContent : ''; // a hidden name is still read out
         if (names.renaming && !missing) {
           const field = names.field(d.id, d.name);
           if (field.previousSibling !== tile.name) tile.name.after(field);

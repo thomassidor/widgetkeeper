@@ -14,7 +14,7 @@ To decide yourself when a camera wakes, for example at sunrise and sunset, set i
 
 **Flow cards:** *Refresh a camera's picture*.
 
-**Settings:** [rename tiles](../../README.md#tile-names), Camera 1 to 6, which list every device with a snapshot or video (Synology Surveillance Station's too), layout (a large camera at the top or bottom, or one per row), refresh interval, how long live view stays on, always live, and a battery camera's battery (only when low, always or never, with or without the percentage).
+**Settings:** [rename tiles](../../README.md#tile-names), Camera 1 to 6, which list every device with a snapshot or video (Synology Surveillance Station's too), layout (a large camera at the top or bottom, or one per row), refresh interval, how long live view stays on, always live, the cameras' names on or off (off for cameras that already write their name or the time in the picture), and a battery camera's battery (only when low, always or never, with or without the percentage).
 
 A widget set up before version 1.2.1 keeps the cameras picked under Devices until you fill in any of Camera 1 to 6: from then on it shows only those. So to change or remove one, fill in the cameras you want.
 
@@ -25,6 +25,7 @@ A widget set up before version 1.2.1 keeps the cameras picked under Devices unti
 <img src="../variants/cameras-top.webp" alt="Cameras: Three cameras, the first large" width="300" align="top">
 <img src="../variants/cameras-bottom.webp" alt="Cameras: Three cameras, the last large" width="300" align="top">
 <img src="../variants/cameras-single.webp" alt="Cameras: Each camera at full width" width="300" align="top">
+<img src="../variants/cameras-nonames.webp" alt="Cameras: Without names" width="300" align="top">
 </p>
 
 ---

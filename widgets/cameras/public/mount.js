@@ -27,6 +27,7 @@ window.mountCamerasWidget = function (Homey, { root, frame }) {
     liveFor: settings.liveFor,
     autoLive: pickedId(settings.autoLive),
     layout: settings.layout,
+    showNames: settings.showNames !== false,
     battery: settings.battery,
     batteryPercent: settings.batteryPercent !== false,
     api:(method, path, body) => Homey.api(method, path, body),

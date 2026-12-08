@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { loadMount, loadWidget } from './helpers/loadWidget.js';
 
@@ -151,6 +152,42 @@ describe('layout', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('Show camera names', () => {
+  it('is on by default, and off hides the names, keeping each as its picture\'s alt', () => {
+    const on = widget([cam('a')]);
+    expect(on.root.classList.contains('no-names')).toBe(false);
+    expect(on.tile('a').querySelector('img')!.alt).toBe('');
+    const off = widget([cam('a'), { id: 'gone', missing: true }], undefined, undefined, { showNames: false });
+    expect(off.root.classList.contains('no-names')).toBe(true);
+    expect(off.tile('a').querySelector('img')!.alt).toBe('Cam a');
+    expect(off.tile('gone').querySelector('img')!.alt).toBe('');
+    off.w.setNames({ a: 'Drive' });
+    expect(off.tile('a').querySelector('img')!.alt).toBe('Drive');
+  });
+
+  it('keeps the caption while renaming', () => {
+    const { root, tile } = widget([cam('a')], undefined, undefined, { showNames: false, renameTiles: true });
+    expect(root.classList.contains('no-names')).toBe(false);
+    expect(tile('a').querySelector('.cw-overlay .wk-rename')).not.toBeNull();
+  });
+
+  it('the mount reads a missing setting as on, and false as off', () => {
+    loadMount('cameras');
+    const hidden = (settings: object) => {
+      const root = document.createElement('div');
+      document.body.append(root);
+      win.mountCamerasWidget({
+        api: () => new Promise(() => {}), on: vi.fn(), ready: vi.fn(), setHeight: vi.fn(), getSettings: () => settings,
+        getDeviceIds: () => ['a'], getWidgetInstanceId: () => 'w1', __: (key: string) => key,
+      }, { root, frame: root });
+      return root.classList.contains('no-names');
+    };
+    expect(hidden({})).toBe(false);
+    expect(hidden({ showNames: true })).toBe(false);
+    expect(hidden({ showNames: false })).toBe(true);
   });
 });
 
@@ -747,6 +784,27 @@ describe('live view off (liveView)', () => {
     await vi.advanceTimersByTimeAsync(100);
     expect(on.querySelector('.cw-tile')!.classList.contains('has-video')).toBe(true);
     expect(off.querySelector('.cw-tile')!.classList.contains('has-video')).toBe(false);
+  });
+});
+
+describe('live view without a snapshot (wk-147)', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); document.head.innerHTML = ''; });
+
+  it('hides the placeholder icon once an Always live camera without snapshots plays', async () => {
+    const style = document.createElement('style');
+    style.textContent = readFileSync('widgets/cameras/public/widget.css', 'utf8');
+    document.head.append(style);
+    stubPeerConnection();
+    const { w, tile } = widget([cam('v', { image: null })], offerApi(), () => Date.now(), { autoLive: 'v' });
+    const icon = () => getComputedStyle(tile('v').querySelector('.cw-icon')!).display;
+    w.resume();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(icon()).not.toBe('none'); // connecting, with no picture yet
+    playing(tile('v'));
+    expect(tile('v').classList.contains('live')).toBe(true);
+    expect(tile('v').classList.contains('loaded')).toBe(false);
+    expect(icon()).toBe('none');
   });
 });
 
