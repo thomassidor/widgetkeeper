@@ -431,7 +431,8 @@
     "batteryLow": "Batterie schwach",
     "batteryOk": "Batterie in Ordnung",
     "low": "Schwach",
-    "ok": "OK"
+    "ok": "OK",
+    "fullScreen": "Vollbild"
   },
   "values": {
     "selectSlots": "Wähle Gerätewerte in den Widget-Einstellungen.",

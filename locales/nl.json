@@ -431,7 +431,8 @@
     "batteryLow": "Batterij bijna leeg",
     "batteryOk": "Batterij in orde",
     "low": "Laag",
-    "ok": "OK"
+    "ok": "OK",
+    "fullScreen": "Volledig scherm"
   },
   "values": {
     "selectSlots": "Kies apparaatwaarden in de widgetinstellingen.",

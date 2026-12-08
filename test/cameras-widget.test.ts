@@ -1190,3 +1190,119 @@ describe('long refresh (battery cameras)', () => {
     expect(api).toHaveBeenCalledWith('POST', '/snapshot', { deviceId: 'a', type: 'image/jpeg', data: 'FRAME' });
   });
 });
+
+describe('full screen from live view, on a web dashboard (wk-149)', () => {
+  /** The browser's full screen: one element at a time, with its event. */
+  function stubFullScreen({ refuse = false } = {}) {
+    const doc = document as any;
+    const set = (node: Element | null) => { doc.fullscreenElement = node; document.dispatchEvent(new Event('fullscreenchange')); };
+    const define = (name: string, value: unknown) => Object.defineProperty(doc, name, { value, configurable: true, writable: true });
+    define('fullscreenEnabled', true);
+    define('fullscreenElement', null);
+    define('exitFullscreen', vi.fn(async () => set(null)));
+    (HTMLElement.prototype as any).requestFullscreen = vi.fn(async function (this: Element) {
+      if (refuse) throw new Error('not allowed');
+      set(this);
+    });
+    return { set };
+  }
+  afterEach(() => {
+    for (const name of ['fullscreenEnabled', 'fullscreenElement', 'exitFullscreen']) delete (document as any)[name];
+    delete (HTMLElement.prototype as any).requestFullscreen;
+  });
+  const full = (tile: HTMLElement) => tile.querySelector<HTMLButtonElement>('.cw-full')!;
+  const live = (extra: object = {}) => {
+    const pcs = stubPeerConnection();
+    const x = widget([cam('a'), cam('b')], offerApi(), undefined, { fullScreen: true, ...extra });
+    x.tile('a').click();
+    return { ...x, pcs };
+  };
+
+  it('has the button only on a web dashboard whose browser can', () => {
+    const can = (extra: object) => widget([cam('a')], undefined, undefined, extra).root.classList.contains('can-full');
+    expect(can({ fullScreen: true })).toBe(false); // no full screen here
+    stubFullScreen();
+    expect(can({ fullScreen: true })).toBe(true);
+    expect(can({})).toBe(false);
+  });
+
+  it('fills the screen and goes back, still live, by the button or a tap on the picture', () => {
+    stubFullScreen();
+    const { tile, pcs } = live();
+    for (const back of [() => full(tile('a')).click(), () => tile('a').click()]) {
+      full(tile('a')).click();
+      expect((document as any).fullscreenElement).toBe(tile('a'));
+      expect(tile('a').classList.contains('full')).toBe(true);
+      expect(full(tile('a')).getAttribute('aria-pressed')).toBe('true');
+      back();
+      expect((document as any).fullscreenElement).toBeNull();
+      expect(tile('a').classList.contains('full')).toBe(false);
+      expect(tile('a').classList.contains('expanded')).toBe(true);
+    }
+    expect(pcs).toHaveLength(1);
+    expect(pcs[0].closed).toBe(false);
+    tile('a').click(); // in the widget, a tap ends live view as before
+    expect(pcs[0].closed).toBe(true);
+  });
+
+  it('leaves full screen when live view ends, and follows Escape', () => {
+    const { set } = stubFullScreen();
+    const { w, tile } = live();
+    full(tile('a')).click();
+    set(null); // Escape
+    expect(tile('a').classList.contains('full')).toBe(false);
+    expect(tile('a').classList.contains('expanded')).toBe(true);
+    full(tile('a')).click();
+    w.pause();
+    expect((document as any).fullscreenElement).toBeNull();
+    expect(tile('a').classList.contains('full')).toBe(false);
+  });
+
+  it('leaves again when live view ended while the browser was switching', () => {
+    const { set } = stubFullScreen();
+    const { tile } = live();
+    tile('a').click();
+    set(tile('a'));
+    expect((document as any).fullscreenElement).toBeNull();
+  });
+
+  it('takes the button away when the browser refuses', async () => {
+    stubFullScreen({ refuse: true });
+    const { root, tile, report } = live();
+    full(tile('a')).click();
+    await vi.waitFor(() => expect(root.classList.contains('can-full')).toBe(false));
+    expect(report).toHaveBeenCalledWith('full screen refused: not allowed', true);
+    expect(tile('a').classList.contains('expanded')).toBe(true);
+  });
+
+  it('reports no height while the frame is as wide as the screen', () => {
+    stubFullScreen();
+    const onHeight = vi.fn();
+    const { w, root, tile } = live({ onHeight });
+    full(tile('a')).click();
+    root.getBoundingClientRect = () => ({ width: 1280, height: 720 } as DOMRect);
+    w.render();
+    expect(onHeight).not.toHaveBeenCalledWith(720);
+    root.getBoundingClientRect = () => ({ width: 320, height: 180 } as DOMRect);
+    full(tile('a')).click();
+    expect(onHeight).toHaveBeenLastCalledWith(180);
+  });
+
+  it('the mount asks for it only inside a web dashboard\'s frame', () => {
+    stubFullScreen();
+    loadMount('cameras');
+    const mount = () => {
+      const root = document.createElement('div');
+      document.body.append(root);
+      win.mountCamerasWidget({
+        api: vi.fn(() => new Promise(() => {})), on: vi.fn(), ready: vi.fn(), setHeight: vi.fn(), getSettings: () => ({}),
+        getDeviceIds: () => ['a'], getWidgetInstanceId: () => 'w1', __: (key: string) => key,
+      }, { root, frame: root });
+      return root.classList.contains('can-full');
+    };
+    vi.stubGlobal('frameElement', null);
+    expect(mount()).toBe(false);
+    vi.stubGlobal('frameElement', document.createElement('iframe'));
+    expect(mount()).toBe(true);
+  });
+});

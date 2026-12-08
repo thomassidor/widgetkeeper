@@ -421,5 +421,20 @@
     "pl": "Nowy widżet, Adaptacyjne skróty: szybkie akcje dla urządzeń, których zwykle używasz o tej porze, wyuczone bez konfiguracji. Kreator widżetów: widżety kontekstowe, które zmieniają się z sytuacją, na przykład pilot, gdy telewizor jest włączony. Kamery: bateria kamery bateryjnej obok jej nazwy. Szybka akcja grupy: kompaktowy styl kafelka. Pulpity web: sekcje łatwiej znaleźć i można je zwinąć, a Gotowe już się nie zawiesza. Naprawiono: nadchodzące ceny prądu zasłonięte czarnym polem na iPadOS 15.",
     "ko": "새 위젯 적응형 바로 가기: 이 시간대에 주로 쓰는 기기의 빠른 실행 버튼을 설정 없이 학습해 보여 줍니다. 위젯 빌더: TV가 켜져 있는 동안 리모컨을 보여 주는 것처럼 상황에 따라 바뀌는 상황 인식 위젯. 카메라: 배터리 카메라의 배터리를 이름 옆에 표시. 그룹 빠른 실행: 컴팩트 타일 스타일. 웹 대시보드: 섹션을 더 쉽게 찾고 접을 수 있으며, 완료가 더 이상 멈추지 않습니다. 수정: iPadOS 15에서 앞으로의 전기 요금이 검은 상자에 가려지던 문제.",
     "ar": "أداة جديدة، اختصارات تكيفية: أزرار إجراءات سريعة للأجهزة التي تستخدمها عادةً في هذا الوقت من اليوم، تتعلمها دون إعداد. منشئ الأدوات: أدوات مدركة للسياق تتغير حسب ما يحدث، مثل جهاز التحكم أثناء تشغيل التلفاز. الكاميرات: بطارية الكاميرا العاملة بالبطارية بجانب اسمها. إجراء سريع للمجموعة: نمط مربع مضغوط. لوحات الويب: أصبح العثور على الأقسام أسهل ويمكن طيّها، ولم يعد زر «تم» يتوقف. تم الإصلاح: أسعار الكهرباء القادمة المخفية خلف مربع أسود على iPadOS 15."
+  },
+  "1.5.1": {
+    "en": "Cameras: a full screen button in live view on web dashboards, a setting to hide the camera names, and the camera icon no longer stays over live video.",
+    "nl": "Camera's: een knop voor volledig scherm in de liveweergave op webdashboards, een instelling om de cameranamen te verbergen, en het camerapictogram blijft niet meer over de livevideo staan.",
+    "de": "Kameras: eine Vollbild-Schaltfläche in der Live-Ansicht auf Web-Dashboards, eine Einstellung zum Ausblenden der Kameranamen, und das Kamerasymbol bleibt nicht mehr über dem Live-Video stehen.",
+    "fr": "Caméras : un bouton plein écran dans la vue en direct sur les tableaux de bord web, un réglage pour masquer les noms des caméras, et l'icône de caméra ne reste plus sur la vidéo en direct.",
+    "it": "Telecamere: un pulsante schermo intero nella vista dal vivo sulle dashboard web, un'impostazione per nascondere i nomi delle telecamere, e l'icona della telecamera non resta più sopra il video dal vivo.",
+    "sv": "Kameror: en helskärmsknapp i livevyn på webbpaneler, en inställning för att dölja kameranamnen, och kameraikonen ligger inte längre kvar över livevideon.",
+    "no": "Kameraer: en fullskjermknapp i direktevisningen på nettdashbord, en innstilling for å skjule kameranavnene, og kameraikonet blir ikke lenger liggende over direktevideoen.",
+    "es": "Cámaras: un botón de pantalla completa en la vista en directo de los paneles web, un ajuste para ocultar los nombres de las cámaras, y el icono de la cámara ya no se queda sobre el vídeo en directo.",
+    "da": "Kameraer: en knap til fuld skærm i livevisningen på webdashboards, en indstilling til at skjule kameranavnene, og kameraikonet bliver ikke længere liggende over livevideoen.",
+    "ru": "Камеры: кнопка полноэкранного режима при просмотре в реальном времени на веб-панелях, настройка, скрывающая названия камер, и значок камеры больше не остаётся поверх живого видео.",
+    "pl": "Kamery: przycisk pełnego ekranu w podglądzie na żywo na pulpitach WWW, ustawienie ukrywające nazwy kamer, a ikona kamery nie zostaje już na obrazie na żywo.",
+    "ko": "카메라: 웹 대시보드의 실시간 보기에 전체 화면 버튼, 카메라 이름을 숨기는 설정을 추가했고, 카메라 아이콘이 실시간 영상 위에 남아 있던 문제를 고쳤습니다.",
+    "ar": "الكاميرات: زر ملء الشاشة في العرض المباشر على لوحات الويب، وإعداد لإخفاء أسماء الكاميرات، ولم تعد أيقونة الكاميرا تبقى فوق الفيديو المباشر."
   }
 }

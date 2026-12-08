@@ -160,9 +160,11 @@
 
     /** Someone is at work, a question is on the screen, or the page has nothing to show yet: no moving on. */
     function holdRotation() {
+      const full = document.fullscreenElement || /** @type {any} */ (document).webkitFullscreenElement;
       return document.hidden || !wd.key || !wd.setup || wd.setup.disabled || wd.setup.passwordRequired
         || /\/edit$/.test(location.hash) || !!(wd.current && wd.current.editing) || !!wd.drag
-        || !!document.querySelector('dialog[open]') || !!(wd.nav && wd.nav.customizing);
+        || !!document.querySelector('dialog[open]') || !!(wd.nav && wd.nav.customizing)
+        || (!!full && full.tagName === 'IFRAME'); // a widget's own full screen: someone is watching a camera
     }
 
     function rotateTick() {

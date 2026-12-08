@@ -431,7 +431,8 @@
     "batteryLow": "Batteria scarica",
     "batteryOk": "Batteria OK",
     "low": "Scarica",
-    "ok": "OK"
+    "ok": "OK",
+    "fullScreen": "Schermo intero"
   },
   "values": {
     "selectSlots": "Scegli i valori nelle impostazioni del widget.",

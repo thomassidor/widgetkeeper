@@ -2,6 +2,13 @@
 
 All notable changes to Widgetkeeper. The version numbers match the Homey app version.
 
+## 1.5.1
+
+### Cameras
+- **Full screen from live view, on web dashboards:** a button beside *Live* fills the screen with the camera. The button or a tap on the picture goes back to the dashboard, still live. It isn't shown where the browser can't do it, such as on an iPhone, nor on Homey's own dashboards. Thanks to Drako74 for asking.
+- **Show camera names:** turn it off if your cameras already write their name or the time in the picture. Thanks to Drako74 for asking.
+- **Fixed:** the camera icon no longer stays over the live video of a camera without a snapshot.
+
 ## 1.5.0
 
 ### New widget: Adaptive Shortcuts

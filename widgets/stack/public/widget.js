@@ -366,6 +366,9 @@
       if (!pages.length) return;
       if (expire()) paint();
       if (document.hidden) return;
+      // A page's camera fills the screen (a web dashboard): someone is watching it, so the stack holds still.
+      const full = document.fullscreenElement || /** @type {any} */ (document).webkitFullscreenElement;
+      if (full && track.contains(full)) userMoved();
       const t0 = now();
       if (t0 < pausedUntil) return;
       const want = wanted();

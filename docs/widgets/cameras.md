@@ -6,6 +6,8 @@
 
 Your cameras as a grid of snapshots that refresh every few seconds (cameras with only a video stream show a still from it). Tap one to watch it live, or pick one to be **Always live**: it plays by itself and fills the widget, a tap shows the other cameras, and it comes back after a minute. Where live video can't play, it stays on snapshots. A battery camera shows its battery beside its name when it runs low: yellow below 20 %, red below 10 % or when the camera reports a low battery.
 
+**Full screen:** on a [web dashboard](../../README.md#web-dashboards), a live camera has a full screen button beside *Live*. The button or a tap on the picture goes back to the dashboard, still live, and another tap ends live view. Browsers that can't fill the screen with a widget, such as the iPhone's, don't show the button, and Homey's own dashboards don't allow it.
+
 **Away from home:** snapshots come through Homey's cloud like everything else, but live video connects straight to the Homey, which Homey's cloud doesn't carry. So live view works on your home network, or away from home through a VPN to it (WireGuard, Tailscale, your router's own VPN). Without one, a tap says *Live view needs your home network or a VPN.*
 
 **Battery cameras:** set **Refresh snapshots every** to anything from 5 minutes to 12 hours. The app then keeps each camera's last picture, so opening a dashboard shows that one and doesn't wake the camera. A new picture is only asked for when one is due and the dashboard is open. A tap still goes live.

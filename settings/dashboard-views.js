@@ -101,7 +101,10 @@
     for (const type of ['fullscreenchange', 'webkitfullscreenchange']) {
       document.addEventListener(type, () => {
         const page = /** @type {any} */ (document);
-        const full = !!(page.fullscreenElement || page.webkitFullscreenElement);
+        const node = page.fullscreenElement || page.webkitFullscreenElement;
+        // A widget's own (a live camera) covers the page: what's behind stays as it was, so nothing moves when it ends.
+        if (node && node.tagName === 'IFRAME') return;
+        const full = !!node;
         document.documentElement.classList.toggle('wd-full', full);
         for (const b of root.querySelectorAll('.wd-full-toggle')) b.replaceChildren(icon(full ? 'fullScreenExit' : 'fullScreen'));
       });
