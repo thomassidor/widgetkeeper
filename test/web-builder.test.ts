@@ -51,6 +51,12 @@ describe('web dashboards: the Widget Builder', () => {
     expect(readFileSync('settings/dashboard-builder.js', 'utf8')).toContain(`const MAX_DESIGNS = ${MAX_DESIGNS};`);
   });
 
+  it("the page's limit for an HTML component is the app's", async () => {
+    const { MAX_HTML } = await import('../lib/customDesigns.js');
+    const { readFileSync } = await import('node:fs');
+    expect(readFileSync('settings/dashboard-builder.js', 'utf8')).toContain(`const MAX_HTML = ${MAX_HTML};`);
+  });
+
   it("the page's Contexts limits and stay times are the app's", async () => {
     const { MAX_CONTEXTS, MAX_CONDS, CONTEXT_STAYS } = await import('../lib/customDesigns.js');
     const { readFileSync } = await import('node:fs');

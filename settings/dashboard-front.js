@@ -689,7 +689,7 @@
             list.busy(true);
             const body = {
               format: backup.format, version: backup.version, app: backup.app, exportedAt: backup.exportedAt,
-              front: backup.front, tileNames: backup.tileNames,
+              front: backup.front, tileNames: backup.tileNames, designs: backup.designs, inputs: backup.inputs,
               dashboards: chosen.map(i => inFile[i]), complete: chosen.length === inFile.length,
             };
             wd.saving = wd.saving.then(async () => {
@@ -699,7 +699,8 @@
                 route(); // the view behind the dialog, with what was restored
                 show(null);
                 // Restored either way: an answer without the counts mustn't turn that into a failure.
-                status.textContent = t('backupRestored', { dashboards: (res && res.dashboards) || 0, widgets: (res && res.widgets) || 0 });
+                status.textContent = t('backupRestored', { dashboards: (res && res.dashboards) || 0, widgets: (res && res.widgets) || 0 })
+                  + (res && res.skippedDesigns ? ` ${t('backupDesignsSkipped', { count: res.skippedDesigns })}` : '');
               } catch (err) {
                 list.busy(false);
                 if (/Not a Widgetkeeper backup/.test(String(err && err.message))) {

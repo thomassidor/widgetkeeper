@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeApi, fakeDevice, fakeHomey, homeyApiMock } from './helpers/fakeHomey.js';
-import { MAX_CONDS, MAX_INPUTS, MAX_CONTEXTS, MAX_PARTS, MAX_STAY, allParts, isEmptyDesign, bindDevice, designCharts, designInputs, designRooms, detachUses, inputValue, readInputs, renewIds, designFlows as designFlowsOf, designSlots, designVariables, readDesign, readPart, ruleHolds, usesDevice } from '../lib/customDesigns.js';
+import { MAX_CONDS, MAX_DESIGNS, MAX_HTML, MAX_INPUTS, MAX_CONTEXTS, MAX_PARTS, MAX_STAY, allParts, isEmptyDesign, bindDevice, designCharts, designInputs, designRooms, detachUses, inputValue, readInputs, renewIds, designFlows as designFlowsOf, designSlots, designVariables, readDesign, readPart, ruleHolds, usesDevice } from '../lib/customDesigns.js';
 import CustomWidgetService, {
   CUSTOM_CHOICE_CARD, CUSTOM_DESIGN_EVENT, CUSTOM_DESIGNS_SETTING, CUSTOM_INPUT_EVENT, CUSTOM_INPUT_VALUES_SETTING, CUSTOM_INPUTS_SETTING, CUSTOM_TAPPED_CARD, spanWindow,
 } from '../lib/CustomWidgetService.js';
@@ -1134,5 +1134,66 @@ describe("a container's fill strength", () => {
     const fill = (kind: string, dim: unknown) => readPart(part('p', kind, { background: { kind: 'color', from: 'blue', dim } }))!.background;
     expect([fill('container', 'half'), fill('container', 'widget'), fill('container', 'x'), fill('shape', 'full')])
       .toEqual([{ kind: 'color', from: 'blue', dim: 'half' }, { kind: 'color', from: 'blue' }, { kind: 'color', from: 'blue' }, { kind: 'color', from: 'blue' }]);
+  });
+});
+
+describe('HTML (1.5.1)', () => {
+  const html = '<style>\n  .a  { color: red }\n</style>\n<pre>a\n\n  b</pre> ';
+
+  it('keeps a snippet exactly as typed, also in a copy, and drops one too long', () => {
+    const p = readPart(part('h', 'html', { html, text: 'x', rules: [{ op: 'is', value: 'on', look: 'hide' }, { op: 'is', value: 'on', look: 'hide', of: { slot: 'a:onoff' } }] }))!;
+    expect(p).toMatchObject({ kind: 'html', html, style: 'none' });
+    expect(p.text).toBeUndefined();
+    expect(p.rules).toHaveLength(1); // no value of its own: only the rule on another
+    expect(renewIds(p).html).toBe(html);
+    expect(bindDevice(p, 'dev').html).toBe(html);
+    expect(readPart(part('h', 'html', { html: 'x'.repeat(MAX_HTML) }))!.html).toHaveLength(MAX_HTML);
+    for (const bad of ['x'.repeat(MAX_HTML + 1), 7, undefined]) expect(readPart(part('h', 'html', { html: bad }))!.html).toBe('');
+    const { service } = setup([{ id: 'd', name: 'D', grid: 12, parts: [p] }]);
+    expect(service.duplicate('d').parts[0].html).toBe(html);
+  });
+});
+
+describe("a backup's designs (1.5.1)", () => {
+  const designs = [
+    { id: 'main', name: 'Main', grid: 12, parts: [part('h', 'html', { html: '<b>Hi</b>' }), part('u', 'use', { ready: 'linked' }), part('e', 'each', { ready: 'repeated', devices: ['a'] }), part('t', 'text', { text: 'x', bind: { text: 'note' } })] },
+    { id: 'other', name: 'Other', grid: 12, parts: [part('t', 'text', { text: 'x', bind: { text: 'price' } })] },
+    { id: 'linked', name: 'Linked', ready: true, grid: 12, parts: [part('r', 'button', { actions: [{ do: 'input', input: 'away', value: 'toggle' }] })] },
+    { id: 'repeated', name: 'Repeated', ready: true, grid: 12, parts: [part('r', 'html', { html: 'R' })] },
+  ];
+  const file = () => JSON.parse(JSON.stringify(setup(designs).service.backupOf(['main', 'gone'])));
+
+  it('are those asked for, with their ready-mades and the Flow inputs they use', () => {
+    const b = file();
+    expect(b.designs.map((d: any) => d.id)).toEqual(['main', 'linked', 'repeated']);
+    expect(b.inputs.map((x: any) => x.id).sort()).toEqual(['away', 'note']);
+  });
+
+  it('come back on an empty Homey, an input numbered where its name is taken', () => {
+    const { service } = setup([], [], {}, [{ id: 'mine', name: 'NOTE', type: 'number' }]);
+    expect(service.restoreFrom(file(), ['main'])).toEqual({ designs: 3, skipped: 0 });
+    expect(service.get('main')!.parts[0].html).toBe('<b>Hi</b>');
+    expect(service.get('main')!.parts[3].bind).toEqual({ text: 'note' });
+    expect(service.inputs().map(x => [x.id, x.name])).toEqual(expect.arrayContaining([['mine', 'NOTE'], ['note', 'Note 2']]));
+  });
+
+  it('replace a stored one in place, keep the inputs here, leave the others and tell the widgets', () => {
+    const { service, homey } = setup([...designs.map(d => (d.id === 'main' ? { ...d, name: 'Changed', parts: [] } : d)), { id: 'user', name: 'User', grid: 12, parts: [part('u', 'use', { ready: 'linked' })] }]);
+    service.saveInput({ id: 'note', name: 'Renamed' });
+    homey.api.realtime.mockClear();
+    const b = file();
+    b.designs.push({ id: 'stray', name: 'Not shown by a restored dashboard', parts: [] });
+    expect(service.restoreFrom(b, ['main'])).toEqual({ designs: 3, skipped: 0 });
+    expect(service.all().map(d => d.name)).toEqual(['Main', 'Other', 'Linked', 'Repeated', 'User']);
+    expect(service.inputs().find(x => x.id === 'note')!.name).toBe('Renamed');
+    expect(homey.api.realtime.mock.calls.map((c: any[]) => c[1].id).sort()).toEqual(['linked', 'main', 'repeated', 'user']);
+  });
+
+  it('are skipped without room, and a file without any changes nothing', () => {
+    const full = Array.from({ length: MAX_DESIGNS }, (_, i) => ({ id: `d${i}`, name: `D${i}`, grid: 12, parts: [] }));
+    const { service } = setup(full);
+    expect(service.restoreFrom(file(), ['main'])).toEqual({ designs: 0, skipped: 3 });
+    for (const bad of [{}, { designs: 'x' }, { designs: [null, 3, { id: '__proto__', parts: [] }] }]) expect(service.restoreFrom(bad, ['main'])).toEqual({ designs: 0, skipped: 0 });
+    expect(service.all()).toHaveLength(MAX_DESIGNS);
   });
 });

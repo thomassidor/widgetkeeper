@@ -247,6 +247,7 @@ interface Window {
   customYesNoWords: [string[], string[]];
   customLookOf: (part: any, value: unknown, flow: any, valueOf?: (source: any) => unknown) => { color: string | null, tint: boolean, hidden: boolean };
   customFormula: (src: string) => ((inputs: Record<string, number>) => number) | null;
+  customHtmlDoc: (html: string, look: { dark: boolean, ink: string, font: string }) => string;
   customBindPart: (part: any, deviceId: string, prefix: string) => any;
   createPriceWidget: (root: HTMLElement, opts?: object) => any;
   electricityPriceLevel: (price: number | null, prices: (number | null)[]) => 'low' | 'medium' | 'high' | null;

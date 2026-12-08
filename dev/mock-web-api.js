@@ -431,10 +431,12 @@ function mockWebApi({ lang = 'en', dashboards = [], front: frontIn = {}, zones =
       if (Array.isArray(body.order)) dashboards.sort((a, b) => body.order.indexOf(a.id) - body.order.indexOf(b.id));
       return { dashboards, front };
     }
+    // The designs the dashboards' widgets show (the app adds their ready-mades and Flow inputs).
+    const designsOf = list => designs.filter(d => list.some(x => x.columns.flat().some(w => w.type === 'custom' && w.settings && w.settings.design && w.settings.design.id === d.id)));
     if (p === '/web/backup' && method === 'GET') {
       const ids = q.has('ids') ? q.get('ids').split(',').filter(Boolean) : null;
       const chosen = ids ? dashboards.filter(d => ids.includes(d.id)) : dashboards;
-      return { format: 'widgetkeeper-web-dashboards', version: 1, app: '1.0.2', exportedAt: new Date().toISOString(), dashboards: chosen, front, tileNames: {} };
+      return { format: 'widgetkeeper-web-dashboards', version: 1, app: '1.0.2', exportedAt: new Date().toISOString(), dashboards: chosen, front, tileNames: {}, designs: designsOf(chosen), inputs: [] };
     }
     if (p === '/web/backup' && method === 'PUT') {
       // As the app: a stored id is replaced in place, a new one added while there's room; the others stay.
@@ -448,7 +450,11 @@ function mockWebApi({ lang = 'en', dashboards = [], front: frontIn = {}, zones =
         widgets += d.columns.flat().length;
       }
       if (body.complete === true) front = { widgets: !(body.front && body.front.widgets === false), sections: (body.front && body.front.sections) || [] };
-      return { dashboards: restored, widgets, skipped };
+      for (const d of body.designs || []) {
+        const i = designs.findIndex(x => x.id === d.id);
+        if (i >= 0) designs[i] = d; else designs.push(d);
+      }
+      return { dashboards: restored, widgets, skipped, designs: (body.designs || []).length, skippedDesigns: 0 };
     }
     // A dashboard's code: the made-up codes' digits are in `MOCK_CODES`; five wrong ones in a row lock it 30 s.
     const unlock = p.match(/^\/web\/dashboards\/([^/]+)\/unlock$/);

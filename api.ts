@@ -445,7 +445,7 @@ const api = {
     return app.web.backup(query?.ids === undefined ? undefined : idList(query.ids));
   },
 
-  /** The front page's edit mode: restores a backup's dashboards, keeping the others; answers `{dashboards, widgets, skipped}`. */
+  /** The front page's edit mode: restores a backup's dashboards, keeping the others; answers `{dashboards, widgets, skipped, designs, skippedDesigns}`. */
   async putWebBackup({ homey, query, body }: { homey: Homey, query?: Record<string, string>, body: unknown }) {
     const app = homey.app as WidgetkeeperApp;
     assertWebSession(app, query);

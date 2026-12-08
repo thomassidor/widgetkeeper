@@ -39,7 +39,7 @@
       ['container', 'layout', 'group', 4, 3], ['text', 'layout', 'type', 4, 1], ['icon', 'layout', 'star', 1, 1],
       ['shape:rect', 'layout', 'square', 4, 1], ['shape:circle', 'layout', 'circle', 1, 1], ['shape:line', 'layout', 'minus', 4, 1],
       ['calc', 'show', 'calculator', 2, 1],
-      ['image', 'layout', 'picture', 2, 2], ['ring', 'show', 'ring', 2, 2], ['repeat', 'show', 'list', 4, 2],
+      ['image', 'layout', 'picture', 2, 2], ['html', 'layout', 'code', 4, 2], ['ring', 'show', 'ring', 2, 2], ['repeat', 'show', 'list', 4, 2],
       ['state', 'control', 'bookmark', 2, 1], ['segments', 'show', 'segments', 4, 2], ['chart', 'show', 'chart', 4, 2],
       ['each', 'layout', 'stack', 4, 2],
       // The sizes in guide cells, kept in the top grid's.
@@ -54,6 +54,7 @@
      * they don't show up in the widgets' icon pickers.
      */
     const BUILDER_ICONS = {
+      code: 'M16 18l6-6-6-6M8 6l-6 6 6 6',
       slider: 'M2 12h6M16 12h6M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0z',
       ring: 'M12 2a10 10 0 1 1-10 10M12 7a5 5 0 1 1-5 5',
       segments: 'M2 8h5v8H2zM9.5 8h5v8h-5zM17 8h5v8h-5z',
@@ -110,7 +111,7 @@
     const MAX_REFS = 6;
     const INPUT_NAMES = 'abcdefghijkl';
     /** Kinds without a value of their own: each rule names the value it checks (lib/customDesigns.ts' VALUELESS_KINDS). */
-    const VALUELESS_KINDS = ['shape', 'text', 'icon', 'button', 'container', 'image'];
+    const VALUELESS_KINDS = ['shape', 'text', 'icon', 'button', 'container', 'image', 'html'];
     /** The kinds another component may read (a `{part}` source): lib/customDesigns.ts' SOURCE_KINDS. */
     const SOURCE_KINDS = ['calc', 'state', 'repeat'];
     const ACTION_KINDS = ['set', 'variable', 'flow', 'dashboard', 'url', 'state', 'input'];
@@ -118,6 +119,17 @@
     const MAX_PAGES = 6;
     const MAX_RINGS = 3;
     const MAX_SEGMENTS = 6;
+    const MAX_HTML = 20000;
+    /** What a new HTML component starts with: something that moves, in the widget's own text colour. */
+    const HTML_START = [
+      '<style>',
+      '  .dot { width: 24px; height: 24px; border-radius: 50%; background: #2f8df6; animation: move 2s ease-in-out infinite alternate; }',
+      '  .dark .dot { background: #71d51b; }',
+      '  @keyframes move { to { transform: translateX(120px); } }',
+      '</style>',
+      '<div class="dot"></div>',
+      '<p>HTML</p>',
+    ].join('\n');
     /** lib/customDesigns.ts' ELEMENTS and TAP_KINDS: the parts that can be turned off, and the kinds a tap can act on. */
     const ELEMENTS = {
       switch: ['icon', 'name'], stepper: ['name'], choice: ['name'], variable: ['name'],
@@ -125,7 +137,7 @@
     };
     /** Kinds whose name, left empty, is their device's, variable's or Flow's. */
     const NAMED_KINDS = [...new Set([...SLOT_KINDS, ...VARIABLE_KINDS, 'button'])];
-    const TAP_KINDS = ['container', 'text', 'icon', 'shape', 'image', 'ring', 'segments', 'sparkline', 'arc', 'bar', 'chart'];
+    const TAP_KINDS = ['container', 'text', 'icon', 'shape', 'image', 'html', 'ring', 'segments', 'sparkline', 'arc', 'bar', 'chart'];
     /** lib/customDesigns.ts' ICON_KINDS: the kinds that draw an icon (a Ring only with one in its middle). */
     const ICON_KINDS = ['switch', 'button', 'state', 'ring', 'icon'];
     const drawsIcon = p => ICON_KINDS.includes(p.kind) && (p.kind !== 'ring' || p.center === 'icon');
@@ -3135,7 +3147,8 @@
       if (kind === 'choice') p.choices = [];
       if (kind === 'stepper') p.step = 0.5;
       if (kind === 'sparkline') p.span = '24h';
-      if (['sparkline', 'arc', 'bar', 'calc'].includes(kind)) p.style = 'none';
+      if (['sparkline', 'arc', 'bar', 'calc', 'html'].includes(kind)) p.style = 'none';
+      if (kind === 'html') p.html = HTML_START;
       if (kind === 'icon') p.icon = 'star';
       if (kind === 'shape') {
         p.style = 'none'; p.shape = shape || 'rect'; p.background = { kind: 'none' }; p.opacity = 100;
@@ -3406,6 +3419,22 @@
     /** How many components a design has, on every canvas, those in containers too. */
     const designPartCount = d => canvasesOf(d).flatMap(c => c.parts).reduce((n, p) => n + 1 + (p.parts ? p.parts.length : 0), 0);
 
+    /** An HTML component's snippet, kept as typed; one too long stays in the field, unsaved, and the hint says so. */
+    function htmlRow(body, p) {
+      const area = textInput(p.html, (v) => {
+        const long = v.length > MAX_HTML;
+        hint.textContent = long ? t('builderHtmlLong', { max: MAX_HTML.toLocaleString() }) : t('builderHtmlHint');
+        hint.classList.toggle('wdb-bad', long);
+        if (!long) change(() => { p.html = v; }, { preview: false });
+      }, { multi: true });
+      area.classList.add('wdb-code');
+      area.spellcheck = false;
+      area.setAttribute('autocapitalize', 'off');
+      const r = row(t('builderHtml'), area, t('builderHtmlHint'));
+      const hint = r.querySelector('.wd-hint');
+      body.append(r);
+    }
+
     function partTab(body, p, parent) {
       const set = (fn, opts) => change(fn, opts);
       if (p.kind === 'text') {
@@ -3466,6 +3495,7 @@
         body.append(row(t('builderFollows'), follow, t('builderFollowsHint')));
       }
       if (p.kind === 'image') imageRows(body, p);
+      if (p.kind === 'html') htmlRow(body, p);
       if (p.kind === 'ring') ringRows(body, p);
       if (p.kind === 'repeat') repeatRows(body, p);
       if (p.kind === 'segments') segmentRows(body, p);
@@ -4326,7 +4356,7 @@
       body.append(shownRow(p));
       // Background: a calculated value has none; a shape is its own.
       if (p.kind !== 'shape') {
-        const style = ['tile', 'pill', 'none', 'postit'].includes(p.style) && (p.style !== 'postit' || p.kind === 'text') ? p.style : (p.tile === false || ['text', 'icon', 'sparkline', 'arc', 'bar', 'each'].includes(p.kind) ? 'none' : 'tile');
+        const style = ['tile', 'pill', 'none', 'postit'].includes(p.style) && (p.style !== 'postit' || p.kind === 'text') ? p.style : (p.tile === false || ['text', 'icon', 'html', 'sparkline', 'arc', 'bar', 'each'].includes(p.kind) ? 'none' : 'tile');
         // A Text may also be Notes' Post-it.
         const styles = [['tile', t('builderStyleTile')], ['pill', t('builderStylePill')], ['none', t('builderStyleNone')], ...(p.kind === 'text' ? [['postit', t('builderStylePostit')]] : [])];
         body.append(row(t('builderStyle'), segs(styles, style, v => quiet(() => { p.style = v; delete p.tile; })), t(p.kind === 'container' && style !== 'tile' ? `builderBoxStyleHint_${style}` : `builderStyleHint_${style}`)));

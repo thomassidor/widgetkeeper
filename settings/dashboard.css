@@ -1605,6 +1605,9 @@ label.wdb-input-opt { cursor: pointer; }
 .wdb-replace-line { display: flex; align-items: center; gap: 8px; }
 .wdb-replace-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; line-height: 20px; }
 .wdb-code { width: 100%; min-height: 160px; box-sizing: border-box; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; line-height: 16px; resize: vertical; margin: 8px 0; }
+/* An HTML component's snippet, in the inspector (whose own fields are short). */
+.wdb .wdb-sec textarea.wdb-code { height: 260px; min-height: 120px; margin: 0; font-size: 12px; line-height: 16px; white-space: pre; overflow: auto; }
+.wd-hint.wdb-bad { color: var(--wd-red); }
 .wdb-keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: center; font-size: 14px; line-height: 20px; }
 .wdb-key {
   justify-self: start; padding: 1px 6px; border-radius: 6px; border: 1px solid var(--wd-line); background: var(--wd-raised);

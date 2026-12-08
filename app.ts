@@ -196,7 +196,7 @@ export default class WidgetkeeperApp extends Homey.App {
     this.registerDaysSinceFlows();
     this.daysSince.start();
     this.tileNames = new TileNameService(this.homey, debug);
-    this.web = new WebDashboardService(this.homey, log, widgetAutocompletes(this), this.tileNames);
+    this.web = new WebDashboardService(this.homey, log, widgetAutocompletes(this), this.tileNames, this.custom);
     this.adoptOldTileNames();
     this.webSync = new WebSyncService(this.homey, { web: this.web, tileNames: this.tileNames, key: this.apiKey }, log, debug);
     this.webSync.start();

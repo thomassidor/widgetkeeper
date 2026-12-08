@@ -9,6 +9,12 @@ All notable changes to Widgetkeeper. The version numbers match the Homey app ver
 - **Show camera names:** turn it off if your cameras already write their name or the time in the picture. Thanks to Drako74 for asking.
 - **Fixed:** the camera icon no longer stays over the live video of a camera without a snapshot.
 
+### Widget Builder
+- **HTML component:** paste your own HTML, CSS or SVG, animations included, and combine it with the other components. Scripts don't run, so a snippet can't reach your dashboard, your API key or Homey. Thanks to Daniel_Fille for asking.
+
+### Web dashboards
+- **Backup** now includes the Widget Builder designs the dashboards show, with their ready-mades and Flow inputs. Restoring replaces a design that's still there with the file's.
+
 ## 1.5.0
 
 ### New widget: Adaptive Shortcuts
