@@ -142,7 +142,7 @@ function mockWebApi({ lang = 'en', dashboards = [], front: frontIn = {}, zones =
   }
 
   /** The Widget Builder's library: the made-up designs, when mock-custom.js is loaded. */
-  const designs = window.mockCustomState ? ['living', 'container', 'free', 'controls', 'blocks', 'more', 'split', 'bare', 'contexts'].map(s => window.mockCustomState(s).design) : [];
+  const designs = window.mockCustomState ? ['living', 'container', 'free', 'controls', 'blocks', 'more', 'split', 'bare', 'contexts', 'evening'].map(s => window.mockCustomState(s).design) : [];
 
   /** The Widget Builder's Flow inputs (lib/CustomWidgetService.ts' `inputSummary()`), kept for the page's life. */
   const inputs = [

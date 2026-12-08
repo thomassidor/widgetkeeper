@@ -3,7 +3,8 @@ A reply in the Homey Community topic (homeyCommunityTopicId 160453) announcing 1
 Paste everything below this comment into the forum editor.
 
 - Post it once 1.5.0 is released to Test, so the link opens 1.5.0. The full list and the widget pages are on
-  GitHub main: merge v1.5.0 into main and push before posting. No images.
+  GitHub main: merge v1.5.0 into main and push before posting. The poster is docs/whats-next-1.5.0.png: upload it to
+  the post.
 -->
 
 ## :test_tube: Widgetkeeper 1.5.0 is in testing

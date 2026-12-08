@@ -8,7 +8,8 @@ Paste everything below this comment into the forum editor.
   page on GitHub, in two groups: the Live version (the App Store's) and what's only in the Test version. When a version
   goes live, move its widgets up and update both version numbers.
 - The Widget Builder's section shows docs/forum/builder-examples.jpg (the 1.4.0 teaser's Made with panel, cropped) and
-  docs/forum/web-builder.jpg (docs/web/builder.png on the brand background, as `npm run forum-images` makes it).
+  docs/forum/web-builder.jpg (docs/web/builder.png on the brand background, as `npm run forum-images` makes it), and docs/forum/web-contexts.jpg
+  (docs/web/contexts.png alike: a context aware widget, 1.5.0).
 - The post opens with the seven example dashboards as a carousel. They and the web dashboards are docs/forum/*.jpg (`npm run forum-images`), 1380 wide, shown at 690.
 -->
 
@@ -69,6 +70,8 @@ How it works: https://github.com/thomassidor/widgetkeeper/blob/main/docs/widgets
 ![Four widgets made with the Widget Builder|690x242](https://raw.githubusercontent.com/thomassidor/widgetkeeper/main/docs/forum/builder-examples.jpg)
 
 ![The Widget Builder on the web dashboards|690x470](https://raw.githubusercontent.com/thomassidor/widgetkeeper/main/docs/forum/web-builder.jpg)
+
+![A context aware widget in the Widget Builder|690x470](https://raw.githubusercontent.com/thomassidor/widgetkeeper/main/docs/forum/web-contexts.jpg)
 
 [/grid]
 
