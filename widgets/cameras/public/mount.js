@@ -14,6 +14,9 @@ window.mountCamerasWidget = function (Homey, { root, frame }) {
   const pickedId = (item) => (typeof item?.id === 'string' && item.id && item.id !== 'none' ? item.id : null);
   // Only by Flow: no picture is ever due by time.
   const snapshotMs = settings.refresh === 'flow' ? Infinity : (Number(settings.refresh) || 10) * 1000;
+  // Full screen only on a web dashboard, whose page (the same origin) frames the widget and allows it; Homey's apps don't.
+  let onWebDashboard = false;
+  try { onWebDashboard = !!window.frameElement; } catch (e) { /* another origin's frame */ }
   let snapshotTimer = null;
   let visible = true; // false while the Smart Stack shows another page
 
@@ -30,6 +33,7 @@ window.mountCamerasWidget = function (Homey, { root, frame }) {
     showNames: settings.showNames !== false,
     battery: settings.battery,
     batteryPercent: settings.batteryPercent !== false,
+    fullScreen: onWebDashboard,
     api:(method, path, body) => Homey.api(method, path, body),
     report: (text, warn) => { Homey.api('POST', '/report', { text, warn: !!warn }).catch(() => {}); },
     onHeight: link.setHeight,

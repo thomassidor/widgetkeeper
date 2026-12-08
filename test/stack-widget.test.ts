@@ -143,6 +143,18 @@ describe('rotation', () => {
     expect(id()).toBe('p0');
   });
 
+  it("holds still while a page's camera is full screen, and for a while after", () => {
+    const { id, slides } = stack();
+    Object.defineProperty(document, 'fullscreenElement', { value: slides[0].root, configurable: true });
+    vi.advanceTimersByTime(5 * 60e3);
+    expect(id()).toBe('p0');
+    delete (document as any).fullscreenElement;
+    vi.advanceTimersByTime(50e3);
+    expect(id()).toBe('p0');
+    vi.advanceTimersByTime(20e3);
+    expect(id()).toBe('p1');
+  });
+
   it("doesn't rotate with 'never'", () => {
     const { id } = stack({ intervalMs: 0 });
     vi.advanceTimersByTime(10 * 60e3);

@@ -431,7 +431,8 @@
     "batteryLow": "Batterie faible",
     "batteryOk": "Batterie OK",
     "low": "Faible",
-    "ok": "OK"
+    "ok": "OK",
+    "fullScreen": "Plein écran"
   },
   "values": {
     "selectSlots": "Choisissez des valeurs dans les réglages du widget.",

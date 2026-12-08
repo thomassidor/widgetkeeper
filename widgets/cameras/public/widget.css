@@ -94,6 +94,22 @@ html, body { background: transparent !important; }
 .cw-tile.live .cw-chip { display: block; background: var(--cw-red); animation: none; }
 @keyframes cw-pulse { from { opacity: .4; } to { opacity: 1; } }
 
+/* Full screen, right of LIVE on a web dashboard (`can-full`) while a camera is live: 24 px to see, 44 px to tap. */
+.cw-full {
+  display: none; position: relative; flex-shrink: 0; width: 24px; height: 24px; margin: -4px -4px -4px 0; padding: 3px;
+  border: 0; border-radius: 4px; color: #FFFFFF; background: rgba(0, 0, 0, .45); cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.cw-full::before { content: ''; position: absolute; inset: -10px; }
+.cw.can-full .cw-tile.expanded .cw-full { display: block; }
+.cw-full:focus-visible { outline: 2px solid #FFFFFF; }
+.cw-full-icon { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* The browser itself sizes the tile to the screen. */
+.cw-tile.full { border-radius: 0; background: #000000; }
+.cw-tile.full .cw-overlay { padding: 24px 20px 16px; }
+.cw-tile.full .cw-full { width: 36px; height: 36px; padding: 6px; margin: -8px -4px -8px 0; }
+.cw-tile.full .cw-full-icon { width: 24px; height: 24px; }
+
 /*
  * The battery (a battery camera's, by the `battery` setting): right of the name on a dark pill, so it reads on any
  * picture and on the plain tile; the glyph and percentage white, yellow when low, red when nearly empty.

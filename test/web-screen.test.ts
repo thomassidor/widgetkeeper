@@ -265,6 +265,15 @@ describe('The page\'s screen part, running', () => {
     vi.advanceTimersByTime(4000);
     expect(location.hash).toBe('#/d/a');
 
+    // A widget's own full screen (a live camera) holds it; the dashboard's own doesn't.
+    Object.defineProperty(document, 'fullscreenElement', { value: document.createElement('iframe'), configurable: true, writable: true });
+    vi.advanceTimersByTime(30000);
+    expect(location.hash).toBe('#/d/a');
+    (document as any).fullscreenElement = document.documentElement;
+    vi.advanceTimersByTime(12000);
+    expect(location.hash).toBe('#/d/b');
+    delete (document as any).fullscreenElement;
+
     // The editor: stays.
     location.hash = '#/d/a/edit';
     vi.advanceTimersByTime(30000);

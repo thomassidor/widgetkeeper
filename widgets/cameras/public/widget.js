@@ -10,10 +10,12 @@
  * Infinity) only the Flow card takes a new one. A battery camera's caption shows its battery when it's low (or always,
  * or never: the `battery` setting): yellow below 20 %, red below 10 % or with its low-battery alarm on.
  * `showNames` off leaves the name off the pictures, for cameras that write text in them.
+ * On a web dashboard (`fullScreen`) a live camera has a button for the browser's full screen; a tap there goes back to
+ * the widget, still live.
  * Plain browser JS (served as-is).
  */
 (function () {
-  const { el, tileNames, timeFormatter, batteryLevel, batteryFill, batteryGlyph, onTap, touchGuard, messageLine, openVideoStream, playCameraStream, STREAM_NEXT_MS, STREAM_LAST_MS } = window.WidgetkeeperKit; // ../spacer/kit.js, loaded first
+  const { el, tileNames, timeFormatter, batteryLevel, batteryFill, batteryGlyph, svgIcon, onTap, touchGuard, messageLine, openVideoStream, playCameraStream, STREAM_NEXT_MS, STREAM_LAST_MS } = window.WidgetkeeperKit; // ../spacer/kit.js, loaded first
   'use strict';
 
   const LIVE_MAX_MS = 5 * 60e3; // the default, and for a missing or unknown `liveFor`
@@ -26,6 +28,10 @@
   const KEPT_FROM_MS = 5 * 60e3; // a `refresh` from this up: the app keeps each picture, and a camera is only asked when one is due
   const KEPT_RETRY_MS = 5 * 60e3; // and a picture that didn't come isn't asked for again sooner
   const GRAB_WIDTH = 640; // px; a grabbed frame is scaled down to this
+
+  // The web dashboards' own full screen icons (settings/dashboard.js).
+  const FULL_ICON = { d: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5' };
+  const FULL_EXIT_ICON = { d: 'M9 4v5H4M15 4v5h5M20 15h-5v5M4 15h5v5' };
 
   const DEFAULT_STRINGS = {
     selectDevices: 'Select cameras in the widget settings.',
@@ -42,6 +48,7 @@
     batteryOk: 'Battery OK',
     low: 'Low',
     ok: 'OK',
+    fullScreen: 'Full screen',
   };
 
   /** The `battery` setting: when a camera's tile shows its battery. A missing or unknown value is `low`. */
@@ -107,7 +114,7 @@
    *   report?: (text: string, warn?: boolean) => void, onHeight?: (h: number) => void,
    *   now?: () => number, renameTiles?: boolean, onRename?: (key: string, name: string) => Promise<any>,
    *   liveView?: boolean, liveFor?: string, autoLive?: string, layout?: string, timeFormat?: string,
-   *   showNames?: boolean, battery?: string, batteryPercent?: boolean }} opts
+   *   showNames?: boolean, battery?: string, batteryPercent?: boolean, fullScreen?: boolean }} opts
    */
   function createCamerasWidget(root, opts = {}) {
     const t = window.WidgetkeeperKit.translator('cameras', DEFAULT_STRINGS, opts);
@@ -122,6 +129,9 @@
     const autoId = liveView && typeof opts.autoLive === 'string' && opts.autoLive ? opts.autoLive : null;
     const showBattery = batteryMode(opts.battery);
     const batteryPercent = opts.batteryPercent !== false;
+    // Safari on an iPad may only have the webkit-prefixed calls; an iPhone's has none for an element, so no button there.
+    const page = /** @type {any} */ (document);
+    const canFull = opts.fullScreen === true && !!(page.fullscreenEnabled || page.webkitFullscreenEnabled);
 
     let devices = []; // [{ id, name, icon, image: { id, url, lastUpdated } | null, video, videos, h265, battery: { level, low } | null } | { id, missing }]
     // What failed: a lasting message replaces the content, a transient one goes by itself.
@@ -167,7 +177,7 @@
     const messageEl = el('div', { class: 'cw-message', dir: 'auto' }, root);
     /**
      * @type {Map<string, {tile: HTMLElement, img: HTMLImageElement, video: HTMLVideoElement, icon: HTMLElement,
-     *   name: HTMLElement, battery: HTMLElement, batteryKey: string, badge: HTMLElement, note: HTMLElement, loadedAt: number, noteTimer: any,
+     *   name: HTMLElement, battery: HTMLElement, batteryKey: string, full: HTMLElement, badge: HTMLElement, note: HTMLElement, loadedAt: number, noteTimer: any,
      *   grabAt: number | null, grabFailed: boolean, askedAt: number | null, frameRead: boolean, due: boolean}>}
      */
     const tiles = new Map();
@@ -453,10 +463,53 @@
       reportHeight();
     }
 
+    /** This widget's tile that fills the screen, or null. */
+    function fullTile() {
+      const node = page.fullscreenElement || page.webkitFullscreenElement;
+      return node && grid.contains(node) ? node : null;
+    }
+
+    function leaveFull() {
+      if (!fullTile()) return;
+      const p = (page.exitFullscreen || page.webkitExitFullscreen).call(page);
+      if (p && p.catch) p.catch(() => { /* already left */ });
+    }
+
+    /** The button: the live tile fills the screen, or goes back into the widget, still live. */
+    function toggleFull(id) {
+      if (fullTile()) { leaveFull(); return; }
+      const tile = tiles.get(id);
+      if (!tile || !live || live.id !== id) return;
+      const node = /** @type {any} */ (tile.tile);
+      const p = (node.requestFullscreen || node.webkitRequestFullscreen).call(node);
+      if (p && p.catch) {
+        p.catch((err) => {
+          if (!live || live.id !== id) return; // live view ended meanwhile
+          root.classList.remove('can-full'); // the browser won't: no button that does nothing
+          report(`full screen refused: ${err && err.message ? err.message : err}`, true);
+        });
+      }
+    }
+
+    /** Full screen came or went, also by Escape or the browser's own gesture. */
+    function fullChanged() {
+      const full = fullTile();
+      for (const [id, tile] of tiles) {
+        const on = tile.tile === full;
+        if (tile.tile.classList.contains('full') === on) continue;
+        tile.tile.classList.toggle('full', on);
+        tile.full.setAttribute('aria-pressed', String(on));
+        tile.full.replaceChildren(svgIcon(on ? FULL_EXIT_ICON : FULL_ICON, 'cw-full-icon'));
+        if (on && !(live && live.id === id)) leaveFull(); // live view ended while the browser was switching
+      }
+      reportHeight();
+    }
+
     function stopLive(refreshAfter = true) {
       if (!live) return;
       const l = live;
       live = null;
+      leaveFull();
       clearTimeout(l.maxTimer);
       const tile = tiles.get(l.id);
       if (tile) {
@@ -584,6 +637,7 @@
     function press(id) {
       const d = devices.find(x => x.id === id);
       if (!liveView || !d || 'missing' in d || !d.video || names.renaming) return;
+      if (fullTile()) { leaveFull(); return; } // one step back: live in the widget
       resumeId = null;
       const wasLive = live && live.id === id;
       stopLive();
@@ -606,17 +660,20 @@
       battery.style.display = 'none';
       const chip = el('span', { class: 'cw-chip' }, overlay);
       chip.textContent = t('live');
+      const full = el('button', { class: 'cw-full', type: 'button', 'aria-label': t('fullScreen'), title: t('fullScreen'), 'aria-pressed': 'false' }, overlay);
+      full.append(svgIcon(FULL_ICON, 'cw-full-icon'));
       const badge = el('span', { class: 'cw-badge' }, node);
       badge.style.display = 'none';
       const noteEl = el('span', { class: 'cw-note', dir: 'auto' }, node);
       noteEl.style.display = 'none';
       tile = {
-        tile: node, img, video, icon, name, battery, batteryKey: '', badge, note: noteEl, loadedAt: 0, noteTimer: null,
+        tile: node, img, video, icon, name, battery, batteryKey: '', full, badge, note: noteEl, loadedAt: 0, noteTimer: null,
         grabAt: null, grabFailed: false, askedAt: null, frameRead: false, due: false,
       };
 
       // A tap (the kit's, as Quick Actions'): a drag is left to the dashboard, so it still scrolls.
       onTap(node, () => press(id), { keys: false, guard: touches });
+      onTap(full, () => toggleFull(id), { keys: false, stop: true, guard: touches });
       tiles.set(id, tile);
       return tile;
     }
@@ -650,7 +707,17 @@
       node.setAttribute('title', label);
     }
 
-    const reportHeight = window.WidgetkeeperKit.heightReporter(root, opts);
+    const heightChanged = window.WidgetkeeperKit.heightReporter(root, opts);
+    /** Not in full screen, where the frame is as wide as the screen: the dashboard behind would jump. */
+    function reportHeight() {
+      if (!fullTile()) heightChanged();
+    }
+    if (canFull) {
+      root.classList.add('can-full');
+      for (const type of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(type, fullChanged);
+      window.addEventListener('resize', reportHeight); // the frame may get its own width back only after the event
+    }
+
     function render() {
       const ids = new Set(devices.map(d => d.id));
       for (const [id, tile] of tiles) {

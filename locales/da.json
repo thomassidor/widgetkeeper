@@ -431,7 +431,8 @@
     "batteryLow": "Lavt batteri",
     "batteryOk": "Batteri OK",
     "low": "Lavt",
-    "ok": "OK"
+    "ok": "OK",
+    "fullScreen": "Fuld skærm"
   },
   "values": {
     "selectSlots": "Vælg enhedsværdier i widgetindstillingerne.",

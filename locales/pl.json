@@ -431,7 +431,8 @@
     "batteryLow": "Słaba bateria",
     "batteryOk": "Bateria OK",
     "low": "Niski",
-    "ok": "OK"
+    "ok": "OK",
+    "fullScreen": "Pełny ekran"
   },
   "values": {
     "selectSlots": "Wybierz wartości w ustawieniach widżetu.",

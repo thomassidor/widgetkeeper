@@ -431,7 +431,8 @@
     "batteryLow": "Lågt batteri",
     "batteryOk": "Batteri OK",
     "low": "Lågt",
-    "ok": "OK"
+    "ok": "OK",
+    "fullScreen": "Helskärm"
   },
   "values": {
     "selectSlots": "Välj enhetsvärden i widgetinställningarna.",
