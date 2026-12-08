@@ -2,6 +2,36 @@
 
 All notable changes to Widgetkeeper. The version numbers match the Homey app version.
 
+## 1.5.0
+
+### New widget: Adaptive Shortcuts
+- **Quick-action buttons that pick themselves:** the devices you usually use around this time of day, on weekdays or weekends. There's nothing to set up: the app learns from every change of a device's quick action on your Homey (the Homey app, a wall switch, a Flow, a widget). Several devices changing at once, as a Flow or a scene does, isn't learnt. Until there are a few days to go on, it shows the most recently used.
+- **Under each name** it says why the button is there (*Usually now*, *Often*, *12 min ago*) or its state; untick *Show the reason and state* for the name alone.
+- **A calm order:** a device that stays keeps its place, and nothing moves for two minutes after a touch. Devices you pick are pinned first.
+- 3, 6 or 9 tiles, square or pill, single, double or long press (for every tile, or only locks and garage doors), colour and colour style. What it learns stays on your Homey: *Forget what it learnt* is under **Configure → Adaptive Shortcuts**.
+
+### Widget Builder: context aware widgets
+- **A widget that changes with what's going on:** the TV's remote while the TV is on, the garage door while it's open, your usual tiles the rest of the time. Up to eight contexts, each with a layout of its own, and a Default. **New widget** asks which kind to make, and **Make it context aware** turns a widget you already have into one.
+- **Triggers:** any device's value, a variable, a Flow input or a calculated value, several of them if you like, and how long the context stays after its trigger stops.
+- **When several are met:** the first only, or the first two, top and bottom or side by side. The height is fixed or fits what's shown.
+- **The Overview** shows every context in order, and **Try it** switches each one on to see what the widget would show.
+
+### Cameras
+- **A battery camera's battery** beside its name: yellow below 20 %, red below 10 % or when the camera reports a low battery. The Battery setting is *Only when low* (the default), *Always* or *Off*, with or without the percentage. Thanks to Rick_Jensen for asking.
+
+### Group Quick Action
+- **Tile style:** *Compact* gives the tile the background of Device Quick Actions' compact tiles in dark mode; *Pill* is as before.
+- An unavailable device always gets the command, as its last known state may be old.
+
+### Web dashboards
+- **Sections are easier to find:** *Add section* is on the front page itself and at the top of edit mode. Tap a section's heading to fold it away; each browser remembers its own.
+- On a touch screen, a dashboard is dragged by its grip, so a swipe scrolls the page.
+- **Done no longer hangs** when a save gets no answer: it leaves after 5 seconds at most, and a save that fails says so.
+
+### Fixes
+- **Electricity Overview and the charts on iPadOS 15:** the coming prices are no longer hidden behind a black box, and Chart · Gauge's track and levels show. Thanks to @mknuts for reporting it (#31).
+- **Widget Builder:** on a web dashboard, a button that sets a Flow input no longer asks for a key that may control devices.
+
 ## 1.4.3
 
 ### Widget Builder

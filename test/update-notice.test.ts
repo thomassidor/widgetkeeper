@@ -100,8 +100,8 @@ describe('the update notice on the Timeline', () => {
   });
 
   it("reads the release notes it ships", async () => {
-    const homey = homeyAt('1.4.0', '1.3.2');
+    const homey = homeyAt('1.5.0', '1.4.3');
     await postUpdateNotice(homey, () => {}, { ranBefore: true });
-    expect(excerpts(homey)[0]).toBe('**Widgetkeeper 1.4.0**: Widget Builder: design your own widgets for any dashboard, plus custom colours from Flows and tabs in the Smart Stack.');
+    expect(excerpts(homey)[0]).toBe("**Widgetkeeper 1.5.0**: Adaptive Shortcuts learns which devices you use when, and Widget Builder widgets can change with what's going on.");
   });
 });
