@@ -26,6 +26,9 @@
   <div class="col"><span>358 px · light · 2 cameras, one unavailable</span><div class="dash light" style="width:358px"><div id="w3"></div></div></div>
   <div class="col"><span>358 px · dark · battery cameras, only when low (default): 14 % yellow, 6 % red, alarm red, 80 % none</span><div class="dash homey-dark-mode" style="width:358px"><div id="w10"></div></div></div>
   <div class="col"><span>300 px · light · battery always, without the percentage</span><div class="dash light" style="width:300px"><div id="w11"></div></div></div>
+  <div class="col"><span>358 px · dark · names hidden, battery cameras</span><div class="dash homey-dark-mode" style="width:358px"><div id="w12"></div></div></div>
+  <div class="col"><span>300 px · light · names hidden: a snapshot, an unavailable camera, one without a snapshot</span><div class="dash light" style="width:300px"><div id="w13"></div></div></div>
+  <div class="col"><span>358 px · dark · names hidden, live with a low battery</span><div class="dash homey-dark-mode" style="width:358px"><div id="w14"></div></div></div>
   <div class="col"><span>358 px · dark · 3 cameras, large on top (layout top)</span><div class="dash homey-dark-mode" style="width:358px"><div id="w8"></div></div></div>
   <div class="col"><span>358 px · dark · 3 cameras, one per row (layout single)</span><div class="dash homey-dark-mode" style="width:358px"><div id="w9"></div></div></div>
   <div class="col"><span>358 px · dark · live (a looping canvas stands in for the stream)</span><div class="dash homey-dark-mode" style="width:358px"><div id="w4"></div></div></div>
@@ -49,6 +52,8 @@
     const onBattery = all.slice(0, 4).map((d, i) => ({ ...d, battery: batteries[i] }));
     make('w10', onBattery);
     make('w11', onBattery, { battery: 'always', batteryPercent: false });
+    make('w12', onBattery, { showNames: false });
+    make('w13', [all[1], { id: 'gone', missing: true }, { ...all[2], image: null, video: null }], { showNames: false });
     make('w9', all.slice(0, 3), { layout: 'single' });
 
     // Live: a canvas stream plays over the widget, so the LIVE state can be checked without Homey.
@@ -79,6 +84,12 @@
     });
     live.setState([all[2], all[0]]);
     live.refresh().then(() => document.querySelector('#w4 .cw-tile').click());
+
+    const liveNoNames = createCamerasWidget(document.getElementById('w14'), {
+      t: devT, showNames: false, api: async () => ({ answer: 'mock', streamId: null }),
+    });
+    liveNoNames.setState([{ ...all[2], battery: batteries[0] }, all[0]]);
+    liveNoNames.refresh().then(() => document.querySelector('#w14 .cw-tile').click());
 
     const live6 = createCamerasWidget(document.getElementById('w6'), {
       t: devT, api: async () => ({ answer: 'mock', streamId: null }),

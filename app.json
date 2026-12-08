@@ -2776,6 +2776,41 @@
           }
         },
         {
+          "id": "showNames",
+          "type": "checkbox",
+          "title": {
+            "en": "Show camera names",
+            "nl": "Cameranamen tonen",
+            "de": "Kameranamen anzeigen",
+            "fr": "Afficher les noms des caméras",
+            "it": "Mostra i nomi delle telecamere",
+            "sv": "Visa kameranamn",
+            "no": "Vis kameranavn",
+            "es": "Mostrar los nombres de las cámaras",
+            "da": "Vis kameranavne",
+            "ru": "Показывать названия камер",
+            "pl": "Pokazuj nazwy kamer",
+            "ko": "카메라 이름 표시",
+            "ar": "إظهار أسماء الكاميرات"
+          },
+          "hint": {
+            "en": "Turn off if your cameras already write their name or the time in the picture.",
+            "nl": "Zet dit uit als je camera's hun naam of de tijd al in het beeld zetten.",
+            "de": "Ausschalten, wenn deine Kameras ihren Namen oder die Uhrzeit schon ins Bild schreiben.",
+            "fr": "Désactivez si vos caméras affichent déjà leur nom ou l'heure dans l'image.",
+            "it": "Disattiva se le telecamere scrivono già il nome o l'ora nell'immagine.",
+            "sv": "Stäng av om dina kameror redan skriver sitt namn eller tiden i bilden.",
+            "no": "Slå av hvis kameraene dine allerede skriver navnet sitt eller klokkeslettet i bildet.",
+            "es": "Desactívalo si tus cámaras ya escriben su nombre o la hora en la imagen.",
+            "da": "Slå fra, hvis dine kameraer allerede skriver deres navn eller klokkeslættet i billedet.",
+            "ru": "Выключите, если камеры уже выводят своё название или время на изображении.",
+            "pl": "Wyłącz, jeśli kamery już umieszczają na obrazie swoją nazwę lub godzinę.",
+            "ko": "카메라가 이미 영상에 이름이나 시간을 표시한다면 끄세요.",
+            "ar": "أوقف هذا الخيار إذا كانت الكاميرات تكتب اسمها أو الوقت في الصورة بالفعل."
+          },
+          "value": true
+        },
+        {
           "id": "battery",
           "type": "dropdown",
           "title": {

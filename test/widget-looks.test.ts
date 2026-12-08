@@ -35,7 +35,7 @@ const FEW_MODES: Record<string, number> = { shortcuts: 1, custom: 4, webpage: 1,
 const SHOWN_SETTINGS: Record<string, string[]> = {
   adaptive: ['count', 'tileStyle', 'details', 'color'],
   battery: ['columns', 'yellowBelow', 'redBelow', 'greenWhenFine', 'fillLevel'],
-  cameras: ['layout'],
+  cameras: ['layout', 'showNames'],
   charts: ['overlay', 'sharedScale', 'plotHeight', 'legend', 'showHeader', 'style', 'span', 'smooth'],
   clock: ['showWeather'],
   combined: ['chart'],

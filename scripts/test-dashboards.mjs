@@ -487,6 +487,7 @@ const BUILD = {
       w('cameras', 'Every 60 s (a late snapshot shows its time)', { refresh: '60' }, cams.slice(0, 2)),
       w('cameras', 'Battery always (cameras without one show none)', { battery: 'always' }, cams.slice(0, 2)),
       w('cameras', 'Battery when low, no percentage', { battery: 'low', batteryPercent: false }, cams.slice(0, 2)),
+      w('cameras', 'Names hidden, battery always', { showNames: false, battery: 'always' }, cams.slice(0, 2)),
       w('cameras', 'Battery off', { battery: 'off' }, cams.slice(0, 2)),
       renaming('cameras', 'Rename tiles', {}, cams.slice(0, 2), cams[0] ? { [cams[0]]: 'Typed name' } : {}),
       w('cameras', 'Camera slots replace the device stored here', slots('camera', [repeat, ...others].filter(Boolean).slice(0, 6)), cams.slice(1, 2)),

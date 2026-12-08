@@ -52,7 +52,8 @@ html, body { background: transparent !important; }
   background: none; -webkit-mask: none; mask: none;
   border: 2px solid var(--cw-muted); border-radius: 6px; width: 22px; height: 22px; margin: -17px 0 0 -11px;
 }
-.cw-tile.loaded .cw-icon { display: none; }
+/* Live too: a camera can play without ever having had a snapshot (video only and Always live, or its snapshots fail). */
+.cw-tile.loaded .cw-icon, .cw-tile.live .cw-icon, .cw-tile.live::after { display: none; }
 /* "No snapshot" in the top-left corner, clear of the icon and the name even in a 300 px widget's half tile. */
 .cw-tile.no-image::after {
   content: attr(data-empty); position: absolute; left: 10px; right: 10px; top: 6px;
@@ -73,6 +74,15 @@ html, body { background: transparent !important; }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px rgba(0, 0, 0, .35);
 }
 .cw-tile:not(.loaded):not(.live) .cw-name { text-shadow: none; }
+
+/*
+ * Show camera names off: nothing over the picture but the battery and LIVE, in the right corner on their own pills. A
+ * tile without a picture ("No snapshot") keeps its name until one shows, and a missing camera its "Unavailable".
+ */
+.cw.no-names .cw-overlay { justify-content: flex-end; }
+.cw.no-names .cw-tile:not(.missing) .cw-overlay { background: none; }
+.cw.no-names .cw-tile:not(.missing):not(.no-image) .cw-name,
+.cw.no-names .cw-tile:not(.missing):is(.loaded, .connecting, .live) .cw-name { display: none; }
 
 /* LIVE: shown while connecting (dimmed, pulsing) and while playing (red). */
 .cw-chip {
