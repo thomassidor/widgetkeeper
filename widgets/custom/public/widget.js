@@ -183,8 +183,22 @@
     if (part.kind === 'container' && !['tile', 'pill', 'none'].includes(part.style)) return part.background && part.background.kind !== 'none' ? 'none' : 'tile';
     if (part.style === 'postit') return part.kind === 'text' ? 'postit' : 'tile';
     if (['tile', 'pill', 'none'].includes(part.style)) return part.style;
-    return part.tile === false || ['text', 'icon', 'sparkline', 'arc', 'bar', 'calc', 'each', 'use'].includes(part.kind) ? 'none' : 'tile';
+    return part.tile === false || ['text', 'icon', 'html', 'sparkline', 'arc', 'bar', 'calc', 'each', 'use'].includes(part.kind) ? 'none' : 'tile';
   }
+
+  /**
+   * An HTML component's page: the user's snippet after a policy that allows no scripts, frames, forms or outside
+   * stylesheets (its frame's empty `sandbox` allows none either), in the widget's text colour and font, with `dark` or
+   * `light` on its `html` for the snippet's own CSS.
+   */
+  function htmlDoc(html, { dark, ink, font }) {
+    const css = v => String(v || '').replace(/[<>{};]/g, '');
+    return `<!DOCTYPE html><html class="${dark ? 'dark' : 'light'}"><head><meta charset="utf-8">`
+      + '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data: http: https:; font-src data:">'
+      + `<style>html,body{margin:0;height:100%;overflow:hidden;background:transparent}body{color:${css(ink) || 'inherit'};font:14px/20px ${css(font) || 'sans-serif'}}</style>`
+      + `</head><body>${html}`;
+  }
+  window.customHtmlDoc = htmlDoc;
 
   /** A colour as CSS: a palette name follows Muted or Vivid (the kit's `--wk-<name>`), `#rrggbb` as it is. */
   function cssColor(c) {
@@ -474,6 +488,11 @@
     let builtCanvas = null; // the one canvas `rebuild()` built (`showCanvas()`'s), null: every one
     let contextTimer = null;
     const note = el('div', { class: 'wb-message', role: 'status', hidden: '' }, root);
+    // Homey's dark mode comes about a second in, and an HTML component's page has its colours written in it.
+    if (typeof MutationObserver === 'function') {
+      new MutationObserver(() => { for (const v of views) if (v.part.kind === 'html') v.update(); })
+        .observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    }
     const msg = K.messageLine(() => {
       note.hidden = !msg.text;
       note.textContent = msg.text || '';
@@ -1292,6 +1311,24 @@
           if (part.refresh > 0 && !opts.preview) imageTimers.push({ node, timer: setInterval(() => { if (typeof document === 'undefined' || !document.hidden) read(); }, part.refresh * 60e3) });
         } else empty();
         return () => {};
+      },
+      html(part, node) {
+        if (!part.html) {
+          // Nothing pasted yet: a faint chip to find it by in the builder, nothing on a dashboard.
+          if (opts.preview) el('div', { class: 'wb-calc-chip', text: part.name || 'HTML' }, node);
+          return () => {};
+        }
+        // `sandbox` empty: an origin of its own, no scripts, forms, popups or navigation. Never `allow-scripts`: in the
+        // phone app a nested frame's script may reach Homey's bridge, and designs are shared between users.
+        const frame = el('iframe', { class: 'wb-html', sandbox: '', referrerpolicy: 'no-referrer', tabindex: '-1', title: part.name || 'HTML' }, node);
+        let shown = null;
+        return () => {
+          const look = getComputedStyle(node);
+          const doc = htmlDoc(part.html, { dark: !!root.closest('.homey-dark-mode'), ink: look.getPropertyValue('--wb-text').trim(), font: look.fontFamily });
+          if (doc === shown) return; // a new page starts its animations over
+          shown = doc;
+          frame.srcdoc = doc;
+        };
       },
       ring(part, node) {
         const box = el('div', { class: `wb-ring-box wb-rings-${(part.rings || []).length}` }, node);

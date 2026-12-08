@@ -4,6 +4,8 @@ import { repeatKeys, type default as TileNameService } from './TileNameService.j
 import { listAppLogs, logSlot } from './appLogs.js';
 import { byName, devicesAndZones, hintRow, matches, withNone, type AutocompleteItem } from './autocomplete.js';
 import { describeCapability } from './capabilities.js';
+import type CustomWidgetService from './CustomWidgetService.js';
+import type { Design, Input } from './customDesigns.js';
 import { driverIconPath, libraryIconUrl } from './deviceIcon.js';
 import { FLOW_ICON_IMAGES } from './flowIconImages.js';
 import { deviceApp } from './MediaService.js';
@@ -136,6 +138,9 @@ export type WebBackup = {
   dashboards: WebDashboard[],
   front: WebFront,
   tileNames: Record<string, Record<string, string>>,
+  /** The Widget Builder designs the dashboards show, with their ready-mades and Flow inputs (from 1.5.1). */
+  designs?: Design[],
+  inputs?: Input[],
 };
 
 /** A widget setting as the editor draws it (the manifest's, in Homey's language). */
@@ -351,6 +356,8 @@ export default class WebDashboardService {
     readonly autocompletes: Record<string, Record<string, AutocompleteListener>>,
     /** The tile names, which a duplicate, a backup and a restore take along. */
     private tileNames?: TileNameService,
+    /** The Widget Builder's designs, which a backup and a restore take along. */
+    private custom?: Pick<CustomWidgetService, 'backupOf' | 'restoreFrom'>,
   ) {}
 
   /** A widget's Devices setting on a web dashboard: the manifest's, or `WEB_DEVICES`. */
@@ -566,6 +573,7 @@ export default class WebDashboardService {
       dashboards,
       front: this.front(),
       tileNames: this.tileNames?.entries(id => instances.has(id)) ?? {},
+      ...this.custom?.backupOf(designIds(dashboards)),
     };
   }
 
@@ -573,11 +581,11 @@ export default class WebDashboardService {
    * Restores a backup's dashboards (`backup()`, or the ones the page let through), each checked as a saved one is, ids
    * kept, so the tile names and Dashboard Shortcuts' choices match again: one with a stored id replaces that dashboard
    * in place, a new one goes at the end while there's room (at most 64; the rest are skipped). The other dashboards stay
-   * as they are. The restored dashboards' tile names are the file's; the front page's choices only when `complete`
+   * as they are. The restored dashboards' tile names are the file's, as are the Widget Builder designs they show (`restoreFrom()`); the front page's choices only when `complete`
    * (the page sent every dashboard in the file), else the file's sections they're in that aren't here yet. Answers the
    * counts.
    */
-  restore(input: unknown): { dashboards: number, widgets: number, skipped: number } {
+  restore(input: unknown): { dashboards: number, widgets: number, skipped: number, designs?: number, skippedDesigns?: number } {
     const b = (input && typeof input === 'object' ? input : {}) as Record<string, any>;
     if (b.format !== WEB_BACKUP_FORMAT || b.version !== WEB_BACKUP_VERSION || !Array.isArray(b.dashboards)) {
       throw new Error('Not a Widgetkeeper backup');
@@ -618,9 +626,10 @@ export default class WebDashboardService {
     const given = b.tileNames && typeof b.tileNames === 'object' && !Array.isArray(b.tileNames) ? b.tileNames : {};
     const names = Object.fromEntries(Object.keys(given).filter(id => instances.has(id)).map(id => [id, given[id]]));
     if (restored.length) this.tileNames?.replace(id => instances.has(id) || before.has(id), names);
+    const designs = this.custom?.restoreFrom({ designs: b.designs, inputs: b.inputs }, designIds(restored));
     const widgets = restored.reduce((n, d) => n + d.columns.reduce((m, c) => m + c.length, 0), 0);
-    this.log(`Web dashboards: restored ${restored.length} dashboards (${replaced.length} replaced), ${widgets} widgets, ${skipped} skipped`);
-    return { dashboards: restored.length, widgets, skipped };
+    this.log(`Web dashboards: restored ${restored.length} dashboards (${replaced.length} replaced), ${widgets} widgets, ${skipped} skipped${designs ? `; ${designs.designs} designs, ${designs.skipped} skipped` : ''}`);
+    return { dashboards: restored.length, widgets, skipped, ...(designs ? { designs: designs.designs, skippedDesigns: designs.skipped } : {}) };
   }
 
   remove(id: string) {
@@ -953,6 +962,12 @@ function foreignSettings(input: unknown): Record<string, unknown> {
 /** The dashboards' widget instances, as the page names their frames (`web-<dashboard>-<widget>`). */
 function instanceIds(dashboards: WebDashboard[]): Set<string> {
   return new Set(dashboards.flatMap(d => d.columns.flat().map(w => `web-${d.id}-${w.id}`)));
+}
+
+/** The Widget Builder designs dashboards show, each once. */
+function designIds(dashboards: WebDashboard[]): string[] {
+  const ids = dashboards.flatMap(d => d.columns.flat().filter(w => w.type === 'custom').map(w => (w.settings?.design as { id?: unknown } | undefined)?.id));
+  return [...new Set(ids.filter((id): id is string => typeof id === 'string'))];
 }
 
 /** Device ids, each once, at most `max`. */

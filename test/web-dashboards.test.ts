@@ -5,6 +5,7 @@ import { logSlot } from '../lib/appLogs.js';
 import PersonalApiKey from '../lib/PersonalApiKey.js';
 import TileNameService, { TILE_NAMES_EVENT, TILE_NAMES_SETTING, tileNameRoutes } from '../lib/TileNameService.js';
 import { timeFormatRoutes } from '../lib/timeFormat.js';
+import CustomWidgetService from '../lib/CustomWidgetService.js';
 import WebDashboardService, { MAX_DASHBOARDS, MAX_ICON_PICTURE, MAX_WIDGETS, passesDeviceFilter, settingSections, WEB_BACKUP_FORMAT, WEB_DASHBOARDS_SETTING, WEB_ENABLED_SETTING, WEB_FRONT_SETTING, WEB_REMOTE_SETTING } from '../lib/WebDashboardService.js';
 import { widgetAutocompletes } from '../lib/widgetAutocompletes.js';
 import { DEVICE_WRITES, pageKeyUse, routeKeyUse } from '../lib/widgetRoutes.js';
@@ -1017,6 +1018,23 @@ describe('web dashboards: backup and restore', () => {
     expect(web.front()).toEqual({ widgets: true, sections: [] }); // none in the file: the default
     expect(homey.settings.get(TILE_NAMES_SETTING)).toEqual({ 'web-one-w2': { names: { a: 'Tea' }, updatedAt: expect.any(Number) } });
     expect(tileNames.get(`web-${second.id}-w2`).names).toEqual({});
+  });
+
+  it('takes the Widget Builder designs its dashboards show along, and an older file leaves them alone', () => {
+    const { homey, log, tileNames } = setup();
+    const custom = new CustomWidgetService(homey, {} as any, log);
+    const web = new WebDashboardService(homey, log, {}, tileNames, custom);
+    const shown = custom.save({ name: 'Shown', grid: 12, parts: [{ id: 'h', kind: 'html', html: '<b>\n  Hi</b>', at: { x: 0, y: 0, w: 12, h: 6 } }] });
+    custom.save({ name: 'Elsewhere', grid: 12, parts: [] });
+    const a = web.save({ name: 'Hall', columns: [[{ id: 'w1', type: 'custom', settings: { design: { id: shown.id, name: 'Shown' } } }]] });
+    const file = JSON.parse(JSON.stringify(web.backup([a.id])));
+    expect(file.designs.map((d: any) => d.name)).toEqual(['Shown']);
+    custom.remove(shown.id);
+    const { designs: _, inputs: __, ...older } = file;
+    expect(web.restore(older)).toEqual({ dashboards: 1, widgets: 1, skipped: 0, designs: 0, skippedDesigns: 0 });
+    expect(custom.get(shown.id)).toBeFalsy();
+    expect(web.restore(file)).toEqual({ dashboards: 1, widgets: 1, skipped: 0, designs: 1, skippedDesigns: 0 });
+    expect(custom.get(shown.id)!.parts[0].html).toBe('<b>\n  Hi</b>');
   });
 
   it('refuses a file that is not a backup, and changes nothing', async () => {

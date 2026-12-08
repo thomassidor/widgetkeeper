@@ -50,6 +50,8 @@ export const MAX_SEGMENTS = 6;
 export const MAX_REPEAT_CANDIDATES = 48;
 export const MAX_REPEAT_ITEMS = 24;
 const MAX_FORMULA = 120;
+/** An HTML component's snippet, in characters. A longer one isn't kept: half a snippet is broken HTML. */
+export const MAX_HTML = 20000;
 
 /**
  * Primitives only (2026-11-22, the user's ask): the tiles that bundled an icon, a value, a label and a graph (Value,
@@ -59,7 +61,7 @@ const MAX_FORMULA = 120;
  */
 export const PART_KINDS = [
   'switch', 'button', 'slider', 'stepper', 'choice', 'variable',
-  'container', 'text', 'icon', 'shape', 'image',
+  'container', 'text', 'icon', 'shape', 'image', 'html',
   'sparkline', 'arc', 'bar', 'ring', 'segments', 'repeat',
   'calc', 'state', 'chart', 'each', 'use',
 ] as const;
@@ -107,7 +109,7 @@ export const ACCENT_KINDS: readonly PartKind[] = [
 export const LABEL_KINDS: readonly PartKind[] = ['text', 'switch', 'button', 'state', 'stepper', 'choice', 'variable', 'ring', 'segments', 'chart'];
 
 /** The kinds without a value of their own: each of their rules names the value it checks (`of`). */
-export const VALUELESS_KINDS: readonly PartKind[] = ['shape', 'text', 'icon', 'button', 'container', 'image'];
+export const VALUELESS_KINDS: readonly PartKind[] = ['shape', 'text', 'icon', 'button', 'container', 'image', 'html'];
 /** The kinds a `{part}` source may name: a calculated value, a widget state, a repeater (how many it shows). */
 export const SOURCE_KINDS: readonly PartKind[] = ['calc', 'state', 'repeat'];
 
@@ -179,7 +181,7 @@ export const ELEMENTS: Partial<Record<string, readonly ('icon' | 'name' | 'value
 export type Element = 'icon' | 'name' | 'value' | 'graph';
 /** The kinds a tap can give actions to besides a button: everything that isn't a control of its own. */
 export const TAP_KINDS: readonly PartKind[] = [
-  'container', 'text', 'icon', 'shape', 'calc', 'image', 'ring', 'segments', 'sparkline', 'arc', 'bar',
+  'container', 'text', 'icon', 'shape', 'calc', 'image', 'html', 'ring', 'segments', 'sparkline', 'arc', 'bar',
 ];
 /** A calculated value's `count` test: the rule ops without a look. */
 export type Test = { op: RuleOp, value: string, to?: string };
@@ -199,7 +201,7 @@ export const PRESS_KINDS: readonly PartKind[] = ['button', 'switch'];
 export const REPEAT_SORTS = ['name', 'up', 'down'] as const;
 
 /** The kinds without a background unless they're given one. */
-export const BARE_KINDS: readonly PartKind[] = ['text', 'icon', 'sparkline', 'arc', 'bar', 'calc', 'each', 'use'];
+export const BARE_KINDS: readonly PartKind[] = ['text', 'icon', 'html', 'sparkline', 'arc', 'bar', 'calc', 'each', 'use'];
 /** The kinds that draw text, so they have a text colour (`textColor`). */
 export const TEXT_KINDS: readonly PartKind[] = [
   'text', 'switch', 'button', 'state', 'stepper', 'choice', 'variable', 'ring', 'segments', 'repeat', 'chart', 'container',
@@ -325,6 +327,8 @@ export type Part = {
   image?: ImageSource,
   fit?: 'cover' | 'contain',
   refresh?: number,
+  /** An HTML component's snippet, as typed; the widget draws it in a sandboxed frame where no script runs. */
+  html?: string,
   /**
    * A segmented bar's segments, drawn as a bar or a donut, each its share of their sum (`scale: sum`) or of `max`;
    * `legend` lists them under it.
@@ -977,6 +981,9 @@ export function readPart(v: unknown, where: 'top' | 'grid' | 'free' = 'top'): Pa
       p.fit = r.fit === 'contain' ? 'contain' : 'cover';
       // A device's picture was read again every 5 minutes before it was a choice; a web address's never.
       p.refresh = r.refresh != null && [0, 1, 5, 15, 60].includes(Number(r.refresh)) ? Number(r.refresh) : p.image?.kind === 'url' ? 0 : 5;
+      break;
+    case 'html':
+      p.html = typeof r.html === 'string' && r.html.length <= MAX_HTML ? r.html : '';
       break;
     case 'ring': {
       const rings: RingSpec[] = [];

@@ -294,6 +294,21 @@ export function testDesigns({ devices, variables, flows }) {
     text('sc', at(2, 11, 2), 'A long line that scrolls sideways because it never fits in half a widget', { overflow: 'scroll', style: 'pill' }),
   ];
 
+  /** HTML: a CSS and an SVG animation, a text on top, a tap, and a snippet that tries what it mustn't be able to. */
+  const htmlDesign = [
+    part('anim', 'html', at(0, 0, 4, 2), { name: 'Animation', style: 'tile', html: `<style>
+  body { display: grid; place-items: center; }
+  .ball { width: 40px; height: 40px; border-radius: 50%; background: #2f8df6; animation: go 1.5s ease-in-out infinite alternate; }
+  .dark .ball { background: #71d51b; }
+  @keyframes go { from { transform: translateX(-80px); } to { transform: translateX(80px); } }
+</style>
+<div class="ball"></div>` }),
+    text('over', at(0, 0, 4), 'A text on top · {1}', { refs: [{ time: 'clock' }], weight: 'bold', align: 'center' }),
+    part('svg', 'html', at(0, 2, 2, 2), { name: 'SVG', actions: [{ do: 'state', part: 'tapped', value: 'toggle' }], html: '<svg viewBox="0 0 100 100" width="100%" height="100%"><circle cx="50" cy="50" r="20" fill="none" stroke="currentColor" stroke-width="6"><animate attributeName="r" values="10;40;10" dur="2s" repeatCount="indefinite"/></circle></svg>' }),
+    part('tapped', 'state', at(2, 2, 2), { name: 'Tap the circle', stateType: 'toggle', initial: 'false' }),
+    part('bad', 'html', at(0, 4, 4, 2), { name: 'Blocked', style: 'tile', html: '<style>* { color: red !important; }</style><p id="x">Only this is red, and it never says SCRIPT RAN</p><script>document.getElementById("x").textContent = "SCRIPT RAN"; parent.document.body.textContent = "SCRIPT RAN";</script><img src="x" onerror="document.body.textContent=\'SCRIPT RAN\'"><iframe src="https://example.com"></iframe><a href="https://example.com" target="_top">A link that does nothing</a>' }),
+  ];
+
   /** Countdowns: a device's days-until values, each tinted when close. */
   const cds = countdown ? countdown.capabilities.filter(c => c.startsWith('days_until')).slice(0, 6) : [];
   const countdownDesign = [
@@ -339,6 +354,7 @@ export function testDesigns({ devices, variables, flows }) {
     d('test-inputs', 'Test · Flow inputs', inputsDesign),
     d('test-controls', 'Test · Controls and states', controlsDesign),
     d('test-art', 'Test · Free-form art', artDesign),
+    d('test-html', 'Test · HTML', htmlDesign),
     d('test-countdown', 'Test · Countdowns', countdownDesign),
     d('test-edge', 'Test · Edge cases', edgeDesign),
     d('test-empty', 'Test · Empty design', []),
@@ -357,6 +373,7 @@ export function testDesigns({ devices, variables, flows }) {
     ['Flow inputs · Vivid', 'test-inputs', { colorStyle: 'deep' }],
     ['Controls and states', 'test-controls'],
     ['Free-form art', 'test-art'],
+    ['HTML: two move, one is blocked', 'test-html'],
     ['Countdowns', 'test-countdown'],
     ['Edge cases', 'test-edge'],
     ['Empty design', 'test-empty'],

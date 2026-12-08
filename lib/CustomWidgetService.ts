@@ -55,6 +55,22 @@ function usable(device: string | undefined): string {
   return device && !/[\s:]/.test(device) ? device : '@';
 }
 
+/** A web dashboards backup's designs and the Flow inputs they use. */
+export type DesignBackup = { designs: Design[], inputs: Input[] };
+
+/** The ready-mades a design links or repeats. */
+function readiesOf(design: Design): string[] {
+  return allParts(design).filter(p => p.kind === 'use' || p.kind === 'each').map(p => p.ready ?? '').filter(Boolean);
+}
+
+/** The designs `ids` names and the ready-mades they use (a ready-made may repeat another), in the list's order. */
+function withReadies(list: Design[], ids: string[]): Design[] {
+  const wanted = new Set(ids);
+  // A set's loop also visits what's added on the way.
+  for (const id of wanted) for (const d of list) if (d.id === id) for (const r of readiesOf(d)) wanted.add(r);
+  return list.filter(d => wanted.has(d.id));
+}
+
 /** A value to sort devices by: a number, a yes/no as 1/0, else null (sorted last). */
 function sortKey(v: unknown): number | null {
   if (typeof v === 'boolean') return v ? 1 : 0;
@@ -170,17 +186,65 @@ export default class CustomWidgetService {
     if (i < 0) this.designs.push(design);
     else this.designs[i] = design;
     this.write();
-    this.homey.api.realtime(CUSTOM_DESIGN_EVENT, { id: design.id });
-    // The designs linking or repeating a ready-made draw it as it is now: they read again too.
-    if (design.ready) {
-      for (const d of this.designs) {
-        if (d.id !== design.id && allParts(d).some(p => (p.kind === 'use' || p.kind === 'each') && p.ready === design.id)) {
-          this.homey.api.realtime(CUSTOM_DESIGN_EVENT, { id: d.id });
-        }
-      }
-    }
+    this.announce([design]);
     this.debug(`Widget Builder: saved design ${design.id} (${allParts(design).length} parts)`);
     return design;
+  }
+
+  /** Tells the widgets showing changed designs to read again, and those linking or repeating a changed ready-made. */
+  private announce(changed: Design[]) {
+    const ids = new Set(changed.map(d => d.id));
+    const readies = new Set(changed.filter(d => d.ready).map(d => d.id));
+    for (const d of this.designs) if (readiesOf(d).some(id => readies.has(id))) ids.add(d.id);
+    for (const id of ids) this.homey.api.realtime(CUSTOM_DESIGN_EVENT, { id });
+  }
+
+  /**
+   * What a web dashboards backup takes along for the designs its widgets show: them, the ready-mades they link or
+   * repeat, and the Flow inputs any of these uses (not the inputs' values, which Flows set).
+   */
+  backupOf(ids: string[]): DesignBackup {
+    const designs = withReadies(this.designs, ids);
+    const used = new Set(designs.flatMap(designInputs));
+    return { designs, inputs: this.inputList.filter(x => used.has(x.id)) };
+  }
+
+  /**
+   * Restores a backup's designs (`backupOf()`) that `ids` names, with their ready-mades and Flow inputs, ids kept: a
+   * stored one is replaced in place, a new one goes last while there's room (the rest are skipped). An input that's
+   * here stays as it is, as other designs and Flows use it; a missing one is added, numbered if its name is taken.
+   */
+  restoreFrom(file: { designs?: unknown, inputs?: unknown }, ids: string[]): { designs: number, skipped: number } {
+    const read = (Array.isArray(file.designs) ? file.designs : [])
+      .map((raw) => { const d = readDesign(raw); return d && d.id === raw.id ? d : null; })
+      .filter((d): d is Design => !!d);
+    const kept: Design[] = [];
+    let skipped = 0;
+    for (const design of withReadies(read, ids)) {
+      if (kept.some(d => d.id === design.id)) continue;
+      const i = this.designs.findIndex(d => d.id === design.id);
+      if (i < 0 && this.designs.length >= MAX_DESIGNS) { skipped++; continue; }
+      design.updatedAt = Date.now();
+      if (i < 0) this.designs.push(design);
+      else this.designs[i] = design;
+      kept.push(design);
+    }
+    if (!kept.length) return { designs: 0, skipped };
+    const used = new Set(kept.flatMap(designInputs));
+    const missing = readInputs(file.inputs).filter(x => used.has(x.id) && !this.inputList.some(y => y.id === x.id));
+    const taken = (name: string) => this.inputList.some(y => y.name.toLowerCase() === name.toLowerCase());
+    let added = false;
+    for (const input of missing) {
+      if (this.inputList.length >= MAX_FLOW_INPUTS) break;
+      let name = input.name;
+      for (let n = 2; taken(name); n++) name = `${input.name.slice(0, 36)} ${n}`;
+      this.inputList.push({ ...input, name });
+      added = true;
+    }
+    if (added) this.writeInputs();
+    this.write();
+    this.announce(kept);
+    return { designs: kept.length, skipped };
   }
 
   /**

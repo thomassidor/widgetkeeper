@@ -326,7 +326,7 @@ Give a dashboard a [Keypad](docs/widgets/keypad.md) code (the lock in its editor
 You can set a password under **Web dashboards → Away from home**, which every browser is asked for once, on top of its code. If you forget it, the Flow card **Remove the web dashboards password** removes it.
 
 ### Backup
-In the side pane's **Web dashboard settings**, **Download backup** and **Restore backup** save and bring back the dashboards you tick, with their widgets, settings and tile names. Notes' texts and Days Since's counters aren't included.
+In the side pane's **Web dashboard settings**, **Download backup** and **Restore backup** save and bring back the dashboards you tick, with their widgets, settings, tile names and the [Widget Builder](docs/widgets/custom.md) designs they show (with their ready-mades and Flow inputs). A design that's still on your Homey is replaced by the file's, also where other dashboards show it. Flow inputs' values, Notes' texts and Days Since's counters aren't included.
 
 ### Widgets from other apps
 *Add widget* also lists your other apps' widgets. They need a key with the **Homey** permission and run sealed off from the page; *Trust this widget* runs one as on Homey, and *Size as on Homey* scales one made for a phone's width.

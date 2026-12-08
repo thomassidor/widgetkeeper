@@ -1471,3 +1471,47 @@ describe('Contexts (1.5.0)', () => {
     }
   });
 });
+
+describe('HTML (1.5.1)', () => {
+  const frameOf = (node: HTMLElement) => node.querySelector('iframe')!;
+  afterEach(() => document.documentElement.classList.remove('homey-dark-mode'));
+
+  it('draws the snippet in a frame that allows nothing, after a policy without scripts', () => {
+    const { at } = widget(state([part('h', 'html', { html: '<script>bad()</script><b>Hi</b>', style: 'none', name: 'Fun' })]));
+    const f = frameOf(at('h'));
+    expect(f.getAttribute('sandbox')).toBe('');
+    expect(f.getAttribute('referrerpolicy')).toBe('no-referrer');
+    const doc = f.srcdoc;
+    const policy = /Content-Security-Policy" content="([^"]+)"/.exec(doc)!;
+    expect(policy[1]).toContain("default-src 'none'");
+    expect(policy[1]).not.toContain('script-src');
+    expect(doc.indexOf('<b>Hi</b>')).toBeGreaterThan(policy.index);
+    expect(at('h').querySelector('script, b')).toBeNull(); // nothing of it in the widget's own page
+    expect(win.customHtmlDoc('', { dark: true, ink: 'red}</style><script>', font: 'x' })).not.toContain('<script');
+  });
+
+  it('keeps its page through values and refreshes (its animations go on), and draws it again for dark mode', async () => {
+    const s = () => state([part('h', 'html', { html: '<b>Hi</b>', rules: [{ op: 'is', value: 'on', look: 'hide', of: { slot: 'a:onoff' } }] })], [value('a:onoff', false, { type: 'boolean', units: null })]);
+    const { w, at } = widget(s());
+    const f = frameOf(at('h'));
+    const set = vi.spyOn(f, 'srcdoc', 'set');
+    w.setState(s());
+    w.pushValue({ deviceId: 'a', capabilityId: 'onoff', value: true });
+    expect(at('h').classList.contains('wb-hidden')).toBe(true);
+    expect(frameOf(at('h'))).toBe(f);
+    expect(set).not.toHaveBeenCalled();
+    document.documentElement.classList.add('homey-dark-mode');
+    await vi.waitFor(() => expect(set).toHaveBeenCalledTimes(1));
+    expect(set.mock.calls[0][0]).toContain('<html class="dark">');
+  });
+
+  it('does what a tap says, and without a snippet shows only in the builder', async () => {
+    const onAction = vi.fn(async () => {});
+    const { at } = widget(state([part('h', 'html', { html: 'x', press: 'tap', actions: [{ do: 'set', slot: 'a:onoff', value: 'toggle' }] }), part('e', 'html', { html: '' })]), { onAction });
+    at('h').click();
+    await vi.waitFor(() => expect(onAction).toHaveBeenCalledTimes(1));
+    expect(at('e').childElementCount).toBe(0);
+    document.body.innerHTML = '';
+    expect(widget(state([part('e', 'html', { html: '' })]), { preview: true }).at('e').textContent).toBe('HTML');
+  });
+});
