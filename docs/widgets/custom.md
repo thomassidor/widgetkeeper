@@ -2,43 +2,196 @@
 
 [← All widgets](../../README.md#widgets)
 
-A widget you design yourself, for a Homey dashboard or a [web dashboard](../../README.md#web-dashboards). You build it on the web dashboards: open **Widget Builder** from the side pane (or the banner on the front page): it lists your designs; open one, or tap **New design**. The builder shows your design at its real size, with its live values:
+Make your own widget: put values, switches, charts and buttons together the way you want them, then place it on a Homey dashboard or a [web dashboard](../../README.md#web-dashboards).
 
-- Tap a component on the left to add it at the bottom (or into the selected container), or drag it to where you want it: the cells it will cover light up.
-- A tap on the design selects the whole thing under it: a container (a ready-made tile) with everything in it. Tap again for the component inside under your finger, and again for one hidden underneath; a tap on a pages container's tab shows that page.
-- Drag a component to move it, into a container or out of one, or drag an edge or corner to resize it. The components below move down to make room.
-- Select several: Shift and a tap adds a component beside the selection (or takes it away), a drag from an empty spot selects every top-level component it touches, and Ctrl or ⌘ with **A** selects them all. Drag one of them to move them together.
-- **Groups:** select several and press **Group** (Ctrl or ⌘ with **G**), at the top or inside a container. A tap on one of them then selects the whole group: drag it to move them all, or drag the dashed frame's corners to resize them all. Tap again for the one under your finger alone, and **Escape** to go back to the group. Layers lists a group's components under it. **Ungroup** unties them.
-- **The ribbon** at the top, as in Office: the design's name, the tabs, then Undo, Redo and **Done**; under them **Home** (paste, cut, copy, copy and paste a look (colours, box, text style and rules) onto other components, duplicate, delete, select all), **Arrange** (align, space evenly, same width or height, group components so they're picked, moved, resized and copied together (inside a container too) and ungroup them, or unpack a container's components onto the design, forward and back, lock and hide), **View** (zoom, fit, outlines with each component's name, the guides, dark or light) and **Design** (duplicate the design, add it to a dashboard or delete it, replace a device everywhere in the design, export and import). Fold the tools away with the arrow beside the tabs. A right click on the design gives the same commands.
-- **Lock and hide:** a locked component stays where it is: a tap goes to what's under it (select it in Layers to change it). Hidden is only while you build, to get at what's behind: it still shows on dashboards. Both are in Layers too.
-- Dragging: Alt (⌥) leaves a copy where it was, Shift keeps it straight across or down, Ctrl or ⌘ turns off snapping in a free-form container. Its size shows under it. Hold Alt over another component to see the distances to it.
-- **Try a value** at the bottom of the Rules tab shows the design as if a value were different (say, the door open), in the builder only: nothing is sent or saved.
-- **Export** gives a design as a code or a file, with the ready-mades its Repeaters use; **Import** (in the ribbon, or at the top of the Widget Builder's page) adds one as a new design. Its devices are the other Homey's: use **Replace device** to pick yours.
-- Keys: the arrows move the selection a cell (Shift resizes it), **Delete** removes it, **Escape** goes up to its group or container and then lets go; Ctrl or ⌘ with **Z** undoes, **Shift+Z** redoes, **D** duplicates, **C**, **X** and **V** copy, cut and paste, **G** groups. **?** lists them all.
-- On the right, the selected component's **Settings** (what it shows or does, its position and size), **Style** (how it looks: a tile, a pill (Quick Actions' and Device Values' pill) or no background, its colour and text colour, a text's size, an icon) and **Rules**. A ⚡ beside a setting lets a Flow set it (below). Every colour is one of the twelve, drawn as Muted or Vivid draws them, or one of your own.
-- At the top: a design is made for one dashboard column; **1 col.**, **2 col.** and **3 col.** show it stretched over more, as a web dashboard stretches a widget you drag wider. Then a column's width, Muted or Vivid. **Dark mode** or **Light mode** under the ribbon's View switches the editor and the preview.
+<img src="../forum/builder-examples.jpg" alt="Four widgets made with the Widget Builder: a front door, energy, a bedroom and a hallway" width="100%">
 
-Changes are saved as you go; Undo and Redo are at the top of the ribbon, and Duplicate beside a component's name. **Add to dashboard** puts the design on a web dashboard, as wide as the preview, or add it there yourself: Add widget lists every design under **Widget Builder**. On a Homey dashboard, add the **Widget Builder** widget and pick the design under **Design** in its settings. A change to a design shows on every dashboard that has it.
+**Start here:** [Your first widget](#your-first-widget) · [Recipes](#recipes)
 
-**Any device:** a device value can be *the widget's device* instead of one device: the design then works with any device, picked in the widget's settings where it's placed. The builder shows it with a preview device of your choosing.
+**Look something up:** [The editor](#the-editor) · [Components](#components) · [Rules and colours](#rules-and-colours) · [Buttons and taps](#buttons-and-taps) · [Flow inputs](#flow-inputs) · [One design, many devices](#one-design-many-devices) · [Context aware widgets](#context-aware-widgets) · [Share a design](#share-a-design) · [Good to know](#good-to-know)
 
-**Your own ready-mades:** **Save as ready-made** (a component's Settings) keeps a copy of it, a whole tile with everything in it, to drag into this design or another, and for a **Repeater**, which shows it once for each of its devices (up to 24: those you pick, or every device with a value, in a room or everywhere, by name or lowest or highest value first), its values of the widget's device filled in with each. They're under the library's **Ready-made** tab. One dragged into a design is a **Linked ready-made**: a change to the ready-made shows wherever it's used, and you can move and resize it but not change it there; **Detach** (its Settings) turns it into a copy of its own to change. The bin beside one in the library deletes it, and its linked copies become copies of their own.
+## Your first widget
 
-**Components** are primitives, each one thing, to put together as you like:
-- **Ready-made:** Value tile, Two values (a value with a second one at the end of its name's line, as Device Values' second value), Chart tile, Gauge tile, Level tile, Status tile, Slider tile, Trend tile, Clock and Flow value tile. Each asks for its device value and adds a container of the primitives below (an icon, the value, the device's name, a graph), to change or take apart. They look like the normal widgets: the Value tile as [Device Values](values.md)', the Chart tile as [Sparklines](sparklines.md)', the Gauge tile as [Chart · Gauge](gauge.md)'s dial, the Slider tile as [Light Controls](lights.md)'.
-- **The normal widgets, ready-made:** under the same tab, by the groups of Add widget, 31 of the app's widgets as one of their own tiles or rows, built from components at the widget's size, layout and words, named after it: Curtains, Device Quick Actions, Group Quick Action, Light Controls, Media, Activity Dots, Cameras, Locks and Doors, Sensor Alarms, Room Health, Thermostat Presets, Batteries, Combined Value, Device Values, Sparklines, Value Board, Value Matrix, Chart · Basic, Chart · Gauge, Chart · Lines, Chart · Ranking, Flow Buttons, Flow Tiles, Variable Presets, Variables, Clock, Days Since, Notes, Dashboard Shortcuts, Smart Stack and Spacer. Each asks first for what it shows (a device, a few devices, a variable, a Flow, a camera, a dashboard) and fills in the rest from that device. For a widget that shows several devices, add one per device, or save it as your own ready-made and use a Repeater. What needs a widget's own service isn't there: Cameras show a picture every minute, not live video; Days Since counts from its Flow input without due dates; Thermostat Presets are three temperatures; Batteries and Chart · Ranking keep the order they had when added. The Electricity Overview, Energy Price Strip, Weather Forecast, Pollen and UV, Insights Heatmap, Timers, Popups, Keypad, Web Page, Lights by Room and the other chart types have no ready-made: the components can't come close to them.
-- **Layout:** Container, Text, Icon, Rectangle, Circle and Line (shapes in a colour or a gradient), Image (a picture from the web, or a device's own: a camera's snapshot, album art, read again every few minutes), HTML (your own HTML and CSS, below), Repeater (a ready-made of your own, once per device).
-- **Display:** Sparkline (a value's history as a line, as [Sparklines](sparklines.md)' line, smoothed if you like), Chart ([Chart · Basic](charts.md)'s chart of up to three values over any [time span](charts.md#time-spans), as areas, lines or bars, smoothed, the scale fitted or from zero, below zero in yellow, the values at the top, the legend above, below or not at all, and the scale and times), Arc ([Chart · Gauge](gauge.md)'s dial, with its colour by level and the range over a time span), Bar (a level bar, the same options as the Arc), Ring (up to three rings, each a value between its minimum and maximum), Segmented bar (several values as shares of their sum or of a maximum, as a bar or a donut), List (every device with a value, in a room or everywhere, by name or by value; only those that are on or open if you like; each item coloured by its own value, a battery red below 15 %; each device's own icon if you like; a tap can switch one, and other components can use how many it shows: *{1} open*), Calculated value (not drawn: up to 12 values summed, averaged, their median, the lowest or highest, a difference, a count, a formula like `(a + b) / 2`, a value's change over the last hour, day or week, or the minutes since it changed, for texts and rules to use).
-- **Controls:** Switch ([Quick Actions](quickactions.md)' tile with [Variables](variables.md)' switch; on as a tint or a lighter tile), Button ([Flow Buttons](flows.md)' round button: starts a Flow, or triggers *A Widget Builder button was tapped*), Slider ([Light Controls](lights.md)' bar), Stepper (Variables' − and +, for a setpoint or a number variable), Choice ([Variable Presets](varpresets.md)' buttons: a mode, a scene, a variable's value), Variable (as a row of Variables: a yes/no switches with a tap, a number has − and +, a number or text is typed right in the tile; or read only), Widget state (an on/off or a choice that only the widget keeps, on that screen: for rules, texts, buttons, or to switch a container's pages).
-- **Buttons** can do several things in order: set a device value or a variable (on, off, toggle or a value), start a Flow, open a web dashboard (on a Homey dashboard, in the Homey app's browser), open a web address (on a web dashboard in the same window, so a home-screen web app stays one, or a new tab; in the Homey app, its browser), set a widget state. They can ask for a second tap, or to be held.
+You build in a browser, best on a computer, also when the widget is for a Homey dashboard. If you haven't used the web dashboards before, [turn them on](../../README.md#getting-started) first.
 
-**A Text** holds values where you put `{1}`, `{2}` …: a device value or its device's name or room, a variable, a calculated value, the time (with or without seconds), the date, the weekday, how long since a value changed (*8 min. ago*) or a Flow input was set (*3 days ago*), or the time until a time of day. Its sizes are [Notes](textline.md)' (Small, Normal, Large) and Extra large (32 px, its values' units smaller as Chart · Gauge's), its long text cut short, scrolling or on more lines, as Notes'; it can be a Notes Post-it, or dimmed text, and a Flow can set its text, or a number with its units. **An Icon** can follow a device value (a lock open or closed) or show the device's own icon, as a Switch can, and a rule can swap any component's icon as well as its colour. Any component that isn't a control can do things when tapped, like a button: a shape, a text, a picture or a whole container. Switch, Stepper, Choice, Variable and Button can turn off their own icon or label in the Style tab.
+1. Open **Widget Builder** from the web dashboards' side pane, tap **New widget** and pick **Standard widget**.
+2. On the left, open **Ready-made** and tap **Value tile**. Pick a device value, such as the living room's temperature. The tile appears with its live value.
+3. Open **Components**, tap **Switch** and pick a lamp under **Device value** on the right.
+4. Drag the tiles where you want them. Drag an edge or corner to resize one.
+5. Put it on a dashboard:
+   - **Homey dashboard:** add the **Widget Builder** widget in the Homey app and pick your design under **Design** in its settings.
+   - **Web dashboard:** use **Add to dashboard** on the editor's **Design** tab.
 
-**HTML** draws a snippet you paste, at most 20,000 characters, for what the other components can't do, such as an animation. It can sit beside or under the others (put a Text on top to show a value), be hidden by a rule or a Flow input, and do things when tapped.
-- **Works:** HTML, CSS (with animations) and SVG, and pictures from the web or in the snippet itself (`data:`). Its styles only apply to itself.
-- **Doesn't work:** scripts, links, forms, hover, video, other pages in frames, and stylesheets or fonts from the web. A snippet can't reach your dashboard, your API key or Homey, so a design somebody shared is safe to try. Its pictures are loaded from where they are, though, as any web page's.
-- A picture on an `http://` address usually isn't shown where the dashboard itself is on `https://`: the Homey app on an iPhone, and web dashboards away from home.
-- The page has the class `dark` or `light`, for colours that follow the dashboard:
+Changes are saved as you go, and show on every dashboard that has the design.
+
+## Recipes
+
+### Turn a tile red while a door is open
+1. Select the tile and open **Rules** on the right.
+2. Tap **Add rule** and pick the door's contact alarm as the value to check.
+3. Set it to **Is** `open`, then pick red.
+
+To see it without opening the door, type `open` under **Try a value** at the bottom of the tab.
+
+### Show a message from a Flow
+1. Add a **Text** and type what it shows when there's no message, such as *No parcels*. Tap the ⚡ beside it and make a new Flow input of the type Text, such as *Parcel*.
+2. In a Flow, add the card *Set a Widget Builder text input*, pick *Parcel* and type the message.
+3. To remove the message again, use *Clear a Widget Builder Flow input*, or set the input's **Clear the value** to **At midnight**.
+
+### List what's on, open or running low
+1. Add a **List** and pick what to look for under **Devices with**: turned on, contact alarm, battery …
+2. Tick **Only those that…** and set the test: **Is** `on`, **Is** `open`, or **Is below** `20`.
+3. Type what it says when there are none under **Text when empty**, such as *All closed*.
+
+### Warn when nothing has moved for 30 minutes
+1. Add a **Calculated value**, set it to **Minutes since a change** and add the motion sensor's motion alarm. It isn't drawn on the dashboard.
+2. On the component that should react, add a rule that checks it (**Component** as the source): **Is above** `30`.
+
+The minutes also count while the sensor keeps reporting motion. If yours does that for long, add a rule before this one that checks the motion alarm, **Is** `on`, with the colour you want then: the first rule that matches wins.
+
+### Remember when you last watered the plants
+1. Add a **Button** with the action **Set a Flow input**. Make an input called *Watered* and type `now` as the value.
+2. Add a **Text**, tap **Insert value**, choose **Time**, then **Time since a Flow input was set**, and pick *Watered*. It shows *3 days ago*.
+
+### Show the TV's controls only while it's on
+Make a [context aware widget](#context-aware-widgets).
+
+## The editor
+
+<img src="../web/ribbon.png" alt="The Widget Builder: tools at the top, layers on the left, the design in the middle and the selected components' tools on the right" width="100%">
+
+| Where | What |
+|---|---|
+| **Left** | **Components** and **Ready-made** to add, and **Layers**: everything in the design, also what's hidden behind something else |
+| **Middle** | Your design at its real size, with live values. Above it, preview it over 1 to 3 columns, at another column width, and in Muted or Vivid |
+| **Right** | The selected component: **Settings** (what it shows or does), **Style** (how it looks) and **Rules** (when it changes) |
+| **Top** | **Home** (copy, paste, copy a look), **Arrange** (align, space, group, lock, hide), **View** (zoom, outlines, dark or light) and **Design** (add to a dashboard, replace a device, export) |
+
+**Select**
+- Tap to select a tile with everything in it. Tap again for the component inside it, and again for one underneath.
+- Shift and a tap adds to the selection, and so does a drag from an empty spot around several.
+- **Group** keeps components together, so they're moved, resized and copied as one.
+
+**Move**
+- Drag a component anywhere, also into or out of a container. Those below make room.
+- **Lock** keeps a component in place, and taps go to what's under it. Select it in Layers to unlock it.
+- **Hide** (on Arrange and in Layers) only hides it while you build. To hide it on the dashboard, use a [rule](#rules-and-colours) or a [Flow input](#flow-inputs).
+
+<details>
+<summary><b>Keyboard shortcuts</b></summary>
+
+On a Mac, use ⌘ for Ctrl and ⌥ for Alt. Press **?** in the editor for the full list.
+
+| Keys | What they do |
+|---|---|
+| Ctrl+Z, Ctrl+Shift+Z | Undo, redo |
+| Ctrl+C, Ctrl+X, Ctrl+V | Copy, cut, paste |
+| Ctrl+D, Delete | Duplicate, delete |
+| Ctrl+A | Select all |
+| Ctrl+G, Ctrl+Shift+G | Group, ungroup |
+| Arrows, Shift+arrows | Move, resize |
+| Escape | Up to the group or container, then let go |
+| Alt+drag | Leave a copy behind |
+| Shift+drag | Keep it straight |
+| Ctrl+drag | No snapping in a free-form container |
+| Alt, held over another component | Show the distances to it |
+
+</details>
+
+## Components
+
+**Start with a ready-made** and change it: it's quicker than building a tile from scratch. Each is a container with ordinary components in it, so you can restyle it or take it apart.
+
+### Ready-made tiles
+
+| Tile | Shows |
+|---|---|
+| **Value tile** | A value with its icon and name |
+| **Two values** | The same, with a second value |
+| **Chart tile** | A value and its last 24 hours |
+| **Gauge tile** | A value on a dial |
+| **Level tile** | A value and a level bar |
+| **Status tile** | A name with a dot that's green while it's on |
+| **Slider tile** | A slider, such as a lamp's brightness |
+| **Trend tile** | A value and how it has changed |
+| **Clock** | The time |
+| **Flow value tile** | A value your Flows set |
+
+<details>
+<summary><b>The app's own widgets as ready-mades (31)</b></summary>
+
+One tile or row of each, built from components. It asks for the device, variable, Flow or whatever else it needs.
+
+- **Control:** Curtains, Device Quick Actions, Group Quick Action, Light Controls, Media, Thermostat Presets
+- **Security and sensors:** Activity Dots, Cameras, Locks and Doors, Sensor Alarms, Room Health
+- **Values:** Batteries, Combined Value, Device Values, Sparklines, Value Board, Value Matrix
+- **Charts:** Chart · Basic, Chart · Gauge, Chart · Lines, Chart · Ranking
+- **Flows and variables:** Flow Buttons, Flow Tiles, Variable Presets, Variables
+- **Other:** Clock, Days Since, Notes, Dashboard Shortcuts, Smart Stack, Spacer
+
+Some do less than the real widget:
+- Cameras show a picture every minute, not live video.
+- Days Since has no due dates.
+- Thermostat Presets has three temperatures.
+- Batteries and Chart · Ranking keep the order they had when you added them.
+
+The app's other widgets have no ready-made.
+
+</details>
+
+### Layout
+
+| Component | Use it for |
+|---|---|
+| **Container** | A tile, a pill or a plain background with components in it. Place them on a **Grid**, **Free**, or on up to six **Pages** switched with tabs, dots or a widget state. It can fill up with a percentage |
+| **Text** | Words and live values, see [below](#values-in-a-text) |
+| **Icon** | An icon you pick, the device's own, or one that follows a value, such as a lock open or closed |
+| **Rectangle**, **Circle**, **Line** | Shapes in a colour or a gradient |
+| **Image** | A picture from the web or from a device: a camera's snapshot or album art |
+| **HTML** | Your own HTML and CSS, see [below](#html) |
+| **Repeater** | One of your own ready-mades, once per device, see [below](#one-design-many-devices) |
+
+### Display
+
+| Component | Use it for |
+|---|---|
+| **Sparkline** | A value's history as a small line |
+| **Chart** | Up to three values over any [time span](charts.md#time-spans), as areas, lines or bars |
+| **Arc** | A value on a dial, coloured by level if you like |
+| **Bar** | The same as a level bar |
+| **Ring** | Up to three values as rings |
+| **Segmented bar** | What a total is made of, as a bar or a donut |
+| **List** | Every device with a value, in a room or everywhere. Filter, sort and colour them, or let a tap switch them |
+| **Calculated value** | Not drawn; texts and rules use it. Up to 12 values as a sum, average, median, lowest, highest, difference, count or formula, such as `(a + b) / 2`. Also a value's change over time, or the minutes since it changed |
+
+### Controls
+
+| Component | Use it for |
+|---|---|
+| **Switch** | Turn something on and off |
+| **Button** | Start a Flow or do [several things](#buttons-and-taps) |
+| **Slider** | Brightness, volume, curtains |
+| **Stepper** | − and +, for a setpoint or a number variable |
+| **Choice** | Pick one of up to six: a mode, a scene, a variable's value |
+| **Variable** | Show or change a Homey variable |
+| **Widget state** | An on/off or a choice that only this widget remembers, on that screen. Use it to switch pages or in rules |
+
+### Values in a text
+Tap **Insert value** in a Text's settings. Each value shows where its `{1}`, `{2}` … stands, so `{1} inside, {2} outside` becomes *21.5 °C inside, 8 °C outside*. A value can be:
+- a device value, or its device's name or room
+- a variable, a calculated value or a [Flow input](#flow-inputs)
+- the time, the date or the weekday
+- how long since a value changed or a Flow input was set (*8 min. ago*), or the time until a time of day
+
+### HTML
+For what the other components can't do, such as an animation. Paste a snippet of up to 20,000 characters.
+
+| Works | Doesn't work |
+|---|---|
+| HTML, CSS with animations, SVG | Scripts, links, forms, hover |
+| Pictures from the web or in the snippet (`data:`) | Video, frames, stylesheets and fonts from the web |
+
+To show a live value, put a Text on top. The page has the class `dark` or `light`, so colours can follow the dashboard:
 
 ```html
 <style>
@@ -49,33 +202,105 @@ Changes are saved as you go; Undo and Redo are at the top of the ribbon, and Dup
 <div class="dot"></div>
 ```
 
-A **container** is a tile, a pill or just a background (a colour or a gradient), filled by a value's level if you like (Device Values' *Fill percentages by level*), that holds components of its own, snapped to a grid of its own (12 columns), placed freely, or on **pages** (up to six) switched with tabs, dots or a widget state.
+- A snippet can't reach your dashboard, your API key or Homey, so a design somebody shared is safe to try. Its pictures are still loaded from wherever they are, as on any web page.
+- Use `https://` pictures. An `http://` one usually doesn't show in the Homey app on an iPhone or on web dashboards away from home.
 
-**Colour by value:** a shape, a text, an icon, a bar or an arc can take its colour from a value instead, blended along its range: blue at 15 °C to red at 30 °C, with a colour for the middle if you like. A rule's colour still wins.
+## Rules and colours
 
-**Rules:** a component can change with its value, or with another one. When the value is above, below, is or is not something you type, it takes a colour or is hidden. The first rule that matches is used. Shapes, texts, icons, buttons and containers have no value of their own, so their rules check another: a dot that turns red while the front door is unlocked, a container that turns orange when the calculated power goes over 2,000 W. A calculated *minutes since a change* lets a rule say *no motion for 30 minutes*.
+A **rule** colours or hides a component, or swaps its icon, when a value is above, below, between, is or is not what you type.
 
-**Flow inputs:** values your Flows set, by name: *Parcel*, *Bins day*, *Alert colour*. Each is a text, a number (with units), a yes/no, a colour or an icon. Tap the ⚡ beside a setting to have it follow one: a text or a component's name, its colour, text colour or fill, its icon, whether it's shown (a yes/no: No hides it), or a container's page (a number from 1, or a page's name). While the input has a value it replaces the setting; without one, the setting's own shows. An input can also be read like any value (in a text's `{1}`, a rule's *Another value*, a calculated value, a ring, arc or bar), and a button can set one, or with the value `now` mark it set just now: a *Watered the plants* button and a text with *how long since*, as [Days Since](dayssince.md). One input can drive any number of components, in any design. The builder's page lists them under *Flow inputs*: rename one, change its type, or delete it.
-- **Per device:** an input can keep a value for each device. A design made for any device, or a Repeater's copies, then show each device's own value, and the value for every device where a device has none. The cards' *Device* is left empty for every device.
-- **Clear the value:** never, after 1 hour, or at midnight. Back to the setting's own.
-- *Set a Widget Builder text input*, *… number input*, *… yes/no input*, *… colour input* (and to a custom colour), *… icon input*, *Clear a Widget Builder Flow input*
-- *A Widget Builder Flow input is a value* (a condition)
-- *A Widget Builder button was tapped* and *A Widget Builder choice was made* (triggers)
+- **The first rule that matches wins**, so put the most important one first.
+- A rule checks the component's own value or another one. Texts, shapes, buttons and containers have no value of their own, so you pick one.
+- For on/off values, type `on`, `off`, `open` or `closed`. For a lock, `on` is locked and `off` is unlocked.
+- **Try a value**, at the bottom of the tab, shows the design as if a value were different. Nothing is sent or saved.
 
-**Context aware widgets:** a widget that changes with what's going on: the TV's remote while the TV is on, the garage's light and door while the door is open, your usual tiles the rest of the time. **New widget** asks which kind to make, a **standard widget** (one layout) or a **context aware widget**, and the Widget Builder's front page lists each kind in its own section. **Make it context aware** in the editor turns a standard widget into one, with its layout as the Default; **Make it standard** (the **Design** tab) keeps only the Default.
+**Colour by value** (Style) blends a colour along a range instead: blue at 15 °C to red at 30 °C, for example. It works on shapes, texts, icons, bars and arcs. A rule's colour still wins.
 
-Each **context** has a trigger and a layout of its own. They're in a bar across the top of the editor: the **Overview**, each context in order, then **Default**, shown while no trigger is met. Tap one to build its layout, with its trigger above the canvas. The arrow at the end of the bar folds it to the names.
-- **Trigger:** any value (a device's, a variable, a Flow input or a calculated value), tested as a rule tests it; several conditions, any or all of them. A device that's unavailable never counts.
-- **Stays:** how long a context stays after its trigger stops: no extra time, or from 30 seconds to 15 minutes.
-- **Order:** the first context whose trigger is met is shown. Reorder them with the arrows in the Overview.
-- **When several are met** (Overview): *First only*, or the first two, *Top and bottom* or *Side by side*. Side by side, each gets half the widget's width, with texts and buttons at their normal size, so a layout has to work at both widths: while you edit a context, **Width** switches its canvas between *Full* and *Half*. A context that's met alone, and Default, take the full width.
-- **Height** (Overview): *Fixed* keeps the widget as tall as its tallest layout, so the dashboard doesn't move; *Fits what's shown* grows and shrinks with it.
-- **Try a value** (Overview) sets the values the triggers read, in the builder only, and the widget beside it shows what would show and why.
-- A touch on the widget keeps what it shows for 10 seconds, so a context doesn't go away under your finger.
+## Buttons and taps
 
-Starting a Flow or setting a variable needs the [API key](../../README.md#api-key).
+A Button does one or more actions, in order. So can a text, a shape, a picture or a whole container: add them under **When tapped** in its settings.
 
-**Settings:** the design; the device, for a design that works with any device; [colour style](../../README.md#colour-style).
+- Set a device value or a variable: `on`, `off`, `toggle` or a value
+- Start a Flow
+- Open a web dashboard or a web address
+- Set a widget state or a [Flow input](#flow-inputs)
+
+**Press** makes it ask for a second tap, or to be held. Starting a Flow or setting a variable needs the [API key](../../README.md#api-key).
+
+## Flow inputs
+
+A Flow input is a named value that your Flows set and your widgets show: a text, a number, a yes/no, a colour or an icon.
+
+1. Tap the ⚡ beside a setting and pick an input or make one.
+2. Set it from a Flow with one of the cards below. Every widget using it changes at once.
+
+| The ⚡ can be beside | The input is |
+|---|---|
+| A text or a name | What it says |
+| A colour, text colour or fill | Its colour |
+| An icon | Which icon |
+| **Shown** | A yes/no: No hides the component |
+| A container's page | The page's number or name |
+
+While the input has no value, the setting's own shows. You can also use an input like any other value: in a text, a rule, a calculated value, a ring, an arc or a bar.
+
+- **Clear the value:** never, after 1 hour or at midnight.
+- **Per device:** a value for each device, for [designs that work with any device](#one-design-many-devices). Leave *Device* empty on the Flow card to set the value for every device.
+- Rename, change or delete your inputs under **Flow inputs** on the Widget Builder's page.
+
+**Flow cards**
+
+| | |
+|---|---|
+| **When** | *A Widget Builder button was tapped*<br>*A Widget Builder choice was made* |
+| **And** | *A Widget Builder Flow input is a value* |
+| **Then** | *Set a Widget Builder text input*, *… number input*, *… yes/no input*, *… colour input*, *… icon input*<br>*Set a Widget Builder colour input to a custom colour*<br>*Clear a Widget Builder Flow input* |
+
+## One design, many devices
+
+| You want | Use |
+|---|---|
+| The same widget for several rooms or devices | **The widget's device** |
+| The same tile in several designs | **Your own ready-made** |
+| A tile for each of several devices in one widget | A **Repeater** |
+
+- **The widget's device:** tick it under a device value, instead of one fixed device. You then pick the device in the widget's settings on each dashboard.
+- **Your own ready-made:** select a tile and choose **Save as ready-made** (the bookmark beside its name). It's then under **Ready-made** on the left. A change to it shows everywhere it's used. Each copy is a **Linked ready-made**: you can move and resize it, and **Detach** turns it into an ordinary tile you can change on its own.
+- **Repeater:** first save a tile that uses *the widget's device* as a ready-made. The Repeater then shows it once per device: up to 24 that you pick, or every device with a value, in a room or everywhere.
+
+## Context aware widgets
+
+A widget that changes with what's going on: the TV's controls while it's on, the garage door while it's open, your usual tiles the rest of the time.
+
+<img src="../web/contexts.png" alt="A context aware widget's Overview: one context for the TV and one for the garage, each with its trigger and layout, and the widget as it shows now" width="100%">
+
+1. Tap **New widget** and pick **Context aware widget**. For a widget you already have, choose **Make it context aware**: its layout becomes the Default.
+2. Tap **Add a context** and set its trigger under **When**, such as *TV · Turned on* **Is** `on`.
+3. Tap the context in the bar at the top and build what it shows.
+4. Build **Default**, which shows when no trigger is met.
+5. Try it in the **Overview**: switch a context on to see what the widget would show.
+
+| Setting (Overview) | What it does |
+|---|---|
+| **Order** | The first context whose trigger is met is shown. Move them with the arrows |
+| **Stays** | How long a context stays after its trigger stops, up to 15 minutes |
+| **When several are met** | Show the first only, or the first two: top and bottom, or side by side |
+| **Height** | **Fixed** is as tall as the tallest layout, so the dashboard doesn't move. **Fits what's shown** grows and shrinks |
+
+- Side by side, each layout gets half the width. Switch **Width** to **Half** while you edit a context to check it fits.
+- A touch keeps what's shown for 10 seconds, so it doesn't change under your finger.
+- An unavailable device never meets a trigger.
+- **Make it standard** (Design) keeps only the Default.
+
+## Share a design
+
+**Export** (Design) gives you a code or a file. **Import**, there or on the Widget Builder's page, adds it as a new design. On another Homey, use **Replace device** afterwards to swap the devices for your own.
+
+## Good to know
+
+- **Widget settings on a dashboard:** the design, the device (for a design that works with any device) and the [colour style](../../README.md#colour-style).
+- Designs are made for one column. On a web dashboard you can drag the widget wider, and the design stretches.
+- On a Homey dashboard, a button that opens a web dashboard or a web address uses the Homey app's browser.
 
 ## Looks
 
