@@ -51,6 +51,9 @@
     slot('bed:measure_humidity', 'Bedroom sensor', cap('Humidity', 'number', '%', 0), 52),
     slot('bedair:measure_co2', 'Bedroom air', cap('CO₂', 'number', 'ppm', 0), 780),
     slot('bedlamp:onoff', 'Bedside lamp', cap('Turned on', 'boolean', null, null), true),
+    // The 1.5.0 poster's context aware design (CONTEXTS.evening).
+    slot('tv:onoff', 'TV', cap('Turned on', 'boolean', null, null), true),
+    slot('tv:volume_set', 'TV', cap('Volume', 'number', '%', 0, { min: 0, max: 1 }), 0.35),
   ].map(s => [`${s.deviceId}:${s.capabilityId}`, s]));
   const VARIABLES = {
     v1: { id: 'v1', name: 'House mode', type: 'string', value: 'home' },
@@ -353,7 +356,30 @@
   // Contexts (1.5.0): canvases shown instead of the design's own while their trigger holds. `contexts` is a design with
   // the garage open (true in VALUES) and the doorbell's battery low, stacked.
   DESIGNS.contexts = DESIGNS.living;
+  // `evening` (the 1.5.0 poster and its web showcase view): the living room, the TV's remote while it's on and the garage
+  // while its door is open, side by side when both are, so each layout works at half the width too.
+  DESIGNS.evening = [
+    box('t', at(0, 0, 2, 2), [
+      kid('tn', 'text', at(0, 0, 100, 20), { text: 'Living room', size: 'small', weight: 'bold' }),
+      kid('tv', 'text', at(0, 22, 100, 34), { text: '{1}', refs: [{ slot: 'lr:measure_temperature' }], size: 'display' }),
+      kid('ts', 'sparkline', at(0, 62, 100, 38), { slot: 'lr:measure_temperature', span: '24h' }),
+    ]),
+    ...DESIGNS.living.slice(1),
+  ];
   const CONTEXTS = {
+    evening: { several: 'side', contexts: [
+      { id: 'cx-tv', name: 'TV on', match: 'any', stay: 60, conds: [{ of: { slot: 'tv:onoff' }, op: 'is', value: 'on' }], parts: [
+        part('tvt', 'switch', at(0, 0, 4), { slot: 'tv:onoff', name: 'TV', icon: 'tv', color: 'purple' }),
+        part('tvp', 'button', at(0, 1, 2), { name: 'Pause', icon: 'pause', color: 'purple' }),
+        part('tvm', 'button', at(2, 1, 2), { name: 'Mute', icon: 'mute', color: 'purple' }),
+        READY.slider('tvv', at(0, 2, 4), 'tv:volume_set', { name: 'Volume', icon: 'volume', color: 'purple' }),
+      ] },
+      { id: 'cx-open', name: 'Garage open', match: 'any', stay: 0, conds: [{ of: { slot: 'garage:alarm_contact' }, op: 'is', value: 'on' }], parts: [
+        READY.value('gd', at(0, 0, 4), 'garage:alarm_contact', { name: 'Garage door', icon: 'garage', rules: [{ op: 'is', value: 'on', look: 'orange', of: { slot: 'garage:alarm_contact' } }] }),
+        part('gl', 'switch', at(0, 1, 4), { slot: 'garagelight:onoff', name: 'Garage light', icon: 'bulb', color: 'yellow' }),
+        part('gc', 'button', at(0, 2, 4), { name: 'Close the door', icon: 'garage', color: 'orange', press: 'confirm' }),
+      ] },
+    ] },
     contexts: { several: 'stack', contexts: [
       { id: 'cx-garage', name: 'Garage open', match: 'any', stay: 60, conds: [{ of: { slot: 'garage:alarm_contact' }, op: 'is', value: 'on' }], parts: [
         part('mg', 'switch', at(0, 0, 2), { slot: 'garagelight:onoff', name: 'Garage light', icon: 'bulb' }),
@@ -367,7 +393,7 @@
   // The repeaters' devices, as the app finds them (every device with the capability, by name).
   const REPEATS = { more: { doors: ['back:alarm_contact', 'window:alarm_contact', 'garage:alarm_contact', 'shed:alarm_contact'] } };
   REPEATS.more.open = REPEATS.more.doors;
-  const NAMES = { living: 'Living room', container: 'Living room card', free: 'Entrance', rules: 'Garage', controls: 'Bedroom', blocks: 'At a glance', more: 'Home', split: 'Energy', bare: 'Bare parts', widgets: 'As the widgets', door: 'Front door', energy: 'Energy', bedroom: 'Bedroom', hallway: 'Hallway', contexts: 'Living room · Contexts' };
+  const NAMES = { living: 'Living room', container: 'Living room card', free: 'Entrance', rules: 'Garage', controls: 'Bedroom', blocks: 'At a glance', more: 'Home', split: 'Energy', bare: 'Bare parts', widgets: 'As the widgets', door: 'Front door', energy: 'Energy', bedroom: 'Bedroom', hallway: 'Hallway', contexts: 'Living room · Contexts', evening: 'Evening' };
   // What Flows set: the entrance's message.
   /** The Flow inputs each scene reads (lib/CustomWidgetService.ts' `inputs`): the front door's message, set by a Flow. */
   const INPUTS = {

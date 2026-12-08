@@ -161,7 +161,7 @@
     const DASH_ICONS = { home: 'home', energy: 'bolt', security: 'shield', climate: 'thermometer', livingroom: 'armchair', garden: 'flower', kitchen: 'cookingpot' };
     // Since 2026-11-12 (the user's ask: the showcase shows the new designs) every view has them, and the full-page views
     // the side pane kept open (PANE_VIEWS); the cropped dialogs and the kiosk tablet don't.
-    const PANE_VIEWS = ['dashboard', 'front', 'editor', 'settings', 'preview', 'light', 'wide', 'popup', 'nav', 'brand', 'blend'];
+    const PANE_VIEWS = ['dashboard', 'front', 'editor', 'settings', 'preview', 'light', 'wide', 'popup', 'nav', 'brand', 'blend', 'sections'];
     for (const b of BOARDS) b.icon = DASH_ICONS[b.id];
     // The blend view (not on a poster): Home on a colour of its own with its widgets blended in, the pane open with the icons.
     if (VIEW === 'blend') Object.assign(BOARDS.find(b => b.id === 'home'), { background: '#17414a', surface: 35 });
@@ -208,7 +208,15 @@
     // ready-made values, "Container" in Layers, so they're picked by place: the top-level rows, front first.
     const RIBBON_ROWS = [4, 3];
     if (VIEW === 'ribbon') localStorage.setItem('widgetkeeper.web.builderRibbon', 'arrange');
-    const HASH = VIEW === 'builder' || VIEW === 'ribbon' ? `#/builder/${BUILDER_DESIGN}` : VIEW === 'front' || VIEW === 'brand' ? '#/' : VIEW === 'nightly' || VIEW === 'rotate' ? '#/edit' : ['editor', 'settings', 'preview', 'sync', 'copy', 'addwidget', 'background'].includes(VIEW) ? `#/d/${BOARD}/edit` : `#/d/${BOARD}`;
+    // The contexts and sections views (1.5.0's poster): a context aware design's Overview (mock-custom.js' evening), and the
+    // front page with sections, the last one folded.
+    const SECTIONS = { livingroom: 's1', kitchen: 's1', climate: 's1', garden: 's2' };
+    if (VIEW === 'sections') {
+      for (const b of BOARDS) b.section = SECTIONS[b.id];
+      localStorage.setItem('widgetkeeper.web.builderPromo', 'hidden');
+      localStorage.setItem('widgetkeeper.web.frontFolded', JSON.stringify(['s2']));
+    }
+    const HASH = VIEW === 'contexts' ? '#/builder/d-evening' : VIEW === 'sections' ? '#/' : VIEW === 'builder' || VIEW === 'ribbon' ? `#/builder/${BUILDER_DESIGN}` : VIEW === 'front' || VIEW === 'brand' ? '#/' : VIEW === 'nightly' || VIEW === 'rotate' ? '#/edit' : ['editor', 'settings', 'preview', 'sync', 'copy', 'addwidget', 'background'].includes(VIEW) ? `#/d/${BOARD}/edit` : `#/d/${BOARD}`;
 
     // The settings, preview and popup views draw their dialog inside the window: shown non-modal over a backdrop of its
     // own, since a modal one sits over the whole render. The settings view: Home's Flow Buttons with four buttons, in its
@@ -272,7 +280,7 @@
       const time = Date.prototype.toLocaleTimeString;
       Date.prototype.toLocaleTimeString = function (lang, o) { return time.call(this, lang === 'en' ? 'en-GB' : lang, o); };
     }
-    mockWebApi({ lang: 'en', dashboards: BOARDS, popups, sync, front: { brand: BRAND }, ...picks });
+    mockWebApi({ lang: 'en', dashboards: BOARDS, popups, sync, front: { brand: BRAND, ...(VIEW === 'sections' ? { sections: [{ id: 's1', name: 'Rooms' }, { id: 's2', name: 'Outside' }] } : {}) }, ...picks });
     history.replaceState(null, '', HASH);
   </script>
   <script src="../settings/dashboard-layout.js"></script>

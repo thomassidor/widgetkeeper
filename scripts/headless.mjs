@@ -30,7 +30,8 @@ export function edge(args, { virtualTime = 4000 } = {}) {
   try {
     const budget = virtualTime == null ? [] : [`--virtual-time-budget=${virtualTime}`];
     return execFileSync(EDGE, [...HEADLESS, ...budget, `--user-data-dir=${profile}`, ...args],
-      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+      // A dump of the Widget Builder's Overview holds every frame's files (srcdoc), more than Node's 1 MB.
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 256 * 1024 * 1024 });
   } finally {
     rmSync(profile, { recursive: true, force: true });
   }

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html class="homey-dark-mode">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>New in 1.5.0</title>
+  <!--
+    What's new in 1.5.0 (.homeychangelog.json), in the look of the 1.1.0 to 1.4.1 posters (whats-next-1.4.1.html): the new
+    Adaptive Shortcuts beside its Looks (docs/variants/adaptive-*.webp), context aware widgets beside the real builder's
+    Overview (docs/web/contexts.png) with the same design as the real widget in three situations (dev/mock-custom.js'
+    evening), then Cameras' battery (the real widget, the made-up house's pictures), Group Quick Action's compact style
+    (its Look) and the web dashboards' sections (docs/web/sections.png). All on made-up data. Plain words: say what it does.
+    scripts/render-whats-next.mjs (`npm run whats-next -- 1.5.0`) renders it to docs/whats-next-1.5.0.png at 2x; needs
+    `npm run web-showcase -- contexts sections` first.
+  -->
+  <script src="fixed-clock.js"></script>
+  <link rel="stylesheet" href="../widgets/spacer/public/kit.css">
+  <link rel="stylesheet" href="../widgets/cameras/public/widget.css">
+  <link rel="stylesheet" href="../widgets/custom/public/widget.css">
+  <script src="../widgets/spacer/public/kit.js"></script>
+  <script>WidgetkeeperKit.setTimeFormat('24');</script>
+  <script src="../widgets/spacer/public/icons.js"></script>
+  <script src="../widgets/cameras/public/widget.js"></script>
+  <script src="../widgets/custom/public/widget.js"></script>
+  <script src="mock-custom.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    html { background: #0C0B12 !important; }
+    body {
+      margin: 0; padding: 56px 48px 48px; width: 1760px; box-sizing: border-box; font-family: Roboto, sans-serif; color: #FFFFFF;
+      background:
+        radial-gradient(1100px 520px at 18% -4%, rgba(92, 64, 180, 0.55), transparent 70%),
+        radial-gradient(900px 600px at 96% 8%, rgba(42, 25, 88, 0.9), transparent 70%),
+        #0C0B12 !important;
+    }
+
+    header { display: flex; align-items: center; gap: 28px; margin: 0 8px 44px; }
+    .logo {
+      width: 96px; height: 96px; flex: none; border-radius: 26px; background: #2A1958;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 12px 32px rgba(0, 0, 0, 0.4);
+      display: grid; place-items: center;
+    }
+    .logo svg { width: 72px; height: 72px; display: block; }
+    header h1 { margin: 0; font-size: 64px; line-height: 68px; font-weight: 900; letter-spacing: -1.5px; }
+    .eyebrow { display: flex; align-items: center; gap: 12px; margin: 0 0 6px; font-size: 20px; line-height: 28px; font-weight: 700; color: #B9A6FF; }
+    .eyebrow span { padding: 2px 10px; border-radius: 999px; background: rgba(185, 166, 255, 0.16); font-size: 13px; line-height: 20px; letter-spacing: 0.6px; text-transform: uppercase; }
+    header p { margin: 8px 0 0; font-size: 22px; line-height: 30px; color: #B4B2C6; max-width: 900px; }
+    .chips { margin-left: auto; display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; max-width: 560px; }
+    .chips span { padding: 8px 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); color: #DCDAE8; font-size: 15px; font-weight: 500; }
+
+    .columns { display: flex; gap: 24px; align-items: stretch; }
+    .columns + .columns, .columns + .feat { margin-top: 24px; }
+    .column { width: 398px; flex: none; display: flex; flex-direction: column; }
+    .column > .feat { flex: 1 1 auto; }
+
+    .feat {
+      background: #111217; border-radius: 28px; padding: 22px 20px 20px; box-sizing: border-box;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07), 0 16px 40px rgba(0, 0, 0, 0.35);
+    }
+    .tag {
+      display: inline-block; margin: 0 0 10px; padding: 3px 10px; border-radius: 999px; font-size: 12px; line-height: 18px;
+      font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; background: rgba(255, 255, 255, 0.08); color: #C9C7D6;
+    }
+    .tag.new { background: #6C4CE0; color: #FFFFFF; }
+    .feat h2 { margin: 0 0 6px; font-size: 24px; line-height: 30px; font-weight: 700; }
+    .feat p { margin: 0 0 18px; font-size: 15px; line-height: 21px; color: #A9A8B8; }
+    .feat .label { margin: 14px 0 8px; font-size: 13px; line-height: 16px; font-weight: 500; color: #8E8DA0; text-transform: uppercase; letter-spacing: 0.5px; }
+    ul.more { margin: 18px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; }
+    ul.more li { font-size: 15px; line-height: 21px; color: #A9A8B8; padding-left: 18px; position: relative; }
+    ul.more li::before { content: ''; position: absolute; left: 2px; top: 8px; width: 6px; height: 6px; border-radius: 50%; background: #8E6CFF; }
+    ul.more b { color: #FFFFFF; font-weight: 500; }
+
+    .fcs { display: flex; flex-direction: column; gap: 8px; }
+    .fc { display: flex; gap: 12px; padding: 12px 14px; border-radius: 14px; background: #1F2029; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
+    .fc .icon { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; }
+    .fc .icon svg { width: 22px; height: 22px; display: block; }
+    .fc .owner { font-size: 12px; line-height: 16px; color: #8E8DA0; }
+    .fc .text { font-size: 15px; line-height: 24px; color: #E4E4E7; }
+    .fc .arg { display: inline-block; padding: 0 8px; border-radius: 6px; background: #2B2C36; color: #FFFFFF; font-weight: 500; line-height: 22px; }
+    .fc .tokens { display: flex; gap: 6px; margin-top: 8px; }
+    .fc .token { padding: 1px 8px 1px 6px; border-radius: 999px; background: rgba(108, 76, 224, 0.3); color: #D9CFFF; font-size: 12px; line-height: 18px; font-weight: 500; }
+    .fc .token::before { content: '◆ '; font-size: 9px; color: #B9A6FF; }
+
+
+    /* A panel's text beside its pictures. */
+    .feat.hero { flex: 1 1 0; min-width: 0; display: flex; gap: 32px; align-items: flex-start; }
+    .hero .side { flex: 1 1 0; min-width: 0; }
+    .hero h2 { font-size: 34px; line-height: 40px; }
+    .hero p { font-size: 17px; line-height: 25px; }
+    .hero ul.more li { font-size: 16px; line-height: 23px; }
+    .hero img.shot { flex: none; width: 1160px; height: auto; display: block; margin: -8px -12px -14px 0; }
+
+    .hero.row2 { align-items: flex-start; }
+    .looks { flex: none; display: flex; gap: 16px; align-items: flex-start; }
+    .looks img, .look { display: block; width: 390px; height: auto; border-radius: 14px; }
+    .looks .stack { display: flex; flex-direction: column; gap: 16px; }
+    .feat.ctx { flex: 1 1 0; min-width: 0; padding-bottom: 26px; }
+    .ctx .hero { display: flex; gap: 32px; }
+    .ctx .hero img.shot { margin-top: -14px; }
+    .examples { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 8px; }
+    .cap { margin: 0 0 10px; font-size: 17px; line-height: 24px; font-weight: 500; }
+    .cap small { display: block; font-size: 14px; line-height: 20px; font-weight: 400; color: #8E8DA0; }
+    .column.grow { width: auto; flex: 1 1 0; min-width: 0; }
+    .column.cams { width: 440px; }
+    .column.grow img { display: block; width: calc(100% + 36px); height: auto; margin: -6px -18px -30px; }
+    .column > .feat + .feat { margin-top: 24px; }
+    .column > .feat + .feat ul.more { margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo"><svg viewBox="0 0 64 64"><g fill="none" stroke="#FFFFFF" stroke-width="3"><rect x="11.5" y="11.5" width="17" height="17" rx="5"/><rect x="11.5" y="35.5" width="17" height="17" rx="5"/><rect x="35.5" y="35.5" width="17" height="17" rx="5"/></g><path d="M44 11Q44 20 53 20Q44 20 44 29Q44 20 35 20Q44 20 44 11Z" fill="#FFFFFF"/></svg></div>
+    <div>
+      <div class="eyebrow">Widgetkeeper 1.5.0 <span>In testing</span></div>
+      <h1>New in 1.5.0</h1>
+      <p>Buttons that learn which devices you use when, and widgets of your own that change with what's going on.</p>
+    </div>
+    <div class="chips">
+      <span>Adaptive Shortcuts</span><span>Context aware widgets</span><span>Camera batteries</span><span>Compact group tile</span><span>Foldable sections</span>
+    </div>
+  </header>
+
+  <div class="columns">
+    <section class="feat hero">
+      <div class="side">
+        <span class="tag new">New widget</span>
+        <h2>Adaptive Shortcuts</h2>
+        <p>Quick-action buttons for the devices you usually use at this time of day. There's nothing to set up.</p>
+        <ul class="more">
+          <li><b>Learns by itself</b> from the Homey app, wall switches, Flows and widgets.</li>
+          <li><b>Weekdays and weekends</b> are learnt apart.</li>
+          <li><b>Says why</b> a button is there, if you like.</li>
+          <li><b>Stays calm:</b> nothing moves while you use it.</li>
+          <li><b>Pin</b> the devices you always want.</li>
+          <li><b>3, 6 or 9 buttons,</b> square or pill.</li>
+        </ul>
+      </div>
+      <div class="looks">
+        <img decoding="sync" src="../docs/variants/adaptive-default.webp" alt="">
+        <img decoding="sync" src="../docs/variants/adaptive-morning.webp" alt="">
+        <div class="stack"><img decoding="sync" src="../docs/variants/adaptive-pill.webp" alt=""><img decoding="sync" src="../docs/variants/adaptive-three.webp" alt=""></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="columns">
+    <section class="feat ctx">
+      <div class="hero">
+        <div class="side">
+          <span class="tag new">Widget Builder</span>
+          <h2>Context aware widgets</h2>
+          <p>One widget that changes with what's going on. Each context has a layout of its own, shown while its trigger is met.</p>
+          <ul class="more">
+            <li><b>Any value can be the trigger:</b> a device, a variable, a Flow input or a calculated value.</li>
+            <li><b>Up to eight contexts,</b> in the order you choose, and a Default for the rest of the time.</li>
+            <li><b>Two at once:</b> top and bottom, or side by side.</li>
+            <li><b>Stays a while</b> after its trigger stops, if you want it to.</li>
+            <li><b>Fixed height,</b> so the dashboard doesn't move.</li>
+            <li><b>Try it:</b> switch a context on in the builder to see what would show.</li>
+            <li><b>Widgets you already made</b> can be made context aware.</li>
+          </ul>
+        </div>
+        <img decoding="sync" class="shot" src="../docs/web/contexts.png" alt="" width="1520" height="1035">
+      </div>
+      <div class="examples">
+        <div><div class="cap">Most of the time<small>The Default: the living room</small></div><div id="ex-default"></div></div>
+        <div><div class="cap">The TV is on<small>Its remote takes over</small></div><div id="ex-tv"></div></div>
+        <div><div class="cap">The garage is open too<small>Both, side by side</small></div><div id="ex-both"></div></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="columns">
+    <div class="column cams">
+      <section class="feat">
+        <span class="tag">Cameras</span>
+        <h2>Battery on the camera</h2>
+        <p>A battery camera shows its battery beside its name: only when it's low, always or never. Yellow below 20&nbsp;%, red below 10&nbsp;%.</p>
+        <div id="w-cameras"></div>
+      </section>
+    </div>
+    <div class="column cams">
+      <section class="feat">
+        <span class="tag">Group Quick Action</span>
+        <h2>Compact tile style</h2>
+        <p>Gives the tile the same background as Device Quick Actions' compact tiles in dark mode.</p>
+        <img decoding="sync" class="look" src="../docs/variants/groupaction-compact.webp" alt="">
+      </section>
+      <section class="feat">
+        <span class="tag">And also</span>
+        <ul class="more">
+          <li><b>iPadOS 15:</b> coming electricity prices are no longer behind a black box.</li>
+          <li><b>Done no longer hangs</b> on a web dashboard when a save gets no answer.</li>
+        </ul>
+      </section>
+    </div>
+    <div class="column grow">
+      <section class="feat">
+        <span class="tag">Web dashboards</span>
+        <h2>Sections you can fold</h2>
+        <p>Group your dashboards under headings of your own with <i>Add section</i>, now on the front page. Tap a heading to fold it away.</p>
+        <img decoding="sync" src="../docs/web/sections.png" alt="" width="1520" height="1035">
+      </section>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const el = id => document.getElementById(id);
+      // The same design in three situations: only the values its triggers read differ.
+      const show = (id, tv, garage) => {
+        const state = mockCustomState('evening');
+        state.values['tv:onoff'].value = tv;
+        state.values['garage:alarm_contact'].value = garage;
+        createCustomWidget(el(id), {}).setState(state);
+      };
+      show('ex-default', false, false);
+      show('ex-tv', true, false);
+      show('ex-both', true, true);
+
+      const cam = (id, name, level) => ({ id, name, icon: null, image: { id: `img-${id}`, url: `cameras/${id}.webp`, lastUpdated: 0 }, video: `vid-${id}`, battery: { level, low: null } });
+      const cams = createCamerasWidget(el('w-cameras'), { battery: 'always', layout: 'top' });
+      cams.setState([cam('garden', 'Terrace', 14), cam('shed', 'Shed', 6), cam('drive', 'Driveway', 82)]);
+      cams.refresh();
+
+      // The page's size and the panels' heights, for the render script, once the pictures and fonts are there.
+      Promise.all([document.fonts.ready, ...[...document.querySelectorAll('img[src^="../docs"]')].map(img => img.complete || new Promise((done) => { img.onload = img.onerror = done; }))]).then(() => setTimeout(() => {
+        const r = document.body.getBoundingClientRect();
+        document.body.dataset.width = String(Math.ceil(r.width));
+        document.body.dataset.height = String(Math.ceil(r.height));
+        document.body.dataset.columns = [...document.querySelectorAll('.feat')].map(c => Math.round(c.getBoundingClientRect().height)).join(',');
+      }, 800));
+    })();
+  </script>
+</body>
+</html>
