@@ -170,7 +170,7 @@ html, body { background: transparent !important; }
   .sd-panel[data-level="unknown"] .sd-panel-dot, .sd-panel[data-level="missing"] .sd-panel-dot,
   .sd-rename-row[data-level="unknown"] .sd-panel-dot { background: var(--sd-muted); opacity: .55; }
   .sd-panel[data-level="active"] .sd-panel-state { color: var(--sd-text); }
-  .sd .wk-rename { background: rgb(128 128 128 / .16); border-color: rgb(128 128 128 / .45); }
+  .sd .wk-rename { background: rgb(128 128 128 / .16); border: 1px solid rgb(128 128 128 / .45); }
 }
 .sd-rename-row.shake { animation: sd-shake .35s; }
 @keyframes sd-shake {

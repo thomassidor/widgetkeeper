@@ -224,3 +224,45 @@ html, body { background: transparent !important; }
 
 .cv-message { font-size: var(--cv-fs-small); line-height: var(--cv-lh-small); color: var(--cv-muted); }
 .cv-message.error { color: var(--homey-color-red, #F25F5C); }
+
+/*
+ * Browsers without color-mix() (Safari before 16.2, so iPadOS 15 on an iPad Air 2; issue #31): every mixed colour is invalid
+ * there, so a tinted tile went see-through (Vivid's white text unreadable in light mode), and the track, band, grey dots,
+ * share bar and the list's marks and lines vanished. The same colours another way: a Muted tint as a ::before at 22 % over
+ * the plain tile (the ::after is the rim), Vivid's fill its plain colour, the rest the text or part colour at the mix as
+ * opacity. Newer browsers never read this block.
+ */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .cv.cv-colored .cv-tile, .cv .cv-tile[data-level] { --cv-bg: var(--cv-tile); isolation: isolate; }
+  .cv.cv-colored .cv-tile::before, .cv .cv-tile[data-level]::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    background: var(--wk-c); opacity: .22;
+  }
+  .cv .cv-tile[data-level="out"]::before { background: var(--wk-orange); }
+  .cv .cv-tile[data-level="far"]::before { background: var(--wk-red); }
+  .cv .cv-tile[data-level="good"]::before { background: var(--wk-green); }
+  .cv.wk-deep .cv-tile::before { display: none; }
+  .cv.cv-colored:not(.wk-deep) .cv-tile :is(.cv-dot, .cv-avg), .cv:not(.wk-deep) .cv-tile[data-level] :is(.cv-dot, .cv-avg) { box-shadow: none; }
+  .cv.wk-deep.cv-colored .cv-tile:not([data-level]) { --cv-bg: var(--wk-c); }
+  .cv.wk-deep.cv-colored .cv-tile, .cv.wk-deep .cv-tile[data-level] { --cv-muted: var(--cv-text); }
+  .cv-track { background: var(--cv-text); opacity: .12; }
+  .cv.wk-deep.cv-colored .cv-track, .cv.wk-deep .cv-tile[data-level] .cv-track { opacity: .25; }
+  .cv-band { background: var(--cv-accent); opacity: .3; }
+  .cv.wk-deep .cv-band { opacity: .45; }
+  .cv .cv-band.hl { opacity: 1; }
+  .cv-dot:not(.hl):not([data-level]) { background: var(--cv-text); opacity: .55; }
+  .cv [data-share="others"] { --cv-part: var(--cv-text); }
+  .cv i[data-share] { background: var(--cv-part); opacity: .85; }
+  .cv i[data-share="others"] { opacity: .47; }
+  .cv.wk-deep i[data-share] { opacity: 1; }
+  .cv.wk-deep i[data-share="others"] { opacity: .55; }
+  .cv.wk-deep.cv-colored i[data-share] { --cv-part: var(--wk-on); }
+  .cv.wk-deep.cv-colored i[data-share="green"] { opacity: .7; }
+  .cv.wk-deep.cv-colored i[data-share="orange"] { opacity: .45; }
+  .cv.wk-deep.cv-colored i[data-share="purple"] { opacity: .3; }
+  .cv.wk-deep.cv-colored i[data-share="others"] { opacity: .18; }
+  .cv-row + .cv-row { border-top: 1px solid rgb(128 128 128 / .2); }
+  .cv-mark:not([data-level="out"]):not([data-level="far"]) { background: var(--cv-text); opacity: .35; }
+  .cv .wk-rename { background: rgb(128 128 128 / .16); border: 1px solid rgb(128 128 128 / .45); }
+  .cv .wk-rename:focus { border-color: var(--homey-color-blue, #0091EA); }
+}

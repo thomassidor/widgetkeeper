@@ -192,3 +192,22 @@ html, body { background: transparent !important; }
 
 /* An unavailable tile's mark (kit.css): the top right corner holds the value, so the bottom one. */
 .vt:not(.vt-pill) .wk-offline-badge { top: auto; bottom: 3px; }
+/*
+ * Browsers without color-mix() (Safari before 16.2, so iPadOS 15 on an iPad Air 2; issue #31): every tinted tile's background
+ * is invalid there, so On, Flow-coloured and percentage tiles went see-through (Vivid's white text unreadable in light mode).
+ * The tint as a ::before over the opaque tile, at the mix as opacity (22 %, Vivid 100 %), a fill's clipped to it; the ::after
+ * is the rim. Newer browsers never read this block (Flow Tiles borrows it).
+ */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .vt .vt-tile:is(.filled, .active, [data-color]) { background: var(--vt-tile); isolation: isolate; }
+  .vt .vt-tile:is(.filled, .active, [data-color])::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    background: var(--vt-accent); opacity: .22;
+  }
+  .vt.wk-deep:not(.renaming) .vt-tile:is(.filled, [data-color])::before { opacity: 1; }
+  .vt.wk-deep:not(.renaming) .vt-tile.active:not([data-color])::before { display: none; }
+  .vt .vt-tile[data-color]::before { background: var(--vt-color); }
+  .vt .vt-tile.filled::before { background: var(--vt-level); clip-path: inset(0 calc(100% - var(--vt-fill)) 0 0); }
+  .vt .wk-rename { background: rgb(128 128 128 / .16); border: 1px solid rgb(128 128 128 / .45); }
+  .vt .wk-rename:focus { border-color: var(--vt-accent); }
+}

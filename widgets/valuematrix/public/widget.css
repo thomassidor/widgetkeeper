@@ -130,3 +130,24 @@ html, body { background: transparent !important; }
 }
 .vm .wk-rename::placeholder { color: var(--vm-muted); opacity: 1; }
 .vm .wk-rename:focus { border-color: var(--homey-color-blue, #0091EA); }
+
+/*
+ * Browsers without color-mix() (Safari before 16.2, so iPadOS 15 on an iPad Air 2; issue #31): the levels' and light mode's
+ * track colours are invalid there, so Muted's cells and swatches went see-through and light mode lost its empty cells.
+ * The level as a ::before at 22 % over the plain tile colour, the track translucent; Vivid's solid fills need nothing.
+ * Newer browsers never read this block.
+ */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .vm { --vm-track: rgb(128 128 128 / .14); }
+  .vm [data-level="good"], .vm [data-level="out"], .vm [data-level="far"] { position: relative; isolation: isolate; background: var(--vm-tile); }
+  .vm [data-level="good"]::before, .vm [data-level="out"]::before, .vm [data-level="far"]::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    background: var(--wk-green); opacity: .22;
+  }
+  .vm [data-level="out"]::before { background: var(--wk-orange); }
+  .vm [data-level="far"]::before { background: var(--wk-red); }
+  .vm.wk-deep [data-level]::before, .vm.vm-plain-fine .vm-cell[data-level="good"]::before { display: none; }
+  .vm.vm-plain-fine .vm-cell[data-level="good"] { background: var(--vm-track); }
+  .vm .wk-rename { background: rgb(128 128 128 / .16); border: 1px solid rgb(128 128 128 / .45); }
+  .vm .wk-rename:focus { border-color: var(--homey-color-blue, #0091EA); }
+}

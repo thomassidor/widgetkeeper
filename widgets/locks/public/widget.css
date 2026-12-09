@@ -155,5 +155,5 @@ html, body { background: transparent !important; }
   .lk.wk-deep .lk-tile[data-level="insecure"]:not(.expanded)::before, .lk.wk-deep .lk-open.confirm::before { display: none; }
   .lk.wk-deep .lk-open.confirm { background: var(--wk-red); }
   .lk-list { border-top: var(--homey-line-light, 1px solid rgb(128 128 128 / .2)); }
-  .lk .wk-rename { background: rgb(128 128 128 / .16); border-color: rgb(128 128 128 / .45); }
+  .lk .wk-rename { background: rgb(128 128 128 / .16); border: 1px solid rgb(128 128 128 / .45); }
 }

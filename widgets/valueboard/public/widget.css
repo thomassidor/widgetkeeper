@@ -143,3 +143,24 @@ html, body { background: transparent !important; }
   40%, 80% { transform: translateX(4px); }
 }
 .vb-renaming .vb-head { padding: 0; }
+/*
+ * Browsers without color-mix() (Safari before 16.2, so iPadOS 15 on an iPad Air 2; issue #31): the washes, the pressed and
+ * named backgrounds and, outside Homey, the lines are invalid there (a line's border then vanished and the layout moved).
+ * The wash as a ::before at its strength as opacity behind the content, the rest translucent grey; Vivid's labels at 80 %
+ * opacity. Newer browsers never read this block.
+ */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .vb { --vb-line: var(--homey-line-color-light, rgb(128 128 128 / .2)); }
+  .vb-item.pressing { background-color: rgb(128 128 128 / .14); }
+  .vb-item.named:not([data-tone]) { background-color: rgb(128 128 128 / .18); }
+  .vb:not(.wk-deep) [data-tone] { position: relative; isolation: isolate; background-color: transparent; }
+  .vb:not(.wk-deep) [data-tone]::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    background: var(--vb-tone); opacity: .14;
+  }
+  .vb:not(.wk-deep) [data-tone="alert"]::before { opacity: .16; }
+  .vb:not(.wk-deep) [data-tone="fine"]::before { opacity: .1; }
+  .vb.wk-deep [data-tone] .vb-label { color: var(--vb-on); opacity: .8; }
+  .vb .wk-rename { background: rgb(128 128 128 / .16); border: 1px solid rgb(128 128 128 / .45); }
+  .vb .wk-rename:focus { border-color: var(--wk-blue-bright, #2F8DF6); }
+}
