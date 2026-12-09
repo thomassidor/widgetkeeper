@@ -1780,6 +1780,13 @@ html.homey-dark-mode { --wdb-ctx: #9B78F0; }
 /* A canvas showing another design, linked (1.5.2): its tag, the empty canvas's two ways in, the read-only canvas. */
 .wdb-src { display: inline-flex; align-items: center; gap: 4px; flex: none; max-width: 100%; padding: 1px 8px 1px 6px; border-radius: 99px; font-size: 12px; line-height: 18px; font-weight: 600; background: var(--wd-raised); color: var(--wd-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wdb-src > span { overflow: hidden; text-overflow: ellipsis; }
+.wdb-src-group { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; overflow: hidden; }
+.wdb-src-group > .wdb-src { flex: 0 1 auto; min-width: 0; }
+.wdb-src-group > .wd-webonly { align-self: center; }
+/* Another app's widget in a canvas: the Homey app can't show it (1.5.2). */
+.wd-webonly { display: inline-block; flex: none; align-self: flex-start; padding: 1px 7px; border-radius: 99px; font-size: 11px; line-height: 16px; font-weight: 700; white-space: nowrap; color: #A85700; background: rgb(255 132 0 / .14); }
+.homey-dark-mode .wd-webonly { color: #FFB066; }
+.wd-type-text .wd-webonly { margin-top: 4px; }
 .wdb-src .wdb-src-icon { width: 13px; height: 13px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; color: var(--wd-accent); }
 .wdb-src.gone { color: var(--homey-color-orange, #FF8400); }
 html:not(.homey-dark-mode) .wdb-src.gone { color: #A85700; }

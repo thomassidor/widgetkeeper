@@ -69,10 +69,11 @@
      * Add widget. `column` (a dashboard column's index) adds the pick there and opens its settings; or `{onPick, leaveOut,
      * newDesign}`: `onPick({widget, def, design, pickDevices})` with a fresh widget of the type (or of `custom` showing
      * the design), `leaveOut({def} | {design})` true for an entry not offered, `newDesign: false` without New design
-     * (the Widget Builder's contexts, which reuse this dialog).
+     * (the Widget Builder's contexts, which reuse this dialog). `webOnly`: other apps' widgets are marked *Web only*,
+     * as the Homey app can't show them there.
      */
     function chooseWidget(column) {
-      const { onPick = toColumn(column), leaveOut = () => false, newDesign = true } = column !== null && typeof column === 'object' ? column : {};
+      const { onPick = toColumn(column), leaveOut = () => false, newDesign = true, webOnly = false } = column !== null && typeof column === 'object' ? column : {};
       const { d, body } = dialog(t('chooseWidget'));
       d.classList.add('wide', 'tall');
       const tools = el('div', 'wd-devtools');
@@ -162,6 +163,7 @@
           head.append(el('h3', 'wd-h2', g.label));
           if (g.key === 'otherApps' && wd.foreignState === 'noScope') head.append(el('p', 'wd-muted', t('otherAppsKey')));
           else if (g.key === 'otherApps' && wd.foreignState === 'failed') head.append(el('p', 'wd-error', t('otherAppsFailed')));
+          if (g.key === 'otherApps' && webOnly) head.append(el('p', 'wd-muted', t('builderOtherAppsWebOnly')));
           section.append(head);
           if (defs.length) {
             const list = el('div', 'wd-types');
@@ -209,6 +211,7 @@
         });
         const text = el('span', 'wd-type-text');
         text.append(el('span', 'wd-type-name', def.name), el('span', 'wd-type-about', wd.about(def.type)));
+        if (webOnly && wd.appWidget(def.type)) text.append(el('span', 'wd-webonly', t('builderWebOnlyBadge')));
         b.append(wd.preview(def.type, 'wd-type-preview'), text);
         return b;
       }

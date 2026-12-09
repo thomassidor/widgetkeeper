@@ -2002,8 +2002,53 @@
       };
     }
 
-    /** A widget type's preview picture (as Add widget shows it), standing in for it on the small widgets. */
-    const embedPicture = type => /** @type {HTMLImageElement} */ (wd.preview(type, '')).src;
+    /**
+     * A widget type's preview picture (as Add widget shows it), standing in for it on the small widgets: cut to the
+     * widget itself, as the pictures are squares with the widget in the middle of a transparent margin (whole, a small
+     * canvas showed a slice of its middle). The original where it can't be read. Kept per address.
+     */
+    const pictures = new Map();
+    function embedPicture(type) {
+      const src = /** @type {HTMLImageElement} */ (wd.preview(type, '')).src;
+      if (!pictures.has(src)) pictures.set(src, cropPicture(src).catch(() => src));
+      return pictures.get(src);
+    }
+    /** A picture cut to its opaque part (its soft shadow left out), as a PNG data URL. */
+    function cropPicture(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const w = img.naturalWidth;
+            const h = img.naturalHeight;
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+            const data = ctx.getImageData(0, 0, w, h).data;
+            let top = h, bottom = -1, left = w, right = -1;
+            for (let y = 0; y < h; y++) {
+              for (let x = 0; x < w; x++) {
+                if (data[(y * w + x) * 4 + 3] <= 100) continue;
+                if (y < top) top = y;
+                if (y > bottom) bottom = y;
+                if (x < left) left = x;
+                if (x > right) right = x;
+              }
+            }
+            if (bottom < 0) { resolve(src); return; }
+            const out = document.createElement('canvas');
+            out.width = right - left + 1;
+            out.height = bottom - top + 1;
+            out.getContext('2d').drawImage(canvas, left, top, out.width, out.height, 0, 0, out.width, out.height);
+            resolve(out.toDataURL('image/png'));
+          } catch (err) { reject(err); } // another origin's picture can't be read
+        };
+        img.onerror = reject;
+        img.src = src;
+      });
+    }
 
     /**
      * The builder's preview frames' way to show a canvas's widget for real (1.5.2): its files loaded into the frame
@@ -2252,7 +2297,11 @@
         const ic = icon('squares');
         ic.classList.add('wdb-src-icon');
         tag.append(ic, el('span', null, t('builderWidgetTag', { name: widgetName(embed.type) })));
-        return tag;
+        // Another app's: the Homey app can't show it, which every place showing the canvas says.
+        if (!wd.appWidget(embed.type)) return tag;
+        const both = el('span', 'wdb-src-group');
+        both.append(tag, el('span', 'wd-webonly', t('builderWebOnlyBadge')));
+        return both;
       }
       const d = linkedOf(c);
       const tag = el('span', `wdb-src link${d ? '' : ' gone'}`);
@@ -2281,6 +2330,7 @@
     function showWidget(id) {
       wd.chooseWidget({
         newDesign: false,
+        webOnly: true,
         // Your standard designs but this one, and the widgets a canvas can host (other apps' too, for web dashboards).
         leaveOut: ({ def, design }) => (design ? design.id === b.design.id || design.ready || Array.isArray(design.contexts) : !(def && embeddable(def.type))),
         onPick: ({ widget, def, design, pickDevices }) => {

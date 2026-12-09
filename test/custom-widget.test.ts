@@ -1279,7 +1279,12 @@ describe('Contexts (1.5.0)', () => {
     expect(visible.at(-1)).toBe(false);
     // Without onEmbed (the builder's small widgets), the type's picture stands in.
     const { root: small } = widget(cxState(ms, { 'tv:onoff': true }), { embedPreview: (type: string) => `/p/${type}.png` });
+    await Promise.resolve(); await Promise.resolve();
     expect(small.querySelector('.wb-embed img')!.getAttribute('src')).toBe('/p/media.png');
+    // Or a promise of one (the builder cuts the picture to the widget first).
+    const { root: cut } = widget(cxState(ms, { 'tv:onoff': true }), { embedPreview: async (type: string) => `data:${type}` });
+    await Promise.resolve(); await Promise.resolve();
+    expect(cut.querySelector('.wb-embed img')!.getAttribute('src')).toBe('data:media');
   });
 
   it("skips a context showing another app's widget where the page can't run one, and says so on Default (1.5.2)", async () => {
@@ -1292,7 +1297,7 @@ describe('Contexts (1.5.0)', () => {
     expect(onEmbed).not.toHaveBeenCalled();
     // Default showing one says it's for web dashboards, without mounting it.
     const { root: plain } = widget(cxState(ms, { 'tv:onoff': false }, { show: { widget: garden } }), { onEmbed });
-    expect(plain.querySelector('.wb-embed-note')!.textContent).toBe('This widget shows on web dashboards only.');
+    expect(plain.querySelector('.wb-embed-note')!.textContent).toBe('This widget only shows on web dashboards, not in the Homey app.');
     expect(onEmbed).not.toHaveBeenCalled();
     // A web dashboard (`foreign`): it shows, mounted as the app's own.
     const { root: web } = widget(cxState(ms, { 'tv:onoff': true }), { onEmbed, foreign: true });

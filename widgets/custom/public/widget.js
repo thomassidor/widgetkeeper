@@ -38,7 +38,7 @@
     yes: 'Yes',
     no: 'No',
     open: 'Open',
-    webOnly: 'This widget shows on web dashboards only.',
+    webOnly: 'This widget only shows on web dashboards, not in the Homey app.',
     closed: 'Closed',
     motion: 'Motion',
     noMotion: 'No motion',
@@ -2031,8 +2031,13 @@
         e = { sig, host, root: inner, ctl: null, mounted: false, tall: 0, embed };
         embeds.set(id, e);
         if (!opts.onEmbed) {
+          // A picture's address, or a promise of one (the builder crops the preview to the widget first).
           const src = opts.embedPreview ? opts.embedPreview(embed.type) : null;
-          if (src) el('img', { class: 'wb-embed-preview', src, alt: '' }, inner);
+          if (src) {
+            const img = el('img', { class: 'wb-embed-preview', alt: '' }, inner);
+            img.addEventListener('load', () => report());
+            Promise.resolve(src).then((url) => { if (url) img.src = url; }, () => {});
+          }
           e.mounted = true;
         } else if (isForeign(embed) && !opts.foreign) {
           el('p', { class: 'wb-embed-note' }, inner).textContent = t('webOnly');
