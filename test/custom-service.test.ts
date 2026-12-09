@@ -1206,3 +1206,79 @@ describe("a backup's designs (1.5.1)", () => {
     expect(three.restoreFrom(file(), ['main'])).toEqual({ designs: 3, skipped: 0 });
   });
 });
+
+describe('a canvas showing another design, linked (1.5.2)', () => {
+  const lamp = (id: string, name: string, on: boolean) => fakeDevice({ id, name, zone: 'z', caps: { onoff: { type: 'boolean', value: on, title: 'On' } } });
+  const GARAGE = { id: 'garage', name: 'Garage', parts: [
+    part('c', 'calc', { op: 'sum', inputs: [{ slot: '@:onoff' }] }),
+    part('sw', 'switch', { slot: '@:onoff', rules: [{ of: { part: 'c' }, op: 'above', value: '0', look: 'red' }] }),
+    part('go', 'button'),
+  ] };
+  const AWARE = { id: 'aware', name: 'Home', parts: [part('t', 'text', { text: 'Hi' })], show: { design: 'garage', device: 'l2' }, contexts: [
+    { id: 'away', name: 'Away', conds: [], parts: [part('x', 'text')], show: { design: 'garage' } },
+    { id: 'night', name: 'Night', conds: [], parts: [part('n', 'text')] },
+  ] };
+
+  it('reads a link on a context and on Default, its parts dropped; never itself, nor on a design without contexts', () => {
+    const d = readDesign(AWARE)!;
+    expect(d.show).toEqual({ design: 'garage', device: 'l2' });
+    expect(d.parts).toEqual([]);
+    expect(d.contexts![0]).toMatchObject({ show: { design: 'garage' }, parts: [] });
+    expect(d.contexts![1]).not.toHaveProperty('show');
+    expect(readDesign({ ...AWARE, show: { design: 'aware' } })).not.toHaveProperty('show');
+    expect(readDesign({ ...AWARE, show: { design: '__proto__' } })).not.toHaveProperty('show');
+    expect(readDesign({ ...AWARE, show: { design: 'garage', device: 'a:b' } })!.show).toEqual({ design: 'garage' });
+    expect(readDesign({ id: 'plain', parts: [], show: { design: 'garage' } })).not.toHaveProperty('show');
+    expect(isEmptyDesign(readDesign({ id: 'e', parts: [], contexts: [{ id: 'a', show: { design: 'garage' } }] })!)).toBe(false);
+  });
+
+  it("sends a linked canvas the linked design's parts, named apart, reading their own values and acting for them", async () => {
+    const devices = [lamp('l1', 'Lamp', true), lamp('l2', 'Garage lamp', false)];
+    const { service, deps } = setup([GARAGE, AWARE], devices);
+    const state: any = await service.getState('aware', 'l1');
+    // Default's with its own device, Away's with the widget's.
+    expect(state.design.parts.map((p: any) => p.id)).toEqual(['@~c', '@~sw', '@~go']);
+    expect(state.design.parts[1]).toMatchObject({ slot: 'l2:onoff', rules: [{ of: { part: '@~c' } }] });
+    expect(state.design.contexts[0].parts.map((p: any) => [p.id, p.slot])).toEqual([['@away~c', undefined], ['@away~sw', 'l1:onoff'], ['@away~go', undefined]]);
+    expect(state.design.contexts[1].parts.map((p: any) => p.id)).toEqual(['n']);
+    expect(deps.values.getState.mock.calls.at(-1)![0]).toEqual(expect.arrayContaining(['l1:onoff', 'l2:onoff']));
+    await service.setValue('aware', '@away~sw', false, undefined, 'l1');
+    expect((devices[0] as any).sent).toEqual(['onoff=false']);
+    await service.setValue('aware', '@~sw', true, undefined, 'l1');
+    expect((devices[1] as any).sent).toEqual(['onoff=true']);
+    await expect(service.setValue('aware', '@night~sw', true, undefined, 'l1')).rejects.toThrow('No such part');
+  });
+
+  it("names a linked button's tap by the linked design's part, as its trigger cards list it", async () => {
+    const { service, trigger } = setup([GARAGE, AWARE], []) as any;
+    await service.tap('aware', '@away~go');
+    expect(trigger).toHaveBeenLastCalledWith(CUSTOM_TAPPED_CARD, expect.anything(), { part: 'garage/go' });
+  });
+
+  it("shows an empty canvas for a link that can't be followed: gone, a ready-made or context aware", async () => {
+    for (const target of [undefined, { ...GARAGE, ready: true }, { ...GARAGE, contexts: [] }]) {
+      const { service } = setup(target ? [target, AWARE] : [AWARE], []);
+      const state: any = await service.getState('aware');
+      expect(state.design.parts).toEqual([]);
+      expect(state.design.contexts[0].parts).toEqual([]);
+    }
+  });
+
+  it('tells the designs linking a changed design to read again, and makes copies where a deleted one was linked', () => {
+    const { service, homey } = setup([GARAGE, AWARE], []) as any;
+    homey.api.realtime.mockClear?.();
+    const sent: string[] = [];
+    homey.api.realtime = (event: string, data: any) => { if (event === CUSTOM_DESIGN_EVENT) sent.push(data.id); };
+    service.save({ ...GARAGE, name: 'Garage 2' });
+    expect(sent.sort()).toEqual(['aware', 'garage']);
+    expect(service.backupOf(['aware']).designs.map((d: any) => d.id).sort()).toEqual(['aware', 'garage']);
+    expect(service.remove('garage')).toEqual({ removed: true });
+    const d = service.get('aware')!;
+    expect(d).not.toHaveProperty('show');
+    expect(d.contexts![0]).not.toHaveProperty('show');
+    const [c, sw] = d.parts;
+    expect(c.id).not.toBe('c');
+    expect(sw).toMatchObject({ slot: 'l2:onoff', rules: [{ of: { part: c.id } }] });
+    expect(d.contexts![0].parts[1].slot).toBe('@:onoff');
+  });
+});

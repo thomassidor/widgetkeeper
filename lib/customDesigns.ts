@@ -423,8 +423,16 @@ export type BackgroundDim = typeof BACKGROUND_DIMS[number];
  */
 export type Design = {
   id: string, name: string, updatedAt: number, grid: typeof GRID_COLUMNS, parts: Part[], span?: number, ready?: true, sample?: string,
-  contexts?: Context[], several?: 'stack' | 'side', height?: 'fit',
+  contexts?: Context[], several?: 'stack' | 'side', height?: 'fit', show?: Shows,
 };
+
+/**
+ * What a canvas shows instead of parts of its own (1.5.2; the user's pick, 2026-12-09): another standard design, linked,
+ * so edits to it show here. `device`: the device its `@` values take, else the widget's. On a context, and on a context
+ * aware design for its Default. Followed when the widget reads it (`expandLinks()`): one that's gone, a ready-made or
+ * context aware itself shows an empty canvas.
+ */
+export type Shows = { design: string, device?: string };
 
 /**
  * A condition of a context's trigger: a value (`of`, any source) tested as a rule tests it (`ruleHolds()`).
@@ -436,7 +444,16 @@ export type Cond = { of: Source, op: RuleOp, value: string, to?: string };
  * each other, `'side'` beside each other at half the width (else only the highest), `height: 'fit'` lets the widget's height follow what shows, down to nothing for
  * an empty Default (else it keeps the tallest canvas's, so the dashboard doesn't move).
  */
-export type Context = { id: string, name: string, match: 'any' | 'all', conds: Cond[], stay: number, parts: Part[] };
+export type Context = { id: string, name: string, match: 'any' | 'all', conds: Cond[], stay: number, parts: Part[], show?: Shows };
+
+/** A canvas's linked design (`Shows`), as read: a design's id other than `self`, and a device without `:` or spaces. */
+function showsOf(v: unknown, self: string): Shows | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const r = v as Record<string, unknown>;
+  if (typeof r.design !== 'string' || !ID.test(r.design) || isReservedKey(r.design) || r.design === self) return undefined;
+  const device = idOf(r.device, 100);
+  return { design: r.design, ...(device && !device.includes(':') ? { device } : {}) };
+}
 
 const HEX = /^#[0-9a-f]{6}$/;
 const ID = /^[A-Za-z0-9_-]{1,24}$/;
@@ -731,13 +748,16 @@ export function readDesign(v: unknown, fallbackId = newId()): Design | null {
       while (ids.has(mid)) mid = newId();
       ids.add(mid);
       count = 0;
+      // A linked design takes the canvas's place: its own parts are dropped.
+      const show = showsOf(m.show, id);
       contexts.push({
         id: mid,
         name: str(m.name, MAX_NAME) || `Context ${contexts.length + 1}`,
         match: m.match === 'all' ? 'all' : 'any',
         conds: condsOf(m.conds),
         stay: num(m.stay, 0, MAX_STAY, 60),
-        parts: partsOf(m.parts, 'top'),
+        parts: show ? [] : partsOf(m.parts, 'top'),
+        ...(show ? { show } : {}),
       });
     }
     // Kept when empty too: the list is what makes a design context aware (one just made has only its Default).
@@ -745,6 +765,9 @@ export function readDesign(v: unknown, fallbackId = newId()): Design | null {
   }
   if (design.contexts && (d.several === 'stack' || d.several === 'side')) design.several = d.several;
   if (design.contexts && d.height === 'fit') design.height = 'fit';
+  // Default's linked design: only a context aware design has a Default.
+  const show = design.contexts ? showsOf(d.show, id) : undefined;
+  if (show) { design.show = show; design.parts = []; }
   if (d.ready === true) design.ready = true;
   const sample = idOf(d.sample, 100);
   if (sample && sample !== '@') design.sample = sample;
@@ -1151,8 +1174,87 @@ export function allParts(design: Pick<Design, 'parts' | 'contexts'>): Part[] {
 }
 
 /** Whether a design has nothing to show in any canvas. */
-export function isEmptyDesign(design: Pick<Design, 'parts' | 'contexts'>): boolean {
-  return !design.parts.length && !(design.contexts ?? []).some(m => m.parts.length);
+export function isEmptyDesign(design: Pick<Design, 'parts' | 'contexts' | 'show'>): boolean {
+  return !design.parts.length && !design.show && !(design.contexts ?? []).some(m => m.parts.length || m.show);
+}
+
+/** The designs a design's canvases link (`Shows`), each once. */
+export function linkedDesigns(design: Pick<Design, 'contexts' | 'show'>): string[] {
+  return [...new Set([design.show, ...(design.contexts ?? []).map(m => m.show)].filter((x): x is Shows => !!x).map(x => x.design))];
+}
+
+/** Whether a design can be linked from a canvas: a standard design, not context aware. */
+export function linkable(design: Design | undefined): design is Design {
+  return !!design && !design.ready && !design.contexts;
+}
+
+/** The id prefix of a linked canvas's parts: `@` for Default's, `@<context>` for a context's. */
+export const LINKED = /^@([A-Za-z0-9_-]*)~/;
+const linkPrefix = (canvas: string) => `@${canvas}~`;
+
+/**
+ * Parts with new ids throughout (`rename`), their `{part}` references to each other following them (a calculated
+ * value's inputs, a text's values, rules, a pages container's state, a state action), so they keep working together.
+ */
+function renamedParts(parts: Part[], rename: (id: string) => string): Part[] {
+  const ids = new Map<string, string>();
+  const collect = (p: Part): void => { ids.set(p.id, rename(p.id)); for (const k of p.parts ?? []) collect(k); };
+  for (const p of parts) collect(p);
+  const walk = (x: unknown, key = ''): unknown => {
+    if (typeof x === 'string') return (key === 'id' || key === 'part') && ids.has(x) ? ids.get(x) : x;
+    if (Array.isArray(x)) return x.map(y => walk(y));
+    if (x && typeof x === 'object') return Object.fromEntries(Object.entries(x).map(([k, y]) => [k, walk(y, k)]));
+    return x;
+  };
+  return walk(structuredClone(parts)) as Part[];
+}
+
+/**
+ * A design with each linked canvas's design (`Shows`) in its place, for the widget and its requests: the linked
+ * design's parts, its `@` values its `device`'s where it has one, ids `@<context>~<id>` (`@~<id>` on Default), so they
+ * can't meet the design's own. A link that can't be followed (`linkable()`) is an empty canvas. A copy where anything
+ * is linked, else the same object.
+ */
+export function expandLinks(design: Design, get: (id: string) => Design | undefined): Design {
+  if (!design.show && !(design.contexts ?? []).some(m => m.show)) return design;
+  const partsOf = (show: Shows | undefined, canvas: string, own: Part[]): Part[] => {
+    if (!show) return own;
+    const linked = get(show.design);
+    if (!linkable(linked)) return [];
+    return renamedParts(bindDevice(linked.parts, show.device), id => `${linkPrefix(canvas)}${id}`);
+  };
+  return {
+    ...design,
+    parts: partsOf(design.show, '', design.parts),
+    ...(design.contexts ? { contexts: design.contexts.map(m => ({ ...m, parts: partsOf(m.show, m.id, m.parts) })) } : {}),
+  };
+}
+
+/**
+ * The linked design a part of `expandLinks()`'s comes from, and its id there; undefined for the design's own part.
+ */
+export function linkedPart(design: Design, partId: string): { design: string, part: string } | undefined {
+  const m = LINKED.exec(partId);
+  if (!m) return undefined;
+  const show = m[1] ? design.contexts?.find(c => c.id === m[1])?.show : design.show;
+  return show ? { design: show.design, part: partId.slice(m[0].length) } : undefined;
+}
+
+/**
+ * Turns a design's canvases linking `linkedId` into copies of `source`'s parts, new ids throughout and the link's
+ * device filled in, so deleting a design doesn't empty them. Whether anything changed.
+ */
+export function detachLinks(design: Design, linkedId: string, source: Design): boolean {
+  let changed = false;
+  const detach = (c: { parts: Part[], show?: Shows }) => {
+    if (c.show?.design !== linkedId) return;
+    c.parts = renamedParts(bindDevice(source.parts, c.show.device), () => newId());
+    delete c.show;
+    changed = true;
+  };
+  detach(design);
+  for (const m of design.contexts ?? []) detach(m);
+  return changed;
 }
 
 export function findPart(design: Design, partId: string): Part | undefined {
@@ -1262,16 +1364,7 @@ export function bindDevice<T>(v: T, deviceId: string | undefined | null): T {
  * calculated value's inputs, a text's values, rules, a pages container's state).
  */
 export function renewIds(part: Part): Part {
-  const ids = new Map<string, string>();
-  const collect = (p: Part): void => { ids.set(p.id, newId()); for (const k of p.parts ?? []) collect(k); };
-  collect(part);
-  const walk = (x: unknown, key = ''): unknown => {
-    if (typeof x === 'string') return (key === 'id' || key === 'part') && ids.has(x) ? ids.get(x) : x;
-    if (Array.isArray(x)) return x.map(y => walk(y));
-    if (x && typeof x === 'object') return Object.fromEntries(Object.entries(x).map(([k, y]) => [k, walk(y, k)]));
-    return x;
-  };
-  return walk(structuredClone(part)) as Part;
+  return renamedParts([part], () => newId())[0];
 }
 
 /**

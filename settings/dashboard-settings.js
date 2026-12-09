@@ -65,7 +65,14 @@
       return plain(query).split(/\s+/).filter(Boolean).every(word => hay.includes(word));
     }
 
+    /**
+     * Add widget. `column` (a dashboard column's index) adds the pick there and opens its settings; or `{onPick, leaveOut,
+     * newDesign}`: `onPick({widget, def, design, pickDevices})` with a fresh widget of the type (or of `custom` showing
+     * the design), `leaveOut({def} | {design})` true for an entry not offered, `newDesign: false` without New design
+     * (the Widget Builder's contexts, which reuse this dialog).
+     */
     function chooseWidget(column) {
+      const { onPick = toColumn(column), leaveOut = () => false, newDesign = true } = column !== null && typeof column === 'object' ? column : {};
       const { d, body } = dialog(t('chooseWidget'));
       d.classList.add('wide', 'tall');
       const tools = el('div', 'wd-devtools');
@@ -85,15 +92,15 @@
       const groups = WIDGET_GROUPS.map(([key, ids], i) => ({
         key,
         label: t(key),
-        defs: key === 'groupBuilder' ? [] : types.filter(def => ids.includes(def.type) || (i === WIDGET_GROUPS.length - 2 && !WIDGET_GROUPS.some(g => g[1].includes(def.type)))),
+        defs: key === 'groupBuilder' ? [] : types.filter(def => ids.includes(def.type) || (i === WIDGET_GROUPS.length - 2 && !WIDGET_GROUPS.some(g => g[1].includes(def.type)))).filter(def => !leaveOut({ def })),
       }));
       // The Widget Builder's group: every design (not the ready-made components), then New design.
       const custom = types.find(def => def.type === 'custom');
-      const designs = custom ? (wd.designs || (wd.setup && wd.setup.designs) || []).filter(x => !x.ready) : [];
+      const designs = custom ? (wd.designs || (wd.setup && wd.setup.designs) || []).filter(x => !x.ready && !leaveOut({ design: x })) : [];
       const builder = groups.find(g => g.key === 'groupBuilder');
       if (builder) builder.designs = designs;
       const countOf = g => (g.designs ? g.designs.length : g.defs.length);
-      const others = [...wd.foreign.values()].filter(f => !f.deprecated)
+      const others = [...wd.foreign.values()].filter(f => !f.deprecated && !leaveOut({ def: f }))
         .sort((a, b) => a.ownerName.localeCompare(b.ownerName) || a.name.localeCompare(b.name));
       if (others.length || wd.foreignState !== 'ok') groups.push({ key: 'otherApps', label: t('otherApps'), defs: others });
       let group = 'all';
@@ -107,7 +114,7 @@
           chips.append(b);
         };
         chip('all', t('allWidgets'), groups.reduce((n, g) => n + countOf(g), 0));
-        for (const g of groups) if (g.designs || g.defs.length || g.key === 'otherApps') chip(g.key, g.label, countOf(g));
+        for (const g of groups) if ((g.designs && (g.designs.length || newDesign)) || (!g.designs && g.defs.length) || g.key === 'otherApps') chip(g.key, g.label, countOf(g));
       }
 
       function draw() {
@@ -126,6 +133,12 @@
             head.append(el('h3', 'wd-h2', g.label), el('p', 'wd-muted', t('builderGroupHint')));
             const list = el('div', 'wd-types');
             for (const x of found) list.append(designButton(x));
+            if (!newDesign) {
+              if (!found.length) continue;
+              section.append(head, list);
+              groupsBox.append(section);
+              continue;
+            }
             const fresh = el('a', 'wd-type wdb-type-new');
             fresh.href = '#/builder';
             fresh.addEventListener('click', () => d.close());
@@ -177,9 +190,7 @@
           const w = { id: newId(), type: 'custom', title: '', settings, deviceIds: anyDevice && x.sample ? [x.sample] : [] };
           // As wide as it's made for, where the columns to the right allow.
           if (x.span > 1) w.span = x.span;
-          wd.current.dashboard.columns[column].push(w);
-          wd.syncGrid();
-          editWidget(w.id, { pickDevices: anyDevice, isNew: true });
+          onPick({ widget: w, def: custom, design: x, pickDevices: anyDevice });
         });
         const count = wd.designPartCount(x);
         const text = el('span', 'wd-type-text');
@@ -194,15 +205,22 @@
           const settings = {};
           for (const s of def.settings) settings[s.id] = clone(s.value);
           const w = { id: newId(), type: def.type, title: '', settings, deviceIds: [] };
-          wd.current.dashboard.columns[column].push(w);
-          wd.syncGrid(); // saved by the dialog's Save: Cancel takes it away again
-          editWidget(w.id, { pickDevices: true, isNew: true });
+          onPick({ widget: w, def, design: null, pickDevices: true });
         });
         const text = el('span', 'wd-type-text');
         text.append(el('span', 'wd-type-name', def.name), el('span', 'wd-type-about', wd.about(def.type)));
         b.append(wd.preview(def.type, 'wd-type-preview'), text);
         return b;
       }
+    }
+
+    /** Add widget's pick on a dashboard: at the end of `column`, its settings opened (saved by their Save; Cancel takes it away again). */
+    function toColumn(column) {
+      return ({ widget, pickDevices }) => {
+        wd.current.dashboard.columns[column].push(widget);
+        wd.syncGrid();
+        editWidget(widget.id, { pickDevices, isNew: true });
+      };
     }
 
     /**
@@ -215,7 +233,47 @@
     function editWidget(id, { pickDevices = false, isNew = false } = {}) {
       const at = wd.find(id);
       if (!at) return;
-      const w = at.widget;
+      const count = wd.current.dashboard.columns.length;
+      widgetSettings(at.widget, {
+        pickDevices,
+        // Its width in columns, as far as the columns to its right go (the resize handle's keyboard and touch twin).
+        spans: count - at.c,
+        span: LAYOUT.spanOf(at.widget, at.c, count),
+        onSave({ title, settings, deviceIds, scaled, trusted, span }) {
+          const now = wd.find(id);
+          if (!now) return;
+          now.widget.title = title;
+          now.widget.settings = settings;
+          now.widget.deviceIds = deviceIds;
+          for (const [key, on] of [['scaled', scaled], ['trusted', trusted]]) {
+            if (on) now.widget[key] = true;
+            else delete now.widget[key];
+          }
+          if (span !== LAYOUT.spanOf(now.widget, now.c, wd.current.dashboard.columns.length)) {
+            wd.setSpan(id, now.c, span); // saves it all
+            return;
+          }
+          persist();
+          wd.syncGrid();
+        },
+        onClose(saved) {
+          if (!isNew || saved || !wd.current) return;
+          const added = wd.find(id);
+          if (!added) return;
+          wd.current.dashboard.columns[added.c].splice(added.i, 1);
+          wd.syncGrid();
+        },
+      });
+    }
+
+    /**
+     * The settings dialog for widget `w` (only read: what's chosen goes to `onSave`). `spans`: how many columns its Width
+     * row offers (none below 2) from `span`; `without: ['title']` leaves the Title row out (a Widget Builder context's
+     * widget has none). `onSave({title, settings, deviceIds, scaled, trusted, span})` on Save, `onClose(saved)` on any close.
+     * @param {any} w
+     * @param {{pickDevices?: boolean, spans?: number, span?: number, without?: string[], onSave?: (v: any) => void, onClose?: (saved: boolean) => void}} [o]
+     */
+    function widgetSettings(w, { pickDevices = false, spans = 0, span = 1, without = [], onSave = () => {}, onClose = () => {} } = {}) {
       const def = typeOf(w.type);
       if (!def) return;
       const draft = { title: w.title || '', settings: clone(w.settings || {}), deviceIds: (w.deviceIds || []).slice() };
@@ -247,27 +305,28 @@
         }
       }
 
-      const title = el('input', 'wd-input');
-      title.id = uid();
-      title.value = draft.title;
-      title.addEventListener('input', () => { draft.title = title.value; });
-      const titleRow = el('div', 'wd-set-row inline');
-      const titleText = el('div', 'wd-set-text');
-      const titleLabel = el('label', 'wd-set-label', t('widgetTitle'));
-      titleLabel.htmlFor = title.id;
-      titleText.append(titleLabel, el('p', 'wd-hint', t('widgetTitleHint')));
-      titleRow.append(titleText, title);
+      let titleRow = null;
+      if (!without.includes('title')) {
+        const title = el('input', 'wd-input');
+        title.id = uid();
+        title.value = draft.title;
+        title.addEventListener('input', () => { draft.title = title.value; });
+        titleRow = el('div', 'wd-set-row inline');
+        const titleText = el('div', 'wd-set-text');
+        const titleLabel = el('label', 'wd-set-label', t('widgetTitle'));
+        titleLabel.htmlFor = title.id;
+        titleText.append(titleLabel, el('p', 'wd-hint', t('widgetTitleHint')));
+        titleRow.append(titleText, title);
+      }
 
-      // Its width in columns, as far as the columns to its right go (the resize handle's keyboard and touch twin).
-      const count = wd.current.dashboard.columns.length;
-      const width = { span: LAYOUT.spanOf(w, at.c, count) };
+      const width = { span };
       let widthRow = null;
-      if (count - at.c > 1) {
+      if (spans > 1 && !without.includes('width')) {
         widthRow = el('div', 'wd-set-row inline');
         const widthText = el('div', 'wd-set-text');
         widthText.append(el('span', 'wd-set-label', t('width')), el('p', 'wd-hint', t('widthHint')));
-        const spans = Array.from({ length: count - at.c }, (_, k) => ({ id: String(k + 1), title: String(k + 1) }));
-        const seg = choiceGroup(null, spans, String(width.span), (v) => { width.span = Number(v); }, false);
+        const values = Array.from({ length: spans }, (_, k) => ({ id: String(k + 1), title: String(k + 1) }));
+        const seg = choiceGroup(null, values, String(width.span), (v) => { width.span = Number(v); }, false);
         seg.setAttribute('aria-label', t('width'));
         widthRow.append(widthText, seg);
       }
@@ -290,7 +349,7 @@
         if (!numbered(sec)) stack = null;
         if (sec.kind === 'plain') {
           const c = card();
-          if (i === 0) { c.append(titleRow); if (widthRow) c.append(widthRow); general = c; }
+          if (i === 0) { if (titleRow) c.append(titleRow); if (widthRow) c.append(widthRow); general = c; }
           c.append(...rows(sec.ids));
           body.append(c);
         } else if (sec.kind === 'slots') {
@@ -319,9 +378,9 @@
           body.append(c);
         }
       });
-      if (!general) {
+      if (!general && (titleRow || widthRow)) {
         general = card();
-        general.append(titleRow);
+        if (titleRow) general.append(titleRow);
         if (widthRow) general.append(widthRow);
         body.insertBefore(general, body.querySelector(':scope > .wd-set-card:not(.wd-set-devices)') || null);
       }
@@ -421,34 +480,21 @@
       d.addEventListener('cancel', (e) => { e.preventDefault(); leave(); });
       d.addEventListener('close', () => {
         clearTimeout(disarm);
-        if (!isNew || saved || !wd.current) return;
-        const added = wd.find(id);
-        if (!added) return;
-        wd.current.dashboard.columns[added.c].splice(added.i, 1);
-        wd.syncGrid();
+        onClose(saved);
       });
       const actions = el('div', 'wd-actions');
       actions.append(
         cancel,
         button('wd-btn primary', t('save'), () => {
           saved = true;
-          const now = wd.find(id);
-          if (now) {
-            now.widget.title = draft.title.trim();
-            now.widget.settings = draft.settings;
-            now.widget.deviceIds = draft.deviceIds;
-            for (const key of ['scaled', 'trusted']) {
-              if (trust.settings[key] === true) now.widget[key] = true;
-              else delete now.widget[key];
-            }
-            if (width.span !== LAYOUT.spanOf(now.widget, now.c, wd.current.dashboard.columns.length)) {
-              wd.setSpan(id, now.c, width.span); // saves it all
-              d.close();
-              return;
-            }
-            persist();
-            wd.syncGrid();
-          }
+          onSave({
+            title: draft.title.trim(),
+            settings: draft.settings,
+            deviceIds: draft.deviceIds,
+            scaled: trust.settings.scaled === true,
+            trusted: trust.settings.trusted === true,
+            span: width.span,
+          });
           d.close();
         }),
       );
@@ -652,6 +698,6 @@
       return group;
     }
 
-    Object.assign(wd, { choiceGroup, chooseWidget, dialog, editWidget, matchesWords, swatch, WIDGET_GROUPS });
+    Object.assign(wd, { choiceGroup, chooseWidget, dialog, editWidget, matchesWords, swatch, widgetSettings, WIDGET_GROUPS });
   });
 })();
