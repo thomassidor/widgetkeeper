@@ -24,3 +24,12 @@ html, body { margin: 0; }
 /* Vivid (kit.css, on the widget's root): the bands in their full colour. */
 .wk-deep .tl .tl-band { fill: var(--ew-c); }
 .wk-deep .tl .tl-band.selected { fill: color-mix(in srgb, var(--ew-c) 75%, var(--ew-text)); }
+/* Without color-mix() (Safari before 16.2; issue #31, chart.css): the same mixes as opacity, so the track, the dashes and the bands
+   don't go black or missing; Vivid's tapped band a little see-through instead of lighter. */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .tl .tl-track { fill: var(--ew-text); fill-opacity: .07; }
+  .tl .tl-unknown { stroke: var(--ew-text); stroke-opacity: .18; }
+  .tl .tl-band { fill: var(--ew-c); fill-opacity: .7; }
+  .tl .tl-band.selected, .wk-deep .tl .tl-band { fill-opacity: 1; }
+  .wk-deep .tl .tl-band.selected { fill: var(--ew-c); fill-opacity: .75; }
+}

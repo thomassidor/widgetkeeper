@@ -103,3 +103,15 @@ html, body { background: transparent !important; }
 .sk-tabs .sk-dot.alert:not(.on)::after {
   content: ''; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--sk-accent);
 }
+
+/*
+ * Browsers without color-mix() (Safari before 16.2, so iPadOS 15 on an iPad Air 2; issue #31): the idle dots and the tabs'
+ * strip in light mode are invalid there (transparent: only the current page's dot showed). The dot in the muted colour
+ * at an opacity, the strip a plain grey of the same strength; newer browsers never read this block.
+ */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .sk-dot::before { background: var(--sk-muted); opacity: .55; }
+  .sk-dot.on::before, .sk-dot.alert:not(.on)::before { opacity: 1; }
+  .sk.sk-tabs { --sk-tabs-bg: rgb(153 154 163 / .22); }
+  .homey-dark-mode .sk.sk-tabs, .sk.sk-tabs.homey-dark-mode { --sk-tabs-bg: var(--sk-tile); }
+}

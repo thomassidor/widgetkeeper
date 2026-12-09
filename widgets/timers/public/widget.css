@@ -98,6 +98,34 @@ html, body { background: transparent !important; }
   background: var(--wk-red); animation-name: tm-ring-deep;
 }
 @keyframes tm-ring-deep { to { background: color-mix(in oklab, var(--wk-red) 70%, #000000); } }
+/*
+ * Without color-mix() (Safari before 16.2; issue #31, as the Electricity Overview's chart.css): a running timer's row
+ * lost its background (in light mode the whole tile), the light buttons their fill. The same mixes as opacity: the row
+ * the plain tile (Vivid: the colour) with the time left (Vivid: the rest, darker) on a ::before behind its content (the
+ * ::after is the rim), the buttons translucent. A finished row pulses on the ::before, as the row's own keyframes are invalid there; newer browsers never read this block.
+ */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .tm { --tm-neutral: rgb(128 128 128 / .16); }
+  .tm-row { background: var(--tm-tile); isolation: isolate; }
+  .tm-row::before {
+    content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: var(--tm-left, 0%); z-index: -1;
+    border-radius: var(--tm-radius) 0 0 var(--tm-radius); background: var(--tm-color); opacity: .22;
+  }
+  .tm-row[data-state="done"]:not(.shake) { background: var(--tm-tile); animation: none; }
+  .tm-row[data-state="done"]::before { width: auto; right: 0; border-radius: inherit; opacity: .3; animation: tm-ring-op 1s ease-in-out infinite alternate; }
+  @keyframes tm-ring-op { to { opacity: .16; } }
+  .tm.wk-deep .tm-row:not([data-state="paused"]) { background: var(--tm-color); --tm-neutral: rgb(255 255 255 / .16); }
+  .tm.wk-deep .tm-row:not([data-state="paused"])::before { width: auto; left: var(--tm-left, 0%); right: 0; border-radius: 0 var(--tm-radius) var(--tm-radius) 0;
+    background: #000000; opacity: .45; }
+  .tm.wk-deep[data-wk-color="yellow"] .tm-row[data-state="running"]::before { background: #FFFFFF; opacity: .55; }
+  .tm.wk-deep .tm-row[data-state="done"]:not(.shake) { background: var(--wk-red); }
+  .tm.wk-deep .tm-row[data-state="done"]::before { left: 0; opacity: 0; animation-name: tm-ring-deep-op; }
+  @keyframes tm-ring-deep-op { to { opacity: .3; } }
+  .tm.wk-deep .tm-row:not([data-state="paused"]) .tm-button { background: rgb(255 255 255 / .22); }
+  .tm.wk-deep[data-wk-color="yellow"] .tm-row:not([data-state="paused"]):not([data-state="done"]) { --tm-neutral: rgb(26 27 33 / .16); }
+  .tm.wk-deep[data-wk-color="yellow"] .tm-row:not([data-state="paused"]):not([data-state="done"]) .tm-button { background: rgb(26 27 33 / .22); }
+  @media (prefers-reduced-motion: reduce) { .tm-row[data-state="done"]::before { animation: none; } }
+}
 
 .tm-button {
   flex: 0 0 auto; width: 32px; height: 32px; border-radius: 50%;

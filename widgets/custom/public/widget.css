@@ -672,3 +672,80 @@ html, body { background: transparent !important; }
   --wb-paper: color-mix(in srgb, var(--wk-c) 45%, #FFFFFF); --wb-paper-top: color-mix(in srgb, var(--wk-c) 30%, #FFFFFF);
   --wb-paper-low: color-mix(in srgb, var(--wk-c) 55%, #FFFFFF);
 }
+
+/*
+ * Browsers without color-mix() (Safari before 16.2, an iPad on iPadOS 15; issue #31; the arc's and ring's are above):
+ * every mix in this file is dropped there, so tinted tiles, a container's fill, toggles, buttons, chart bars (black)
+ * and shapes lost their colour. The same colours another way: the mixes of the text into the tile as the plain colour
+ * they come to on Homey's tiles, a tint as the colour at its share's opacity on a layer over the tile (`::after`,
+ * which only draws the dark tile's rim otherwise; `::before` is the hold's fill), the rest as opacity. Newer browsers
+ * never read this block.
+ */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .wb { --wb-lighter: #EBEBEC; --wb-off: #CECED0; --wb-button: #EDEDEE; --wb-shape: #CBCCCF;
+    --wb-zone-green: #D7F3BF; --wb-zone-yellow: #FBEFBE; --wb-zone-red: #FBD2D1; }
+  .homey-dark-mode .wb, .wb.homey-dark-mode { --wb-off: #47484E; --wb-shape: #46474E;
+    --wb-zone-green: #314E1F; --wb-zone-yellow: #56491E; --wb-zone-red: #552D31; }
+  .wb.wk-deep { --wb-zone-green: #B8EA8D; --wb-zone-yellow: #FAE28C; --wb-zone-red: #F9AFAE; }
+  .homey-dark-mode .wb.wk-deep, .wb.homey-dark-mode.wk-deep { --wb-zone-green: #45771E; --wb-zone-yellow: #876F1C; --wb-zone-red: #853C3E; }
+  .wb-k-shape { --wb-shape: inherit; }
+  /* Tinted: the tile, the colour 22 % over it. */
+  .wb:not(.wk-deep) :is(.wb-tile.wb-colored, .wb-k-switch.wb-on:not(.wb-lighter), .wb-k-variable.wb-on, .wb-k-state.wb-on) { background: none; background-color: var(--wb-tile); }
+  .wb:not(.wk-deep) .wb-k-container.wb-colored, .wb:not(.wk-deep) .wb-part.confirm { background: none !important; background-color: var(--wb-tile) !important; }
+  .wb:not(.wk-deep) :is(.wb-tile.wb-colored, .wb-k-switch.wb-on:not(.wb-lighter), .wb-k-variable.wb-on, .wb-k-state.wb-on, .wb-k-container.wb-colored, .wb-part.confirm)::after {
+    content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit; box-shadow: none;
+    background: var(--wk-c); opacity: .22;
+  }
+  .wb:not(.wk-deep) .wb-part.confirm::after { background: var(--wk-red); }
+  .wb-part::before { background: var(--wb-text); opacity: .18; }
+  /* A container's own fill, at its strength. */
+  .wb-box-bg { background: none; background-color: var(--wb-tile); }
+  .wb-box-bg::after {
+    content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit; box-shadow: none;
+    background: linear-gradient(var(--wb-angle, 180deg), var(--wb-f), var(--wb-t)); opacity: .22;
+  }
+  .wb-box-bg.wb-dim-half::after { opacity: .5; }
+  .wb.wk-deep .wb-box-bg.wb-dim-widget::after, .wb-box-bg.wb-dim-widget.wb-bg-hex::after, .wb-box-bg.wb-dim-full::after { opacity: 1; }
+  :is(.wb.wk-deep .wb-box-bg.wb-dim-widget, .wb-box-bg.wb-dim-widget.wb-bg-hex, .wb-box-bg.wb-dim-full):not(.wb-has-ink) {
+    --wb-muted: var(--wb-ink-on); --wb-track: rgb(0 0 0 / .2);
+  }
+  .wb .wb-has-ink { --wb-muted: var(--wb-ink); }
+  /* Fill by level: the level's colour as far as the value, over the tile. */
+  .wb-k-container.wb-filled { background: none; background-color: var(--wb-tile); }
+  .wb-k-container.wb-filled::after {
+    content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit; box-shadow: none;
+    background: linear-gradient(to right, var(--wb-level) var(--wb-fill), transparent var(--wb-fill)); opacity: .22;
+  }
+  .wb.wk-deep .wb-k-container.wb-filled::after { opacity: 1; }
+  .wb.wk-deep .wb-k-container.wb-colored::after { display: none; } /* a rule's solid colour over its own fill */
+  /* Vivid: the tracks, the toggle and the button on the solid colour in its text colour, faint. */
+  .wb.wk-deep .wb-tile.wb-colored :is(.wb-level, .wb-track), .wb.wk-deep .wb-on .wb-toggle.on, .wb.wk-deep .wb-k-button:not(.wb-bare) .wb-fbtn { position: relative; background: none; }
+  .wb.wk-deep .wb-tile.wb-colored :is(.wb-level, .wb-track)::before, .wb.wk-deep .wb-on .wb-toggle.on::before, .wb.wk-deep .wb-k-button:not(.wb-bare) .wb-fbtn::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--wk-on); opacity: .25;
+  }
+  .wb.wk-deep .wb-on .wb-toggle.on::before { z-index: auto; opacity: .4; }
+  .wb.wk-deep .wb-k-button:not(.wb-bare) .wb-fbtn::before { opacity: .2; }
+  .wb-level-range { background: var(--wb-text); opacity: .45; }
+  .wb-preset { background: var(--wb-button); }
+  .wb.wk-deep .wb-preset.active { background: var(--wk-c-bright); }
+  .wb-nav-dots .wb-pagebtn::before { background: var(--wb-muted); opacity: .55; }
+  .wb-nav-dots .wb-pagebtn.on::before { background: var(--wb-text); opacity: 1; }
+  /* A List's tiles. */
+  .wb-rep-tiles .wb-rep-item { background: none; isolation: isolate; }
+  .wb-rep-tiles .wb-rep-item::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--wb-text); opacity: .06; }
+  .wb-rep-tiles .wb-rep-item:is(.wb-on, .wb-item-colored)::before { background: var(--wk-c); opacity: .22; }
+  .wb-rep-item.wb-item-colored .wb-icon, .wb-rep-item.wb-item-colored .wb-rep-value { color: var(--wk-c); }
+  /* The chart's grid, chips and bars. */
+  .wb-chart-grid { stroke: var(--homey-line-color-light, var(--wb-lighter)); }
+  .wb-chart-chip { background: var(--wb-lighter); }
+  .wb-chart-bar { fill: var(--wb-series); fill-opacity: .7; }
+  .wb-chart-bar.export { fill: var(--wb-export); }
+  .wb.wk-deep .wb-chart-bar { fill-opacity: .9; }
+  /* The Post-it: the fold a little darker, a colour of its own lightened by a white wash. */
+  .wb-paper::after {
+    background: linear-gradient(to bottom right, var(--wb-paper-low) 0%, var(--wb-paper-low) 50%, transparent 50%);
+    filter: brightness(.85) drop-shadow(-1px -1px 1.5px rgb(0 0 0 / .18));
+  }
+  .wb-postit[style*="--wk-c:"] .wb-note { --wb-paper: var(--wk-c); --wb-paper-top: var(--wk-c); --wb-paper-low: var(--wk-c); }
+  .wb-postit[style*="--wk-c:"] .wb-paper { box-shadow: inset 0 0 0 999px rgb(255 255 255 / .5); }
+}

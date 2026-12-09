@@ -18,3 +18,4 @@ paths:
 - **Calm order** (`adaptiveSlots()`): pinned first, in the picker's order. A new ranking keeps each learnt device still wanted in its place and gives the places of the others to the newly wanted, in rank order; never within 2 min of a touch, click or key on the widget (then applied once it's left alone); a new button fades in. The kit's `wireRefresh()` reads every 5 min and when the page is back.
 - `press`/`pressFor` as Quick Actions' (the kit's `pressGuard()`; Long fills from the bottom). Haptic on a tap that acts.
 - Not tried on a Homey or a phone yet.
+- Safari before 16.2 (iPadOS 15; issue #31, 2026-12-09) has no `color-mix()`: a tile away from rest lost its tint and the dark icon turned white. Quick Actions' `@supports not` fallback: the tint as an `::after` at that opacity under the content, the hold fill as opacity. Checked by rendering `dev/adaptive-preview.html` with `color-mix(` made invalid: as before.

@@ -135,6 +135,30 @@ html, body { margin: 0; }
 }
 .wf-theme-vivid .wf-hour.strong { color: var(--wf-rain); }
 .wf-theme-vivid .wf-col.wf-newday { box-shadow: inset 1px 0 0 color-mix(in srgb, var(--wf-rain) 55%, transparent); }
+/*
+ * Without color-mix() (Safari before 16.2; issue #31, the Electricity Overview's chart.css) the temperatures lost their
+ * colour and Warm and cold its Now column and day lines. The temperature blend is a gradient from the neutral colour
+ * to blue or red, 100 times the text's width, shown through the text at --k (so one colour, mixed in sRGB, not
+ * oklab); the column and lines as opacity.
+ */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .wf .cold, .wf .warm {
+    background: linear-gradient(to right, var(--wf-text), var(--wf-x)) 0 0 / 10000% 100% no-repeat;
+    background-position-x: calc(var(--k, 1) * 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .wf .cold { --wf-x: var(--wf-cold); }
+  .wf .warm { --wf-x: var(--wf-hot); }
+  .wf-theme-vivid .cold, .wf-theme-vivid .warm { background-image: linear-gradient(to right, var(--wf-mild), var(--wf-x)); }
+  .wf-theme-vivid .wf-strip > .wf-col:first-child, .wf-theme-vivid .wf-page:first-child > .wf-col:first-child { position: relative; isolation: isolate; }
+  .wf-theme-vivid .wf-strip > .wf-col:first-child::before, .wf-theme-vivid .wf-page:first-child > .wf-col:first-child::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 8px; background: var(--wf-rain); opacity: .16;
+  }
+  .wf-theme-vivid .wf-col.wf-newday { position: relative; box-shadow: none; }
+  .wf-theme-vivid .wf-col.wf-newday::after {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 1px; background: var(--wf-rain); opacity: .55; pointer-events: none;
+  }
+}
 
 /* Vivid (`card`, called Weather background until 1.0.0): the whole widget on a gradient for the current weather, with white
    text, in both modes. */

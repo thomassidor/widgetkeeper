@@ -200,6 +200,46 @@ html, body { background: transparent !important; }
 }
 .lr-close-glyph { width: 12px; height: 12px; }
 
+/*
+ * Browsers without color-mix() (Safari before 16.2, so iPadOS 15; issue #31; Light Controls' fallback): every mix was
+ * invalid there, so a lit room lost its tint, the tracks, switch, fills, chips and the panel vanished. A lit card's tint
+ * is a ::before at that opacity, faded out by a mask; a fill and a chip are the mixed-with colour under a ::before of
+ * the light at the share; a lit switch the light, darkened in light mode; tracks and the panel a translucent grey; the
+ * rest opacity. Several colours keep the kit's blends (`setBlend()` draws them without mixes there). Newer browsers never
+ * read this block.
+ */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .lr { --lr-track: rgb(128 128 128 / .25); --lr-panel: rgb(128 128 128 / .12); }
+  .lr-room { isolation: isolate; }
+  .lr .lr-room.on:not(.multi) { background: var(--lr-tile); }
+  .lr .lr-room.on:not(.multi)::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
+    background: var(--lr-light); opacity: .22;
+    -webkit-mask-image: linear-gradient(#000, transparent 96px); mask-image: linear-gradient(#000, transparent 96px);
+  }
+  .homey-dark-mode .lr .lr-room.on::before, .lr.homey-dark-mode .lr-room.on::before { opacity: .26; }
+  .lr.wk-deep .lr-room.on::before { opacity: .4; }
+  .homey-dark-mode .lr.wk-deep .lr-room.on::before, .lr.wk-deep.homey-dark-mode .lr-room.on::before { opacity: .48; }
+  .lr-room:not(.multi) .lr-switch.on::before { background: var(--lr-light); filter: brightness(.7); }
+  .lr-room:not(.multi) .lr-switch.on.pressing::before { filter: brightness(.63); }
+  .homey-dark-mode .lr .lr-room:not(.multi) .lr-switch.on::before,
+  .lr.homey-dark-mode .lr-room:not(.multi) .lr-switch.on::before { filter: none; }
+  .homey-dark-mode .lr .lr-room:not(.multi) .lr-switch.on.pressing::before,
+  .lr.homey-dark-mode .lr-room:not(.multi) .lr-switch.on.pressing::before { filter: brightness(.9); }
+  .lr-fill, .lr-chip-glyph { background: var(--lr-fill-with); }
+  .lr-fill::before, .lr-chip-glyph::before {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--lr-light); opacity: .7;
+  }
+  .homey-dark-mode .lr :is(.lr-fill, .lr-chip-glyph)::before, .lr.homey-dark-mode :is(.lr-fill, .lr-chip-glyph)::before { opacity: .85; }
+  .lr-room:not(.on) > .lr-bar .lr-fill::before, .lr-row:not(.on) .lr-fill::before, .lr-chip.plain .lr-chip-glyph::before,
+  .lr-room.multi > .lr-bar .lr-fill::before, .lr-row.multi :is(.lr-fill, .lr-chip-glyph)::before { display: none; }
+  .lr-row.on .lr-chip.plain .lr-chip-glyph { box-shadow: 0 0 6px var(--lr-light); }
+  .lr-chip.active::before { background: var(--lr-accent); opacity: .2; }
+  .lr-chip.pressing::before { background: var(--lr-text); opacity: .12; }
+  .lr-room:not(.on) > .lr-bar .lr-knob, .lr-row:not(.on) .lr-knob { background: var(--lr-muted); opacity: .6; }
+  .lr .wk-rename { background: rgb(128 128 128 / .12); border: 1px solid rgb(128 128 128 / .4); }
+}
+
 .lr-message { font-size: var(--lr-fs-small); line-height: var(--lr-lh-small); color: var(--lr-muted); }
 .lr-message.error { color: var(--homey-color-red, #F25F5C); }
 

@@ -125,6 +125,26 @@ html, body { background: transparent !important; }
 .qa.wk-deep .qa-tile.confirm { background: var(--wk-red); }
 .qa.wk-deep .qa-tile.confirm, .qa.wk-deep .qa-tile.confirm .qa-icon, .qa.wk-deep .qa-tile.confirm .qa-action { color: var(--wk-on-red); }
 
+/*
+ * Browsers without color-mix() (Safari before 16.2, so iPadOS 15; issue #31): the tints, the lighter tile, the hold
+ * fill and the dark icon colour were invalid there, so a tile that's on lost its fill and its icons turned white. The
+ * same mixes as an ::after at that opacity under the content (it's the dark rim otherwise, faint enough to lose on
+ * these tiles), the hold fill as opacity, the icons in the plain colour; newer browsers never read this block.
+ */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .homey-dark-mode .qa, .qa.homey-dark-mode { --qa-accent-icon: var(--qa-accent); }
+  .qa .qa-tile.active, .qa .qa-tile.confirm, .qa[data-active-style="lighter"] .qa-tile.active { background: var(--qa-tile); }
+  .qa .qa-tile.active::after, .qa .qa-tile.confirm::after {
+    content: ''; display: block; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
+    background: var(--qa-accent); opacity: .22;
+  }
+  .qa[data-active-style="lighter"] .qa-tile.active::after { background: var(--qa-text); opacity: .09; }
+  .qa .qa-tile.confirm::after { background: var(--wk-red); opacity: .22; }
+  .qa.wk-deep:not([data-active-style="lighter"]) .qa-tile.active::after, .qa.wk-deep .qa-tile.confirm::after { background: none; opacity: 1; }
+  .qa-tile::before { background: var(--qa-text); opacity: .18; }
+  .qa .wk-rename { background: rgb(128 128 128 / .12); border: 1px solid rgb(128 128 128 / .4); }
+}
+
 .qa-message { font-size: var(--qa-fs-small); line-height: var(--qa-lh-small); color: var(--qa-muted); }
 .qa-message.error { color: var(--homey-color-red, #F25F5C); }
 

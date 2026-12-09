@@ -366,3 +366,33 @@ button.mw-who.pressing { opacity: .6; }
 @media (prefers-reduced-motion: reduce) {
   .mw-shortcut.running { animation: none; opacity: .7; }
 }
+/*
+ * Without color-mix() (Safari before 16.2; issue #31, as the Electricity Overview's chart.css) these colours are invalid:
+ * every grey button, pill, the art box and the progress and volume tracks went see-through, as did the TV tile's, the
+ * current speaker's and lit pills' tints. The greys a translucent grey over the card, the tints a ::before at the same
+ * strength behind the content; Vivid's solid fills need none. Newer browsers never read this block.
+ */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .mw { --mw-grey: rgb(128 128 128 / .2); --mw-track: rgb(128 128 128 / .24); }
+  .mw.wk-deep { --mw-on-muted: var(--wk-on-muted); }
+  .mw-mute.ring:not(.on)::before { --mw-track: rgb(128 128 128 / .36); }
+  .mw-art.external, .mw-btn.flash:not(.ring), .mw-spk.current, .mw-chip.on:not(.mw-toggle), .mw-chip.done {
+    position: relative; isolation: isolate; background: transparent;
+  }
+  .mw-btn.flash:not(.ring) { background: var(--mw-grey); }
+  .mw-art.external::before, .mw-btn.flash:not(.ring)::before, .mw-spk.current::before,
+  .mw-chip.on:not(.mw-toggle)::before, .mw-chip.done::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    background: var(--mw-accent); opacity: .22;
+  }
+  .mw-btn.flash:not(.ring)::before { opacity: .45; }
+  .mw-spk.current::before { opacity: .18; }
+  .mw-chip.on:not(.mw-toggle)::before { opacity: .3; }
+  .mw-chip.done::before { background: var(--homey-color-green, #5DB815); opacity: .3; }
+  .mw.wk-deep :is(.mw-art.external, .mw-spk.current, .mw-chip.on) { background: var(--mw-accent); }
+  .mw.wk-deep :is(.mw-art.external, .mw-spk.current, .mw-chip.on)::before { display: none; }
+  /* What a speaker plays: the colour, its bright one on dark (the mix leant to the text). */
+  .mw-spk-sub.playing { color: var(--mw-accent); }
+  .homey-dark-mode .mw-spk-sub.playing, .mw.homey-dark-mode .mw-spk-sub.playing { color: var(--wk-c-bright, var(--mw-accent)); }
+  .mw.wk-deep .mw-spk.current .mw-spk-sub.playing { color: var(--mw-on); }
+}

@@ -137,6 +137,36 @@ html, body { margin: 0; }
 .kp.wk-deep .kp-btn.on[data-wk-color] .kp-glyph, .kp.wk-deep .kp-btn.on[data-wk-color] .kp-end { color: inherit; }
 .kp.wk-deep .kp-btn.on:not([data-wk-color]) { background: color-mix(in srgb, var(--kp-text) 24%, var(--kp-card)); }
 
+/*
+ * Without color-mix() (Safari before 16.2; issue #31, as the Electricity Overview's chart.css) these colours are invalid:
+ * light mode's keys and buttons, the dividers, the lit button's tint and State colour's frame went see-through. The keys
+ * and lines a translucent grey, the frame's and lit button's tints a ::before at the same strength behind the content
+ * (the frame's ::after is its rim); newer browsers never read this block.
+ */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .kp { --kp-key: rgb(128 128 128 / .14); --kp-line: rgb(128 128 128 / .2); }
+  .kp-tint-frame[data-kp-tint] { position: relative; background-color: var(--kp-base); isolation: isolate; }
+  .kp-tint-frame[data-kp-tint]::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    background: var(--kp-tint); opacity: .15;
+  }
+  body.kp-tint-frame[data-kp-tint]::before { position: fixed; }
+  /* Compact's badge cuts into its button in the frame's colour: the same tint. */
+  .kp-tint-frame[data-kp-tint] .kp-compact .kp-end:not(:empty) { isolation: isolate; }
+  .kp-tint-frame[data-kp-tint] .kp-compact .kp-end::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--kp-tint); opacity: .15;
+  }
+  .kp-tint-frame.wk-deep[data-kp-tint]::before, .kp-tint-frame.wk-deep[data-kp-tint] .kp-compact .kp-end::before { opacity: .3; }
+  .kp-tint-frame[data-kp-tint] .kp { --kp-card: var(--kp-base); --kp-key: rgb(128 128 128 / .16); --kp-muted: var(--homey-text-color-light, #9C9DA5); }
+  .kp-btn.on { background: transparent; isolation: isolate; }
+  .kp-btn.on::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    background: var(--wk-c-bright, var(--kp-text)); opacity: .22;
+  }
+  .kp.wk-deep .kp-btn.on[data-wk-color]::before { display: none; }
+  .kp.wk-deep .kp-btn.on:not([data-wk-color]) { background: transparent; }
+  .kp.wk-deep .kp-btn.on:not([data-wk-color])::before { background: var(--kp-text); opacity: .24; }
+}
 .kp-btn.shake { animation: kp-shake .35s; }
 @keyframes kp-shake {
   20%, 60% { transform: translateX(-4px); }

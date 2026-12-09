@@ -101,6 +101,20 @@ html { font-family: Roboto, -apple-system, system-ui, sans-serif; }
   content: ''; position: absolute; inset: -6px -8px; z-index: -1; border-radius: 10px; background: var(--wk-c);
 }
 
+/*
+ * Browsers without color-mix() (Safari before 16.2, so iPadOS 15 on an iPad Air 2; issue #31): the track, the Undo pill
+ * and Muted's toned-down fill are invalid there (transparent). The same mixes as colours at an opacity over the card or
+ * the track; newer browsers never read this block.
+ */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .ds { --ds-neutral: rgb(26 27 33 / .08); }
+  .homey-dark-mode .ds, .ds.homey-dark-mode { --ds-neutral: rgb(237 238 240 / .08); }
+  .ds.wk-deep .ds-row[data-level] { --ds-neutral: rgb(255 255 255 / .22); }
+  .ds.wk-deep .ds-row[data-level="amber"] { --ds-neutral: rgb(26 27 33 / .22); }
+  .ds-fill { background: var(--ds-level, var(--ds-blue)); opacity: .5; }
+  .ds.wk-deep .ds-fill { opacity: 1; }
+}
+
 /* Undo, for a few seconds after a tap: a grey pill after the time, its tap area reaching past it. */
 .ds-undo {
   display: none; flex: 0 0 auto; position: relative; height: 30px; margin: -3px 0; padding: 0 14px; border-radius: 15px;

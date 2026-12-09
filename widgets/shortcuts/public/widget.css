@@ -145,6 +145,20 @@ html, body { background: transparent !important; }
 .sc .wk-rename::placeholder { color: var(--sc-muted); opacity: 1; }
 .sc .wk-rename:focus { border-color: var(--sc-color); }
 
+/*
+ * Browsers without color-mix() (Safari before 16.2, so iPadOS 15 on an iPad Air 2; issue #31): the grey icon, Vivid's
+ * lighter icon and the rename field are invalid there (transparent, the field without its border). As Flow Buttons'
+ * block: the same mixes at an opacity over the pill; newer browsers never read this block.
+ */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .sc { --sc-neutral: rgb(26 27 33 / .08); }
+  .sc.wk-deep .sc-row:not([data-color="grey"]):not(.missing) .sc-icon { background: none; isolation: isolate; }
+  .sc.wk-deep .sc-row:not([data-color="grey"]):not(.missing) .sc-icon::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 50%; background: var(--sc-row-on); opacity: .2;
+  }
+  .sc .wk-rename { background: rgb(128 128 128 / .12); border: 1px solid rgb(128 128 128 / .4); }
+}
+
 .sc-message { font-size: var(--sc-fs-small); line-height: var(--sc-lh-small); color: var(--sc-muted); }
 .sc-message.error { color: var(--sc-c-red); }
 

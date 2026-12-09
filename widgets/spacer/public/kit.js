@@ -1413,7 +1413,7 @@
    */
   function setBlend(node, colors, prefix, angle) {
     const v = name => `--${prefix}-${name}`;
-    const props = colors ? {
+    const props = colors && NO_COLOR_MIX ? blendWithoutMix(colors, v, angle) : colors ? {
       [v('tint-bg')]: `linear-gradient(${angle}, ${colors.map(c => `color-mix(in srgb, ${c} var(${v('tint')}), var(${v('tile')}))`).join(', ')})`,
       [v('fill-bg')]: `linear-gradient(to right, ${colors.map(c => `color-mix(in srgb, ${c} var(${v('fill-share')}), var(${v('fill-with')}))`).join(', ')})`,
       [v('pie')]: `conic-gradient(${colors.map((c, i) => `color-mix(in srgb, ${c} var(${v('fill-share')}), var(${v('fill-with')})) ${(i / colors.length) * 100}% ${((i + 1) / colors.length) * 100}%`).join(', ')})`,
@@ -1423,6 +1423,20 @@
       if (val) node.style.setProperty(k, val);
       else node.style.removeProperty(k);
     }
+  }
+
+  /**
+   * Without color-mix() (Safari before 16.2; issue #31) the same blends as each colour at the share's alpha over the
+   * colour it's mixed into, as the last layer (every user puts them in a `background`): an sRGB mix is exactly that.
+   */
+  const NO_COLOR_MIX = typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && !CSS.supports('color', 'color-mix(in srgb, red, red)');
+  function blendWithoutMix(colors, v, angle) {
+    const at = (c, share) => c.replace(/\)$/, ` / var(${v(share)}))`);
+    return {
+      [v('tint-bg')]: `linear-gradient(${angle}, ${colors.map(c => at(c, 'tint')).join(', ')}), var(${v('tile')})`,
+      [v('fill-bg')]: `linear-gradient(to right, ${colors.map(c => at(c, 'fill-share')).join(', ')}), var(${v('fill-with')})`,
+      [v('pie')]: `conic-gradient(${colors.map((c, i) => `${at(c, 'fill-share')} ${(i / colors.length) * 100}% ${((i + 1) / colors.length) * 100}%`).join(', ')}), var(${v('fill-with')})`,
+    };
   }
 
   /** At most this many colours on a tile (or in a room's tint) whose lights shine in several. */

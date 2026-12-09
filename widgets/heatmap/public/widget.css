@@ -116,6 +116,28 @@ html, body { margin: 0; }
   background: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--hm-muted) 28%, transparent) 3px 4.5px);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hm-muted) 30%, transparent);
 }
+/*
+ * Without color-mix() (Safari before 16.2; issue #31, as the Electricity Overview's chart.css): every cell, swatch and the
+ * scale bar went transparent there. The same mixes as opacity: the empty colour on a ::before, the accent at the level's
+ * strength on an ::after, the hatching at 30 %, the bar faded in with a mask; newer browsers never read this block.
+ */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .hm-cell, .hm-swatch { position: relative; background: none; }
+  .hm-cell::before, .hm-cell::after, .hm-swatch::before, .hm-swatch::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+  :is(.hm-cell, .hm-swatch):not(.none)::before { background: var(--hm-text); opacity: .07; }
+  :is(.hm-cell, .hm-swatch):not(.none)::after { background: var(--hm-accent); opacity: var(--hm-o, 1); }
+  .hm .l0 { --hm-o: .12; } .hm .l1 { --hm-o: .32; } .hm .l2 { --hm-o: .54; } .hm .l3 { --hm-o: .77; }
+  .hm.wk-deep .l0 { --hm-o: .2; } .hm.wk-deep .l1 { --hm-o: .44; } .hm.wk-deep .l2 { --hm-o: .66; } .hm.wk-deep .l3 { --hm-o: .86; }
+  :is(.hm-cell, .hm-swatch).none::after {
+    background: repeating-linear-gradient(135deg, transparent 0 3px, var(--hm-muted) 3px 4.5px);
+    box-shadow: inset 0 0 0 1px var(--hm-muted); opacity: .3;
+  }
+  .hm .hm-bar {
+    background: var(--hm-accent);
+    -webkit-mask-image: linear-gradient(90deg, rgb(0 0 0 / .12), rgb(0 0 0 / .54), #000);
+    mask-image: linear-gradient(90deg, rgb(0 0 0 / .12), rgb(0 0 0 / .54), #000);
+  }
+}
 
 /* Hour axis under the cells */
 .hm-axis { position: relative; height: var(--hm-lh-label); margin-top: 2px; }

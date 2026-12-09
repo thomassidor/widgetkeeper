@@ -18,3 +18,4 @@ paths:
 - An unavailable member (CLAUDE.md *Unavailable devices*): out of the count, its dot ringed; `markOffline()` on the tile only when every member is.
 - Dev page `dev/groupaction-preview.html`; README screenshot and Looks from `SCREENSHOTS.groupaction` in `dev/mock-dashboard.js` (the living room's four lights, the outdoor lights, the doors; scenes `offline`, `leftout`, `buttons`); `npm run test-dashboards -- groupaction`.
 - Not tried on a Homey or a phone yet.
+- Safari before 16.2 (iPadOS 15; issue #31, 2026-12-09) has no `color-mix()`: the tints (Vivid's some-on too), the switch's off and mid track, the dots and the hold fill vanished. Quick Actions' `@supports not` fallback for the tints (an `::after` at that opacity), the track as the switch's `::before` at that opacity (mid's dash drawn on the knob instead, in `--wk-c-shade`), the dots and hold fill as opacity. Checked by rendering `dev/groupaction-preview.html` with `color-mix(` made invalid: as before.

@@ -124,6 +124,34 @@ html, body { background: transparent !important; }
 .ct-knob, .ct-fill { transition: left .3s, width .3s; }
 .ct-bar.dragging .ct-knob, .ct-bar.dragging .ct-fill { transition: none; }
 
+/*
+ * Browsers without color-mix() (Safari before 16.2, so iPadOS 15; issue #31; Light Controls' fallback): every mix was
+ * invalid there, so an open tile lost its tint, the track, the pill and Vivid's track vanished. The tint is a ::before
+ * at that opacity, faded to half by a mask; the track a translucent grey; the open pill's and Vivid track's mixes a
+ * ::before at that opacity; the rest opacity or the plain colour. Newer browsers never read this block.
+ */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .ct { --ct-track: rgb(128 128 128 / .25); }
+  .ct-tile { isolation: isolate; }
+  .ct .ct-tile:is(.open, .moving) { background: var(--ct-tile); }
+  .ct .ct-tile:is(.open, .moving)::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
+    background: var(--ct-accent); opacity: .18;
+    -webkit-mask-image: linear-gradient(#000, rgb(0 0 0 / .5)); mask-image: linear-gradient(#000, rgb(0 0 0 / .5));
+  }
+  .homey-dark-mode .ct .ct-tile:is(.open, .moving)::before, .ct.homey-dark-mode .ct-tile:is(.open, .moving)::before { opacity: .26; }
+  .ct.wk-deep .ct-tile:is(.open, .moving) { background: var(--ct-accent); }
+  .ct.wk-deep .ct-tile:is(.open, .moving)::before { display: none; }
+  .ct.wk-deep .ct-tile:is(.open, .moving) .ct-track { background: none; }
+  .ct.wk-deep .ct-tile:is(.open, .moving) .ct-track::before,
+  .ct-tile.open .ct-act::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--wk-on); opacity: .22; }
+  .ct-tile.open .ct-act { position: relative; isolation: isolate; background: none; }
+  .ct-tile.open .ct-act::before { z-index: -1; background: var(--ct-text); opacity: .14; }
+  .ct-tile.open .ct-state { color: var(--ct-text); }
+  .ct-tile:not(.open):not(.moving) .ct-knob { background: var(--ct-muted); opacity: .6; }
+  .ct .wk-rename { background: rgb(128 128 128 / .12); border: 1px solid rgb(128 128 128 / .4); }
+}
+
 .ct-message { font-size: var(--ct-fs-small); line-height: var(--ct-lh-small); color: var(--ct-muted); }
 .ct-message.error { color: var(--homey-color-red, #F25F5C); }
 

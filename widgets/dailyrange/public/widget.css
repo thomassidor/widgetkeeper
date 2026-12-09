@@ -16,3 +16,9 @@ html, body { margin: 0; }
 /* Vivid (kit.css, on the widget's root): stronger bars. */
 .wk-deep .dr .dr-bar { fill: color-mix(in srgb, var(--ew-c) 90%, transparent); }
 .wk-deep .dr .dr-bar.selected { fill: var(--ew-c); }
+/* Without color-mix() (Safari before 16.2; issue #31, chart.css): the bars as fill-opacity, so they aren't black. */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .dr .dr-bar { fill: var(--ew-c); fill-opacity: .6; }
+  .wk-deep .dr .dr-bar { fill: var(--ew-c); fill-opacity: .9; }
+  .dr .dr-bar.selected, .wk-deep .dr .dr-bar.selected { fill-opacity: 1; }
+}

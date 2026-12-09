@@ -10,6 +10,8 @@
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const STEP_SEND_MS = 700; // a burst of − / + taps is sent once
   const HOPE_MS = 10e3; // a value just sent, shown until the device says so
+  // Safari before 16.2 has no color-mix() (issue #31): a colour scale takes its nearer stop there.
+  const NO_COLOR_MIX = typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && !CSS.supports('color', 'color-mix(in srgb, red, red)');
   /** A Text's sizes before they were Notes' (Normal is Small now, Heading Default; lib/customDesigns.ts' `OLD_SIZES`). */
   const OLD_SIZES = { body: 'small', heading: 'default' };
   /** Notes' Post-it font by size. */
@@ -1013,6 +1015,8 @@
       const i = Math.min(sc.stops.length - 2, Math.floor(at));
       const k = at - i;
       const css = c => (K.isCustomColor(c) ? c : `var(--wk-${c}-bright)`);
+      // Without color-mix() (Safari before 16.2; issue #31): the nearer stop, so the colour still follows the value.
+      if (NO_COLOR_MIX) return css(sc.stops[k < 0.5 ? i : i + 1]);
       return `color-mix(in oklab, ${css(sc.stops[i])} ${Math.round((1 - k) * 1000) / 10}%, ${css(sc.stops[i + 1])})`;
     }
 

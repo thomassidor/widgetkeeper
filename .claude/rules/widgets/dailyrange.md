@@ -15,3 +15,4 @@ paths:
 - `dev/dailyrange-preview.html` (`mock-dailyrange.js`: the showcase house's outdoor temperature), the preview frames `dr-dark`/`dr-light` (yellow floating bars with ticks), the README screenshot `dailyrange` (the last 4 weeks). `npm run test-dashboards -- dailyrange` (under Test charts). Not yet tried on the Homey or the phones.
 - Legend (`legend`, right before `title`; 1.3.0, hint `legend.values`): Chart · Basic's setting, above (default), below or hidden, through `C.legendPlace()` (Charts' note). A missing value says Unavailable in the note when hidden.
 - Chart height (`plotHeight`, right before `legend`; 1.3.0): Charts' note.
+- **Safari before 16.2** (no `color-mix()`; issue #31, Charts' note): an `@supports not` block in `widget.css`: the bars as `fill-opacity` (they were black). Checked in Chromium with `color-mix(` broken on a copy; never on a real iPadOS 15.

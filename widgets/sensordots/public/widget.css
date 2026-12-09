@@ -155,6 +155,23 @@ html, body { background: transparent !important; }
 }
 .sd .wk-rename::placeholder { color: var(--sd-muted); opacity: 1; }
 .sd .wk-rename:focus { border-color: var(--sd-blue); }
+/*
+ * Without color-mix() (Safari before 16.2; issue #31, as the Electricity Overview's chart.css): the grey dots (idle by
+ * default), the faded and hollow ones and light mode's overlay were see-through there. Grey is the muted colour at 70 %,
+ * the fades opacity, the light overlay the tile (its shadow sets it apart), the active text the text colour (the dot beside
+ * it has the colour); newer browsers never read this block.
+ */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .sd { --sd-c-grey: var(--sd-muted); --sd-raised: var(--sd-tile); }
+  .sd-cell[data-level="unknown"] .sd-dot { background: var(--sd-idle); opacity: .4; }
+  .sd[data-idle="grey"] [data-level="idle"] :is(.sd-dot, .sd-panel-dot), .sd[data-active="grey"] [data-level="active"] :is(.sd-dot, .sd-panel-dot) { opacity: .7; }
+  .sd[data-idle="grey"] .sd-cell[data-level="unknown"] .sd-dot { opacity: .28; }
+  .sd-cell[data-level="missing"] .sd-dot { box-shadow: inset 0 0 0 2px var(--sd-muted); opacity: .55; }
+  .sd-panel[data-level="unknown"] .sd-panel-dot, .sd-panel[data-level="missing"] .sd-panel-dot,
+  .sd-rename-row[data-level="unknown"] .sd-panel-dot { background: var(--sd-muted); opacity: .55; }
+  .sd-panel[data-level="active"] .sd-panel-state { color: var(--sd-text); }
+  .sd .wk-rename { background: rgb(128 128 128 / .16); border-color: rgb(128 128 128 / .45); }
+}
 .sd-rename-row.shake { animation: sd-shake .35s; }
 @keyframes sd-shake {
   20%, 60% { transform: translateX(-4px); }

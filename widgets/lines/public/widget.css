@@ -30,3 +30,10 @@ html, body { margin: 0; }
 
 /* The Legend setting's Below the chart: the chips under the time labels. */
 .ln.legend-below .ew-chips { margin: 8px 0 0; }
+/* Without color-mix() (Safari before 16.2; issue #31, chart.css): the areas as fill-opacity, so they aren't black; a yellow value in the
+   export amber. */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .ln .ew-hcol[data-wk-color="yellow"] .ln-value { color: var(--ew-export); }
+  .ln .ln-area { fill: var(--ew-c); fill-opacity: .12; }
+  .wk-deep .ln .ln-area { fill: var(--ew-c); fill-opacity: .24; }
+}

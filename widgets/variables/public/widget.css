@@ -144,6 +144,21 @@ html, body { background: transparent !important; }
 .vr .wk-rename::placeholder { color: var(--vr-muted); opacity: 1; }
 .vr .wk-rename:focus { border-color: var(--vr-accent); }
 
+/*
+ * Browsers without color-mix() (Safari before 16.2, so iPadOS 15 on an iPad Air 2; issue #31): the off switch's track, the
+ * −/+ buttons, Vivid's switch and the rename field are invalid there (transparent, the field without its border). The same
+ * mixes as the text colour at an opacity over the row; newer browsers never read this block.
+ */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .vr { --vr-off: rgb(26 27 33 / .22); --vr-button: rgb(26 27 33 / .08); }
+  .homey-dark-mode .vr, .vr.homey-dark-mode { --vr-off: rgb(237 238 240 / .22); }
+  .vr.wk-deep .vr-row.active .vr-switch { background: none; isolation: isolate; }
+  .vr.wk-deep .vr-row.active .vr-switch::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--wk-on); opacity: .4;
+  }
+  .vr .wk-rename { background: rgb(128 128 128 / .12); border: 1px solid rgb(128 128 128 / .4); }
+}
+
 .vr-message { font-size: var(--vr-fs-small); line-height: var(--vr-lh-small); color: var(--vr-muted); }
 .vr-message.error { color: var(--homey-color-red, #F25F5C); }
 

@@ -69,17 +69,6 @@
 .ew .future { fill: var(--ew-future); }
 .ew .dot-ring { fill: var(--ew-card); stroke-width: 2; }
 .ew .midnight { stroke: var(--ew-axis); stroke-width: 1; stroke-dasharray: 2 3; fill: none; shape-rendering: crispEdges; }
-/*
- * Browsers without color-mix() (Safari before 16.2, so iPadOS 15 on an iPad Air 2; issue #31): a custom property
- * holding it is invalid there, and an SVG fill that's invalid at computed time is black, so the future overlay hid
- * every coming price. The same colours as opacity instead; newer browsers never read this block, so they look as before.
- */
-@supports not (color: color-mix(in srgb, red, red)) {
-  .ew .future { fill: var(--ew-card); fill-opacity: .35; }
-  .ew .band { fill: var(--ew-text); fill-opacity: .07; }
-  .ew-chip { position: relative; isolation: isolate; background: none; }
-  .ew-chip::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--ew-text); opacity: .09; }
-}
 
 .ew-message { font-size: var(--ew-fs-small); line-height: var(--ew-lh-small); color: var(--ew-muted); padding: var(--homey-su-2, 8px) 0; }
 
@@ -92,6 +81,21 @@
 .ew-frame .ew-fval.tight { gap: 0; }
 /* Yellow text is mixed with the text colour, so it reads on a light card. */
 .wk[data-wk-color="yellow"] .ew-frame .ew-fval, .ew-frame [data-wk-color="yellow"] .ew-fval { color: color-mix(in srgb, var(--ew-c) 75%, var(--ew-text)); }
+/*
+ * Browsers without color-mix() (Safari before 16.2, so iPadOS 15 on an iPad Air 2; issue #31): a custom property
+ * holding it is invalid there, and an SVG fill that's invalid at computed time is black, so the future overlay hid
+ * every coming price. The same colours as opacity instead; newer browsers never read this block, so they look as before.
+ */
+@supports not (color: color-mix(in srgb, red, red)) {
+  /* Grid and axis lines: Homey's line tokens where they're defined, else a grey that's as close on both cards. */
+  .ew { --ew-grid: var(--homey-line-color-light, rgba(128, 128, 128, .2)); --ew-axis: var(--homey-line-color, rgba(128, 128, 128, .45)); }
+  .ew .future { fill: var(--ew-card); fill-opacity: .35; }
+  .ew .band { fill: var(--ew-text); fill-opacity: .07; }
+  .ew-chip { position: relative; isolation: isolate; background: none; }
+  .ew-chip::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--ew-text); opacity: .09; }
+  /* Yellow header values (below and in the chart widgets): the export amber, a yellow that reads on either card. */
+  .wk[data-wk-color="yellow"] .ew-frame .ew-fval, .ew-frame [data-wk-color="yellow"] .ew-fval { color: var(--ew-export); }
+}
 /* Two or more chips share the row and shorten to fit. */
 .ew-frame .ew-chips { gap: 6px; }
 .ew-frame .ew-chip.series { max-width: 100%; min-width: 0; }
