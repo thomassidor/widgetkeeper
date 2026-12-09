@@ -694,7 +694,7 @@
             };
             wd.saving = wd.saving.then(async () => {
               try {
-                const res = await request('PUT', '/web/backup', body);
+                const res = await request('PUT', '/web/backup', body, false, wd.RESTORE_MS);
                 await loadSetup(); // the dashboards and the front page's choices as restored
                 route(); // the view behind the dialog, with what was restored
                 show(null);

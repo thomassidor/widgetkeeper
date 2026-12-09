@@ -1196,4 +1196,13 @@ describe("a backup's designs (1.5.1)", () => {
     for (const bad of [{}, { designs: 'x' }, { designs: [null, 3, { id: '__proto__', parts: [] }] }]) expect(service.restoreFrom(bad, ['main'])).toEqual({ designs: 0, skipped: 0 });
     expect(service.all()).toHaveLength(MAX_DESIGNS);
   });
+
+  it('come with all their ready-mades or not at all: never a design whose ready-made had no room', () => {
+    const some = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `d${i}`, name: `D${i}`, grid: 12, parts: [] }));
+    const one = setup(some(MAX_DESIGNS - 1)).service; // room for Main only, not its two ready-mades
+    expect(one.restoreFrom(file(), ['main'])).toEqual({ designs: 0, skipped: 3 });
+    expect(one.get('main')).toBeUndefined();
+    const three = setup(some(MAX_DESIGNS - 3)).service;
+    expect(three.restoreFrom(file(), ['main'])).toEqual({ designs: 3, skipped: 0 });
+  });
 });

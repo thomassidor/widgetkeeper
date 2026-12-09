@@ -1003,6 +1003,8 @@
   const CONFIRM_MS = 3000;
   /** How long a request to the app may take before it counts as failed. */
   const REQUEST_MS = 30000;
+  /** The same for a backup's restore, which may carry many dashboards and designs to a busy Homey. */
+  const RESTORE_MS = 120000;
   /** How long leaving an editor waits for its queued saves. */
   const SAVE_WAIT_MS = 5000;
   /** A press on a widget's bar that moves this far is a drag. */
@@ -1413,12 +1415,12 @@
 
     // ---- The app's API, with the key ------------------------------------------------------------------------
 
-    async function request(method, path, body, keepalive = false) {
+    async function request(method, path, body, keepalive = false, ms = REQUEST_MS) {
       const params = [];
       if (wd.session) params.push(`session=${encodeURIComponent(wd.session)}`);
       if (AWAY) params.push('away=1');
       const url = params.length ? `${path}${path.includes('?') ? '&' : '?'}${params.join('&')}` : path;
-      return fetchJson(method, `/api/app/${APP_ID}${url}`, body, true, keepalive, REQUEST_MS);
+      return fetchJson(method, `/api/app/${APP_ID}${url}`, body, true, keepalive, ms);
     }
 
     /**
@@ -1598,7 +1600,10 @@
       wd.saving = wd.saving.then(async () => {
         if (deleted.has(snapshot.id)) return;
         try {
-          const saved = await request('PUT', '/web/dashboards', snapshot);
+          // A save with no answer in time may still have gone through: sent again (the whole dashboard, so twice is
+          // harmless), its answer says whether it's saved; only a second silence is a failure.
+          const put = () => request('PUT', '/web/dashboards', snapshot);
+          const saved = await put().catch((err) => { if (err && err.timedOut) return put(); throw err; });
           if (wd.clearSaveProblem) wd.clearSaveProblem(); // each save is the whole dashboard, so this one covers a failed one
           if (deleted.has(saved.id)) return;
           // Deleted, with its Undo still on offer: Undo brings this copy back.
@@ -1720,7 +1725,7 @@
     }
 
     // ---- The parts (settings/dashboard-<part>.js), each run once with `wd` ------------------------------------------
-    Object.assign(wd, { APP_ID, AWAY, leaveEditor, applyDim, appWidget, AWAKE_STORAGE, BACKGROUNDS, CUSTOM_BACKGROUND, hardToRead, surfaceColours, bracketQuery, button, clone, CONFIRM_MS,
+    Object.assign(wd, { APP_ID, AWAY, RESTORE_MS, leaveEditor, applyDim, appWidget, AWAKE_STORAGE, BACKGROUNDS, CUSTOM_BACKGROUND, hardToRead, surfaceColours, bracketQuery, button, clone, CONFIRM_MS,
       confirmButton, darkQuery, DEFAULT_STRINGS, deleted, DIM_CHANGED_STORAGE, dimChoices, dimFlowHolds, DIM_SCHEDULE_STORAGE, DIM_STORAGE, dimLevel, dimScheduleOf, dimWanted, DRAG_SLOP, EDGE_PX, el, failed,
       frames, HOMEY_WIDTH, homeyRequest, icon, isScreenCode, keepAwake, KEY_STORAGE, LAYOUT, listeners, loadAll, loadSetup, MAX_DIM,
       newId, opts, persist, request, root, route, SESSION_STORAGE, start, STAY_STORAGE, storageGet, storageSet,

@@ -164,7 +164,8 @@ describe('AdaptiveService', () => {
     expect(homey.api.realtime).toHaveBeenCalledWith(ADAPTIVE_RESET_EVENT, expect.anything());
     const r = await service.getRanking();
     expect(heatmap.getChanges).toHaveBeenLastCalledWith(expect.any(String), 'onoff', wed(7) + 60e3, { once: true });
-    expect(r.ranked.every(x => x.last === null)).toBe(true);
+    // Nothing used since the reset: none ranked, rather than every one in its old order of use.
+    expect(r.ranked).toEqual([]);
     expect(await service.summary()).toMatchObject({ events: 0, enough: false, resetAt: wed(7) + 60e3 });
   });
 
