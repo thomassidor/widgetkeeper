@@ -185,3 +185,55 @@ html, body { background: transparent !important; }
   20%, 60% { transform: translateX(-4px); }
   40%, 80% { transform: translateX(4px); }
 }
+
+/*
+ * Browsers without color-mix() (Safari before 16.2, so iPadOS 15 on an iPad Air 2; issue #31): every mixed colour is invalid
+ * there, so Muted's dark tile went see-through, the light track, the washes and the lines vanished, and the off marks and
+ * values lost their yellow-to-red. The same colours another way: plain or translucent colours (Vivid's on-colour as its
+ * rgb), a wash or a fine bar as a ::before at the mix as opacity, and the yellow-to-red by `--k` interpolated per channel
+ * from the fallback hexes (Homey's own red is a little deeper). Newer browsers never read this block.
+ */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .rh {
+    --rh-track: rgb(128 128 128 / .2); --rh-line: var(--homey-line-color-light, rgb(128 128 128 / .2)); --rh-arc-a: .6;
+    --rh-ytr: 154; --rh-ytg: 106; --rh-ytb: 0; --rh-rtr: 217; --rh-rtg: 59; --rh-rtb: 55;
+  }
+  .rh.wk-deep { --rh-arc-a: 1; }
+  .homey-dark-mode .rh, .rh.homey-dark-mode { --rh-ytr: 245; --rh-ytg: 197; --rh-ytb: 24; --rh-rtr: 255; --rh-rtg: 123; --rh-rtb: 120; }
+  .homey-dark-mode .rh:not(.wk-deep) .rh-tile, .rh.homey-dark-mode:not(.wk-deep) .rh-tile {
+    background: linear-gradient(180deg, rgb(255 255 255 / .03), rgb(255 255 255 / 0) 70%) var(--rh-tile);
+  }
+  .rh:not(.wk-deep) .rh-room[data-tone] { position: relative; isolation: isolate; background-image: none; }
+  .rh:not(.wk-deep) .rh-room[data-tone]::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--rh-yellow); opacity: .09;
+  }
+  .rh:not(.wk-deep) .rh-room[data-tone="orange"]::before { background: #F7933A; opacity: .1; }
+  .rh:not(.wk-deep) .rh-room[data-tone="red"]::before { background: var(--rh-red); opacity: .11; }
+  .rh:not(.wk-deep) .rh-room[data-tone="green"]::before { background: var(--rh-green); opacity: .08; }
+  .rh-room.pressing, .rh-room.picking { background: rgb(128 128 128 / .12); }
+  .rh-value[data-level="off"] {
+    color: rgb(calc(var(--rh-ytr) + (var(--rh-rtr) - var(--rh-ytr)) * var(--k, 1)) calc(var(--rh-ytg) + (var(--rh-rtg) - var(--rh-ytg)) * var(--k, 1))
+      calc(var(--rh-ytb) + (var(--rh-rtb) - var(--rh-ytb)) * var(--k, 1)));
+  }
+  .rh-mark[data-level="off"] {
+    --rh-off: rgb(calc(245 + (242 - 245) * var(--k, 1)) calc(197 + (95 - 197) * var(--k, 1)) calc(24 + (92 - 24) * var(--k, 1)) / var(--rh-arc-a));
+  }
+  .rh-bars .rh-mark[data-level="off"] { background: linear-gradient(var(--rh-off), var(--rh-off)) var(--rh-track); }
+  .rh-icons .rh-mark[data-level="off"] { color: var(--rh-off); }
+  .rh-bars .rh-mark[data-level="good"] { position: relative; background: var(--rh-track); }
+  .rh-bars .rh-mark[data-level="good"]::before {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--rh-fine); opacity: .55;
+  }
+  .rh.wk-deep .rh-room[data-tone] {
+    --rh-on-rgb: 255 255 255; --rh-muted: rgb(var(--rh-on-rgb) / .78); --rh-track: rgb(var(--rh-on-rgb) / .22);
+    --rh-fine: rgb(var(--rh-on-rgb) / .55);
+  }
+  .rh.wk-deep .rh-room[data-tone="yellow"] { --rh-on-rgb: 26 27 33; }
+  .rh.wk-deep .rh-room[data-tone] .rh-bars .rh-mark[data-level="good"]::before,
+  .rh.wk-deep.rh-bars .rh-room[data-tone] .rh-mark[data-level="good"]::before { background: var(--rh-on); }
+  .rh.wk-deep:not(.renaming) .rh-room[data-tone].pressing, .rh.wk-deep .rh-room[data-tone].picking {
+    background-color: var(--rh-fill); background-image: linear-gradient(rgb(var(--rh-on-rgb) / .14), rgb(var(--rh-on-rgb) / .14));
+  }
+  .rh .wk-rename { background: rgb(128 128 128 / .16); border: 1px solid rgb(128 128 128 / .45); }
+  .rh .wk-rename:focus { border-color: var(--rh-blue); }
+}

@@ -15,3 +15,4 @@ paths:
 - Rename tiles (`.claude/rules/tile-names.md`): keys by device id; a field per device in place of the grid (a missing one has none).
 - Unavailable: dimmed, the kit's mark bottom right (the top right holds the battery); never tinted fine (green), while a low level it last reported keeps its tone (the 1.4.x review, 2026-11-28).
 - `dev/battery-preview.html`; Looks in `dev/variants-list.js`; `npm run test-dashboards -- battery`. Not yet seen on the Homey or in the phone apps.
+- Safari before 16.2 (iPadOS 15; issue #31, the reporter on 1.5.1, 2026-12-09) has no `color-mix()`: a low cell lost its wash and Fill to the level drew no fill (Vivid's neither), and outside Homey the lines vanished. An `@supports not` block draws the wash as a `::after` under the fill, the fill (the `::before`) its colour at the mix as opacity, labels at 75/80 % opacity. Checked by rendering `dev/battery-preview.html` with `color-mix(` made invalid: as before.
