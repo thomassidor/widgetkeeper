@@ -66,6 +66,11 @@ html, body { background: transparent !important; }
 .wb-embed { grid-column: 1 / -1; min-width: 0; box-sizing: border-box; position: relative; }
 .wb-embed.homey-widget { padding: var(--homey-su-4, 16px); background-color: var(--homey-background-color, #FFFFFF); border-radius: 10px; }
 .wb-embed.homey-widget-full { padding: 0; }
+.wb-embed-card { background-color: var(--homey-background-color, #FFFFFF); border-radius: 10px; overflow: hidden; }
+.wb-embed-frame iframe { display: block; width: 100%; border: 0; background: transparent; }
+.wb-embed-frame.scaled { overflow: hidden; }
+.wb-embed-frame.scaled iframe { transform-origin: 0 0; max-width: none; }
+.wb-embed-note { margin: 0; padding: var(--homey-su-3, 12px) var(--homey-su-4, 16px); font-size: var(--homey-font-size-small, 14px); line-height: var(--homey-line-height-small, 20px); color: var(--homey-text-color-light, #999AA3); }
 .wb-embed-preview { display: block; width: 100%; height: auto; border-radius: 10px; }
 .wb-enter { animation: wb-enter .3s ease-out; }
 @keyframes wb-enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }

@@ -2019,7 +2019,13 @@
       const at = frameFiles().file;
       const lookup = key => key.split('.').reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), strings());
       return {
+        // Other apps' widgets run here as on a web dashboard (the builder is that page).
+        foreign: true,
         onEmbed: async (root, host, canvas, embed, grew) => {
+          if (wd.appWidget(embed.type)) {
+            host.classList.add('homey-widget-full');
+            return wd.foreignEmbed({ win, host, root, embed, instance: `web-preview-${b.design.id}-${canvas || 'default'}`, changed: () => { grew(); changed(); } });
+          }
           const K = win.WidgetkeeperKit;
           await K.loadWidgets([embed.type], at);
           const mount = win[K.WIDGET_MOUNTS[embed.type]];
@@ -2110,7 +2116,8 @@
         t: key => lookup(key) || key,
         colorStyle: b.vivid ? 'deep' : 'soft',
         preview: true,
-        ...embedHooks(win, () => queueMicrotask(drawOverlay)),
+        // A canvas's widget that grows (its own height, or another app's) takes the frame with it.
+        ...embedHooks(win, () => queueMicrotask(() => { fitPreview(); drawOverlay(); })),
         onHeight: () => queueMicrotask(drawOverlay),
         onImage: part => request('POST', '/web/designs/image', { device: part.image.device }),
       });
@@ -2150,9 +2157,14 @@
       for (const [id, page] of Object.entries(b.editPage || {})) if (b.widget.showPage) b.widget.showPage(id, page);
       // Hidden in the editor only (Layers' eye): drawn, so nothing moves, but not seen.
       for (const n of b.frame.contentDocument.querySelectorAll('[data-part]')) n.style.visibility = b.hiddenIds.has(n.dataset.part) ? 'hidden' : '';
-      b.frame.style.height = `${Math.max(rowsOf() * (GRID.row + GRID.gap) - GRID.gap, b.frame.contentDocument.body.scrollHeight)}px`;
+      fitPreview();
       drawGuide();
       drawOverlay();
+    }
+    /** The preview frame as tall as the canvas's rows, or its content where that's taller (a canvas's widget). */
+    function fitPreview() {
+      const doc = b && b.frame && b.frame.contentDocument;
+      if (doc && doc.body) b.frame.style.height = `${Math.max(rowsOf() * (GRID.row + GRID.gap) - GRID.gap, doc.body.scrollHeight)}px`;
     }
 
     async function loadPreview(now = false) {
@@ -2196,10 +2208,17 @@
     }
     /** The app's widget a canvas shows (`{type, settings, deviceIds}`), or null. */
     const embedIn = c => (c && c.show && c.show.widget) || null;
-    /** A widget type's name (the manifest's, in Homey's language). */
-    const widgetName = type => { const def = wd.types && wd.types.get(type); return (def && def.name) || type; };
-    /** The widgets a canvas may show: those the kit can host (lib/customDesigns.ts' EMBED_TYPES, the Smart Stack's pages). */
-    const embeddable = type => Object.prototype.hasOwnProperty.call(window.WidgetkeeperKit.WIDGET_MOUNTS, type);
+    /** A widget type's name (the manifest's, or another app's list's, in Homey's language). */
+    const widgetName = (type) => {
+      const def = wd.typeOf(type);
+      const app = wd.appWidget(type);
+      return (def && def.name) || (app ? app.widgetId : type);
+    };
+    /**
+     * The widgets a canvas may show: those the kit can host (lib/customDesigns.ts' EMBED_TYPES, the Smart Stack's
+     * pages), and other apps' (web dashboards only: the page runs them, `foreignEmbed()`).
+     */
+    const embeddable = type => !!wd.appWidget(type) || Object.prototype.hasOwnProperty.call(window.WidgetkeeperKit.WIDGET_MOUNTS, type);
     /** Parts with new ids throughout (`rename`), their `{part}` references following them (freshCopy()'s). */
     function renamedParts(parts, rename) {
       const ids = new Map();
@@ -2262,7 +2281,7 @@
     function showWidget(id) {
       wd.chooseWidget({
         newDesign: false,
-        // Your standard designs but this one, and the app's widgets a canvas can host (not yet other apps').
+        // Your standard designs but this one, and the widgets a canvas can host (other apps' too, for web dashboards).
         leaveOut: ({ def, design }) => (design ? design.id === b.design.id || design.ready || Array.isArray(design.contexts) : !(def && embeddable(def.type))),
         onPick: ({ widget, def, design, pickDevices }) => {
           const c = canvasById(id);
@@ -2285,17 +2304,19 @@
       wd.widgetSettings(widget, {
         pickDevices,
         without: ['title', 'width'],
-        onSave: ({ settings, deviceIds }) => {
+        onSave: ({ settings, deviceIds, scaled, trusted }) => {
           const c = canvasById(id);
           if (!c) return;
           const was = !!embedIn(c);
-          change(() => { c.show = { widget: { type: widget.type, settings, deviceIds } }; c.parts = []; });
+          const other = !!wd.appWidget(widget.type);
+          change(() => { c.show = { widget: { type: widget.type, settings, deviceIds, ...(other && trusted ? { trusted: true } : {}), ...(other && scaled ? { scaled: true } : {}) } }; c.parts = []; });
           if (!was || b.mode !== 'design' || (b.edit || '') !== id) setMode('design', id || null);
         },
       });
     }
     /** A canvas's widget as the settings dialog takes it. */
-    const embedDraft = (id, embed) => ({ id: `${b.design.id}-${id || 'default'}`, type: embed.type, title: '', settings: clone(embed.settings || {}), deviceIds: (embed.deviceIds || []).slice() });
+    const embedDraft = (id, embed) => ({ id: `${b.design.id}-${id || 'default'}`, type: embed.type, title: '', settings: clone(embed.settings || {}), deviceIds: (embed.deviceIds || []).slice(),
+      ...(embed.trusted ? { trusted: true } : {}), ...(embed.scaled ? { scaled: true } : {}) });
 
     /** An empty canvas: Build it here (the library, as before) or Show a widget. */
     function drawStart() {
@@ -2326,6 +2347,8 @@
         const head = el('div', 'wdb-linked-head');
         head.append(linkTag(c));
         node.append(head, el('p', 'wd-hint', t('builderEmbedHint', { name: widgetName(embed.type) })));
+        // Another app's: the web page runs it, a Homey dashboard can't (that context is skipped there).
+        if (wd.appWidget(embed.type)) node.append(el('p', 'wd-hint wdb-webonly', t(id ? 'builderWebOnlyContext' : 'builderWebOnlyDefault')));
         const actions = el('div', 'wd-row wdb-linked-actions');
         actions.append(
           button('wd-btn primary', t('settings'), () => embedSettings(id, embedDraft(id, embed))),

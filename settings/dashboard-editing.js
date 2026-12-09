@@ -9,10 +9,7 @@
 
   window.WidgetkeeperWeb.part('editing', (wd) => {
     const { appWidget, button, clone, confirmButton, DRAG_SLOP, EDGE_PX, el, frames, icon, keepAwake, LAYOUT, opts,
-      newId, persist, request, root, t, toast, typeOf, unlocked } = wd;
-
-    /** What another app's widget frame may do: no `allow-same-origin`, so it can't read this page or its key. */
-    const SANDBOX = 'allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox';
+      newId, persist, request, root, SANDBOX, t, toast, typeOf, unlocked } = wd;
 
     // ---- Wide widgets: a cover in each column they cover takes their room; `place()` says how far down. --------
 

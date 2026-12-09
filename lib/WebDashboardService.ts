@@ -10,7 +10,7 @@ import { driverIconPath, libraryIconUrl } from './deviceIcon.js';
 import { FLOW_ICON_IMAGES } from './flowIconImages.js';
 import { deviceApp } from './MediaService.js';
 import { slotCaps, VALUE_SETTINGS } from './SparklineService.js';
-import { autocompleteItem, plainSettings as foreignSettings } from './widgetSettings.js';
+import { autocompleteItem, foreignWidget, plainSettings as foreignSettings } from './widgetSettings.js';
 import { valueCaps } from './ValueService.js';
 import type { AutocompleteListener, SettingItem } from './widgetAutocompletes.js';
 import { withOldSpans } from './oldSpans.js';
@@ -56,7 +56,6 @@ const CODE_ID = /^(any|[0-9a-f]{12})$/;
  * Another app's widget type: its id on Homey's dashboards (`homey:app:<appId>:<widgetId>`). The app id never starts with
  * a dot: `.` or `..` would make the page's `/app/<appId>/widgets/…` frame point elsewhere on the Homey.
  */
-const FOREIGN = /^homey:app:([A-Za-z0-9][A-Za-z0-9._-]{0,99}):([A-Za-z0-9_-]{1,60})$/;
 
 type WebTheme = 'auto' | 'dark' | 'light';
 
@@ -330,12 +329,6 @@ export function passesDeviceFilter(device: any, filter: Record<string, unknown> 
     if (!any(filter.capabilities).some(c => caps.includes(c))) return false;
   }
   return true;
-}
-
-/** Another app's widget type (`homey:app:<appId>:<widgetId>`), split; null for ours, a malformed one or our own app's. */
-function foreignWidget(type: unknown, ownAppId: string): { appId: string, widgetId: string } | null {
-  const m = typeof type === 'string' ? FOREIGN.exec(type) : null;
-  return m && m[1] !== ownAppId ? { appId: m[1], widgetId: m[2] } : null;
 }
 
 /**

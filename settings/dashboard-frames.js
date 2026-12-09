@@ -10,7 +10,7 @@
 
   window.WidgetkeeperWeb.part('frames', (wd) => {
     const { APP_ID, BACKGROUNDS, clone, CUSTOM_BACKGROUND, darkQuery, failed, frames, HOMEY_WIDTH, homeyRequest, keepAwake, listeners,
-      request, storageGet, stringsOf, THEME_STORAGE, typeOf } = wd;
+      request, SANDBOX, storageGet, stringsOf, THEME_STORAGE, typeOf } = wd;
 
     const PREFIX = 'CF2_MESSAGE';
 
@@ -106,6 +106,7 @@
         return;
       }
       if (frame.scaled) fitFrame(frame);
+      if (frame.onHeight) frame.onHeight();
     }
 
     /**
@@ -117,9 +118,10 @@
       const wrap = frame.iframe.parentElement;
       const col = wrap && wrap.closest('.wd-col');
       const width = wrap ? wrap.clientWidth : 0;
-      if (!col || !width) return;
-      const pad = getComputedStyle(col);
-      const column = col.clientWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight);
+      // A Widget Builder canvas's widget (`foreignEmbed()`) has no column of the page's: its own room decides.
+      if ((!col && !frame.nested) || !width) return;
+      const pad = col ? getComputedStyle(col) : null;
+      const column = col ? col.clientWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight) : width;
       const scale = Math.max(1, Math.min(width, column) / HOMEY_WIDTH);
       frame.iframe.style.width = `${width / scale}px`;
       frame.iframe.style.transform = scale > 1 ? `scale(${scale})` : '';
@@ -255,7 +257,7 @@
       }
     }
 
-    window.addEventListener('message', (e) => {
+    function onMessage(e) {
       if (typeof e.data !== 'string' || e.data.indexOf(PREFIX) !== 0) return;
       let frame = null;
       for (const f of frames) if (f.iframe.contentWindow === e.source) { frame = f; break; }
@@ -267,7 +269,55 @@
       // for the page too, so a refused Keep screen on video may start now.
       if (frame.sandboxed) keepAwake.retry();
       handle(frame, msg);
-    });
+    }
+    window.addEventListener('message', onMessage);
+
+    /** The Widget Builder frames whose messages this page reads too (their canvases' other apps' widgets post there). */
+    const heard = new WeakSet();
+
+    /**
+     * Another app's widget a Widget Builder canvas shows (1.5.2; web dashboards only, the user's pick, 2026-12-09): an
+     * iframe of it in `host`, in the custom widget's own frame `win` (same origin, which calls this through
+     * `window.WidgetkeeperWebHost`), answered by this page as its own dashboard's other apps' widgets: settings and
+     * devices the canvas's, requests with this page's key (`appApi()`), sandboxed unless `trusted`, laid out at a phone's
+     * width with `scaled`. Its messages go to `win`, so this page listens there too. `changed`: its height changed.
+     * Throws when that app's widget isn't installed.
+     */
+    function foreignEmbed({ win, host, root, embed, instance, changed }) {
+      const app = wd.appWidget(embed.type);
+      if (!app) throw new Error(`Not another app's widget: ${embed.type}`);
+      const def = typeOf(embed.type) || (wd.foreignState !== 'ok' ? { name: app.widgetId, height: null, transparent: false } : null);
+      if (!def) throw new Error(wd.t('notInstalled', { name: app.appId }));
+      if (!heard.has(win)) { heard.add(win); win.addEventListener('message', onMessage); }
+      const doc = host.ownerDocument;
+      const scaled = embed.scaled === true;
+      const wrap = doc.createElement('div');
+      wrap.className = `wb-embed-frame${scaled ? ' scaled' : ''}`;
+      if (!def.transparent) host.classList.add('wb-embed-card');
+      const iframe = doc.createElement('iframe');
+      iframe.title = def.name || app.widgetId;
+      if (typeof def.height === 'string') iframe.style.aspectRatio = `100 / ${parseFloat(def.height)}`;
+      else iframe.style.height = `${def.height || 120}px`;
+      iframe.setAttribute('allow', 'autoplay; fullscreen');
+      const sandboxed = embed.trusted !== true;
+      if (sandboxed) iframe.setAttribute('sandbox', SANDBOX);
+      iframe.src = `${new URL(wd.widgetFolder(embed.type), location.href).href}/index.html?widgetInstanceId=${encodeURIComponent(instance)}`;
+      wrap.append(iframe);
+      root.append(wrap);
+      const frame = { widget: { id: instance, type: embed.type, settings: clone(embed.settings || {}), deviceIds: (embed.deviceIds || []).slice() },
+        iframe, subs: new Map(), gen: 0, app, sandboxed, scaled, nested: true, onHeight: changed };
+      frames.add(frame);
+      let watch = null;
+      if (scaled && win.ResizeObserver) {
+        watch = new win.ResizeObserver(() => { if (frame.fitted !== wrap.clientWidth) { frame.fitted = wrap.clientWidth; fitFrame(frame); } });
+        watch.observe(wrap);
+      }
+      return {
+        setVisible() {},
+        dispose() { if (watch) watch.disconnect(); dropListeners(frame); frames.delete(frame); wrap.remove(); },
+      };
+    }
+    window.WidgetkeeperWebHost = { foreign: foreignEmbed };
 
     function dropListeners(frame) {
       for (const { event, fn } of frame.subs.values()) {
@@ -280,9 +330,10 @@
     /** Forgets the frames no longer on the page, with their realtime listeners. */
     function sweepFrames() {
       for (const frame of [...frames]) {
-        if (frame.iframe.isConnected) continue;
+        // A builder canvas's frame is in the custom widget's document, which may itself be gone (its window with it).
+        if (frame.iframe.isConnected && frame.iframe.ownerDocument.defaultView) continue;
         dropListeners(frame);
-        if (frame.scaled) scaler.unobserve(frame.iframe.parentElement);
+        if (frame.scaled && !frame.nested) scaler.unobserve(frame.iframe.parentElement);
         frames.delete(frame);
       }
     }
@@ -293,7 +344,7 @@
       wd.syncGrid();
     }
 
-    Object.assign(wd, { backdrop, stampSurface, dropListeners, isDark, ownTheme, reloadFrames, scaler, showsDark, sweepFrames,
+    Object.assign(wd, { backdrop, foreignEmbed, stampSurface, dropListeners, isDark, ownTheme, reloadFrames, scaler, showsDark, sweepFrames,
       themeIsDark });
   });
 })();

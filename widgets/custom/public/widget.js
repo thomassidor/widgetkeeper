@@ -38,6 +38,7 @@
     yes: 'Yes',
     no: 'No',
     open: 'Open',
+    webOnly: 'This widget shows on web dashboards only.',
     closed: 'Closed',
     motion: 'Motion',
     noMotion: 'No motion',
@@ -2002,7 +2003,7 @@
         embedInto(g, m.id, m.show, keep);
         contextGrids.set(m.id, g);
       }
-      for (const [key, e] of [...embeds]) if (!keep.has(key)) { if (e.ctl && typeof e.ctl.setVisible === 'function') e.ctl.setVisible(false); embeds.delete(key); }
+      for (const [key, e] of [...embeds]) if (!keep.has(key)) { dropEmbed(e); embeds.delete(key); }
       tick();
     }
 
@@ -2012,16 +2013,19 @@
      * canvas id → `{sig, host, root, ctl, mounted, tall}`: the widget a canvas shows, kept across rebuilds while it's
      * the same widget with the same settings (a design change elsewhere doesn't load it again). `opts.onEmbed(root,
      * host, canvas, embed, changed)` mounts it (the mount's), once its canvas first shows; without one (the builder's small
-     * widgets), `opts.embedPreview(type)`'s picture stands in.
+     * widgets), `opts.embedPreview(type)`'s picture stands in. Another app's widget (`homey:app:…`) only where
+     * `opts.foreign` says the page can run it (a web dashboard): elsewhere a context showing one never holds
+     * (`triggerHolds()`), and Default says so.
      */
     const embeds = new Map();
+    const isForeign = embed => !!embed && /^homey:app:/.test(String(embed.type));
     function embedInto(g, id, show, keep) {
       const embed = show && show.widget;
       if (!embed) return;
       const sig = JSON.stringify(embed);
       let e = embeds.get(id);
       if (!e || e.sig !== sig) {
-        if (e && e.ctl && typeof e.ctl.setVisible === 'function') e.ctl.setVisible(false);
+        if (e) dropEmbed(e);
         const host = el('div', { class: 'wb-embed', 'data-type': embed.type });
         const inner = el('div', { class: 'wb-embed-root' }, host);
         e = { sig, host, root: inner, ctl: null, mounted: false, tall: 0, embed };
@@ -2030,11 +2034,20 @@
           const src = opts.embedPreview ? opts.embedPreview(embed.type) : null;
           if (src) el('img', { class: 'wb-embed-preview', src, alt: '' }, inner);
           e.mounted = true;
+        } else if (isForeign(embed) && !opts.foreign) {
+          el('p', { class: 'wb-embed-note' }, inner).textContent = t('webOnly');
+          e.mounted = true;
         }
       }
       keep.add(id);
       g.classList.add('wb-showing');
       g.appendChild(e.host);
+    }
+    /** A canvas's widget no longer shown there: told it's hidden, and let go where it can be (another app's frame). */
+    function dropEmbed(e) {
+      if (!e.ctl) return;
+      if (typeof e.ctl.setVisible === 'function') e.ctl.setVisible(false);
+      if (typeof e.ctl.dispose === 'function') e.ctl.dispose();
     }
     /** Mounts the widget of each canvas that shows now, once; tells each whether it's on screen. */
     function showEmbeds(shown) {
@@ -2074,6 +2087,8 @@
     }
     /** Whether a context's trigger holds: any or all of its conditions (none: never). */
     function triggerHolds(m) {
+      // Another app's widget can't show here (a Homey dashboard): as if its trigger didn't hold, so the next one shows.
+      if (isForeign(m.show && m.show.widget) && opts.onEmbed && !opts.foreign) return false;
       const conds = m.conds || [];
       if (!conds.length) return false;
       return m.match === 'all' ? conds.every(condHolds) : conds.some(condHolds);

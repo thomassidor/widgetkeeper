@@ -79,7 +79,20 @@ window.mountCustomWidget = function (Homey, { root, frame }) {
     // Widget states are kept on this screen, per design.
     storeKey: design,
     onEmbed: (root, host, canvas, embed, changed) => mountEmbed(root, host, canvas, embed, changed),
+    // Other apps' widgets only on a web dashboard, whose page runs them with its own key (`webHost()`).
+    foreign: !!webHost(),
   });
+
+  /**
+   * The web dashboards' page this frame is on (same origin), which runs another app's widget for a canvas
+   * (`foreignEmbed()` in settings/dashboard-frames.js); null on a Homey dashboard or anywhere else.
+   */
+  function webHost() {
+    try {
+      const host = window.parent !== window ? window.parent.WidgetkeeperWebHost : null;
+      return host && typeof host.foreign === 'function' ? host : null;
+    } catch (e) { return null; } // not this origin's
+  }
 
   /**
    * One of the app's widgets a canvas shows (1.5.2): its files loaded into this page once per type (the kit's
@@ -88,6 +101,13 @@ window.mountCustomWidget = function (Homey, { root, frame }) {
    * canvas's (a Timers or Media widget keeps its own state per canvas), its height this widget's.
    */
   async function mountEmbed(root, host, canvas, embed, changed) {
+    if (/^homey:app:/.test(String(embed.type))) {
+      const page = webHost();
+      if (!page) throw new Error('Web dashboards only');
+      await web;
+      host.classList.add('homey-widget-full');
+      return page.foreign({ win: window, host, root, embed, instance: `${instance || 'custom'}:${canvas || 'default'}`, changed });
+    }
     const K = window.WidgetkeeperKit;
     await K.loadWidgets([embed.type]);
     const mount = window[K.WIDGET_MOUNTS[embed.type]];

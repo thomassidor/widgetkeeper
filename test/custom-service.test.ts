@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { OWN_APP_ID } from '../lib/widgetSettings.js';
 import { fakeApi, fakeDevice, fakeHomey, homeyApiMock } from './helpers/fakeHomey.js';
 import { MAX_CONDS, MAX_DESIGNS, MAX_HTML, MAX_INPUTS, MAX_CONTEXTS, MAX_PARTS, MAX_STAY, allParts, isEmptyDesign, bindDevice, designCharts, designInputs, designRooms, detachUses, inputValue, readInputs, renewIds, designFlows as designFlowsOf, designSlots, designVariables, readDesign, readPart, ruleHolds, usesDevice } from '../lib/customDesigns.js';
 import CustomWidgetService, {
@@ -1311,5 +1313,24 @@ describe("a canvas showing one of the app's widgets (1.5.2)", () => {
     const state: any = await service.getState('aware');
     expect(state.design.contexts[0].show.widget.type).toBe('media');
     expect(state.design.contexts[0].parts).toEqual([]);
+  });
+
+  it("keeps another app's widget (web dashboards only) with Trust and Size, never this app's under that form", async () => {
+    const other = (widget: unknown) => readDesign({ ...AWARE, show: { widget } })!.show;
+    expect(other({ type: 'homey:app:com.example.garden:plants', settings: { zone: 'back' }, deviceIds: ['p1'], trusted: true, scaled: true, junk: 1 }))
+      .toEqual({ widget: { type: 'homey:app:com.example.garden:plants', settings: { zone: 'back' }, deviceIds: ['p1'], trusted: true, scaled: true } });
+    expect(other({ type: 'homey:app:com.example.garden:plants', trusted: 'yes' })).toEqual({ widget: { type: 'homey:app:com.example.garden:plants', settings: {}, deviceIds: [] } });
+    // Our own widgets keep neither (they aren't sandboxed or scaled).
+    expect(other({ type: 'clock', trusted: true, scaled: true })).toEqual({ widget: { type: 'clock', settings: {}, deviceIds: [] } });
+    for (const type of [`homey:app:${OWN_APP_ID}:clock`, 'homey:app:..:x', 'homey:app:.x:y', 'homey:app:a:b/c', 'homey:app:a']) expect(other({ type })).toBeUndefined();
+    // The page calls it with its own key: the app's /call never does.
+    const { service } = setup([{ ...AWARE, show: { widget: { type: 'homey:app:com.example.garden:plants' } } }]);
+    expect(service.embedFor('aware', '').type).toBe('homey:app:com.example.garden:plants');
+    const customApi = (await import('../widgets/custom/api.js')).default;
+    await expect(customApi.call({ homey: { app: { custom: service } }, body: { design: 'aware', context: '', type: 'homey:app:com.example.garden:plants', method: 'GET', path: '/x' } } as any)).rejects.toThrow('No such widget');
+  });
+
+  it("knows this app's own id", () => {
+    expect(OWN_APP_ID).toBe(JSON.parse(readFileSync('app.json', 'utf8')).id);
   });
 });
