@@ -103,6 +103,22 @@ html, body { background: transparent !important; }
 .pb.wk-deep.no-tint .pb-bar.now[data-level] { background: var(--pb-blue); }
 /* An hour without a price yet (tomorrow before publication): a stub on the baseline. */
 .pb-bar.none { height: 2px; background: var(--pb-track); }
+/*
+ * Browsers without color-mix() (Safari before 16.2, so iPadOS 15 on an iPad Air 2; issue #31, as the Electricity
+ * Overview's chart.css): the bars' background is invalid there, so every bar but the current one was empty, black on
+ * the dark tile. The same mixes as opacity over the tile, on a ::before as the cheapest hour's dot is the ::after;
+ * newer browsers never read this block, so they look as before.
+ */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .pb-bar:not(.now):not(.none) { background: none; }
+  .pb-bar:not(.now):not(.none)::before {
+    content: ''; position: absolute; inset: 0; border-radius: inherit;
+    background: var(--pb-level, var(--pb-muted)); opacity: .5;
+  }
+  .pb.wk-deep .pb-bar:not(.none):not(.now)::before { display: none; }
+  .pb-bar.none { background: var(--pb-muted); opacity: .3; }
+  .pb-tile[data-level] .pb-label { color: var(--pb-level); }
+}
 /* A dot over the cheapest hour. */
 .pb-bar.lowest::after {
   content: ''; position: absolute; left: 50%; top: -6px; width: 4px; height: 4px; margin-left: -2px;
