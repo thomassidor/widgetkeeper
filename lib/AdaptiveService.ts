@@ -238,8 +238,8 @@ export default class AdaptiveService {
       })
       : Promise.resolve([])))));
     const { kept, dropped } = dropBursts(lists.flat());
-    // A device's own last change only counts when it's after the reset.
-    const known = candidates.map(c => ({ ...c, last: c.last !== null && c.last >= from ? c.last : null }));
+    // A device last changed before the reset isn't a candidate: kept, it would come back in its old order of use.
+    const known = candidates.filter(c => c.last !== null && c.last >= from);
     const { ranked, enough } = rankCandidates(known, kept, now, this.homey.clock.getTimezone());
     const times = kept.map(e => e.t);
     const out: AdaptiveRanking = {

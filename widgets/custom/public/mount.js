@@ -5,6 +5,7 @@
  */
 window.mountCustomWidget = function (Homey, { root, frame }) {
   const REFRESH_MS = 5 * 60e3; // keeps the app's device subscriptions alive and resyncs state
+  const MIN_HOMEY_HEIGHT = 16; // px: the least a Homey dashboard is told (the Spacer's lowest, known to work on iOS)
 
   const { wireFrame, onDeviceNames } = window.WidgetkeeperKit;
   const link = wireFrame(Homey, frame);
@@ -23,6 +24,10 @@ window.mountCustomWidget = function (Homey, { root, frame }) {
   let instance = '';
   try { instance = typeof Homey.getWidgetInstanceId === 'function' ? Homey.getWidgetInstanceId() : ''; } catch (e) { /* not on the web */ }
   const web = Promise.resolve(instance).then(id => { instance = id; return typeof id === 'string' && id.startsWith('web-'); }, () => false);
+  // On a Homey dashboard never under 16 px, even with nothing to show (a context aware design whose Default is empty
+  // and whose height fits): iOS kept a 0 or 1 px widget as the app's loading placeholder for good (the Spacer's note).
+  // A web dashboard's frame may go down to 0.
+  web.then((onWeb) => { if (!onWeb) frame.style.minHeight = `${MIN_HOMEY_HEIGHT}px`; });
   let loaded = false;
   let reading = 0;
 

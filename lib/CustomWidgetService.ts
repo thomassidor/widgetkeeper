@@ -211,36 +211,46 @@ export default class CustomWidgetService {
 
   /**
    * Restores a backup's designs (`backupOf()`) that `ids` names, with their ready-mades and Flow inputs, ids kept: a
-   * stored one is replaced in place, a new one goes last while there's room (the rest are skipped). An input that's
-   * here stays as it is, as other designs and Flows use it; a missing one is added, numbered if its name is taken.
+   * stored one is replaced in place, a new one goes last. Each design comes with the ready-mades it uses and their
+   * missing inputs, or, without room for all of them, is skipped whole. An input that's here stays as it is, as other
+   * designs and Flows use it; a missing one is added, numbered if its name is taken.
    */
   restoreFrom(file: { designs?: unknown, inputs?: unknown }, ids: string[]): { designs: number, skipped: number } {
     const read = (Array.isArray(file.designs) ? file.designs : [])
       .map((raw) => { const d = readDesign(raw); return d && d.id === raw.id ? d : null; })
       .filter((d): d is Design => !!d);
+    const inputs = readInputs(file.inputs);
     const kept: Design[] = [];
     let skipped = 0;
-    for (const design of withReadies(read, ids)) {
-      if (kept.some(d => d.id === design.id)) continue;
-      const i = this.designs.findIndex(d => d.id === design.id);
-      if (i < 0 && this.designs.length >= MAX_DESIGNS) { skipped++; continue; }
-      design.updatedAt = Date.now();
-      if (i < 0) this.designs.push(design);
-      else this.designs[i] = design;
-      kept.push(design);
+    let added = false;
+    const taken = (name: string) => this.inputList.some(y => y.name.toLowerCase() === name.toLowerCase());
+    // Each design with the ready-mades it links or repeats and the Flow inputs these use, or none of them: a design
+    // restored without its ready-made or an input would draw those parts empty.
+    for (const top of read.filter(d => ids.includes(d.id))) {
+      const bundle = withReadies(read, [top.id]).filter(d => !kept.some(k => k.id === d.id));
+      if (!bundle.length) continue;
+      const fresh = bundle.filter(d => !this.designs.some(x => x.id === d.id)).length;
+      const used = new Set(bundle.flatMap(designInputs));
+      const missing = inputs.filter(x => used.has(x.id) && !this.inputList.some(y => y.id === x.id));
+      if (this.designs.length + fresh > MAX_DESIGNS || this.inputList.length + missing.length > MAX_FLOW_INPUTS) {
+        skipped += bundle.length;
+        continue;
+      }
+      for (const design of bundle) {
+        const i = this.designs.findIndex(d => d.id === design.id);
+        design.updatedAt = Date.now();
+        if (i < 0) this.designs.push(design);
+        else this.designs[i] = design;
+        kept.push(design);
+      }
+      for (const input of missing) {
+        let name = input.name;
+        for (let n = 2; taken(name); n++) name = `${input.name.slice(0, 36)} ${n}`;
+        this.inputList.push({ ...input, name });
+        added = true;
+      }
     }
     if (!kept.length) return { designs: 0, skipped };
-    const used = new Set(kept.flatMap(designInputs));
-    const missing = readInputs(file.inputs).filter(x => used.has(x.id) && !this.inputList.some(y => y.id === x.id));
-    const taken = (name: string) => this.inputList.some(y => y.name.toLowerCase() === name.toLowerCase());
-    let added = false;
-    for (const input of missing) {
-      if (this.inputList.length >= MAX_FLOW_INPUTS) break;
-      let name = input.name;
-      for (let n = 2; taken(name); n++) name = `${input.name.slice(0, 36)} ${n}`;
-      this.inputList.push({ ...input, name });
-      added = true;
-    }
     if (added) this.writeInputs();
     this.write();
     this.announce(kept);
