@@ -4,6 +4,7 @@ import { keyResult, logged, logPerf, requireId } from '../../lib/widgetApi.js';
 import { tileShadowOf } from '../../lib/tileShadow.js';
 import { callWidgetRoute } from '../../lib/widgetRoutes.js';
 import { PAGE_APIS } from '../stack/api.js';
+import { foreignWidget } from '../../lib/widgetSettings.js';
 
 type Homey = App['homey'];
 type Body = { design?: unknown, context?: unknown, type?: unknown, method?: unknown, path?: unknown, query?: unknown, body?: unknown, part?: unknown, value?: unknown, instance?: unknown, slot?: unknown, index?: unknown, do?: unknown, device?: unknown };
@@ -73,7 +74,8 @@ export default {
   async call({ homey, body }: { homey: Homey, body: Body }) {
     const app = homey.app as WidgetkeeperApp;
     const embed = await app.custom.embedFor(requireId(body?.design, 'design'), typeof body?.context === 'string' ? body.context : '');
-    if (embed.type !== body?.type) throw new Error('No such widget');
+    // Another app's widget is the web page's to call with its own key, never the app's.
+    if (embed.type !== body?.type || foreignWidget(embed.type)) throw new Error('No such widget');
     return callWidgetRoute(homey, PAGE_APIS, embed.type, String(body?.method ?? ''), String(body?.path ?? ''), body?.query, body?.body);
   },
 };

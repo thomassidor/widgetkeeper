@@ -12,6 +12,8 @@ interface Window {
   mountWebDashboards: (root: HTMLElement) => void;
   /** The web dashboards page's parts (settings/dashboard-<part>.js), which mountWebDashboards() runs with the page's shared `wd`. */
   WidgetkeeperWeb: { parts: Map<string, (wd: any) => void>, part: (name: string, fn: (wd: any) => void) => void };
+  /** The web dashboards' page, to a Widget Builder frame on it: runs another app's widget for a canvas (settings/dashboard-frames.js). */
+  WidgetkeeperWebHost?: { foreign: (o: { win: Window, host: HTMLElement, root: HTMLElement, embed: any, instance: string, changed: () => void }) => { setVisible: (on: boolean) => void, dispose: () => void } };
   /** settings/app-settings.js, the app settings page's cards, also the web dashboards' App settings (settings/dashboard-app.js). */
   WidgetkeeperAppSettings: {
     CARDS: Array<{ id: string, title: string }>,

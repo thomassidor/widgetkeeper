@@ -926,6 +926,8 @@
     builderTheWidgetsDevice: "The widget's device",
     builderLinkedDeviceHint: "The device its values are read from. Empty: the widget's own.",
     builderEmbedHint: "The __name__ widget as on a dashboard, with its own settings.",
+    builderWebOnlyContext: "Web dashboards only: on a Homey dashboard this context is skipped.",
+    builderWebOnlyDefault: "Web dashboards only: a Homey dashboard says so instead.",
     builderContextsMax: "At most __count__ contexts",
     builderMadeStandard: "It’s a standard widget now. Its contexts were removed.",
     builderMakeStandardConfirm: "Tap again to remove its contexts",
@@ -1168,6 +1170,9 @@
 
   /** A widget's width on Homey's dashboard on a phone, which other apps' widgets are designed at (wk-089). */
   const HOMEY_WIDTH = 358;
+
+  /** What another app's widget frame may do: no `allow-same-origin`, so it can't read this page or its key. */
+  const SANDBOX = 'allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox';
 
   function icon(name) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -1739,7 +1744,7 @@
     }
 
     // ---- The parts (settings/dashboard-<part>.js), each run once with `wd` ------------------------------------------
-    Object.assign(wd, { APP_ID, AWAY, RESTORE_MS, leaveEditor, applyDim, appWidget, AWAKE_STORAGE, BACKGROUNDS, CUSTOM_BACKGROUND, hardToRead, surfaceColours, bracketQuery, button, clone, CONFIRM_MS,
+    Object.assign(wd, { APP_ID, AWAY, RESTORE_MS, SANDBOX, leaveEditor, applyDim, appWidget, AWAKE_STORAGE, BACKGROUNDS, CUSTOM_BACKGROUND, hardToRead, surfaceColours, bracketQuery, button, clone, CONFIRM_MS,
       confirmButton, darkQuery, DEFAULT_STRINGS, deleted, DIM_CHANGED_STORAGE, dimChoices, dimFlowHolds, DIM_SCHEDULE_STORAGE, DIM_STORAGE, dimLevel, dimScheduleOf, dimWanted, DRAG_SLOP, EDGE_PX, el, failed,
       frames, HOMEY_WIDTH, homeyRequest, icon, isScreenCode, keepAwake, KEY_STORAGE, LAYOUT, listeners, loadAll, loadSetup, MAX_DIM,
       newId, opts, persist, request, root, route, SESSION_STORAGE, start, STAY_STORAGE, storageGet, storageSet,

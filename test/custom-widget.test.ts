@@ -1282,6 +1282,24 @@ describe('Contexts (1.5.0)', () => {
     expect(small.querySelector('.wb-embed img')!.getAttribute('src')).toBe('/p/media.png');
   });
 
+  it("skips a context showing another app's widget where the page can't run one, and says so on Default (1.5.2)", async () => {
+    const garden = { type: 'homey:app:com.example.garden:plants', settings: {}, deviceIds: [] };
+    const ms = [context('tv', [on('tv:onoff')], { parts: [], show: { widget: garden } })];
+    const onEmbed = vi.fn(() => ({}));
+    // A Homey dashboard: its trigger holds, yet Default shows.
+    const { root } = widget(cxState(ms, { 'tv:onoff': true }), { onEmbed });
+    expect(shown(root)).not.toContain('tv');
+    expect(onEmbed).not.toHaveBeenCalled();
+    // Default showing one says it's for web dashboards, without mounting it.
+    const { root: plain } = widget(cxState(ms, { 'tv:onoff': false }, { show: { widget: garden } }), { onEmbed });
+    expect(plain.querySelector('.wb-embed-note')!.textContent).toBe('This widget shows on web dashboards only.');
+    expect(onEmbed).not.toHaveBeenCalled();
+    // A web dashboard (`foreign`): it shows, mounted as the app's own.
+    const { root: web } = widget(cxState(ms, { 'tv:onoff': true }), { onEmbed, foreign: true });
+    expect(shown(web)).toEqual(['tv']);
+    expect(onEmbed).toHaveBeenCalledTimes(1);
+  });
+
   it('takes Homey variables as triggers (yes/no, number, text) and follows their changes live', () => {
     const ms = [
       context('guests', [{ of: { variable: 'v1' }, op: 'is', value: 'on' }]),

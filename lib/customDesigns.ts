@@ -7,7 +7,7 @@
 import { TILE_COLORS, type TileColor } from './tileColors.js';
 import { isReservedKey } from './storedSetting.js';
 import { STACK_TYPES, type StackType } from './StackService.js';
-import { plainSettings } from './widgetSettings.js';
+import { foreignWidget, plainSettings } from './widgetSettings.js';
 
 /**
  * The widget's own grid: 12 columns of 16 px rows, 8 px apart (1.4.1, the user's ask: finer than the 4 columns of
@@ -434,12 +434,15 @@ export type Design = {
  * - another standard design, linked, so edits to it show here. `device`: the device its `@` values take, else the
  *   widget's. Followed when the widget reads it (`expandLinks()`): one that's gone, a ready-made or context aware
  *   itself shows an empty canvas;
- * - one of this app's widgets (`EMBED_TYPES`, the Smart Stack's pages), with its own settings and devices.
+ * - one of this app's widgets (`EMBED_TYPES`, the Smart Stack's pages), with its own settings and devices;
+ * - another app's widget (`homey:app:<appId>:<widgetId>`, web dashboards only: the page runs it with its own key, as
+ *   its other apps' widgets; on a Homey dashboard a context showing one never holds), with `trusted` and `scaled` as
+ *   a web dashboard's.
  */
 export type Shows = LinkedDesign | { widget: Embed };
 export type LinkedDesign = { design: string, device?: string };
 /** A widget a canvas shows: its type, its settings as a dashboard keeps them, and its devices. */
-export type Embed = { type: StackType, settings: Record<string, unknown>, deviceIds: string[] };
+export type Embed = { type: StackType | `homey:app:${string}`, settings: Record<string, unknown>, deviceIds: string[], trusted?: true, scaled?: true };
 /** The widgets a canvas may show: those a Smart Stack's page may be (lib/StackService.ts). */
 export const EMBED_TYPES: readonly StackType[] = STACK_TYPES;
 /** A canvas's widget's settings at most, as JSON: a paste of something huge isn't stored. */
@@ -464,17 +467,21 @@ export type Context = { id: string, name: string, match: 'any' | 'all', conds: C
 
 /**
  * What a canvas shows (`Shows`), as read: a design's id other than `self`, and a device without `:` or spaces; or a
- * widget of `EMBED_TYPES` with its settings (plain values, `MAX_EMBED_SETTINGS` at most, else none) and devices.
+ * widget of `EMBED_TYPES` or another app's with its settings (plain values, `MAX_EMBED_SETTINGS` at most, else none) and devices.
  */
 function showsOf(v: unknown, self: string): Shows | undefined {
   if (!v || typeof v !== 'object') return undefined;
   const r = v as Record<string, unknown>;
   const w = r.widget as Record<string, unknown> | undefined;
   if (w && typeof w === 'object') {
-    if (!(EMBED_TYPES as readonly unknown[]).includes(w.type)) return undefined;
+    const other = foreignWidget(w.type);
+    if (!other && !(EMBED_TYPES as readonly unknown[]).includes(w.type)) return undefined;
     const settings = plainSettings(w.settings);
     const deviceIds = Array.isArray(w.deviceIds) ? [...new Set(w.deviceIds.filter((x): x is string => !!idOf(x, 100) && !String(x).includes(':')))].slice(0, MAX_EMBED_DEVICES) : [];
-    return { widget: { type: w.type as StackType, settings: JSON.stringify(settings).length <= MAX_EMBED_SETTINGS ? settings : {}, deviceIds } };
+    const widget: Embed = { type: w.type as Embed['type'], settings: JSON.stringify(settings).length <= MAX_EMBED_SETTINGS ? settings : {}, deviceIds };
+    if (other && w.trusted === true) widget.trusted = true;
+    if (other && w.scaled === true) widget.scaled = true;
+    return { widget };
   }
   if (typeof r.design !== 'string' || !ID.test(r.design) || isReservedKey(r.design) || r.design === self) return undefined;
   const device = idOf(r.device, 100);

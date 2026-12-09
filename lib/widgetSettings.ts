@@ -3,6 +3,18 @@ import { isReservedKey } from './storedSetting.js';
 /** Widget settings kept without a manifest to check them by (a web dashboard's other apps' widgets, a Widget Builder context's). */
 const MAX_FOREIGN_SETTINGS = 60; // per widget
 const MAX_TEXT = 2000;
+const FOREIGN = /^homey:app:([A-Za-z0-9][A-Za-z0-9._-]{0,99}):([A-Za-z0-9_-]{1,60})$/;
+/** This app's id, whose widgets are never "another app's" (the manifest's `id`; `test/custom-service.test.ts` checks). */
+export const OWN_APP_ID = 'com.thomassidor.widgetkeeper';
+
+/**
+ * Another app's widget type (`homey:app:<appId>:<widgetId>`, its id on Homey's dashboards), split; null for ours, a
+ * malformed one or our own app's. No app id starting with a dot: `.` or `..` would make its folder leave `/app/`.
+ */
+export function foreignWidget(type: unknown, ownAppId = OWN_APP_ID): { appId: string, widgetId: string } | null {
+  const m = typeof type === 'string' ? FOREIGN.exec(type) : null;
+  return m && m[1] !== ownAppId ? { appId: m[1], widgetId: m[2] } : null;
+}
 
 /**
  * An autocomplete's choice as Homey keeps it: the item's own fields (an `id`, or the thermostat's `capabilityId` and
