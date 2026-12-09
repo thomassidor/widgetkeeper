@@ -175,8 +175,8 @@ describe('shared files', () => {
     expect(using.filter(id => !readFileSync(`widgets/${id}/public/index.html`, 'utf8').includes('../spacer/icons.js'))).toEqual(['roomhealth']);
   });
 
-  const stackDeps: Record<string, string[]> = new Function(`return ${readFileSync('widgets/stack/public/mount.js', 'utf8')
-    .match(/const DEPS = (\{[\s\S]*?\});/)![1]}`)();
+  const stackDeps: Record<string, string[]> = new Function(`return ${readFileSync('widgets/spacer/public/kit.js', 'utf8')
+    .match(/const WIDGET_DEPS = (\{[\s\S]*?\});/)![1]}`)();
 
   it.each(WIDGETS)('%s: the Smart Stack and the tests load what its index.html loads first', (id) => {
     const js = shared(id, 'js'), css = shared(id, 'css');

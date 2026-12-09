@@ -230,8 +230,14 @@ interface Window {
     customInk: (hex: string) => string,
     /** A Flow's colour on `data-<attr>`: a palette name, or `custom` with `--wk-custom`, `--wk-on-custom` and `--wk-on-custom-muted` inline. */
     paintColor: (node: HTMLElement, color: unknown, attr?: string) => string | null,
-    /** Timers' beep and the popups' sounds, through one AudioContext per page. */
     applySurface: () => void,
+    /** The widgets another of ours can host, by type: their mount function's name on `window`. */
+    WIDGET_MOUNTS: Record<string, string>,
+    /** The files a widget's index.html loads before its own, as `<widget>/<name>`. */
+    WIDGET_DEPS: Record<string, string[]>,
+    /** Loads widgets' files into this page, once per type (`file(id, name)`: where a file is). */
+    loadWidgets: (types: string[], file?: (id: string, name: string) => string) => Promise<unknown>,
+    /** Timers' beep and the popups' sounds, through one AudioContext per page. */
     sound: { names: string[], unlock: () => void, play: (name: unknown) => boolean },
   };
   createVarPresetsWidget: (root: HTMLElement, opts?: object) => any;

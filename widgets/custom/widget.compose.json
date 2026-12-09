@@ -187,6 +187,10 @@
     "image": {
       "method": "GET",
       "path": "/image"
+    },
+    "call": {
+      "method": "POST",
+      "path": "/call"
     }
   }
 }

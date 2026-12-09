@@ -91,63 +91,8 @@ window.mountStackWidget = function (Homey, { root, frame }) {
     };
   }
 
-  /**
-   * The files a widget's index.html loads before its own, as `<widget>/<name>` (both a .css and a .js): the chart
-   * module, which Charts and Chart · Totals load from the Electricity Overview's folder, and the presets module, which Variable
-   * Presets loads from Thermostat Presets', and Device Values' tiles, which Flow Tiles loads from its folder. test/widget-html.test.ts checks this against the index.html files.
-   */
-  const DEPS = {
-    electricity: ['electricity/chart'],
-    charts: ['electricity/chart'],
-    totals: ['electricity/chart'],
-    scatter: ['electricity/chart'],
-    typicalday: ['electricity/chart'],
-    dailyrange: ['electricity/chart'],
-    compare: ['electricity/chart'],
-    timeline: ['electricity/chart'],
-    stacked: ['electricity/chart'],
-    lines: ['electricity/chart'],
-    gauge: ['electricity/chart'],
-    thermostat: ['thermostat/presets'],
-    varpresets: ['thermostat/presets'],
-    flowtiles: ['values/widget'],
-  };
-
-  /**
-   * Each page's widget files, once per widget type: its `DEPS` (once per page), then `../<type>/widget.css`,
-   * `widget.js` and `mount.js`.
-   */
-  const depsLoaded = new Map();
-  function loadAssets(types) {
-    const load = (tag, attrs) => new Promise((resolve) => {
-      const el = document.createElement(tag);
-      Object.assign(el, attrs);
-      el.onload = () => resolve(true);
-      el.onerror = () => resolve(false);
-      document.head.appendChild(el);
-    });
-    // All at once: scripts added with `async: false` still run in the order they were added (deps, widget.js,
-    // mount.js), so no file waits for another to arrive before it's asked for.
-    const loads = [];
-    for (const type of types) {
-      if (window[window.STACK_TYPES[type]]) continue; // already there (the previews load them up front)
-      for (const dep of DEPS[type] || []) {
-        if (!depsLoaded.has(dep)) {
-          depsLoaded.set(dep, Promise.all([
-            load('link', { rel: 'stylesheet', href: `../${dep}.css` }),
-            load('script', { src: `../${dep}.js`, async: false }),
-          ]));
-        }
-        loads.push(depsLoaded.get(dep));
-      }
-      loads.push(
-        load('link', { rel: 'stylesheet', href: `../${type}/widget.css` }),
-        load('script', { src: `../${type}/widget.js`, async: false }),
-        load('script', { src: `../${type}/mount.js`, async: false }),
-      );
-    }
-    return Promise.all(loads);
-  }
+  /** Each page's widget files, once per widget type (the kit's loader, shared with the Widget Builder's contexts). */
+  const loadAssets = types => window.WidgetkeeperKit.loadWidgets(types);
 
   /** What the pages are built from; when it changes (a widget added, a setting changed) the stack is rebuilt. */
   const signature = (pages) => JSON.stringify(pages.map(p => [p.id, p.type, p.title, p.settings, p.deviceIds]));

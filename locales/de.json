@@ -1998,6 +1998,7 @@
     "builderDetachCopy": "Kopie lösen",
     "builderTheWidgetsDevice": "Das Gerät des Widgets",
     "builderLinkedDeviceHint": "Das Gerät, dessen Werte es liest. Leer: das des Widgets.",
+    "builderEmbedHint": "Das Widget __name__ wie auf einem Dashboard, mit eigenen Einstellungen.",
     "builderContextsMax": "Höchstens __count__ Kontexte",
     "builderMadeStandard": "Jetzt ein einfaches Widget. Die Kontexte wurden entfernt.",
     "builderMakeStandardConfirm": "Erneut tippen, um die Kontexte zu entfernen",

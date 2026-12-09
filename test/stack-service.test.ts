@@ -81,9 +81,9 @@ describe('dashboardPages', () => {
     // would take the stack's swipes; Popups draws nothing; Lights by Room's list of rooms and Value Board's groups, Batteries' grid and Adaptive Shortcuts' buttons are too tall for a slide (for now), and
     // the Keypad's pad grows it, which isn't tried in a slide yet.
     expect([...STACK_TYPES].sort()).toEqual(Object.keys(app.widgets).filter(id => !['stack', 'spacer', 'lightrooms', 'valueboard', 'battery', 'adaptive', 'shortcuts', 'webpage', 'popups', 'keypad', 'custom'].includes(id)).sort());
-    // The widget's own list (TYPES in widget.js) must match too, both ways.
-    const js = readFileSync('widgets/stack/public/widget.js', 'utf8');
-    const types = js.match(/const TYPES = \{([\s\S]*?)\};/)![1];
+    // The kit's list of the widgets another hosts (WIDGET_MOUNTS, the stack's TYPES) must match too, both ways.
+    const js = readFileSync('widgets/spacer/public/kit.js', 'utf8');
+    const types = js.match(/const WIDGET_MOUNTS = \{([\s\S]*?)\};/)![1];
     expect([...types.matchAll(/(\w+): 'mount\w+Widget'/g)].map(m => m[1]).sort()).toEqual([...STACK_TYPES].sort());
   });
 

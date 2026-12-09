@@ -78,7 +78,44 @@ window.mountCustomWidget = function (Homey, { root, frame }) {
     onImage: part => Homey.api('GET', `/image?design=${encodeURIComponent(design)}&part=${encodeURIComponent(part.id)}${deviceOf(part) ? `&device=${encodeURIComponent(deviceOf(part))}` : ''}`),
     // Widget states are kept on this screen, per design.
     storeKey: design,
+    onEmbed: (root, host, canvas, embed, changed) => mountEmbed(root, host, canvas, embed, changed),
   });
+
+  /**
+   * One of the app's widgets a canvas shows (1.5.2): its files loaded into this page once per type (the kit's
+   * `loadWidgets()`, as the Smart Stack's pages), then its own mount with a Homey of this widget's making: its settings
+   * and devices the canvas's, its requests through `/call` to its own API, its instance id this widget's and the
+   * canvas's (a Timers or Media widget keeps its own state per canvas), its height this widget's.
+   */
+  async function mountEmbed(root, host, canvas, embed, changed) {
+    const K = window.WidgetkeeperKit;
+    await K.loadWidgets([embed.type]);
+    const mount = window[K.WIDGET_MOUNTS[embed.type]];
+    if (typeof mount !== 'function') throw new Error(`No widget for ${embed.type}`);
+    host.classList.add(...String(mount.frameClass || 'homey-widget-full').split(/\s+/).filter(Boolean));
+    await web; // the instance id, read by then
+    const id = `${instance || 'custom'}:${canvas || 'default'}`;
+    const inner = {
+      api: (method, path, body) => {
+        const [p, qs] = String(path).split('?');
+        const query = {};
+        // perf= is the frame's load marks (the kit's `wireFrame()`): this frame's, not the widget's, so it's left out.
+        new URLSearchParams(qs || '').forEach((v, k) => { if (k !== 'perf') query[k] = v; });
+        return Homey.api('POST', '/call', { design, context: canvas, type: embed.type, method, path: p, query, body: body || {} });
+      },
+      on: (event, fn) => Homey.on(event, fn),
+      __: (key, tokens) => Homey.__(key, tokens),
+      getSettings: () => embed.settings || {},
+      getDeviceIds: () => embed.deviceIds || [],
+      getWidgetInstanceId: () => id,
+      setHeight: () => changed(),
+      ready: () => changed(),
+      // Homey's throws unless a touch just ended (a click, a key): the widget's own mount mustn't depend on wrapping it.
+      hapticFeedback: haptic,
+      popup: (url) => { if (Homey.popup) Homey.popup(url); },
+    };
+    return mount(inner, { root, frame: host }) || {};
+  }
 
   const ready = () => link.ready({ fonts: true });
 

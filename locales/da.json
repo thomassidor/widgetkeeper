@@ -1998,6 +1998,7 @@
     "builderDetachCopy": "Frakobl en kopi",
     "builderTheWidgetsDevice": "Widgettens enhed",
     "builderLinkedDeviceHint": "Enheden, hvis værdier læses. Tom: widgettens egen.",
+    "builderEmbedHint": "Widgetten __name__ som på et dashboard, med egne indstillinger.",
     "builderContextsMax": "Højst __count__ kontekster",
     "builderMadeStandard": "Nu en almindelig widget. Konteksterne blev fjernet.",
     "builderMakeStandardConfirm": "Tryk igen for at fjerne konteksterne",

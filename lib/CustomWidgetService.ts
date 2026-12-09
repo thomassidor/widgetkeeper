@@ -4,7 +4,7 @@ import { byName, devicesAndZones, listDevicesWhere, matches, withNone, type Auto
 import { deviceImage, fetchDeviceIcon, fetchImageBase64 } from './deviceIcon.js';
 import {
   INPUT_TYPES, MAX_DESIGNS, MAX_EACH, MAX_FLOW_INPUTS, MAX_REPEAT_CANDIDATES, SERVER_ACTIONS, TAP_KINDS, DEVICE_SLOT, allParts, bindDevice, designCharts, designFlows, designInputs,
-  designDeviceIcons, designRooms, designSlots, designVariables, detachLinks, detachUses, expandLinks, findPart, linkedDesigns, linkedPart, inputValue, newId, partLabel, readDesign, readInputs, ruleHolds, yesNo,
+  designDeviceIcons, designRooms, designSlots, designVariables, detachLinks, detachUses, embedOf, expandLinks, type Embed, findPart, linkedDesigns, linkedPart, inputValue, newId, partLabel, readDesign, readInputs, ruleHolds, yesNo,
   type Design, type Input, type InputReset, type InputType, type Part,
 } from './customDesigns.js';
 import { DebouncedSetting, isReservedKey } from './storedSetting.js';
@@ -581,6 +581,15 @@ export default class CustomWidgetService {
     if (reset === 'hour') return at + HOUR;
     if (reset === 'midnight') return nextLocalTime('00:00', this.homey.clock.getTimezone() || 'UTC', at);
     return null;
+  }
+
+  /** The widget a design's canvas shows (`context`, '' for Default); anything else throws. */
+  embedFor(designId: string, context: string): Embed {
+    const design = this.get(designId);
+    const canvas = !design ? undefined : context ? design.contexts?.find(m => m.id === context) : design.contexts ? design : undefined;
+    const embed = embedOf(canvas?.show);
+    if (!embed) throw new Error('No such widget');
+    return embed;
   }
 
   /**

@@ -10,7 +10,7 @@ import { driverIconPath, libraryIconUrl } from './deviceIcon.js';
 import { FLOW_ICON_IMAGES } from './flowIconImages.js';
 import { deviceApp } from './MediaService.js';
 import { slotCaps, VALUE_SETTINGS } from './SparklineService.js';
-import { isReservedKey } from './storedSetting.js';
+import { autocompleteItem, plainSettings as foreignSettings } from './widgetSettings.js';
 import { valueCaps } from './ValueService.js';
 import type { AutocompleteListener, SettingItem } from './widgetAutocompletes.js';
 import { withOldSpans } from './oldSpans.js';
@@ -49,7 +49,6 @@ const WEB_DEVICES: Record<string, any> = {
 };
 /** Settings only Homey's own editor shows: the web editor has a picker of its own for them (`WEB_DEVICES`). */
 const PHONE_ONLY_SETTINGS: Record<string, string[]> = { custom: ['device'] };
-const MAX_FOREIGN_SETTINGS = 60; // per widget of another app
 const ID = /^[A-Za-z0-9_-]{1,40}$/;
 /** A dashboard's Keypad code: Any code, or a code's id (`KeypadService`'s 12 hex digits). */
 const CODE_ID = /^(any|[0-9a-f]{12})$/;
@@ -921,42 +920,6 @@ function settingValue(def: any, value: unknown): unknown {
     default:
       return undefined;
   }
-}
-
-/**
- * An autocomplete's choice as Homey keeps it: the item's own fields (an `id`, or the thermostat's `capabilityId` and
- * `value`), without the image (Flow Buttons' icons are data URLs); undefined for what isn't one.
- */
-function autocompleteItem(value: unknown): Record<string, unknown> | undefined {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
-  const item: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(value as Record<string, unknown>).slice(0, 10)) {
-    if (k === 'image' || k.length > 40 || isReservedKey(k)) continue;
-    if (typeof v === 'string') item[k] = v.slice(0, 200);
-    else if (v === null || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v))) item[k] = v;
-  }
-  return typeof item.name === 'string' ? item : undefined;
-}
-
-/**
- * Another app's widget settings, without its manifest: at most `MAX_FOREIGN_SETTINGS`, each a plain value (a
- * checkbox's, number's, text's or dropdown's) or an autocomplete's choice; anything else is dropped.
- */
-function foreignSettings(input: unknown): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  if (!input || typeof input !== 'object' || Array.isArray(input)) return out;
-  let count = 0;
-  for (const [k, v] of Object.entries(input as Record<string, unknown>)) {
-    if (count >= MAX_FOREIGN_SETTINGS) break;
-    if (k.length > 40 || isReservedKey(k)) continue;
-    const value = v === null || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v)) ? v
-      : typeof v === 'string' ? v.slice(0, MAX_TEXT)
-        : autocompleteItem(v);
-    if (value === undefined) continue;
-    out[k] = value;
-    count += 1;
-  }
-  return out;
 }
 
 /** The dashboards' widget instances, as the page names their frames (`web-<dashboard>-<widget>`). */

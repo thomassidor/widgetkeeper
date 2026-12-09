@@ -63,6 +63,8 @@ export function routeKeyUse(type: string, method: string, path: string, body: un
     case 'lights POST /mood': return 'moods';
     case 'lightrooms POST /mood': return 'moods';
     case 'stack POST /call': return routeKeyUse(String(b.type ?? ''), String(b.method ?? ''), String(b.path ?? ''), b.body);
+    // A Widget Builder canvas's widget: its own route's (the request names its type, which must be the canvas's).
+    case 'custom POST /call': return b.type === 'custom' || b.type === 'stack' ? null : routeKeyUse(String(b.type ?? ''), String(b.method ?? ''), String(b.path ?? ''), b.body);
     default: return null;
   }
 }
@@ -93,11 +95,11 @@ export const DEVICE_WRITES: readonly string[] = [
  */
 export function pageKeyUse(type: string, method: string, path: string, body: unknown): KeyUse | null {
   const route = `${type} ${method} ${path}`;
-  if (route === 'stack POST /call') {
+  if (route === 'stack POST /call' || route === 'custom POST /call') {
     const b = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
     const [t, m, p] = [String(b.type ?? ''), String(b.method ?? ''), String(b.path ?? '')];
     // A stack page can't reach the stack's own routes (`PAGE_APIS` has no stack), so there's one level only.
-    return t === 'stack' ? null : pageKeyUse(t, m, p, b.body);
+    return t === 'stack' || t === 'custom' ? null : pageKeyUse(t, m, p, b.body);
   }
   // A Widget Builder action only changes a device when it sets one (`do: 'set'`); a Flow input is the app's own store.
   if (route === 'custom POST /action' && (body as { do?: unknown } | null)?.do === 'input') return null;

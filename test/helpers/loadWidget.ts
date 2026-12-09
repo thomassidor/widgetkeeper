@@ -28,7 +28,7 @@ function loadKit() {
 
 /**
  * The scripts a widget's index.html loads from another widget's folder (or a shared file in its own) before its
- * widget.js, besides the kit, as `<widget>/<file>`. The Smart Stack's `DEPS` (widgets/stack/public/mount.js) must match;
+ * widget.js, besides the kit, as `<widget>/<file>`. The kit's `WIDGET_DEPS` (widgets/spacer/public/kit.js) must match;
  * test/widget-html.test.ts checks both against the index.html files.
  */
 export const DEPS: Partial<Record<WidgetName, string[]>> = {

@@ -1254,6 +1254,34 @@ describe('Contexts (1.5.0)', () => {
     expect(w.contexts().shown).toEqual(['tv', 'door']);
   });
 
+  it("mounts a canvas's widget once it first shows, keeps it across a design change, and tells it when it's off screen (1.5.2)", async () => {
+    const embed = { type: 'media', settings: { a: 1 }, deviceIds: ['sp1'] };
+    const ms = [context('tv', [on('tv:onoff')], { parts: [], show: { widget: embed } })];
+    const mounted: any[] = [];
+    const visible: boolean[] = [];
+    const onEmbed = vi.fn((root: HTMLElement, host: HTMLElement, canvas: string, e: object) => {
+      mounted.push([canvas, e]);
+      root.textContent = 'media';
+      return { setVisible: (v: boolean) => visible.push(v) };
+    });
+    const { w, root } = widget(cxState(ms, { 'tv:onoff': false }), { onEmbed });
+    // Not mounted while its canvas isn't shown.
+    expect(onEmbed).not.toHaveBeenCalled();
+    w.setState(cxState(ms, { 'tv:onoff': true }));
+    expect(shown(root)).toEqual(['tv']);
+    expect(mounted).toEqual([['tv', embed]]);
+    await Promise.resolve(); await Promise.resolve();
+    expect(root.querySelector('[data-canvas="tv"] .wb-embed')!.textContent).toBe('media');
+    // The same widget after a change elsewhere in the design: kept, not mounted again.
+    w.setState(cxState(ms, { 'tv:onoff': true }));
+    expect(onEmbed).toHaveBeenCalledTimes(1);
+    w.setState(cxState(ms, { 'tv:onoff': false }));
+    expect(visible.at(-1)).toBe(false);
+    // Without onEmbed (the builder's small widgets), the type's picture stands in.
+    const { root: small } = widget(cxState(ms, { 'tv:onoff': true }), { embedPreview: (type: string) => `/p/${type}.png` });
+    expect(small.querySelector('.wb-embed img')!.getAttribute('src')).toBe('/p/media.png');
+  });
+
   it('takes Homey variables as triggers (yes/no, number, text) and follows their changes live', () => {
     const ms = [
       context('guests', [{ of: { variable: 'v1' }, op: 'is', value: 'on' }]),

@@ -1998,6 +1998,7 @@
     "builderDetachCopy": "사본으로 분리",
     "builderTheWidgetsDevice": "위젯의 기기",
     "builderLinkedDeviceHint": "값을 읽어 올 기기. 비어 있으면 위젯의 기기입니다.",
+    "builderEmbedHint": "대시보드에서처럼 자체 설정을 가진 __name__ 위젯입니다.",
     "builderContextsMax": "컨텍스트는 최대 __count__개",
     "builderMadeStandard": "이제 일반 위젯입니다. 컨텍스트가 삭제되었습니다.",
     "builderMakeStandardConfirm": "한 번 더 누르면 컨텍스트가 삭제됩니다",

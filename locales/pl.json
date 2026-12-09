@@ -1998,6 +1998,7 @@
     "builderDetachCopy": "Odłącz kopię",
     "builderTheWidgetsDevice": "Urządzenie widżetu",
     "builderLinkedDeviceHint": "Urządzenie, z którego czytane są wartości. Puste: urządzenie widżetu.",
+    "builderEmbedHint": "Widżet __name__ jak na pulpicie, z własnymi ustawieniami.",
     "builderContextsMax": "Najwyżej __count__ kontekstów",
     "builderMadeStandard": "Teraz to zwykły widżet. Jego konteksty usunięto.",
     "builderMakeStandardConfirm": "Stuknij ponownie, aby usunąć konteksty",

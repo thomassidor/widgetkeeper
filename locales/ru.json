@@ -1998,6 +1998,7 @@
     "builderDetachCopy": "Отвязать копию",
     "builderTheWidgetsDevice": "Устройство виджета",
     "builderLinkedDeviceHint": "Устройство, чьи значения читаются. Пусто: устройство виджета.",
+    "builderEmbedHint": "Виджет __name__ как на панели, со своими настройками.",
     "builderContextsMax": "Не больше __count__ контекстов",
     "builderMadeStandard": "Теперь это обычный виджет. Его контексты удалены.",
     "builderMakeStandardConfirm": "Нажмите ещё раз, чтобы удалить контексты",

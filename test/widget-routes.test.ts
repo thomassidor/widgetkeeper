@@ -68,6 +68,9 @@ const ROUTES: Route[] = [
   ['custom', 'GET', '/state', { design: 'd1', device: 'dev' }, {}, [['custom.getState', ['d1', 'dev']]]],
   ['custom', 'POST', '/set', {}, { design: 'd1', part: 'e1/p1', value: true, device: 'dev' }, [['custom.setValue', ['d1', 'e1/p1', true, undefined, 'dev']]]],
   ['custom', 'POST', '/tap', {}, { design: 'd1', part: 'p1', instance: 'web-x-w' }, [['custom.tap', ['d1', 'p1', 'web-x-w', undefined]]]],
+  // A canvas's widget (1.5.2): its own route, through the canvas the design names.
+  ['custom', 'POST', '/call', {}, { design: 'd1', context: 'c1', type: 'timers', method: 'POST', path: '/start', body: { instance: 'w1', minutes: 5, label: 'Tea' } },
+    [['custom.embedFor', ['d1', 'c1']], ['timers.startTimer', ['w1', 5, 'Tea']]]],
   ['electricity', 'GET', '/snapshot', { deviceId: 'm1', costs: '0' }, {}, [['electricity.getSnapshot', ['m1', { costs: false }]]]],
   ['flows', 'GET', '/state', { ids: 'flow:a,advancedflow:b' }, {}, [['flows.getState', [['flow:a', 'advancedflow:b']]]]],
   ['flows', 'POST', '/trigger', {}, { id: 'flow:a' }, [['flows.trigger', ['flow:a']]]],
