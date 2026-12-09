@@ -182,7 +182,13 @@
     /** A context aware widget: one with a list of contexts, empty or not (lib/customDesigns.ts); the rest are standard. */
     const isAware = d => !!d && !d.ready && Array.isArray(d.contexts);
     /** The design's canvases: Default (the design's own parts, id '') and each context, highest first. */
-    const canvasesOf = d => [{ id: '', parts: d.parts }, ...(d.contexts || [])];
+    const canvasesOf = d => [{ id: '', parts: d.parts, ...(d.show ? { show: d.show } : {}) }, ...(d.contexts || [])];
+    /** The canvas `id` ('' Default) of the design being built: the design itself or a context. */
+    const canvasById = id => (id ? (b.design.contexts || []).find(m => m.id === id) || null : b.design);
+    /** Whether the canvas open is a linked design's: nothing is added to it (Paste, a library drop). */
+    const linkedCanvas = () => !!(b && isAware(b.design) && ed().show);
+    /** Whether a canvas has anything to show: components, or a linked design. */
+    const canvasFull = c => !!(c && (c.parts.length || c.show));
     /** The context whose canvas is open, or null for Default's. */
     const editedContext = () => (b && b.edit ? (b.design.contexts || []).find(m => m.id === b.edit) || null : null);
     /** What the canvas edits: the context open, else the design itself (Default). */
@@ -544,7 +550,7 @@
             const { shown } = widget.contexts();
             if (/** @type {any} */ (art).wdbShown) /** @type {any} */ (art).wdbShown(shown);
             // Nothing on it now (an empty Default): the first that has components, so the card isn't blank.
-            const full = canvasesOf(d).filter(c => c.parts.length).map(c => c.id);
+            const full = canvasesOf(d).filter(c => c.parts.length || c.show).map(c => c.id);
             if (!shown.some(id => full.includes(id))) widget.showCanvas(full[0]);
           }
         } catch (err) {
@@ -752,7 +758,13 @@
       const page = el('div', `wdb${b.mode === 'overview' ? ' wdb-cx' : ''}`);
       b.node = page;
       if (b.mode === 'overview') page.append(contextsBoard(), contextsSide());
-      else page.append(library(), stage(), inspector());
+      else {
+        page.append(library(), stage(), inspector());
+        // A linked canvas is the linked design's: nothing to add or pick here (its panel says where it's changed).
+        const linked = !!(aware && ed().show);
+        page.classList.toggle('wdb-linked', linked);
+        b.libNode.inert = linked;
+      }
       if (bar) {
         bar.before(...ribbon());
         bar.after(page);
@@ -803,13 +815,13 @@
       const card = (id, cls, open) => {
         let c = b.barCards.get(id);
         if (!c) {
-          c = { node: el('div', `wdb-cxtab ${cls}`), shot: el('span', 'wdb-cxtab-shot'), n: el('span', 'wdb-cx-n'), name: el('span', 'wdb-cxtab-text'), tag: el('span', 'wdb-cx-tag'), when: el('span', 'wdb-cxtab-when') };
+          c = { node: el('div', `wdb-cxtab ${cls}`), shot: el('span', 'wdb-cxtab-shot'), n: el('span', 'wdb-cx-n'), name: el('span', 'wdb-cxtab-text'), tag: el('span', 'wdb-cx-tag'), when: el('span', 'wdb-cxtab-when'), src: el('span', 'wdb-cxtab-src') };
           c.tag.hidden = true;
           const line = el('span', 'wdb-cxtab-name');
           line.append(c.n, c.name, c.tag);
           // The button covers the card: a frame can't be inside one.
           c.pick = button('wdb-cxtab-pick', '', open);
-          c.node.append(c.shot, line, c.when, c.pick);
+          c.node.append(c.shot, line, c.src, c.when, c.pick);
           b.barCards.set(id, c);
         }
         return c;
@@ -829,7 +841,15 @@
       if (!over.shot.firstChild) over.shot.append(toolIcon('overview'));
       say(over, t('builderOverview'), t('builderOverviewAbout'), '', b.mode === 'overview');
       const nodes = [];
-      const canvas = (id) => { const c = card(id, id ? '' : 'other', go('design', id)); if (!c.frame) thumb(c, id); return c; };
+      const canvas = (id) => {
+        const c = card(id, id ? '' : 'other', go('design', id));
+        if (!c.frame) thumb(c, id);
+        // What a linked canvas shows: its tag, under the name.
+        const cv = canvasById(id);
+        c.src.replaceChildren(...(cv && cv.show ? [linkTag(cv)] : []));
+        c.src.hidden = !(cv && cv.show);
+        return c;
+      };
       contexts.forEach((m, i) => {
         const c = canvas(m.id);
         const texts = m.conds.map((x) => { const { what, test } = condText(x); return `${what} ${test.charAt(0).toLowerCase()}${test.slice(1)}`; });
@@ -962,7 +982,7 @@
       if (!m.conds.length) return 'none';
       const ready = m.conds.filter(condReady).length;
       if (m.match === 'all' ? ready < m.conds.length : !ready) return 'trigger';
-      return m.parts.length ? null : 'empty';
+      return canvasFull(m) ? null : 'empty';
     }
     /** A context's name as a field, and its tools: up and down (the Overview's), Duplicate, Delete (a second tap). */
     function contextName(m, i) {
@@ -1011,11 +1031,12 @@
       const trying = () => [tryingPill()];
       if (!m) {
         line.append(el('span', 'wd-muted', t('builderDefaultWhen')), ...trying());
-        if (!b.design.parts.length) line.append(el('span', 'wd-muted wdb-cx-issue', t(b.design.height === 'fit' ? 'builderDefaultHides' : 'builderDefaultEmpty')));
+        line.append(...linkLine(b.design, ''));
+        if (!canvasFull(b.design)) line.append(el('span', 'wd-muted wdb-cx-issue', t(b.design.height === 'fit' ? 'builderDefaultHides' : 'builderDefaultEmpty')));
         return;
       }
       const at = b.design.contexts.indexOf(m);
-      line.append(contextName(m, at), el('span', 'wd-muted', t('builderWhen')));
+      line.append(contextName(m, at), ...linkLine(m, m.id), el('span', 'wd-muted', t('builderWhen')));
       if (m.conds.length > 1) line.append(matchPick(m));
       m.conds.forEach((c, k) => { const chip = condChip(m, c, k); b.whenChips.push(chip); line.append(chip); });
       if (!m.conds.length) line.append(el('span', 'wd-muted', t('builderNoConds')));
@@ -1154,6 +1175,7 @@
       r.tag = tag;
       top.append(name, tag, tools);
       r.card.append(top);
+      if (m.show) r.card.append(linkRow(m, m.id));
       // When any or all of these (the choice only with two or more).
       const lead = el('div', 'wdb-cx-when');
       lead.append(el('span', null, t('builderWhen')));
@@ -1211,13 +1233,17 @@
       r.chips = [];
       setShotOpen(r, '');
       // Empty: said, or *Showing* beside an empty preview looked like something hadn't loaded.
-      if (!b.design.parts.length) r.card.append(el('p', 'wd-hint wdb-cx-issue', t(b.design.height === 'fit' ? 'builderDefaultHides' : 'builderDefaultEmpty')));
+      if (b.design.show) r.card.append(linkRow(b.design, ''));
+      if (!canvasFull(b.design)) r.card.append(el('p', 'wd-hint wdb-cx-issue', t(b.design.height === 'fit' ? 'builderDefaultHides' : 'builderDefaultEmpty')));
     }
 
     /** Edit, over a canvas's small widget: its canvas opens. */
     function setShotOpen(r, id) {
       if (r.shotOpen) r.shotOpen.remove();
-      r.shotOpen = button('wd-btn small wdb-cx-open', t('edit'), () => setMode('design', id));
+      // A linked canvas's: its design opens (its canvas still opens from the small widget).
+      const linked = linkedOf(canvasById(id));
+      r.shotOpen = linked ? el('a', 'wd-btn small wdb-cx-open', t('builderOpen')) : button('wd-btn small wdb-cx-open', t('edit'), () => setMode('design', id));
+      if (linked) /** @type {HTMLAnchorElement} */ (r.shotOpen).href = `#/builder/${linked.id}`;
       r.shot.append(r.shotOpen);
       // The whole small widget opens it too; the button is the keyboard's and the touch screen's way in.
       r.shot.onclick = e => { if (!(/** @type {Element} */ (e.target)).closest('.wdb-cx-open')) setMode('design', id); };
@@ -1919,7 +1945,9 @@
         e.preventDefault();
         setZoom(zoomOf() * (e.deltaY < 0 ? 1.1 : 1 / 1.1));
       }, { passive: false });
-      node.append(tools, sizer, el('p', 'wd-hint wdb-tip', t('builderTip')));
+      b.startNode = el('div', 'wdb-start');
+      node.append(tools, b.startNode, sizer, el('p', 'wd-hint wdb-tip', t('builderTip')));
+      drawStart();
       fillFrame(frame);
       frame.addEventListener('load', () => mountPreview());
       sizeCanvas();
@@ -1935,7 +1963,7 @@
       box.hidden = !designUsesDevice(b.design) && !everyPart().some((p) => {
         const d = p.kind === 'use' && !p.device && sourceOf(p);
         return d && usesAnyDevice(d.parts);
-      });
+      }) && !canvasesOf(b.design).some((c) => { const d = !c.show || c.show.device ? null : linkedOf(c); return d && usesAnyDevice(d.parts); });
       if (box.hidden) return;
       const dev = (b.devices || []).find(d => d.id === b.design.sample);
       const pick = button('wd-btn small', '', async () => {
@@ -2057,6 +2085,7 @@
       passTried();
       if (isAware(b.design)) { fillBarSoon(); contextTags(); }
       fillShowsAs();
+      drawStart();
       // The page each pages container is being edited on.
       for (const [id, page] of Object.entries(b.editPage || {})) if (b.widget.showPage) b.widget.showPage(id, page);
       // Hidden in the editor only (Layers' eye): drawn, so nothing moves, but not seen.
@@ -2087,9 +2116,143 @@
 
     /** A copy of the design with its `@:` values the preview device's. */
     function bindSample(design) {
-      const dev = design.sample;
-      const json = JSON.stringify(design);
+      return bindTo(withLinks(design), design.sample);
+    }
+    /** A copy of parts or a design with the widget's device (`@`) as `dev`'s (lib/customDesigns.ts' bindDevice()). */
+    function bindTo(x, dev) {
+      const json = JSON.stringify(x);
       return JSON.parse(dev && /^[^\s:"\\]+$/.test(dev) ? json.replace(/"@:/g, `"${dev}:`).replace(/"device":"@"/g, `"device":"${dev}"`) : json);
+    }
+
+    // ---- A canvas showing another design, linked (1.5.2) ----------------------------------------------------------
+    // The user's picks (2026-12-09, `temp/context-sources-mockup.html`): an empty canvas offers Build it here or Show a
+    // widget (the web dashboards' Choose a widget, your own standard designs), shown with a short tag (*Garage widget*)
+    // and Change; its canvas is the linked design's, with Open, Detach a copy and its device.
+
+    /** The design a canvas links, or null: none, gone, or one a canvas can't show (a ready-made, context aware). */
+    function linkedOf(c) {
+      const d = c && c.show ? designs().find(x => x.id === c.show.design) : null;
+      return d && !d.ready && !Array.isArray(d.contexts) ? d : null;
+    }
+    /** Parts with new ids throughout (`rename`), their `{part}` references following them (freshCopy()'s). */
+    function renamedParts(parts, rename) {
+      const ids = new Map();
+      const collect = (x) => { ids.set(x.id, rename(x.id)); for (const k of x.parts || []) collect(k); };
+      for (const p of parts) collect(p);
+      const walk = (x, key) => {
+        if (typeof x === 'string') return (key === 'id' || key === 'part') && ids.has(x) ? ids.get(x) : x;
+        if (Array.isArray(x)) return x.map(y => walk(y, ''));
+        if (x && typeof x === 'object') return Object.fromEntries(Object.entries(x).map(([k, y]) => [k, walk(y, k)]));
+        return x;
+      };
+      return walk(clone(parts), '');
+    }
+    /** A linked design's parts as copies of the canvas's own: new ids, its device filled in. */
+    const copyLinked = (d, dev) => renamedParts(bindTo(d.parts, dev), () => partId());
+    /**
+     * A design with each linked canvas's design in its place, as the app sends it (lib/customDesigns.ts'
+     * expandLinks()): its parts, ids `@<context>~<id>`, its device filled in; one that can't be shown, empty.
+     */
+    function withLinks(design) {
+      const all = canvasesOf(design);
+      if (!all.some(c => c.show)) return design;
+      const partsOf = (c) => { if (!c.show) return c.parts; const d = linkedOf(c); return d ? renamedParts(bindTo(d.parts, c.show.device), id => `@${c.id}~${id}`) : []; };
+      return { ...design, parts: partsOf(all[0]), ...(design.contexts ? { contexts: design.contexts.map(m => ({ ...m, parts: partsOf(m) })) } : {}) };
+    }
+    /** A linked canvas's tag: the link and `<name> widget`. */
+    function linkTag(c) {
+      const d = linkedOf(c);
+      const tag = el('span', `wdb-src link${d ? '' : ' gone'}`);
+      tag.append(kitIcon('link', 'wdb-src-icon'), el('span', null, d ? t('builderWidgetTag', { name: d.name }) : t('builderCanvasLinkedGone')));
+      if (d) tag.title = t('builderLinkedTitle', { name: d.name });
+      return tag;
+    }
+    /** Over a linked canvas: its tag and Change (nothing for one of its own). */
+    function linkLine(c, id) {
+      if (!c.show) return [];
+      return [linkTag(c), button('wd-btn quiet small wdb-src-change', t('builderChangeWidget'), () => showWidget(id))];
+    }
+    /** The Overview card's line for a linked canvas. */
+    function linkRow(c, id) {
+      const line = el('div', 'wdb-src-line');
+      line.append(...linkLine(c, id));
+      return line;
+    }
+
+    /**
+     * *Show a widget*: the web dashboards' Choose a widget with your own standard designs (not this one); the one picked
+     * takes the canvas's place, its components gone (one Undo step).
+     */
+    function showWidget(id) {
+      wd.chooseWidget({
+        newDesign: false,
+        leaveOut: ({ def, design }) => (design ? design.id === b.design.id || design.ready || Array.isArray(design.contexts) : !!def),
+        onPick: ({ design }) => {
+          const c = design && canvasById(id);
+          if (!c) return;
+          change(() => { c.show = { design: design.id }; c.parts = []; });
+          setMode('design', id || null);
+        },
+      });
+    }
+
+    /** An empty canvas: Build it here (the library, as before) or Show a widget. */
+    function drawStart() {
+      const box = b && b.startNode;
+      if (!box) return;
+      const key = b.edit || '';
+      const c = ed();
+      box.hidden = !isAware(b.design) || canvasFull(c) || !!(b.building && b.building[key]);
+      if (box.hidden) { box.textContent = ''; return; }
+      if (box.firstChild) return;
+      const card = (glyph, title, hint, run) => {
+        const btn = button('wdb-start-card', '', run);
+        btn.append(kitIcon(glyph, 'wdb-start-icon'), el('strong', null, title), el('span', 'wd-muted', hint));
+        return btn;
+      };
+      box.append(
+        card('group', t('builderBuildHere'), t('builderBuildHereHint'), () => { (b.building || (b.building = {}))[key] = true; drawStart(); }),
+        card('link', t('builderShowWidget'), t('builderShowWidgetHint'), () => showWidget(key)),
+      );
+    }
+
+    /** A linked canvas's panel, in the inspector's place: what it shows, Open, Change, Detach a copy, its device. */
+    function linkedPanel(node) {
+      const c = ed();
+      const id = b.edit || '';
+      const d = linkedOf(c);
+      const head = el('div', 'wdb-linked-head');
+      head.append(linkTag(c));
+      node.append(head, el('p', 'wd-hint', d ? t('builderCanvasLinkedHint', { name: d.name }) : t('builderCanvasLinkedGoneHint')));
+      const actions = el('div', 'wd-row wdb-linked-actions');
+      if (d) {
+        const open = el('a', 'wd-btn', t('builderOpen'));
+        open.href = `#/builder/${d.id}`;
+        actions.append(open);
+      }
+      actions.append(button('wd-btn', t('builderChangeWidget'), () => showWidget(id)));
+      if (d) {
+        actions.append(button('wd-btn', t('builderDetachCopy'), () => {
+          change(() => { c.parts = copyLinked(d, c.show.device); delete c.show; });
+          setMode('design', id || null);
+        }));
+      } else {
+        actions.append(button('wd-btn quiet', t('remove'), () => { change(() => { delete c.show; }); setMode('design', id || null); }));
+      }
+      node.append(actions);
+      // Its device, where it uses the widget's: one of its own, or the widget's.
+      if (d && usesAnyDevice(d.parts)) {
+        const dev = (b.devices || []).find(x => x.id === c.show.device);
+        const line = el('div', 'wd-row');
+        line.append(button('wd-btn small', c.show.device ? (dev ? dev.name : c.show.device) : t('builderTheWidgetsDevice'), async () => {
+          try {
+            const items = await request('GET', '/web/devices?type=custom');
+            wd.chooseDevices({ devices: { singular: true } }, items, c.show.device ? [c.show.device] : [], ids => change(() => { if (ids[0]) c.show.device = ids[0]; }));
+          } catch (err) { failed(err); }
+        }));
+        if (c.show.device) line.append(button('wd-btn quiet small', t('clear'), () => change(() => { delete c.show.device; })));
+        node.append(row(t('builderDevice'), line, t('builderLinkedDeviceHint')));
+      }
     }
 
     /** The canvas's rows: the design's and a guide row under it, at least three guide rows, in whole guide rows. */
@@ -2721,6 +2884,7 @@
     function restore(json) {
       const span = b.design.span;
       const was = isAware(b.design);
+      const linkedBefore = !!ed().show;
       b.design = JSON.parse(json);
       if (span) b.design.span = span; else delete b.design.span;
       b.nudged = null;
@@ -2730,7 +2894,7 @@
       undoButtons();
       b.rev++;
       // Made context aware or standard, or a context gone that was open: another page.
-      if (was !== isAware(b.design) || edit !== b.edit) { saveSoon(); setMode(b.mode === 'overview' && isAware(b.design) ? 'overview' : 'design', b.edit); return; }
+      if (was !== isAware(b.design) || edit !== b.edit || (b.mode === 'design' && linkedBefore !== !!ed().show)) { saveSoon(); setMode(b.mode === 'overview' && isAware(b.design) ? 'overview' : 'design', b.edit); return; }
       redrawContexts();
       if (b.mode === 'design') sizeCanvas();
       showPreview();
@@ -3026,6 +3190,7 @@
      * bottom; into a container, a container's parts go in a region of it (nesting is one level), anything else as itself.
      */
     function addMine(d, drop) {
+      if (linkedCanvas()) return;
       const into0 = drop ? drop.into : targetContainer();
       // Linked to its source, so a change to the ready-made shows here too; a copy inside a ready-made (they don't
       // nest) and for a container dropped into a container (containers are one level deep).
@@ -3068,6 +3233,7 @@
      * bottom; in a container (one level deep) its parts in a region of it, at the drop's place or under what's there.
      */
     function placeKids({ name, w: rw, h: rh, kids, box: own = {}, top = false, select = undefined }, drop) {
+      if (linkedCanvas()) return;
       const into = top ? null : drop ? drop.into : targetContainer();
       change(() => {
         if (!into) {
@@ -3137,6 +3303,7 @@
     }
 
     function addPart(kind, drop, shape) {
+      if (linkedCanvas()) return;
       const def = entryOf(kind, shape);
       const into = drop ? drop.into : kind === 'container' ? null : targetContainer();
       const p = {
@@ -3225,6 +3392,7 @@
     }
 
     function drawInspector(node) {
+      if (isAware(b.design) && ed().show) { linkedPanel(node); return; }
       if (picked().length > 1) { multiPanel(node); return; }
       const p = b.selected && findPart(b.selected);
       if (!p) {
@@ -5277,6 +5445,7 @@
      * there on a grid, 4 % down and right free-form); elsewhere each at its size there, one under the other. Selected.
      */
     function placeCopies(clip, into) {
+      if (linkedCanvas()) return;
       const parts = inlineUses(freshCopy({ id: partId(), parts: clone(clip.parts) }).parts, !!into);
       if (!parts.length) return;
       regroup(parts);
@@ -5840,8 +6009,10 @@
         if (x.kind === 'container') x.parts = inline(x.parts || []);
         return x;
       });
-      const parts = inline(b.design.parts);
-      const contexts = (b.design.contexts || []).map(m => ({ ...clone(m), parts: inline(m.parts) }));
+      // A linked canvas goes as a copy of what it shows (its device filled in), as a linked ready-made does.
+      const own = (c) => { const d = c.show ? linkedOf(c) : null; return c.show ? (d ? copyLinked(d, c.show.device) : []) : c.parts; };
+      const parts = inline(own(b.design));
+      const contexts = (b.design.contexts || []).map(m => { const x = { ...clone(m), parts: inline(own(m)) }; delete x.show; return x; });
       const readies = [];
       const walk = (list) => {
         for (const p of list) {

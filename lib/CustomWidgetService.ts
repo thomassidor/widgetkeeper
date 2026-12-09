@@ -4,7 +4,7 @@ import { byName, devicesAndZones, listDevicesWhere, matches, withNone, type Auto
 import { deviceImage, fetchDeviceIcon, fetchImageBase64 } from './deviceIcon.js';
 import {
   INPUT_TYPES, MAX_DESIGNS, MAX_EACH, MAX_FLOW_INPUTS, MAX_REPEAT_CANDIDATES, SERVER_ACTIONS, TAP_KINDS, DEVICE_SLOT, allParts, bindDevice, designCharts, designFlows, designInputs,
-  designDeviceIcons, designRooms, designSlots, designVariables, detachUses, findPart, inputValue, newId, partLabel, readDesign, readInputs, ruleHolds, yesNo,
+  designDeviceIcons, designRooms, designSlots, designVariables, detachLinks, detachUses, expandLinks, findPart, linkedDesigns, linkedPart, inputValue, newId, partLabel, readDesign, readInputs, ruleHolds, yesNo,
   type Design, type Input, type InputReset, type InputType, type Part,
 } from './customDesigns.js';
 import { DebouncedSetting, isReservedKey } from './storedSetting.js';
@@ -60,10 +60,13 @@ export type DesignBackup = { designs: Design[], inputs: Input[] };
 
 /** The ready-mades a design links or repeats. */
 function readiesOf(design: Design): string[] {
-  return allParts(design).filter(p => p.kind === 'use' || p.kind === 'each').map(p => p.ready ?? '').filter(Boolean);
+  return [...allParts(design).filter(p => p.kind === 'use' || p.kind === 'each').map(p => p.ready ?? '').filter(Boolean), ...linkedDesigns(design)];
 }
 
-/** The designs `ids` names and the ready-mades they use (a ready-made may repeat another), in the list's order. */
+/**
+ * The designs `ids` names, the ready-mades they use (a ready-made may repeat another) and the designs their canvases
+ * link, in the list's order.
+ */
 function withReadies(list: Design[], ids: string[]): Design[] {
   const wanted = new Set(ids);
   // A set's loop also visits what's added on the way.
@@ -191,11 +194,14 @@ export default class CustomWidgetService {
     return design;
   }
 
-  /** Tells the widgets showing changed designs to read again, and those linking or repeating a changed ready-made. */
+  /**
+   * Tells the widgets showing changed designs to read again, and those linking or repeating a changed ready-made or
+   * linking a changed design from a canvas (and so on: a linked design may link a changed ready-made).
+   */
   private announce(changed: Design[]) {
     const ids = new Set(changed.map(d => d.id));
-    const readies = new Set(changed.filter(d => d.ready).map(d => d.id));
-    for (const d of this.designs) if (readiesOf(d).some(id => readies.has(id))) ids.add(d.id);
+    // A set's loop also visits what's added on the way.
+    for (const id of ids) for (const d of this.designs) if (readiesOf(d).includes(id)) ids.add(d.id);
     for (const id of ids) this.homey.api.realtime(CUSTOM_DESIGN_EVENT, { id });
   }
 
@@ -270,8 +276,9 @@ export default class CustomWidgetService {
     }
     const [gone] = this.designs.splice(i, 1);
     // A ready-made's linked instances become copies of it, so no design loses them.
+    // A design linked from canvases becomes copies of its parts there.
     const source = gone.ready ? gone.parts[0] : undefined;
-    const detached = source ? this.designs.filter(d => detachUses(d, id, source)) : [];
+    const detached = source ? this.designs.filter(d => detachUses(d, id, source)) : this.designs.filter(d => detachLinks(d, id, gone));
     this.write();
     this.homey.api.realtime(CUSTOM_DESIGN_EVENT, { id });
     for (const d of detached) this.homey.api.realtime(CUSTOM_DESIGN_EVENT, { id: d.id });
@@ -414,7 +421,7 @@ export default class CustomWidgetService {
     const design = this.get(id);
     if (!design) return { missing: true as const, now: Date.now() };
     // A design that works with any device: the one picked where it's placed fills in its `@` values.
-    return this.stateOf(bindDevice(design, device), device);
+    return this.stateOf(bindDevice(expandLinks(design, x => this.get(x)), device), device);
   }
 
   /**
@@ -424,7 +431,7 @@ export default class CustomWidgetService {
   async previewState(body: unknown) {
     const design = readDesign(body);
     if (!design) throw new Error('Not a design');
-    return this.stateOf(bindDevice(design, design.sample), design.sample);
+    return this.stateOf(bindDevice(expandLinks(design, x => this.get(x)), design.sample), design.sample);
   }
 
   /**
@@ -584,11 +591,14 @@ export default class CustomWidgetService {
     const saved = this.get(String(designId ?? ''));
     if (!saved) throw new Error('No such design');
     const dev = typeof device === 'string' && device ? device : undefined;
-    const design = bindDevice(saved, dev);
+    // A linked canvas's parts are the linked design's, named `@<context>~<part>` (`expandLinks()`).
+    const design = bindDevice(expandLinks(saved, x => this.get(x)), dev);
     const [outer, inner] = String(partId ?? '').split('/');
     let part = findPart(design, outer);
-    // The design a trigger names the part by (`listParts()`): a copy's is its ready-made's.
-    let owner = design.id;
+    // The design a trigger names the part by (`listParts()`): a copy's is its ready-made's, a linked part's the linked design's.
+    const linked = linkedPart(saved, outer);
+    let owner = linked?.design ?? design.id;
+    if (linked && part && inner === undefined) part = { ...part, id: linked.part };
     if (inner !== undefined) {
       const ready = part?.kind === 'each' || part?.kind === 'use' ? this.readyPart(part) : null;
       // A Repeater's copy acts for one of its devices; a linked ready-made for the widget's, as the design's own parts.

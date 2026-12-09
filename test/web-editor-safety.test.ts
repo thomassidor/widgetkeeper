@@ -63,6 +63,34 @@ describe('a widget\'s settings', () => {
     (document.querySelector('.wd-type') as HTMLButtonElement).click();
   };
 
+  it('hands a pick to onPick, offering only what leaveOut lets through (a Widget Builder context)', () => {
+    const { wd, column } = mount();
+    wd.types.set('spacer', { type: 'spacer', name: 'Spacer', settings: [] });
+    const onPick = vi.fn();
+    wd.chooseWidget({ onPick, leaveOut: ({ def }: any) => def?.type === 'spacer', newDesign: false });
+    const names = [...document.querySelectorAll('.wd-type-name')].map(n => n.textContent);
+    expect(names).toEqual(['Clock']);
+    (document.querySelector('.wd-type') as HTMLButtonElement).click();
+    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ widget: expect.objectContaining({ type: 'clock' }), pickDevices: true }));
+    expect(column).toEqual([]);
+  });
+
+  it('edits a widget that isn\'t on a dashboard through widgetSettings, without the title', () => {
+    const { wd, column } = mount();
+    const onSave = vi.fn();
+    const onClose = vi.fn();
+    wd.widgetSettings({ id: 'ctx', type: 'clock', settings: { label: '' }, deviceIds: [] }, { without: ['title'], onSave, onClose });
+    const input = open().querySelector('input') as HTMLInputElement;
+    input.value = 'Hall';
+    input.dispatchEvent(new Event('input'));
+    expect(open().textContent).not.toContain('widgetTitle');
+    (open().querySelector('.wd-actions .primary') as HTMLButtonElement).click();
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ settings: { label: 'Hall' }, deviceIds: [] }));
+    expect(onClose).toHaveBeenCalledWith(true);
+    expect(wd.persist).not.toHaveBeenCalled();
+    expect(column).toEqual([]);
+  });
+
   it('saves a new widget only with Save', () => {
     const { wd, column } = mount();
     addClock(wd);
