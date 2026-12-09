@@ -22,3 +22,9 @@ html, body { margin: 0; }
 .cp .dot-core.series { fill: var(--ew-c); }
 /* Vivid (kit.css, on the widget's root): the ranges in the widget's colour. */
 .wk-deep .cp .cp-range { fill: color-mix(in srgb, var(--ew-c) 35%, transparent); }
+/* Without color-mix() (Safari before 16.2; issue #31, chart.css): the ranges and their chip as opacity, so they aren't black or empty. */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .cp .ew-chip.series.range i { background: var(--ew-text); opacity: .18; }
+  .cp .cp-range { fill: var(--ew-text); fill-opacity: .14; }
+  .wk-deep .cp .cp-range { fill: var(--ew-c); fill-opacity: .35; }
+}

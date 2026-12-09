@@ -127,6 +127,24 @@ html, body { background: transparent !important; }
 .sa .wk-rename:focus { border-color: var(--sa-accent); }
 .sa { --sa-accent: var(--homey-color-blue, #2F8DF6); }
 .sa.renaming .sa-tile:active, .sa.renaming .sa-tile.pressing { transform: none; }
+/*
+ * Without color-mix() (Safari before 16.2; issue #31, as the Electricity Overview's chart.css) those colours are invalid:
+ * an alarm's tile went see-through, the panel's dots, the open tile's rim and the rename field's fill went. The same as opacity: the
+ * tint on a ::before behind the content, the dot faded, the rim and the rename field a translucent grey; newer browsers
+ * never read this block.
+ */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .sa-tile.alarm { background: var(--sa-tile); isolation: isolate; }
+  .sa-tile.alarm::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    background: var(--sa-red); opacity: .22;
+  }
+  .sa.wk-deep .sa-tile.alarm::before { display: none; }
+  .sa-tile.open { box-shadow: inset 0 0 0 1px var(--sa-muted); }
+  .sa-dot { background: var(--sa-muted); opacity: .45; }
+  .sa-row.on .sa-dot, .sa-row.alarm .sa-dot { opacity: 1; }
+  .sa .wk-rename { background: rgb(128 128 128 / .16); border-color: rgb(128 128 128 / .45); }
+}
 .sa-tile.shake { animation: sa-shake .35s; }
 @keyframes sa-shake {
   20%, 60% { transform: translateX(-4px); }

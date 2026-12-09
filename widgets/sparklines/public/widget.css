@@ -92,6 +92,11 @@ html, body { background: transparent !important; }
 }
 .sl .wk-rename::placeholder { color: var(--sl-muted); opacity: 1; }
 .sl .wk-rename:focus { border-color: var(--sl-accent); }
+/* Without color-mix() (Safari before 16.2; issue #31): a see-through grey field, close on either card. */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .sl .wk-rename { background: rgba(128, 128, 128, .12); border: 1px solid rgba(128, 128, 128, .45); }
+  .sl .wk-rename:focus { border-color: var(--sl-accent); }
+}
 .sl-tile.shake { animation: sl-shake .35s; }
 @keyframes sl-shake {
   20%, 60% { transform: translateX(-4px); }

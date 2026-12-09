@@ -32,3 +32,13 @@ html, body { margin: 0; }
 
 /* The Legend setting's Below the chart: the chips under the time labels. */
 .sk.legend-below .ew-chips { margin: 8px 0 0; }
+/* Without color-mix() (Safari before 16.2; issue #31, chart.css): the same mixes as fill-opacity over the card, so the areas and bars
+   aren't black; a yellow value in the export amber. */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .sk .ew-hcol[data-wk-color="yellow"] .sk-value { color: var(--ew-export); }
+  .sk .sk-area { fill: var(--ew-c); fill-opacity: .3; }
+  .sk rect.sk-layer { fill: var(--ew-c); fill-opacity: .7; }
+  .sk rect.sk-layer.selected { fill-opacity: 1; }
+  .wk-deep .sk .sk-area { fill: var(--ew-c); fill-opacity: .6; }
+  .wk-deep .sk rect.sk-layer { fill: var(--ew-c); fill-opacity: .9; }
+}

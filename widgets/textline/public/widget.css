@@ -257,3 +257,33 @@ html, body { background: transparent !important; }
 .tl[data-overflow="wrap"] .tl-mark { flex: 0 0 auto; min-width: .7em; }
 .tl[data-overflow="wrap"] .tl-item { flex: 1 1 auto; min-width: 0; }
 .tl[data-overflow="wrap"] .tl-q { border-inline-start: 3px solid color-mix(in srgb, currentColor 35%, transparent); padding-inline-start: .6em; }
+
+/*
+ * Browsers without color-mix() (Safari before 16.2, so iPadOS 15 on an iPad Air 2; issue #31): a coloured tile's fill,
+ * a custom colour's paper and the folded ear are invalid there (transparent), and the code's pill and the quote's bar
+ * are dropped. The same mixes as layers at an opacity (the tile's ::after is its rim); newer browsers never read this.
+ */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .tl-tile[data-color] { background: var(--tl-tile); isolation: isolate; }
+  .tl-tile[data-color]::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
+    background: var(--tl-color); opacity: .22;
+  }
+  .tl.wk-deep .tl-tile[data-color]::before { opacity: 1; }
+  .tl-paper::after {
+    background: linear-gradient(to bottom right, rgb(0 0 0 / .08) 0%, rgb(0 0 0 / .22) 50%, transparent 50%),
+      linear-gradient(to bottom right, var(--tl-paper-low) 50%, transparent 50%);
+  }
+  .tl-note[data-color="custom"] .tl-paper {
+    background: linear-gradient(180deg, rgb(255 255 255 / .7) 0%, rgb(255 255 255 / .55) 35%, rgb(255 255 255 / .55) 70%,
+      rgb(255 255 255 / .45) 100%), var(--wk-custom);
+  }
+  .tl-note[data-color="custom"] .tl-paper::after {
+    background: linear-gradient(to bottom right, rgb(0 0 0 / .08) 0%, rgb(0 0 0 / .22) 50%, transparent 50%),
+      linear-gradient(to bottom right, rgb(255 255 255 / .45) 50%, transparent 50%),
+      linear-gradient(to bottom right, var(--wk-custom) 50%, transparent 50%);
+  }
+  .tl-code { background: rgb(128 128 128 / .2); }
+  .tl-q { color: inherit; opacity: .72; }
+  .tl[data-overflow="wrap"] .tl-q { border-inline-start: 3px solid rgb(128 128 128 / .45); }
+}

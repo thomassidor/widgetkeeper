@@ -103,6 +103,11 @@ html, body { margin: 0; }
 .pw-cell { display: flex; align-items: center; gap: 6px; height: 18px; min-width: 0; }
 .pw-cell i { flex: 0 0 auto; width: 6px; height: 6px; border-radius: 50%; background: var(--pw-c); }
 .pw-cell[data-level="0"] i { background: var(--pw-track); }
+/* Without color-mix() (Safari before 16.2; issue #31, the Electricity Overview's chart.css): the track as opacity over
+   the card, so the empty bar parts and level-0 dots don't vanish. */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .pw-bar i:not(.on), .pw-cell[data-level="0"] i { background: var(--pw-text); opacity: .12; }
+}
 .pw-cell-word { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .pw-cell:not([data-level="0"]) .pw-cell-word { color: var(--pw-text); }
 .pw-cell-uv { height: 18px; padding-left: 12px; font-variant-numeric: tabular-nums; }

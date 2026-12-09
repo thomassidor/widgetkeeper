@@ -1840,3 +1840,73 @@ html.homey-dark-mode { --wdb-ctx: #9B78F0; }
   .wdb-cx-arrow { display: none; }
   .wdb-cx-shot, .wdb-cx-stay { grid-column: 2; }
 }
+
+/*
+ * Browsers without color-mix() (Safari before 16.2: an old iPad as a wall tablet; issue #31): every mix above is dropped
+ * there, so the bar's backdrop, the current row, switches, chips and tints were transparent. The same mixes as rgb()
+ * with an alpha over the same colours: the theme's text, accent and surfaces as channels (their fallbacks, close to
+ * Homey's tokens), a mix into an opaque colour as a layer over it. Newer browsers never read this block.
+ */
+@supports not (color: color-mix(in srgb, red, red)) {
+  :root { --wd-text-rgb: 31 32 41; --wd-accent-rgb: 0 130 250; --wd-red-rgb: 216 28 29; --wd-tile-rgb: 255 255 255; --wd-raised-rgb: 234 234 241; --wdb-ctx-rgb: 107 63 214; }
+  .homey-dark-mode { --wd-text-rgb: 255 255 255; --wd-accent-rgb: 51 155 251; --wd-tile-rgb: 24 25 32; --wd-raised-rgb: 43 44 54; --wdb-ctx-rgb: 155 120 240; }
+  .wd-bar { background: var(--wd-bg); }
+  html.wd-own-bg { --wd-line: rgb(var(--wd-text-rgb) / .14); }
+  .wd-nav-tinted .wd-nav, .wd-nav-tinted .wd-nav-foot { border-color: rgb(var(--wd-text-rgb) / .14); }
+  .wd-nav-group, a.wd-nav-row:hover, button.wd-nav-row:hover, .wd-nav-foot-fold:hover, .wd-iconpick-item:hover, .wd-group-fold:hover { background: rgb(var(--wd-text-rgb) / .08); }
+  .wd-nav-group-rule { background: rgb(var(--wd-text-rgb) / .14); }
+  .wd-nav-row[aria-current="page"], .wd-nav-row[aria-current="page"]:hover, .wd-iconpick-item[aria-current], .wd-iconpick-dialog .wd-btn[aria-current],
+  .wd-tab.on, .wd-tab.on:hover { background: rgb(var(--wd-accent-rgb) / .16); }
+  .wd-nav-tinted .wd-nav-row[aria-current="page"], .wd-nav-tinted .wd-nav-row[aria-current="page"]:hover { background: rgb(var(--wd-text-rgb) / .14); }
+  .wd-icon:hover, .wd-icon:focus-visible, .wd-step:hover:not(:disabled), .wd-tool:hover:not(:disabled), .wd-tool:focus-visible { background: rgb(var(--wd-text-rgb) / .1); }
+  .wd-btn.armed { background: linear-gradient(rgb(var(--wd-red-rgb) / .18), rgb(var(--wd-red-rgb) / .18)), var(--wd-raised); }
+  .wd-btn.danger.armed { background: rgb(162 21 22); }
+  .wd-dash-art { background: linear-gradient(160deg, rgb(var(--wd-accent-rgb) / .14), rgb(var(--wd-accent-rgb) / 0) 70%), var(--wd-bg); }
+  @media (pointer: coarse) { .wd-dash-grip { background: rgb(var(--wd-text-rgb) / .12); } }
+  .wd-spot-art { background: radial-gradient(120% 90% at 50% 0%, rgb(var(--wd-accent-rgb) / .08), rgb(var(--wd-accent-rgb) / 0) 75%), var(--wd-bg); }
+  .editing .wd-widget { background: linear-gradient(rgb(var(--wd-raised-rgb) / .4), rgb(var(--wd-raised-rgb) / .4)), var(--wd-bg); }
+  .editing .wd-cover { background: repeating-linear-gradient(135deg, transparent 0 8px, rgb(var(--wd-text-rgb) / .08) 8px 9px); }
+  .wd-option:hover, .wd-valrow:hover { background: rgb(var(--wd-text-rgb) / .06); }
+  .wd-option.current { background: rgb(var(--wd-accent-rgb) / .12); }
+  .wd-devtile.on, .wd-valoption.on { background: linear-gradient(rgb(var(--wd-accent-rgb) / .16), rgb(var(--wd-accent-rgb) / .16)), var(--wd-raised); }
+  .wd-set-head:hover { background: rgb(var(--wd-text-rgb) / .04); }
+  .wd-set-fold.open .wd-set-rows { background: rgb(var(--wd-text-rgb) / .025); }
+  .wd-switch { background: rgb(var(--wd-text-rgb) / .22); }
+  /* The Widget Builder's page. */
+  .wdb-thumb { background: rgb(var(--wd-text-rgb) / .18); }
+  .wdb-thumb-container { background: rgb(var(--wd-accent-rgb) / .3); }
+  .wdb-thumb-text, .wdb-thumb-icon { background: rgb(var(--wd-text-rgb) / .08); }
+  .wdb-lib, .wdb-insp, .wdb-cx-side { background: linear-gradient(rgb(var(--wd-tile-rgb) / .55), rgb(var(--wd-tile-rgb) / .55)), var(--wd-bg); }
+  .wdb-lib-body > .wd-input[type="search"] { box-shadow: 0 8px 0 4px var(--wd-bg); }
+  .wdb-comp:hover { background: linear-gradient(rgb(var(--wd-accent-rgb) / .06), rgb(var(--wd-accent-rgb) / .06)), var(--wd-tile); }
+  .wdb-layer.on, .wdb-pop-item.on, .wdb-rbtn[aria-pressed="true"] { background: rgb(var(--wd-accent-rgb) / .16); }
+  .wdb-stage { background-image: radial-gradient(rgb(var(--wd-text-rgb) / .1) 1px, transparent 1px); }
+  .wdb-guide i { border: 1px dashed rgb(var(--wd-text-rgb) / .16); }
+  .wdb-box:hover { box-shadow: inset 0 0 0 1px rgb(var(--wd-accent-rgb) / .6); }
+  .wdb-box.container.on { box-shadow: 0 0 0 2px var(--wd-accent), 0 0 0 4px rgb(var(--wd-accent-rgb) / .25); }
+  .wdb-cell { background: rgb(var(--wd-accent-rgb) / .18); }
+  .wdb-box.hidden { background: repeating-linear-gradient(45deg, rgb(var(--wd-text-rgb) / .1) 0 6px, transparent 6px 12px); }
+  .wdb-swatch, .wdb-item-swatch { border: 1px solid rgb(var(--wd-text-rgb) / .14); }
+  .wdb-bolt:hover, .wdb-pop-item:hover, .wdb-rbtn:hover:not(:disabled), .wdb-marquee, .wdb-multi-name:hover { background: rgb(var(--wd-accent-rgb) / .1); }
+  .wdb-input-badge, .wdb-menu-item:hover:not(:disabled) { background: rgb(var(--wd-accent-rgb) / .14); }
+  .wdb-rhead { background: linear-gradient(rgb(var(--wd-tile-rgb) / .55), rgb(var(--wd-tile-rgb) / .55)), var(--wd-bg); }
+  .wdb-box.hit { box-shadow: 0 0 0 2px rgb(var(--wd-accent-rgb) / .6); }
+  .wdb-canvas.outlines .wdb-box { outline: 1px dashed rgb(var(--wd-accent-rgb) / .75); }
+  .wdb-canvas.outlines .wdb-box[data-name]::after { background: rgb(var(--wd-accent-rgb) / .85); }
+  .wdb-trying { background: linear-gradient(rgb(255 132 0 / .18), rgb(255 132 0 / .18)), var(--wd-tile); }
+  .wdb-cx-chip.unset { border-color: rgb(255 132 0 / .7); }
+  .wdb-cx-shot.empty { background: repeating-linear-gradient(135deg, transparent 0 8px, rgb(var(--wd-text-rgb) / .1) 8px 9px); }
+  .wdb-cxbar, .wdb-cxbar-fold { background: linear-gradient(rgb(var(--wdb-ctx-rgb) / .06), rgb(var(--wdb-ctx-rgb) / .06)), var(--wd-bg); }
+  .wdb-cxtab:hover { background: rgb(var(--wd-raised-rgb) / .55); }
+  .wdb-cxtab.over .wdb-cxtab-shot, .wdb-cxtab.add .wdb-cxtab-shot, .wdb-make { background: rgb(var(--wdb-ctx-rgb) / .08); }
+  .wdb-cxtab.add .wdb-cxtab-shot { border: 1px dashed rgb(var(--wdb-ctx-rgb) / .5); background: transparent; }
+  .wdb-make { border: 1px solid rgb(var(--wdb-ctx-rgb) / .4); }
+  .wdb-kind.aware { background: rgb(var(--wdb-ctx-rgb) / .14); }
+  .wdb-card-aware { border-color: rgb(var(--wdb-ctx-rgb) / .35); }
+  .wdb-art.wdb-art-aware { background: linear-gradient(rgb(var(--wdb-ctx-rgb) / .12), rgb(var(--wdb-ctx-rgb) / .12)), var(--wd-bg); }
+  .wdb-kindpick { --c-rgb: var(--wd-accent-rgb); }
+  .wdb-kindpick.aware { --c-rgb: var(--wdb-ctx-rgb); }
+  .wdb-kindpick:has(:checked) { box-shadow: 0 0 0 3px rgb(var(--c-rgb) / .18); }
+  .wdb-kindart { background: rgb(var(--c-rgb) / .1); }
+  .wdb-kindsheet i { background: rgb(var(--c-rgb) / .28); }
+}

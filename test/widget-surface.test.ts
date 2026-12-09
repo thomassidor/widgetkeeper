@@ -189,10 +189,21 @@ describe("every widget's fill follows it", () => {
     expect(KIT_CSS).toMatch(/html\.wk-tiles body \{ padding-bottom: var\(--wk-shadow-room\); \}/);
   });
 
+  /** A stylesheet without its Safari 15 blocks (issue #31): their overlays and repaints aren't tiles of their own. */
+  const withoutSafariFallbacks = (css: string) => {
+    const head = '@supports not (color: color-mix(in srgb, red, red))';
+    for (let at = css.indexOf(head); at >= 0; at = css.indexOf(head)) {
+      let i = css.indexOf('{', at) + 1;
+      for (let depth = 1; depth > 0; i++) depth += css[i] === '{' ? 1 : css[i] === '}' ? -1 : 0;
+      css = css.slice(0, at) + css.slice(i);
+    }
+    return css;
+  };
+
   it("kit.css gives every transparent widget's tiles their line", () => {
     for (const id of WIDGETS) {
       if (!readFileSync(`widgets/${id}/widget.compose.json`, 'utf8').match(/"transparent": *true/)) continue;
-      for (const css of stylesheets(id)) {
+      for (const css of stylesheets(id).map(withoutSafariFallbacks)) {
         // A tile is what paints the widget's fill, or what has the dark rim on it.
         const tiles = [...css.matchAll(/^([^\n{}]*)\{\s*(?:[^{}]*;\s*)?background: var\(--[a-z]+-(?:tile|bg)\)/gm)].flatMap(m => m[1].match(/\.[a-z]+-[a-z]+/g) ?? [])
           .concat([...css.matchAll(/\.homey-dark-mode (\.[a-z]+-[a-z]+)::after/g)].map(m => m[1]));

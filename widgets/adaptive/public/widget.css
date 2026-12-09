@@ -103,6 +103,20 @@ html, body { background: transparent !important; }
 .ad.wk-deep .ad-tile.confirm { background: var(--wk-red); }
 .ad.wk-deep .ad-tile.confirm, .ad.wk-deep .ad-tile.confirm .ad-name, .ad.wk-deep .ad-tile.confirm .ad-icon { color: var(--wk-on-red); }
 
+/* Without color-mix() (Safari before 16.2; issue #31, as Quick Actions'): the tints as an ::after at that opacity under
+   the content (the faint dark rim otherwise), the hold fill as opacity, the dark icon in the plain colour. */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .homey-dark-mode .ad, .ad.homey-dark-mode { --ad-accent-icon: var(--ad-accent); }
+  .ad .ad-tile.active, .ad .ad-tile.confirm { background: var(--ad-tile); }
+  .ad .ad-tile.active::after, .ad .ad-tile.confirm::after {
+    content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
+    background: var(--ad-accent); opacity: .22;
+  }
+  .ad .ad-tile.confirm::after { background: var(--wk-red); }
+  .ad.wk-deep .ad-tile.active::after, .ad.wk-deep .ad-tile.confirm::after { background: none; opacity: 1; }
+  .ad-tile::before { background: var(--ad-text); opacity: .18; }
+}
+
 .ad-message { font-size: var(--ad-fs-small); line-height: var(--ad-lh-small); color: var(--ad-muted); }
 .ad-message.error { color: var(--homey-color-red, #F25F5C); }
 

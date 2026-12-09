@@ -20,3 +20,10 @@ html, body { margin: 0; }
 .td .dot-core.series { fill: var(--ew-c); }
 /* Vivid (kit.css, on the widget's root): a stronger band. */
 .wk-deep .td .td-band { fill: color-mix(in srgb, var(--ew-c) 32%, transparent); }
+/* Without color-mix() (Safari before 16.2; issue #31, chart.css): the band and the usual day's chip as opacity, so they aren't black or empty. */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .td .td-band { fill: var(--ew-c); fill-opacity: .16; }
+  .wk-deep .td .td-band { fill: var(--ew-c); fill-opacity: .32; }
+  .td .ew-chip.series.usual i { position: relative; background: none; }
+  .td .ew-chip.series.usual i::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--ew-c); opacity: .25; }
+}

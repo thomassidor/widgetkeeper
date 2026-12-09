@@ -20,3 +20,4 @@ paths:
 - Icons: drawn for this widget, in `ICONS` in `widget.js` (24 px, 2 px round stroke, like the kit's). Birch: twig with a catkin and a leaf. Alder: two cones. Olive: branch with an olive. Grass: an ear with blades. Mugwort: its cut leaf. Ragweed: flower heads over cut leaves. The sun is ours too. The 15-plant set (for Google's list) is in `temp/pollen-drawn.js`.
 - A Smart Stack page. No realtime; refetch every 5 min.
 - Not yet seen on the Homey or a phone.
+- **Safari before 16.2** (no `color-mix()`; issue #31, Charts' note): an `@supports not` block in `widget.css`: `--pw-track` is invalid there, so the empty bar parts and level-0 dots vanished; they're the text colour at 12 % opacity. Checked in Chromium with `color-mix(` broken on a copy; never on a real iPadOS 15.

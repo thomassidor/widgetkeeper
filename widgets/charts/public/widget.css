@@ -43,3 +43,12 @@ html, body { margin: 0; }
 .ch .dot-ring.export { stroke: var(--ew-export); }
 .ch .dot-core.export { fill: var(--ew-export); }
 
+/* Without color-mix() (Safari before 16.2; issue #31, chart.css): the same mixes as fill-opacity over the card, so the bars aren't black;
+   a yellow value in the export amber. */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .ch .ew-hcol[data-color="yellow"] .ch-value { color: var(--ew-export); }
+  .ch .series-bars { fill: var(--ew-c); fill-opacity: .7; }
+  .wk-deep .ch .series-bars { fill: var(--ew-c); fill-opacity: .9; }
+  .ch .series-bars.export { fill: var(--ew-export); fill-opacity: .7; }
+  .ch .series-bars .bar.selected { fill-opacity: 1; }
+}

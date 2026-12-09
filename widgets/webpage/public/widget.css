@@ -19,6 +19,15 @@
 }
 /* Dark mode: the frame looks like a native device tile, darker than the default widget background. */
 .homey-dark-mode .wp, .wp.homey-dark-mode { --wp-card: var(--wk-surface, #181920); }
+/*
+ * Browsers without color-mix() (Safari before 16.2, so iPadOS 15 on an iPad Air 2; issue #31): the buttons' fill and the
+ * lit one are invalid there (transparent). The same mixes as the text colour at an opacity over the card; newer browsers
+ * never read this block.
+ */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .wp { --wp-tile: rgb(26 27 33 / .07); --wp-lit: rgb(26 27 33 / .24); }
+  .homey-dark-mode .wp, .wp.homey-dark-mode { --wp-tile: rgb(237 238 240 / .07); --wp-lit: rgb(237 238 240 / .24); }
+}
 
 /* On html, so a font Homey's widget stylesheet sets on body wins; this is the fallback outside Homey. */
 html { font-family: Roboto, -apple-system, system-ui, sans-serif; }

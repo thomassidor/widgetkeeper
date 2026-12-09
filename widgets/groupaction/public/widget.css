@@ -112,6 +112,39 @@ html, body { background: transparent !important; }
 .ga.wk-deep .ga-tile.confirm { background: var(--wk-red); }
 .ga.wk-deep .ga-tile.confirm, .ga.wk-deep .ga-tile.confirm .ga-icon { color: var(--wk-on-red); }
 
+/*
+ * Browsers without color-mix() (Safari before 16.2; issue #31, as Quick Actions'): the tints, the switch's track, the
+ * dots and the hold fill were invalid there. The tints as an ::after at that opacity under the content (the compact
+ * tile's faint rim otherwise), the track as its ::before at that opacity (mid's dash drawn on the knob instead), the
+ * rest as opacity or the plain colour; newer browsers never read this block.
+ */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .homey-dark-mode .ga, .ga.homey-dark-mode { --ga-accent-icon: var(--ga-accent); }
+  .ga .ga-tile:is(.active, .some, .confirm), .ga[class] .ga-tile.some { background: var(--ga-tile); }
+  .ga .ga-tile:is(.active, .some, .confirm)::after {
+    content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
+    background: var(--ga-accent); opacity: .22;
+  }
+  .ga .ga-tile.some::after { opacity: .09; }
+  .ga.wk-deep .ga-tile.some::after { opacity: .18; }
+  .ga .ga-tile.confirm::after { background: var(--wk-red); }
+  .ga.wk-deep .ga-tile:is(.active, .confirm)::after { background: none; opacity: 1; }
+  .ga-tile::before { background: var(--ga-text); opacity: .18; }
+  .ga-dots i { background: var(--ga-muted); }
+  .ga-dots i:not(.l):not(.x) { opacity: .45; }
+  .ga-switch:is([data-level="off"], [data-level="mid"]) { background: none; }
+  .ga.wk-deep .ga-tile.active .ga-switch { background: var(--wk-c); }
+  .ga-switch:is([data-level="off"], [data-level="mid"])::before, .ga.wk-deep .ga-tile.active .ga-switch::before {
+    content: ''; position: absolute; z-index: 0; inset: 0; width: auto; height: auto; border-radius: inherit;
+    background: var(--ga-muted); opacity: .35;
+  }
+  .ga-switch[data-level="mid"]::before { background: var(--ga-accent); opacity: .55; }
+  .ga.wk-deep .ga-tile.active .ga-switch::before { background: var(--wk-on); opacity: .35; }
+  .ga-switch[data-level="mid"]::after {
+    background: linear-gradient(var(--wk-c-shade), var(--wk-c-shade)) center / 10px 2px no-repeat, #FFFFFF;
+  }
+}
+
 .ga-note, .ga-message { font-size: var(--ga-fs-small); line-height: var(--ga-lh-small); color: var(--ga-muted); }
 .ga-message.error { color: var(--homey-color-red, #F25F5C); }
 

@@ -18,3 +18,13 @@ html, body { margin: 0; }
 /* Vivid (kit.css, on the widget's root): stronger bars, the period before too. */
 .wk-deep .tt .series-bars { fill: color-mix(in srgb, var(--ew-c) 90%, transparent); }
 .wk-deep .tt .series-bars.prev { fill: color-mix(in srgb, var(--ew-c) 45%, transparent); }
+/* Without color-mix() (Safari before 16.2; issue #31, chart.css): the same mixes as opacity over the card, so the bars aren't black. */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .tt .ew-chip.series.prev i { background: var(--ew-c); opacity: .35; }
+  .tt .series-bars { fill: var(--ew-c); fill-opacity: .7; }
+  .tt .series-bars.prev { fill: var(--ew-c); fill-opacity: .3; }
+  .wk-deep .tt .series-bars { fill: var(--ew-c); fill-opacity: .9; }
+  .wk-deep .tt .series-bars.prev { fill: var(--ew-c); fill-opacity: .45; }
+  .tt .series-bars .bar.selected { fill-opacity: 1; }
+  .tt .series-bars.prev .bar.selected { fill: var(--ew-c); fill-opacity: .55; }
+}

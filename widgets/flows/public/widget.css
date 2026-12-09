@@ -179,3 +179,24 @@ html, body { background: transparent !important; }
 .fb-row.confirm .fb-name { color: var(--fb-red-text); }
 .fb.wk-deep .fb-row.confirm { background: var(--wk-red); }
 .fb.wk-deep .fb-row.confirm .fb-name { color: var(--wk-on-red); }
+
+/*
+ * Browsers without color-mix() (Safari before 16.2, so iPadOS 15 on an iPad Air 2; issue #31): the grey button, a Flow
+ * colour's row tint, the second tap's red, Vivid's lighter button and the hold's fill are invalid there (transparent).
+ * The same mixes as layers at an opacity: the row's ::before is the hold's fill, so the tint is an ::after under the
+ * content (in dark mode it also holds the faint rim); newer browsers never read this block.
+ */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .fb { --fb-neutral: rgb(26 27 33 / .08); }
+  .fb-row::before { background: var(--fb-text); opacity: .18; }
+  .fb:not(.wk-deep) .fb-row.flow-color:not(.missing), .fb:not(.wk-deep) .fb-row.confirm { background-color: var(--fb-tile); }
+  .fb:not(.wk-deep) .fb-row.flow-color:not(.missing)::after, .fb:not(.wk-deep) .fb-row.confirm::after {
+    content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
+    background: var(--fb-tint); opacity: .22;
+  }
+  .fb:not(.wk-deep) .fb-row.confirm::after { background: var(--wk-red); }
+  .fb.wk-deep .fb-row:not([data-color="grey"]):not(.missing) .fb-button { background: none; isolation: isolate; }
+  .fb.wk-deep .fb-row:not([data-color="grey"]):not(.missing) .fb-button::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 50%; background: var(--fb-row-on); opacity: .2;
+  }
+}

@@ -15,3 +15,4 @@ paths:
 - Live: `values:state` onto every row with that value (not on 6-hourly spans); redrawn every minute; refetched every 5 min.
 - `dev/compare-preview.html` (`mock-compare.js`: the showcase house's six rooms, never real readings), the preview frames `cp-dark`/`cp-light` (rows of soft bars and blue dots), the README screenshot `compare`. `npm run test-dashboards -- compare` (under Test charts). Not yet tried on the Homey or the phones.
 - Legend (`legend`, right before `title`; 1.3.0, hint `legend.values`): Chart · Basic's setting, above (default), below or hidden, through `C.legendPlace()` (Charts' note). The tap reads each row's drawn `cy`, so it follows the rows.
+- **Safari before 16.2** (no `color-mix()`; issue #31, Charts' note): an `@supports not` block in `widget.css`: the ranges as `fill-opacity` (they were black) and the range chip's dot as `opacity`. Checked in Chromium with `color-mix(` broken on a copy; never on a real iPadOS 15.

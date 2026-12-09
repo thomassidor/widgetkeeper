@@ -17,3 +17,4 @@ paths:
 - `smooth` is titled *Smooth chart lines* (Electricity's strings, in the catalog) since the settings review's second batch (2026-11-05).
 - Legend (`legend`, right before `title`; 1.3.0, hint `legend.values`): Chart · Basic's setting, above (default), below or hidden, through `C.legendPlace()` (Charts' note). A missing value says Unavailable in the note when hidden.
 - Chart height (`plotHeight`, right before `legend`; 1.3.0): Charts' note.
+- **Safari before 16.2** (no `color-mix()`; issue #31, Charts' note): an `@supports not` block in `widget.css`: the band as `fill-opacity` (it was black) and the usual day's chip dot as a `::before` at 25 %. Checked in Chromium with `color-mix(` broken on a copy; never on a real iPadOS 15.

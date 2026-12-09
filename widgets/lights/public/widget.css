@@ -198,6 +198,44 @@ html, body { background: transparent !important; }
 .lc-mood.pressing { transform: scale(.95); }
 @keyframes lc-panel-in { from { opacity: 0; transform: scale(.98); } }
 
+/*
+ * Browsers without color-mix() (Safari before 16.2, so iPadOS 15; issue #31): every mix was invalid there, so a lit
+ * tile lost its tint (light text on nothing), the bar's track and fill and the chip vanished. The same mixes another
+ * way: a lit tile's tint is a ::before at that opacity, faded to half by a mask; the fill and the chip are the mixed-with
+ * colour under a ::before of the light at the share; the track a translucent grey; the rest opacity. Several colours
+ * keep the kit's blends (`setBlend()` draws them without mixes there), the fade a ::before of the tile. Newer browsers
+ * never read this block.
+ */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .lc { --lc-track: rgb(128 128 128 / .25); }
+  .lc-tile { isolation: isolate; }
+  .lc .lc-tile.on { background: var(--lc-tile); }
+  .lc .lc-tile.on.multi { background: var(--lc-tint-bg); }
+  .lc .lc-tile.on::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
+    background: var(--lc-light); opacity: .22;
+    -webkit-mask-image: linear-gradient(#000, rgb(0 0 0 / .5)); mask-image: linear-gradient(#000, rgb(0 0 0 / .5));
+  }
+  .homey-dark-mode .lc .lc-tile.on::before, .lc.homey-dark-mode .lc-tile.on::before { opacity: .26; }
+  .lc.wk-deep .lc-tile.on:not(.multi) { background: #000000; }
+  .lc.wk-deep .lc-tile.on::before { opacity: .55; }
+  .lc.wk-deep .lc-tile.on:not(.multi)::before { -webkit-mask-image: none; mask-image: none; }
+  .lc .lc-tile.on.multi::before {
+    background: var(--lc-tile); opacity: .5;
+    -webkit-mask-image: linear-gradient(transparent, #000); mask-image: linear-gradient(transparent, #000);
+  }
+  .lc-fill, .lc-chip-glyph { background: var(--lc-fill-with); }
+  .lc-fill::before, .lc-chip-glyph::before {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--lc-light); opacity: .7;
+  }
+  .homey-dark-mode .lc :is(.lc-fill, .lc-chip-glyph)::before, .lc.homey-dark-mode :is(.lc-fill, .lc-chip-glyph)::before { opacity: .85; }
+  .lc-tile:not(.on) .lc-fill::before, .lc-tile.multi :is(.lc-fill, .lc-chip-glyph)::before { display: none; }
+  .lc-chip.active::before { background: var(--lc-accent); opacity: .2; }
+  .lc-chip:active::before { background: var(--lc-text); opacity: .12; }
+  .lc-tile:not(.on) .lc-knob { background: var(--lc-muted); opacity: .6; }
+  .lc .wk-rename { background: rgb(128 128 128 / .12); border: 1px solid rgb(128 128 128 / .4); }
+}
+
 .lc-message { font-size: var(--lc-fs-small); line-height: var(--lc-lh-small); color: var(--lc-muted); }
 .lc-message.error { color: var(--homey-color-red, #F25F5C); }
 

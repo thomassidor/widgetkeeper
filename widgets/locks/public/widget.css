@@ -138,3 +138,22 @@ html, body { background: transparent !important; }
 }
 .lk .wk-rename::placeholder { color: var(--lk-muted); opacity: 1; }
 .lk .wk-rename:focus { border-color: var(--lk-accent); }
+/*
+ * Without color-mix() (Safari before 16.2; issue #31, Sensor Alarms' fallback) these colours are invalid: an insecure
+ * tile went see-through, as did Open's confirm tint and light mode's grey pills, and the list lost its line. The tint
+ * as a ::before at 22 % behind the content (the ::after is the rim), the grey translucent; newer browsers never read
+ * this block.
+ */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .lk { --lk-neutral: rgb(128 128 128 / .16); }
+  .lk-tile[data-level="insecure"]:not(.expanded) { background: var(--lk-tile); isolation: isolate; }
+  .lk-open.confirm { position: relative; isolation: isolate; background: none; }
+  .lk-tile[data-level="insecure"]:not(.expanded)::before, .lk-open.confirm::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    background: var(--lk-red); opacity: .22;
+  }
+  .lk.wk-deep .lk-tile[data-level="insecure"]:not(.expanded)::before, .lk.wk-deep .lk-open.confirm::before { display: none; }
+  .lk.wk-deep .lk-open.confirm { background: var(--wk-red); }
+  .lk-list { border-top: var(--homey-line-light, 1px solid rgb(128 128 128 / .2)); }
+  .lk .wk-rename { background: rgb(128 128 128 / .16); border-color: rgb(128 128 128 / .45); }
+}
