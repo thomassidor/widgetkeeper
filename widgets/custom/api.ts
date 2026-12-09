@@ -2,9 +2,11 @@ import type { App } from 'homey';
 import type WidgetkeeperApp from '../../app.js';
 import { keyResult, logged, logPerf, requireId } from '../../lib/widgetApi.js';
 import { tileShadowOf } from '../../lib/tileShadow.js';
+import { callWidgetRoute } from '../../lib/widgetRoutes.js';
+import { PAGE_APIS } from '../stack/api.js';
 
 type Homey = App['homey'];
-type Body = { design?: unknown, part?: unknown, value?: unknown, instance?: unknown, slot?: unknown, index?: unknown, do?: unknown, device?: unknown };
+type Body = { design?: unknown, context?: unknown, type?: unknown, method?: unknown, path?: unknown, query?: unknown, body?: unknown, part?: unknown, value?: unknown, instance?: unknown, slot?: unknown, index?: unknown, do?: unknown, device?: unknown };
 
 export default {
   /**
@@ -60,5 +62,18 @@ export default {
   async image({ homey, query }: { homey: Homey, query: Record<string, string> }) {
     const app = homey.app as WidgetkeeperApp;
     return logged(app, 'Widget Builder image failed:', () => app.custom.image(query.design || '', query.part || '', query.device || undefined));
+  },
+
+  /**
+   * `{design, context, type, method, path, query, body}`: a request of the widget a design's canvas shows (`context`,
+   * '' for Default), handed to that widget's own API as if it came from its own frame (the Smart Stack's `/call`).
+   * Only the type that canvas shows, which the request names too, so a web page's key is checked for that route
+   * (`routeKeyUse()`).
+   */
+  async call({ homey, body }: { homey: Homey, body: Body }) {
+    const app = homey.app as WidgetkeeperApp;
+    const embed = await app.custom.embedFor(requireId(body?.design, 'design'), typeof body?.context === 'string' ? body.context : '');
+    if (embed.type !== body?.type) throw new Error('No such widget');
+    return callWidgetRoute(homey, PAGE_APIS, embed.type, String(body?.method ?? ''), String(body?.path ?? ''), body?.query, body?.body);
   },
 };

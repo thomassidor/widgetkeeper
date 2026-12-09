@@ -1998,6 +1998,7 @@
     "builderDetachCopy": "افصل نسخة",
     "builderTheWidgetsDevice": "جهاز الأداة",
     "builderLinkedDeviceHint": "الجهاز الذي تُقرأ قيمه. فارغ: جهاز الأداة.",
+    "builderEmbedHint": "أداة __name__ كما في لوحة المعلومات، بإعداداتها الخاصة.",
     "builderContextsMax": "__count__ سياقات على الأكثر",
     "builderMadeStandard": "أصبحت أداة عادية. أُزيلت سياقاتها.",
     "builderMakeStandardConfirm": "اضغط مرة أخرى لإزالة سياقاتها",

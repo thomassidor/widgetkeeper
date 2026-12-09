@@ -1998,6 +1998,7 @@
     "builderDetachCopy": "Detach a copy",
     "builderTheWidgetsDevice": "The widget's device",
     "builderLinkedDeviceHint": "The device its values are read from. Empty: the widget's own.",
+    "builderEmbedHint": "The __name__ widget as on a dashboard, with its own settings.",
     "builderContextsMax": "At most __count__ contexts",
     "builderMadeStandard": "It’s a standard widget now. Its contexts were removed.",
     "builderMakeStandardConfirm": "Tap again to remove its contexts",

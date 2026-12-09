@@ -1998,6 +1998,7 @@
     "builderDetachCopy": "Scollega una copia",
     "builderTheWidgetsDevice": "Il dispositivo del widget",
     "builderLinkedDeviceHint": "Il dispositivo da cui legge i valori. Vuoto: quello del widget.",
+    "builderEmbedHint": "Il widget __name__ come su una dashboard, con le sue impostazioni.",
     "builderContextsMax": "Al massimo __count__ contesti",
     "builderMadeStandard": "Ora è un widget standard. I suoi contesti sono stati rimossi.",
     "builderMakeStandardConfirm": "Tocca di nuovo per rimuovere i suoi contesti",

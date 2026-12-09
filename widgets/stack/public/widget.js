@@ -9,16 +9,7 @@
  */
 (function () {
   /** The widgets a page can be, and their mount function (`window[...]`, from the widget's mount.js). */
-  const TYPES = {
-    electricity: 'mountElectricityWidget', thermostat: 'mountThermostatWidget', quickactions: 'mountQuickActionsWidget', groupaction: 'mountGroupActionWidget',
-    sensoralarms: 'mountSensorAlarmsWidget', sensordots: 'mountSensorDotsWidget', roomhealth: 'mountRoomHealthWidget',
-    valuematrix: 'mountValueMatrixWidget', weather: 'mountWeatherWidget', pollen: 'mountPollenWidget',
-    heatmap: 'mountHeatmapWidget', cameras: 'mountCamerasWidget', values: 'mountValuesWidget', combined: 'mountCombinedWidget', flowtiles: 'mountFlowTilesWidget', lights: 'mountLightsWidget',
-    sparklines: 'mountSparklinesWidget', charts: 'mountChartsWidget', totals: 'mountTotalsWidget', compare: 'mountCompareWidget', timeline: 'mountTimelineWidget', stacked: 'mountStackedWidget', lines: 'mountLinesWidget', gauge: 'mountGaugeWidget', dailyrange: 'mountDailyRangeWidget', typicalday: 'mountTypicalDayWidget', scatter: 'mountScatterWidget', variables: 'mountVariablesWidget',
-    varpresets: 'mountVarPresetsWidget', flows: 'mountFlowsWidget', price: 'mountPriceWidget',
-    timers: 'mountTimersWidget', locks: 'mountLocksWidget', curtains: 'mountCurtainsWidget', media: 'mountMediaWidget',
-    clock: 'mountClockWidget', textline: 'mountTextLineWidget', dayssince: 'mountDaysSinceWidget',
-  };
+  const TYPES = window.WidgetkeeperKit.WIDGET_MOUNTS;
 
   /**
    * The tabs' icons (the dotsStyle setting): the kit's icons by name, or one of the stack's own below, per widget

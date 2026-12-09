@@ -1282,3 +1282,34 @@ describe('a canvas showing another design, linked (1.5.2)', () => {
     expect(d.contexts![0].parts[1].slot).toBe('@:onoff');
   });
 });
+
+describe("a canvas showing one of the app's widgets (1.5.2)", () => {
+  const AWARE = { id: 'aware', name: 'Home', parts: [part('t', 'text')], show: { widget: { type: 'clock', settings: { seconds: true } } }, contexts: [
+    { id: 'tv', name: 'TV on', conds: [], parts: [part('x', 'text')], show: { widget: { type: 'media', settings: { device: { id: 'sp1', name: 'Speaker' }, junk: { deep: { x: 1 } } }, deviceIds: ['sp1', 'sp1', 'a:b', 5] } } },
+    { id: 'no', name: 'Not hosted', conds: [], parts: [], show: { widget: { type: 'stack', settings: {} } } },
+  ] };
+
+  it('reads a widget of those a Smart Stack may hold, its settings plain and its devices once each; its parts dropped', () => {
+    const d = readDesign(AWARE)!;
+    expect(d.show).toEqual({ widget: { type: 'clock', settings: { seconds: true }, deviceIds: [] } });
+    expect(d.parts).toEqual([]);
+    expect(d.contexts![0]).toMatchObject({ parts: [], show: { widget: { type: 'media', settings: { device: { id: 'sp1', name: 'Speaker' } }, deviceIds: ['sp1'] } } });
+    expect(d.contexts![1]).not.toHaveProperty('show');
+    expect(d.contexts![1].show).toBeUndefined();
+    // Settings too large to keep are dropped, the widget kept.
+    const big = readDesign({ ...AWARE, show: { widget: { type: 'clock', settings: Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`k${i}`, 'x'.repeat(1500)])) } } })!;
+    expect(big.show).toEqual({ widget: { type: 'clock', settings: {}, deviceIds: [] } });
+  });
+
+  it('answers the widget a canvas shows, and nothing for one that shows none', async () => {
+    const { service } = setup([AWARE]);
+    expect(service.embedFor('aware', 'tv').type).toBe('media');
+    expect(service.embedFor('aware', '').type).toBe('clock');
+    expect(() => service.embedFor('aware', 'no')).toThrow('No such widget');
+    expect(() => service.embedFor('gone', 'tv')).toThrow('No such widget');
+    // Its state sends the design with the widget on its canvas, as kept.
+    const state: any = await service.getState('aware');
+    expect(state.design.contexts[0].show.widget.type).toBe('media');
+    expect(state.design.contexts[0].parts).toEqual([]);
+  });
+});

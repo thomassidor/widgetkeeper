@@ -1911,8 +1911,85 @@
   }
   if (typeof document !== 'undefined') applySurface(); // the service tests load the kit without a page
 
+  /**
+   * The widgets another of ours can host (the Smart Stack's pages, a Widget Builder context), each by its mount
+   * function's name on `window` (its `mount.js`). lib/StackService.ts' STACK_TYPES are the same (a test checks).
+   */
+  const WIDGET_MOUNTS = {
+    electricity: 'mountElectricityWidget', thermostat: 'mountThermostatWidget', quickactions: 'mountQuickActionsWidget', groupaction: 'mountGroupActionWidget',
+    sensoralarms: 'mountSensorAlarmsWidget', sensordots: 'mountSensorDotsWidget', roomhealth: 'mountRoomHealthWidget',
+    valuematrix: 'mountValueMatrixWidget', weather: 'mountWeatherWidget', pollen: 'mountPollenWidget',
+    heatmap: 'mountHeatmapWidget', cameras: 'mountCamerasWidget', values: 'mountValuesWidget', combined: 'mountCombinedWidget', flowtiles: 'mountFlowTilesWidget', lights: 'mountLightsWidget',
+    sparklines: 'mountSparklinesWidget', charts: 'mountChartsWidget', totals: 'mountTotalsWidget', compare: 'mountCompareWidget', timeline: 'mountTimelineWidget', stacked: 'mountStackedWidget', lines: 'mountLinesWidget', gauge: 'mountGaugeWidget', dailyrange: 'mountDailyRangeWidget', typicalday: 'mountTypicalDayWidget', scatter: 'mountScatterWidget', variables: 'mountVariablesWidget',
+    varpresets: 'mountVarPresetsWidget', flows: 'mountFlowsWidget', price: 'mountPriceWidget',
+    timers: 'mountTimersWidget', locks: 'mountLocksWidget', curtains: 'mountCurtainsWidget', media: 'mountMediaWidget',
+    clock: 'mountClockWidget', textline: 'mountTextLineWidget', dayssince: 'mountDaysSinceWidget',
+  };
+
+  /**
+   * The files a widget's index.html loads before its own, as `<widget>/<name>` (both a .css and a .js): the chart
+   * module, which the chart widgets load from the Electricity Overview's folder, the presets module, which Variable
+   * Presets loads from Thermostat Presets', and Device Values' tiles, which Flow Tiles loads from its folder.
+   * test/widget-html.test.ts checks this against the index.html files.
+   */
+  const WIDGET_DEPS = {
+    electricity: ['electricity/chart'],
+    charts: ['electricity/chart'],
+    totals: ['electricity/chart'],
+    scatter: ['electricity/chart'],
+    typicalday: ['electricity/chart'],
+    dailyrange: ['electricity/chart'],
+    compare: ['electricity/chart'],
+    timeline: ['electricity/chart'],
+    stacked: ['electricity/chart'],
+    lines: ['electricity/chart'],
+    gauge: ['electricity/chart'],
+    thermostat: ['thermostat/presets'],
+    varpresets: ['thermostat/presets'],
+    flowtiles: ['values/widget'],
+  };
+
+  /**
+   * Loads widgets' files into this page, once per type: its `WIDGET_DEPS` (once per page), then `<at>/<type>/widget.css`,
+   * `widget.js` and `mount.js`. `at`: the widgets' folder, `..` beside this widget's (`file(type, name)` for another
+   * layout, such as the repo's `public/`). Resolves when each has loaded or failed; the mount is then
+   * `window[WIDGET_MOUNTS[type]]`, or missing.
+   */
+  const depsLoaded = new Map();
+  function loadWidgets(types, file = (id, name) => `../${id}/${name}`) {
+    const load = (tag, attrs) => new Promise((resolve) => {
+      const node = document.createElement(tag);
+      Object.assign(node, attrs);
+      node.onload = () => resolve(true);
+      node.onerror = () => resolve(false);
+      document.head.appendChild(node);
+    });
+    // All at once: scripts added with `async: false` still run in the order they were added (deps, widget.js,
+    // mount.js), so no file waits for another to arrive before it's asked for.
+    const loads = [];
+    for (const type of types) {
+      if (!WIDGET_MOUNTS[type] || window[WIDGET_MOUNTS[type]]) continue; // unknown, or already there (the previews load them up front)
+      for (const dep of WIDGET_DEPS[type] || []) {
+        if (!depsLoaded.has(dep)) {
+          const [id, name] = dep.split('/');
+          depsLoaded.set(dep, Promise.all([
+            load('link', { rel: 'stylesheet', href: file(id, `${name}.css`) }),
+            load('script', { src: file(id, `${name}.js`), async: false }),
+          ]));
+        }
+        loads.push(depsLoaded.get(dep));
+      }
+      loads.push(
+        load('link', { rel: 'stylesheet', href: file(type, 'widget.css') }),
+        load('script', { src: file(type, 'widget.js'), async: false }),
+        load('script', { src: file(type, 'mount.js'), async: false }),
+      );
+    }
+    return Promise.all(loads);
+  }
+
   window.WidgetkeeperKit = {
-    applySurface,
+    applySurface, WIDGET_MOUNTS, WIDGET_DEPS, loadWidgets,
     openVideoStream, playCameraStream, STREAM_NEXT_MS, STREAM_LAST_MS,
     icons: ICONS, lights: LIGHTS, TIGHT_UNITS, KEY_PROBLEMS, COLORS, scaled, formatNumber, formatValue, decimalsSetting, valueGlyph, undoTextZoom, el, setMask, tileNames, timeFormatter,
     getTimeFormat, setTimeFormat, wireTimeFormat, setTileShadow, takeTileShadow, wireTileShadow, uses12Hours, clockTime, hourLabel, smoothValues,

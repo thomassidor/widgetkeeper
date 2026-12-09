@@ -1974,6 +1974,7 @@
 
     function rebuild() {
       grid.textContent = '';
+      grid.classList.remove('wb-showing');
       for (const g of contextGrids.values()) g.remove();
       contextGrids = new Map();
       views = [];
@@ -1991,15 +1992,76 @@
       // the Overview's loading. Every part is registered all the same, as a trigger or part may read another canvas's.
       builtCanvas = contexts.length ? forcedCanvas : null;
       const wanted = id => builtCanvas === null || builtCanvas === id;
-      if (wanted('')) for (const part of builtFor.parts) grid.appendChild(build(part, 'top'));
+      const keep = new Set();
+      if (wanted('')) { for (const part of builtFor.parts) grid.appendChild(build(part, 'top')); embedInto(grid, '', builtFor.show, keep); }
       for (const m of contexts) {
         if (!wanted(m.id)) continue;
         const g = el('div', { class: 'wb-grid wb-context', 'data-canvas': m.id });
         canvasBox.insertBefore(g, grid);
         for (const part of m.parts) g.appendChild(build(part, 'top'));
+        embedInto(g, m.id, m.show, keep);
         contextGrids.set(m.id, g);
       }
+      for (const [key, e] of [...embeds]) if (!keep.has(key)) { if (e.ctl && typeof e.ctl.setVisible === 'function') e.ctl.setVisible(false); embeds.delete(key); }
       tick();
+    }
+
+    // ------------------------------------------------------------ A canvas showing a widget (1.5.2)
+
+    /**
+     * canvas id → `{sig, host, root, ctl, mounted, tall}`: the widget a canvas shows, kept across rebuilds while it's
+     * the same widget with the same settings (a design change elsewhere doesn't load it again). `opts.onEmbed(root,
+     * host, canvas, embed, changed)` mounts it (the mount's), once its canvas first shows; without one (the builder's small
+     * widgets), `opts.embedPreview(type)`'s picture stands in.
+     */
+    const embeds = new Map();
+    function embedInto(g, id, show, keep) {
+      const embed = show && show.widget;
+      if (!embed) return;
+      const sig = JSON.stringify(embed);
+      let e = embeds.get(id);
+      if (!e || e.sig !== sig) {
+        if (e && e.ctl && typeof e.ctl.setVisible === 'function') e.ctl.setVisible(false);
+        const host = el('div', { class: 'wb-embed', 'data-type': embed.type });
+        const inner = el('div', { class: 'wb-embed-root' }, host);
+        e = { sig, host, root: inner, ctl: null, mounted: false, tall: 0, embed };
+        embeds.set(id, e);
+        if (!opts.onEmbed) {
+          const src = opts.embedPreview ? opts.embedPreview(embed.type) : null;
+          if (src) el('img', { class: 'wb-embed-preview', src, alt: '' }, inner);
+          e.mounted = true;
+        }
+      }
+      keep.add(id);
+      g.classList.add('wb-showing');
+      g.appendChild(e.host);
+    }
+    /** Mounts the widget of each canvas that shows now, once; tells each whether it's on screen. */
+    function showEmbeds(shown) {
+      for (const [id, e] of embeds) {
+        const on = shown.includes(id);
+        if (on && !e.mounted && opts.onEmbed) {
+          e.mounted = true;
+          const changed = () => { measureEmbed(id); report(); };
+          Promise.resolve(opts.onEmbed(e.root, e.host, id, e.embed, changed)).then((ctl) => { e.ctl = ctl || {}; changed(); }, (err) => {
+            console.error(err);
+            e.root.textContent = t('error');
+          });
+        }
+        if (e.ctl && typeof e.ctl.setVisible === 'function' && e.visible !== on) e.ctl.setVisible(on);
+        e.visible = on;
+        if (on) measureEmbed(id);
+      }
+    }
+    /** The tallest a canvas's widget has been while shown: a steady widget keeps that room (it grows, never shrinks). */
+    function measureEmbed(id) {
+      const e = embeds.get(id);
+      if (!e || !e.host.isConnected) return;
+      const h = Math.ceil(e.host.getBoundingClientRect().height);
+      if (h > e.tall) {
+        e.tall = h;
+        if (builtFor && builtFor.height !== 'fit' && forcedCanvas === null && (builtFor.contexts || []).length) canvasBox.style.minHeight = `${tallest()}px`;
+      }
     }
 
     // ------------------------------------------------------------ Contexts
@@ -2058,7 +2120,7 @@
       const contexts = (builtFor && builtFor.contexts) || [];
       clearTimeout(contextTimer);
       contextTimer = null;
-      if (!contexts.length) { shownNow = ['']; grid.classList.remove('wb-off'); canvasBox.classList.remove('wb-side'); canvasBox.style.minHeight = ''; return; }
+      if (!contexts.length) { shownNow = ['']; grid.classList.remove('wb-off'); canvasBox.classList.remove('wb-side'); canvasBox.style.minHeight = ''; showEmbeds(shownNow); return; }
       const pick = pickCanvases();
       const before = shownNow;
       shownNow = pick;
@@ -2074,6 +2136,7 @@
           g.classList.add('wb-enter');
         }
       }
+      showEmbeds(pick);
       // Steady height (the default): the tallest canvas's, so the dashboard doesn't move as contexts come and go.
       canvasBox.style.minHeight = builtFor.height === 'fit' || forcedCanvas !== null ? '' : `${tallest()}px`;
       // The next change no value brings: a stay or a hold running out.
@@ -2087,9 +2150,11 @@
       const design = builtFor;
       const rows = list => list.reduce((m, p) => Math.max(m, (p.at ? p.at.y + p.at.h : 0)), 0);
       const px = list => Math.max(0, rows(list) * 24 - 8);
-      const tall = (design.contexts || []).map(m => px(m.parts)).sort((a, b) => b - a);
+      // A canvas showing a widget: as tall as it has been seen.
+      const of = (id, list) => Math.max(px(list), embeds.has(id) ? embeds.get(id).tall : 0);
+      const tall = (design.contexts || []).map(m => of(m.id, m.parts)).sort((a, b) => b - a);
       const top = design.several === 'stack' && tall.length > 1 ? tall[0] + 8 + tall[1] : tall[0] || 0;
-      return Math.max(px(design.parts), top);
+      return Math.max(of('', design.parts), top);
     }
     // A touch on the widget holds what it shows for 10 s (the user may be reaching for a button).
     root.addEventListener('pointerdown', () => {

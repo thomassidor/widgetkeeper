@@ -22,6 +22,7 @@ const RETURNS: Record<string, (...args: any[]) => unknown> = {
   }),
   'tileNames.get': () => ({ names: {} }),
   'stack.getPages': async () => ({ pages: [] }),
+  'custom.embedFor': () => ({ type: 'timers', settings: {}, deviceIds: [] }),
 };
 
 /**

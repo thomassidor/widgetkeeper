@@ -1282,7 +1282,7 @@ describe("web dashboards: a device change needs the page's own key to control de
       for (const r of Object.values(w.api ?? {}) as { method: string, path: string }[]) {
         const route = `${id} ${r.method} ${r.path}`;
         routes.add(route);
-        if (r.method === 'GET' || r.path === '/names' || route === 'stack POST /call') continue;
+        if (r.method === 'GET' || r.path === '/names' || route === 'stack POST /call' || route === 'custom POST /call') continue;
         if (!routeKeyUse(id, r.method, r.path, { id: '' }) && !DEVICE_WRITES.includes(route) && !NEUTRAL.has(route)) unclassified.push(route);
       }
     }
@@ -1293,6 +1293,10 @@ describe("web dashboards: a device change needs the page's own key to control de
     expect(pageKeyUse('timers', 'POST', '/start', {})).toBe(null);
     expect(pageKeyUse('stack', 'POST', '/call', { type: 'locks', method: 'POST', path: '/open' })).toBe('devices');
     expect(pageKeyUse('stack', 'POST', '/call', { type: 'media', method: 'POST', path: '/button', body: { id: 'card:x' } })).toBe('cards');
+    // A Widget Builder canvas's widget: its own route's, never the Builder's or a stack's own (one level only).
+    expect(pageKeyUse('custom', 'POST', '/call', { type: 'locks', method: 'POST', path: '/open' })).toBe('devices');
+    expect(pageKeyUse('custom', 'POST', '/call', { type: 'flows', method: 'POST', path: '/trigger' })).toBe('flows');
+    expect(pageKeyUse('custom', 'POST', '/call', { type: 'stack', method: 'POST', path: '/call', body: { type: 'locks', method: 'POST', path: '/open' } })).toBe(null);
     // A Keypad press: its Flow, else its source's (a capability is a device change).
     expect(pageKeyUse('keypad', 'POST', '/press', { flow: 'flow:f1', source: 'var:v1' })).toBe('flows');
     expect(pageKeyUse('keypad', 'POST', '/press', { source: 'var:v1', value: 1 })).toBe('variables');

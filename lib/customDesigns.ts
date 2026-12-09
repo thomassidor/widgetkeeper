@@ -6,6 +6,8 @@
  */
 import { TILE_COLORS, type TileColor } from './tileColors.js';
 import { isReservedKey } from './storedSetting.js';
+import { STACK_TYPES, type StackType } from './StackService.js';
+import { plainSettings } from './widgetSettings.js';
 
 /**
  * The widget's own grid: 12 columns of 16 px rows, 8 px apart (1.4.1, the user's ask: finer than the 4 columns of
@@ -427,12 +429,26 @@ export type Design = {
 };
 
 /**
- * What a canvas shows instead of parts of its own (1.5.2; the user's pick, 2026-12-09): another standard design, linked,
- * so edits to it show here. `device`: the device its `@` values take, else the widget's. On a context, and on a context
- * aware design for its Default. Followed when the widget reads it (`expandLinks()`): one that's gone, a ready-made or
- * context aware itself shows an empty canvas.
+ * What a canvas shows instead of parts of its own (1.5.2; the user's pick, 2026-12-09), on a context, and on a context
+ * aware design for its Default:
+ * - another standard design, linked, so edits to it show here. `device`: the device its `@` values take, else the
+ *   widget's. Followed when the widget reads it (`expandLinks()`): one that's gone, a ready-made or context aware
+ *   itself shows an empty canvas;
+ * - one of this app's widgets (`EMBED_TYPES`, the Smart Stack's pages), with its own settings and devices.
  */
-export type Shows = { design: string, device?: string };
+export type Shows = LinkedDesign | { widget: Embed };
+export type LinkedDesign = { design: string, device?: string };
+/** A widget a canvas shows: its type, its settings as a dashboard keeps them, and its devices. */
+export type Embed = { type: StackType, settings: Record<string, unknown>, deviceIds: string[] };
+/** The widgets a canvas may show: those a Smart Stack's page may be (lib/StackService.ts). */
+export const EMBED_TYPES: readonly StackType[] = STACK_TYPES;
+/** A canvas's widget's settings at most, as JSON: a paste of something huge isn't stored. */
+export const MAX_EMBED_SETTINGS = 8000;
+const MAX_EMBED_DEVICES = 50;
+/** Whether a canvas links a design (else it shows a widget, or nothing). */
+export const isLinked = (s: Shows | undefined): s is LinkedDesign => !!s && 'design' in s;
+/** A canvas's widget, or undefined. */
+export const embedOf = (s: Shows | undefined): Embed | undefined => (s && 'widget' in s ? s.widget : undefined);
 
 /**
  * A condition of a context's trigger: a value (`of`, any source) tested as a rule tests it (`ruleHolds()`).
@@ -446,10 +462,20 @@ export type Cond = { of: Source, op: RuleOp, value: string, to?: string };
  */
 export type Context = { id: string, name: string, match: 'any' | 'all', conds: Cond[], stay: number, parts: Part[], show?: Shows };
 
-/** A canvas's linked design (`Shows`), as read: a design's id other than `self`, and a device without `:` or spaces. */
+/**
+ * What a canvas shows (`Shows`), as read: a design's id other than `self`, and a device without `:` or spaces; or a
+ * widget of `EMBED_TYPES` with its settings (plain values, `MAX_EMBED_SETTINGS` at most, else none) and devices.
+ */
 function showsOf(v: unknown, self: string): Shows | undefined {
   if (!v || typeof v !== 'object') return undefined;
   const r = v as Record<string, unknown>;
+  const w = r.widget as Record<string, unknown> | undefined;
+  if (w && typeof w === 'object') {
+    if (!(EMBED_TYPES as readonly unknown[]).includes(w.type)) return undefined;
+    const settings = plainSettings(w.settings);
+    const deviceIds = Array.isArray(w.deviceIds) ? [...new Set(w.deviceIds.filter((x): x is string => !!idOf(x, 100) && !String(x).includes(':')))].slice(0, MAX_EMBED_DEVICES) : [];
+    return { widget: { type: w.type as StackType, settings: JSON.stringify(settings).length <= MAX_EMBED_SETTINGS ? settings : {}, deviceIds } };
+  }
   if (typeof r.design !== 'string' || !ID.test(r.design) || isReservedKey(r.design) || r.design === self) return undefined;
   const device = idOf(r.device, 100);
   return { design: r.design, ...(device && !device.includes(':') ? { device } : {}) };
@@ -1180,7 +1206,7 @@ export function isEmptyDesign(design: Pick<Design, 'parts' | 'contexts' | 'show'
 
 /** The designs a design's canvases link (`Shows`), each once. */
 export function linkedDesigns(design: Pick<Design, 'contexts' | 'show'>): string[] {
-  return [...new Set([design.show, ...(design.contexts ?? []).map(m => m.show)].filter((x): x is Shows => !!x).map(x => x.design))];
+  return [...new Set([design.show, ...(design.contexts ?? []).map(m => m.show)].filter(isLinked).map(x => x.design))];
 }
 
 /** Whether a design can be linked from a canvas: a standard design, not context aware. */
@@ -1216,9 +1242,9 @@ function renamedParts(parts: Part[], rename: (id: string) => string): Part[] {
  * is linked, else the same object.
  */
 export function expandLinks(design: Design, get: (id: string) => Design | undefined): Design {
-  if (!design.show && !(design.contexts ?? []).some(m => m.show)) return design;
+  if (!isLinked(design.show) && !(design.contexts ?? []).some(m => isLinked(m.show))) return design;
   const partsOf = (show: Shows | undefined, canvas: string, own: Part[]): Part[] => {
-    if (!show) return own;
+    if (!isLinked(show)) return own;
     const linked = get(show.design);
     if (!linkable(linked)) return [];
     return renamedParts(bindDevice(linked.parts, show.device), id => `${linkPrefix(canvas)}${id}`);
@@ -1237,7 +1263,7 @@ export function linkedPart(design: Design, partId: string): { design: string, pa
   const m = LINKED.exec(partId);
   if (!m) return undefined;
   const show = m[1] ? design.contexts?.find(c => c.id === m[1])?.show : design.show;
-  return show ? { design: show.design, part: partId.slice(m[0].length) } : undefined;
+  return isLinked(show) ? { design: show.design, part: partId.slice(m[0].length) } : undefined;
 }
 
 /**
@@ -1247,7 +1273,7 @@ export function linkedPart(design: Design, partId: string): { design: string, pa
 export function detachLinks(design: Design, linkedId: string, source: Design): boolean {
   let changed = false;
   const detach = (c: { parts: Part[], show?: Shows }) => {
-    if (c.show?.design !== linkedId) return;
+    if (!isLinked(c.show) || c.show.design !== linkedId) return;
     c.parts = renamedParts(bindDevice(source.parts, c.show.device), () => newId());
     delete c.show;
     changed = true;

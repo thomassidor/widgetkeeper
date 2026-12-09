@@ -539,6 +539,7 @@
             t: key => lookup(key) || key,
             colorStyle: 'soft',
             preview: true,
+            embedPreview: embedPicture,
             onHeight: () => queueMicrotask(() => measure(doc)),
             onImage: part => request('POST', '/web/designs/image', { device: part.image.device }),
           });
@@ -1242,7 +1243,10 @@
       if (r.shotOpen) r.shotOpen.remove();
       // A linked canvas's: its design opens (its canvas still opens from the small widget).
       const linked = linkedOf(canvasById(id));
-      r.shotOpen = linked ? el('a', 'wd-btn small wdb-cx-open', t('builderOpen')) : button('wd-btn small wdb-cx-open', t('edit'), () => setMode('design', id));
+      const embed = embedIn(canvasById(id));
+      r.shotOpen = linked ? el('a', 'wd-btn small wdb-cx-open', t('builderOpen'))
+        : embed ? button('wd-btn small wdb-cx-open', t('settings'), () => embedSettings(id, embedDraft(id, embed)))
+          : button('wd-btn small wdb-cx-open', t('edit'), () => setMode('design', id));
       if (linked) /** @type {HTMLAnchorElement} */ (r.shotOpen).href = `#/builder/${linked.id}`;
       r.shot.append(r.shotOpen);
       // The whole small widget opens it too; the button is the keyboard's and the touch screen's way in.
@@ -1282,6 +1286,7 @@
           t: key => lookup(key) || key,
           colorStyle: b.vivid ? 'deep' : 'soft',
           preview: true,
+          embedPreview: embedPicture,
           onHeight: fit,
           onImage: part => request('POST', '/web/designs/image', { device: part.image.device }),
         });
@@ -1337,6 +1342,7 @@
           t: key => lookup(key) || key,
           colorStyle: b.vivid ? 'deep' : 'soft',
           preview: true,
+          ...embedHooks(win, fit),
           onHeight: fit,
           onImage: part => request('POST', '/web/designs/image', { device: part.image.device }),
         });
@@ -1991,6 +1997,59 @@
       return {
         styles: [...(homeyCss ? [homeyCss.href] : []), at('spacer/kit.css'), at('custom/widget.css')],
         scripts: [at('spacer/kit.js'), at('spacer/icons.js'), at('custom/widget.js')],
+        /** Another widget's file, `name` in its folder (the kit's `loadWidgets()`). */
+        file: (id, name) => at(`${id}/${name}`),
+      };
+    }
+
+    /** A widget type's preview picture (as Add widget shows it), standing in for it on the small widgets. */
+    const embedPicture = type => /** @type {HTMLImageElement} */ (wd.preview(type, '')).src;
+
+    /**
+     * The builder's preview frames' way to show a canvas's widget for real (1.5.2): its files loaded into the frame
+     * (the kit's `loadWidgets()`, from where this page has them), then its own mount with a Homey of the page's
+     * making: requests through `/web/call` as a dashboard's widget's, realtime through the page's socket, its
+     * instance this design's canvas's preview (`web-preview-…`, so a Timers preview isn't a dashboard's). `changed`:
+     * the frame's height may have changed.
+     */
+    function embedHooks(win, changed) {
+      const subs = b.embedSubs || (b.embedSubs = []);
+      // A frame drawn again (Muted or Vivid, another canvas) leaves its widgets' listeners behind: gone now.
+      for (const [key, fn] of subs.splice(0)) { const set = wd.listeners.get(key); if (set) set.delete(fn); }
+      const at = frameFiles().file;
+      const lookup = key => key.split('.').reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), strings());
+      return {
+        onEmbed: async (root, host, canvas, embed, grew) => {
+          const K = win.WidgetkeeperKit;
+          await K.loadWidgets([embed.type], at);
+          const mount = win[K.WIDGET_MOUNTS[embed.type]];
+          if (typeof mount !== 'function') throw new Error(`No widget for ${embed.type}`);
+          host.classList.add(...String(mount.frameClass || 'homey-widget-full').split(/\s+/).filter(Boolean));
+          const report = () => { grew(); changed(); };
+          const homey = {
+            api: (method, path, body) => {
+              const [p, qs] = String(path).split('?');
+              const query = {};
+              new URLSearchParams(qs || '').forEach((v, k) => { if (k !== 'perf') query[k] = v; });
+              return request('POST', '/web/call', { type: embed.type, method: String(method || 'GET').toUpperCase(), path: p, query, body: body == null ? {} : body, key: wd.key });
+            },
+            on: (event, fn) => {
+              const key = wd.listenerKey(`homey:app:${wd.APP_ID}`, String(event));
+              if (!wd.listeners.has(key)) wd.listeners.set(key, new Set());
+              wd.listeners.get(key).add(fn);
+              subs.push([key, fn]);
+            },
+            __: (key, tokens) => String(lookup(key) || key).replace(/__(\w+)__/g, (m, k) => (tokens && k in tokens ? String(tokens[k]) : m)),
+            getSettings: () => embed.settings || {},
+            getDeviceIds: () => embed.deviceIds || [],
+            getWidgetInstanceId: () => `web-preview-${b.design.id}-${canvas || 'default'}`,
+            setHeight: report,
+            ready: report,
+            hapticFeedback: () => {},
+            popup: () => {},
+          };
+          return mount(homey, { root, frame: host }) || {};
+        },
       };
     }
 
@@ -2051,6 +2110,7 @@
         t: key => lookup(key) || key,
         colorStyle: b.vivid ? 'deep' : 'soft',
         preview: true,
+        ...embedHooks(win, () => queueMicrotask(drawOverlay)),
         onHeight: () => queueMicrotask(drawOverlay),
         onImage: part => request('POST', '/web/designs/image', { device: part.image.device }),
       });
@@ -2131,9 +2191,15 @@
 
     /** The design a canvas links, or null: none, gone, or one a canvas can't show (a ready-made, context aware). */
     function linkedOf(c) {
-      const d = c && c.show ? designs().find(x => x.id === c.show.design) : null;
+      const d = c && c.show && c.show.design ? designs().find(x => x.id === c.show.design) : null;
       return d && !d.ready && !Array.isArray(d.contexts) ? d : null;
     }
+    /** The app's widget a canvas shows (`{type, settings, deviceIds}`), or null. */
+    const embedIn = c => (c && c.show && c.show.widget) || null;
+    /** A widget type's name (the manifest's, in Homey's language). */
+    const widgetName = type => { const def = wd.types && wd.types.get(type); return (def && def.name) || type; };
+    /** The widgets a canvas may show: those the kit can host (lib/customDesigns.ts' EMBED_TYPES, the Smart Stack's pages). */
+    const embeddable = type => Object.prototype.hasOwnProperty.call(window.WidgetkeeperKit.WIDGET_MOUNTS, type);
     /** Parts with new ids throughout (`rename`), their `{part}` references following them (freshCopy()'s). */
     function renamedParts(parts, rename) {
       const ids = new Map();
@@ -2161,6 +2227,14 @@
     }
     /** A linked canvas's tag: the link and `<name> widget`. */
     function linkTag(c) {
+      const embed = embedIn(c);
+      if (embed) {
+        const tag = el('span', 'wdb-src wk');
+        const ic = icon('squares');
+        ic.classList.add('wdb-src-icon');
+        tag.append(ic, el('span', null, t('builderWidgetTag', { name: widgetName(embed.type) })));
+        return tag;
+      }
       const d = linkedOf(c);
       const tag = el('span', `wdb-src link${d ? '' : ' gone'}`);
       tag.append(kitIcon('link', 'wdb-src-icon'), el('span', null, d ? t('builderWidgetTag', { name: d.name }) : t('builderCanvasLinkedGone')));
@@ -2170,7 +2244,9 @@
     /** Over a linked canvas: its tag and Change (nothing for one of its own). */
     function linkLine(c, id) {
       if (!c.show) return [];
-      return [linkTag(c), button('wd-btn quiet small wdb-src-change', t('builderChangeWidget'), () => showWidget(id))];
+      const embed = embedIn(c);
+      return [linkTag(c), ...(embed ? [button('wd-btn quiet small wdb-src-change', t('settings'), () => embedSettings(id, embedDraft(id, embed)))] : []),
+        button('wd-btn quiet small wdb-src-change', t('builderChangeWidget'), () => showWidget(id))];
     }
     /** The Overview card's line for a linked canvas. */
     function linkRow(c, id) {
@@ -2186,15 +2262,40 @@
     function showWidget(id) {
       wd.chooseWidget({
         newDesign: false,
-        leaveOut: ({ def, design }) => (design ? design.id === b.design.id || design.ready || Array.isArray(design.contexts) : !!def),
-        onPick: ({ design }) => {
-          const c = design && canvasById(id);
+        // Your standard designs but this one, and the app's widgets a canvas can host (not yet other apps').
+        leaveOut: ({ def, design }) => (design ? design.id === b.design.id || design.ready || Array.isArray(design.contexts) : !(def && embeddable(def.type))),
+        onPick: ({ widget, def, design, pickDevices }) => {
+          const c = canvasById(id);
           if (!c) return;
-          change(() => { c.show = { design: design.id }; c.parts = []; });
-          setMode('design', id || null);
+          if (design) {
+            change(() => { c.show = { design: design.id }; c.parts = []; });
+            setMode('design', id || null);
+            return;
+          }
+          if (def) embedSettings(id, widget, pickDevices);
         },
       });
     }
+
+    /**
+     * A canvas's widget's settings: the web dashboards' own settings dialog (its live preview too), without its title
+     * and width; Save puts it on the canvas (one Undo step), Cancel leaves the canvas as it was.
+     */
+    function embedSettings(id, widget, pickDevices = false) {
+      wd.widgetSettings(widget, {
+        pickDevices,
+        without: ['title', 'width'],
+        onSave: ({ settings, deviceIds }) => {
+          const c = canvasById(id);
+          if (!c) return;
+          const was = !!embedIn(c);
+          change(() => { c.show = { widget: { type: widget.type, settings, deviceIds } }; c.parts = []; });
+          if (!was || b.mode !== 'design' || (b.edit || '') !== id) setMode('design', id || null);
+        },
+      });
+    }
+    /** A canvas's widget as the settings dialog takes it. */
+    const embedDraft = (id, embed) => ({ id: `${b.design.id}-${id || 'default'}`, type: embed.type, title: '', settings: clone(embed.settings || {}), deviceIds: (embed.deviceIds || []).slice() });
 
     /** An empty canvas: Build it here (the library, as before) or Show a widget. */
     function drawStart() {
@@ -2220,6 +2321,20 @@
     function linkedPanel(node) {
       const c = ed();
       const id = b.edit || '';
+      const embed = embedIn(c);
+      if (embed) {
+        const head = el('div', 'wdb-linked-head');
+        head.append(linkTag(c));
+        node.append(head, el('p', 'wd-hint', t('builderEmbedHint', { name: widgetName(embed.type) })));
+        const actions = el('div', 'wd-row wdb-linked-actions');
+        actions.append(
+          button('wd-btn primary', t('settings'), () => embedSettings(id, embedDraft(id, embed))),
+          button('wd-btn', t('builderChangeWidget'), () => showWidget(id)),
+          button('wd-btn quiet', t('remove'), () => { change(() => { delete c.show; }); setMode('design', id || null); }),
+        );
+        node.append(actions);
+        return;
+      }
       const d = linkedOf(c);
       const head = el('div', 'wdb-linked-head');
       head.append(linkTag(c));
@@ -6012,7 +6127,8 @@
       // A linked canvas goes as a copy of what it shows (its device filled in), as a linked ready-made does.
       const own = (c) => { const d = c.show ? linkedOf(c) : null; return c.show ? (d ? copyLinked(d, c.show.device) : []) : c.parts; };
       const parts = inline(own(b.design));
-      const contexts = (b.design.contexts || []).map(m => { const x = { ...clone(m), parts: inline(own(m)) }; delete x.show; return x; });
+      // A canvas's widget goes as it is.
+      const contexts = (b.design.contexts || []).map(m => { const x = { ...clone(m), parts: inline(own(m)) }; if (!embedIn(m)) delete x.show; return x; });
       const readies = [];
       const walk = (list) => {
         for (const p of list) {
@@ -6027,7 +6143,7 @@
       for (const m of contexts) walk(m.parts);
       return {
         widgetkeeper: 'design', version: 1, name: b.design.name, grid: b.design.grid || GRID.cols, ...(b.design.span ? { span: b.design.span } : {}), parts,
-        ...(isAware(b.design) ? { contexts, ...(b.design.several ? { several: b.design.several } : {}), ...(b.design.height ? { height: b.design.height } : {}) } : {}),
+        ...(isAware(b.design) ? { contexts, ...(b.design.several ? { several: b.design.several } : {}), ...(b.design.height ? { height: b.design.height } : {}), ...(embedIn(b.design) ? { show: clone(b.design.show) } : {}) } : {}),
         ...(readies.length ? { readies } : {}),
       };
     }
@@ -6090,7 +6206,7 @@
             ? Object.fromEntries(Object.entries(x).map(([k, y]) => [k, k === 'ready' && typeof y === 'string' && ids[y] ? ids[y] : remap(y)])) : x);
           const res = await request('PUT', '/web/designs', {
             name: design.name, grid: design.grid, span: design.span, parts: remap(design.parts),
-            ...(Array.isArray(design.contexts) ? { contexts: remap(design.contexts), several: design.several, height: design.height } : {}),
+            ...(Array.isArray(design.contexts) ? { contexts: remap(design.contexts), several: design.several, height: design.height, show: design.show } : {}),
           });
           wd.designs = res.designs;
           d.close();

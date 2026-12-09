@@ -1998,6 +1998,7 @@
     "builderDetachCopy": "Koppla loss en kopia",
     "builderTheWidgetsDevice": "Widgetens enhet",
     "builderLinkedDeviceHint": "Enheten vars värden läses. Tom: widgetens egen.",
+    "builderEmbedHint": "Widgeten __name__ som på en instrumentpanel, med egna inställningar.",
     "builderContextsMax": "Högst __count__ kontexter",
     "builderMadeStandard": "Nu en vanlig widget. Kontexterna togs bort.",
     "builderMakeStandardConfirm": "Tryck igen för att ta bort kontexterna",

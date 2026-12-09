@@ -60,6 +60,13 @@ html, body { background: transparent !important; }
 .wb-canvases.wb-side { flex-direction: row; align-items: flex-start; }
 .wb-side > .wb-grid { flex: 1 1 0; min-width: 0; }
 .wb-canvases[hidden], .wb-canvases > .wb-off { display: none; }
+/* A canvas showing one of the app's widgets (1.5.2): the widget over the canvas's whole width, its height its own;
+   one that isn't transparent (`homey-widget`) gets the card Homey would draw, as a Smart Stack page does. */
+.wb-grid.wb-showing { grid-auto-rows: auto; }
+.wb-embed { grid-column: 1 / -1; min-width: 0; box-sizing: border-box; position: relative; }
+.wb-embed.homey-widget { padding: var(--homey-su-4, 16px); background-color: var(--homey-background-color, #FFFFFF); border-radius: 10px; }
+.wb-embed.homey-widget-full { padding: 0; }
+.wb-embed-preview { display: block; width: 100%; height: auto; border-radius: 10px; }
 .wb-enter { animation: wb-enter .3s ease-out; }
 @keyframes wb-enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .wb-enter { animation: none; } }

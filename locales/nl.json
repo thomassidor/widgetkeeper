@@ -1998,6 +1998,7 @@
     "builderDetachCopy": "Losse kopie maken",
     "builderTheWidgetsDevice": "Het apparaat van de widget",
     "builderLinkedDeviceHint": "Het apparaat waarvan de waarden gelezen worden. Leeg: dat van de widget.",
+    "builderEmbedHint": "De widget __name__ zoals op een dashboard, met eigen instellingen.",
     "builderContextsMax": "Maximaal __count__ contexten",
     "builderMadeStandard": "Nu een gewone widget. De contexten zijn verwijderd.",
     "builderMakeStandardConfirm": "Tik nogmaals om de contexten te verwijderen",
