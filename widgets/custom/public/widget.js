@@ -1109,8 +1109,6 @@
      */
     function wirePress(part, node, run) {
       const actions = part.actions || [];
-      let asking = null;
-      let hinting = null;
       const say = (what) => {
         node.dataset.say = what || '';
         node.classList.toggle('confirm', what === 'tapAgain');
@@ -1141,31 +1139,17 @@
         const own = target.closest('.wb-part');
         return (own && own !== node && own.matches('[role="button"], [role="switch"], [role="slider"]')) || !!target.closest('button, input');
       };
+      // The kit's *Activate with*, for this one component. No vibration of its own as a hold ends: press() gives it.
+      const pressing = K.pressGuard({ render: () => say(pressing.asking('') ? 'tapAgain' : pressing.hinting('') ? 'hold' : '') });
       K.onTap(node, (e) => {
         if (inner(e)) return;
-        if (part.press === 'long') {
-          clearTimeout(hinting);
-          say('hold');
-          hinting = setTimeout(() => say(''), 1500);
-          return;
-        }
-        if (part.press === 'confirm' && !asking) {
-          say('tapAgain');
-          asking = setTimeout(() => { asking = null; say(''); }, 3000);
-          return;
-        }
-        clearTimeout(asking);
-        asking = null;
+        if (part.press === 'long') { pressing.hint(''); return; }
+        if (part.press === 'confirm' && pressing.ask('')) return;
         if (node.dataset.say) say('');
         press();
       }, {
         guard, keys: true,
-        hold: part.press === 'long' ? {
-          ms: 600, when: () => true,
-          start: () => { clearTimeout(hinting); if (node.dataset.say) say(''); },
-          act: () => press(),
-          done: () => {},
-        } : null,
+        hold: part.press === 'long' ? pressing.hold('', () => true, () => press()) : null,
       });
     }
 

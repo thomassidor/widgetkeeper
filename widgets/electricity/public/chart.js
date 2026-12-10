@@ -725,20 +725,24 @@
    *   legendBelow?: boolean, showHeader?: boolean, redrawMs: number, has: () => boolean, clear: () => void,
    *   draw: (shown: boolean) => void, header: (column: (c: object) => void) => void }} spec
    */
+  /** `nf(v, d)`: a number in `locale`, with `d` decimals, or none (rounded) without; the formats made once each. */
+  function numberFormatter(locale) {
+    const cache = {};
+    return (v, d) => {
+      const key = d == null ? 'int' : d;
+      cache[key] = cache[key] || new Intl.NumberFormat(locale, d == null
+        ? { maximumFractionDigits: 0 }
+        : { minimumFractionDigits: d, maximumFractionDigits: d });
+      return cache[key].format(v);
+    };
+  }
+
   function createFrame(root, spec) {
     const { applyColors, messageLine, TIGHT_UNITS } = window.WidgetkeeperKit;
     const { opts = {}, cls, prefix, strings = {}, legendBelow = false } = spec;
     const t = window.WidgetkeeperKit.translator(prefix, strings, opts);
     const locale = opts.locale || navigator.language || 'en';
-    const nfCache = {};
-    /** A number in the phone's locale: `d` decimals, or none (rounded) without. */
-    const nf = (v, d) => {
-      const key = d == null ? 'int' : d;
-      nfCache[key] = nfCache[key] || new Intl.NumberFormat(locale, d == null
-        ? { maximumFractionDigits: 0 }
-        : { minimumFractionDigits: d, maximumFractionDigits: d });
-      return nfCache[key].format(v);
-    };
+    const nf = numberFormatter(locale); // in the phone's locale
 
     applyColors(root, spec.colors || { style: opts.colorStyle }); // on the root, so the chart markup stays as it was
     const wrap = el('div', { class: `ew ew-frame ${cls}${legendBelow ? ' legend-below' : ''}` }, root);
@@ -989,6 +993,6 @@
     MIN, HOUR, L, X_LABEL_GAP, X_LABEL_H, LABEL_PAD, LABEL_MIN_GAP,
     niceStep, ticks, el, clear, show, f1, smoothValues: window.WidgetkeeperKit.smoothValues, linePath, stepPath, p985, p015,
     compactNumber, ago, stepDecimals, axisLabel, buckets, alignSeries, profile, trendLine, barUnit, useBuckets, meterTotal, calendarLabels, createKit, attachScrub, pointerX,
-    createFrame, legendPlace, plotHeight, wireChart, keepLive, pushLive, currencyUnits, typedName, unitFactor,
+    createFrame, numberFormatter, legendPlace, plotHeight, wireChart, keepLive, pushLive, currencyUnits, typedName, unitFactor,
   };
 })();
