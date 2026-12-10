@@ -701,6 +701,12 @@
   /** The pointer's x in the <svg>'s own coordinates. */
   const pointerX = (e, svg) => e.clientX - svg.getBoundingClientRect().left;
 
+  /** Series `i`'s colour: its `colors` setting's when it's a kit colour, else the first six in order (the kit's later colours came in 1.2.0). */
+  const seriesColor = (colors, i) => {
+    const { COLORS } = window.WidgetkeeperKit;
+    return colors && COLORS.includes(colors[i]) ? colors[i] : COLORS[i % 6];
+  };
+
   /**
    * The Legend setting of a chart whose chips sit over the top of its svg: `above` (also a missing setting), `below` (the
    * chips under the labels) or `hidden`; `top` is where the drawing starts, with room for its top scale label without them.
@@ -993,6 +999,6 @@
     MIN, HOUR, L, X_LABEL_GAP, X_LABEL_H, LABEL_PAD, LABEL_MIN_GAP,
     niceStep, ticks, el, clear, show, f1, smoothValues: window.WidgetkeeperKit.smoothValues, linePath, stepPath, p985, p015,
     compactNumber, ago, stepDecimals, axisLabel, buckets, alignSeries, profile, trendLine, barUnit, useBuckets, meterTotal, calendarLabels, createKit, attachScrub, pointerX,
-    createFrame, numberFormatter, legendPlace, plotHeight, wireChart, keepLive, pushLive, currencyUnits, typedName, unitFactor,
+    createFrame, numberFormatter, legendPlace, seriesColor, plotHeight, wireChart, keepLive, pushLive, currencyUnits, typedName, unitFactor,
   };
 })();
