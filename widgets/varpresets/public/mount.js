@@ -28,7 +28,7 @@ window.mountVarPresetsWidget = function (Homey, { root, frame }) {
     onSet: async (value) => {
       haptic();
       const res = await Homey.api('POST', '/set', { id: variableId, value });
-      if (res && res.ok === false) throw Object.assign(new Error(res.reason), { reason: res.reason });
+      window.WidgetkeeperKit.refused(res);
       return res;
     },
     // The widget reports its own height; Homey needs the frame's, which adds the widget padding.

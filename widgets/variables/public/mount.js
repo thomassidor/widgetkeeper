@@ -46,7 +46,7 @@ window.mountVariablesWidget = function (Homey, { root, frame }) {
       haptic();
       const res = await Homey.api('POST', '/set', { id, value });
       // No usable API key: the widget says what to do (see the app settings).
-      if (res && res.ok === false) throw Object.assign(new Error(res.reason), { reason: res.reason });
+      window.WidgetkeeperKit.refused(res);
     },
     onHeight: link.setHeight,
   });

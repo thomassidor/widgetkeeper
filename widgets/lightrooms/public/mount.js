@@ -30,7 +30,7 @@ window.mountLightRoomsWidget = function (Homey, { root, frame }) {
     onMood: async (id) => {
       const res = await Homey.api('POST', '/mood', { id });
       // No usable API key: the widget says what to do (see the app settings).
-      if (res && res.ok === false) throw Object.assign(new Error(res.reason), { reason: res.reason });
+      window.WidgetkeeperKit.refused(res);
     },
     onHeight: link.setHeight,
   });

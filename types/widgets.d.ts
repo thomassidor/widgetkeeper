@@ -149,6 +149,7 @@ interface Window {
     roomTiles: (devices: any[], opts: { byZone?: boolean, usable: (d: any) => boolean, extra: (d: any) => object }) => any[],
     TIGHT_UNITS: RegExp,
     KEY_PROBLEMS: string[],
+    refused: <T>(res: T) => T,
     scaled: (cap: any, value: number) => number,
     formatNumber: (cap: any, value: number, averaged?: boolean) => string,
     formatValue: (cap: any, value: unknown, t?: (key: string) => string) => string,

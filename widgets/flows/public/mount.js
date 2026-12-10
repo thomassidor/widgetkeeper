@@ -35,7 +35,7 @@ window.mountFlowsWidget = function (Homey, { root, frame }) {
     onTrigger: async (id) => {
       const res = await Homey.api('POST', '/trigger', { id });
       // No usable API key: the widget says what to do (see the app settings).
-      if (res && res.ok === false) throw Object.assign(new Error(res.reason), { reason: res.reason });
+      window.WidgetkeeperKit.refused(res);
     },
     onHaptic: haptic,
     onHeight: link.setHeight,
