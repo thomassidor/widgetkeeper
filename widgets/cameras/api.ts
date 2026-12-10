@@ -2,8 +2,8 @@ import type { App } from 'homey';
 import { timeFormatRoutes } from '../../lib/timeFormat.js';
 import type WidgetkeeperApp from '../../app.js';
 import type { KeptSnapshot, SamePicture, Snapshot } from '../../lib/CameraService.js';
-import { idList, logged, logPerf } from '../../lib/widgetApi.js';
-import { tileNameRoutes, withTileNames } from '../../lib/TileNameService.js';
+import { logged } from '../../lib/widgetApi.js';
+import { tileNameRoutes, tileStateRoute } from '../../lib/TileNameService.js';
 
 type Homey = App['homey'];
 
@@ -11,14 +11,7 @@ export default {
   ...timeFormatRoutes,
   ...tileNameRoutes,
 
-  async getState({ homey, query }: {
-    homey: Homey,
-    query: Record<string, string>,
-  }) {
-    const app = homey.app as WidgetkeeperApp;
-    logPerf(app, 'Cameras', query);
-    return withTileNames(homey, query, logged(app, 'Cameras state failed:', () => app.cameras.getState(idList(query.deviceIds))));
-  },
+  ...tileStateRoute('Cameras', (app, ids) => app.cameras.getState(ids)),
 
   /** A snapshot as base64, for a widget that can't load `/api/image/<id>` itself. */
   async getSnapshot({ homey, query }: {
