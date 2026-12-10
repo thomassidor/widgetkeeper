@@ -3,6 +3,7 @@ import type Homey from 'homey';
 import ForecastCache from './forecastCache.js';
 import { shownTemperatureScale } from './temperatureUnit.js';
 import Timings from './Timings.js';
+import { userAgent } from './userAgent.js';
 
 // MET's icons, shipped with the widget. Relative to the compiled lib/ (and to lib/ in the tests).
 const ICON_DIR = new URL('../widgets/weather/public/icons/', import.meta.url);
@@ -111,7 +112,7 @@ export default class WeatherService {
   /** One request to MET (the key is `lat,lon`): a 304 only moves the expiry. Throws on failure (`ForecastCache` keeps the last one). */
   private async fetchForecast(key: string, stale: Cached | null): Promise<Cached> {
     const headers: Record<string, string> = {
-      'User-Agent': `Widgetkeeper/${this.homey.manifest?.version ?? '0'} github.com/thomassidor/widgetkeeper`,
+      'User-Agent': userAgent(this.homey),
       Accept: 'application/json',
     };
     if (stale?.lastModified) headers['If-Modified-Since'] = stale.lastModified;

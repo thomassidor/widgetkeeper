@@ -1,4 +1,5 @@
 import type Homey from 'homey';
+import { userAgent } from './userAgent.js';
 
 const FETCH_TIMEOUT = 10e3;
 /** How long an address's answer is kept. */
@@ -78,7 +79,7 @@ export default class FrameCheck {
 
   private async read(url: URL): Promise<FrameAnswer> {
     const headers = {
-      'User-Agent': `Widgetkeeper/${this.homey.manifest?.version ?? '0'} github.com/thomassidor/widgetkeeper`,
+      'User-Agent': userAgent(this.homey),
       Accept: 'text/html,application/xhtml+xml,*/*;q=0.8',
     };
     const signal = AbortSignal.timeout(FETCH_TIMEOUT);

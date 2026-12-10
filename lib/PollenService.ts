@@ -3,6 +3,7 @@ import ForecastCache from './forecastCache.js';
 import { localHour } from './heatmap.js';
 import { POLLEN_TYPES, pollenLevel, uvLevel, type PollenType } from './pollenLevels.js';
 import Timings from './Timings.js';
+import { userAgent } from './userAgent.js';
 
 const MINUTE = 60e3;
 /** CAMS' pollen forecast is made once a day and UV changes by the hour, so an hour old is fresh enough. */
@@ -76,7 +77,7 @@ export default class PollenService {
   private async fetchPollen(key: string): Promise<Cached> {
     const [lat, lon, timeZone] = key.split(',');
     const headers = {
-      'User-Agent': `Widgetkeeper/${this.homey.manifest?.version ?? '0'} github.com/thomassidor/widgetkeeper`,
+      'User-Agent': userAgent(this.homey),
       Accept: 'application/json',
     };
     const signal = AbortSignal.timeout(FETCH_TIMEOUT);
