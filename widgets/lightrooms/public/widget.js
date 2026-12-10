@@ -143,16 +143,11 @@
     }
 
     /** Sends one light's change; a failure shakes the room or the row (`item`) and shows a message. */
-    async function send(item, d, change) {
-      if (!opts.onSet) return;
-      try {
-        await opts.onSet(d.id, change);
-      } catch (err) {
-        console.error(err);
-        lights.forget(d);
+    function send(item, d, change) {
+      return lights.send(d, change, opts.onSet, () => {
         shake(item.id);
         setMessage(t('failed', { name: names.name(d.id, d.name) }), true);
-      }
+      });
     }
 
     function shake(id) {
@@ -163,21 +158,13 @@
     /** A tap on a room's switch or a light's row: turns all its lights off when any is on, else all on. */
     function toggle(id) {
       const item = itemOf(id);
-      if (!item || names.renaming) return;
-      const on = !itemOn(item);
-      lights.hopeOnOff(item, on);
-      render();
-      for (const d of item.members) send(item, d, { onoff: on });
+      if (item && !names.renaming) lights.toggle(item, (d, change) => send(item, d, change));
     }
 
     /** The bar was let go at `x` (0–1): the brightness of the light, or of every light in the room. */
     function commit(id, x) {
       const item = itemOf(id);
-      if (!item) return;
-      const value = level(x);
-      lights.hopeLevel(item, value);
-      render();
-      for (const d of item.members) send(item, d, { dim: value });
+      if (item) lights.setLevel(item, level(x), (d, change) => send(item, d, change));
     }
 
     /** Whether a light has the chip (colour or colour temperature), which opens the swatches. */
