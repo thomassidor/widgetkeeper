@@ -33,11 +33,7 @@ window.mountCustomWidget = function (Homey, { root, frame }) {
 
   /** A route's `{ok: false, reason}` as a thrown error the widget can explain. */
   async function call(method, path, body) {
-    const res = await Homey.api(method, path, body);
-    if (res && res.ok === false) {
-      throw Object.assign(new Error(res.reason || 'failed'), { reason: res.reason });
-    }
-    return res;
+    return window.WidgetkeeperKit.refused(await Homey.api(method, path, body));
   }
 
   /**

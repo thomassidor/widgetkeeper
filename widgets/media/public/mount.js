@@ -74,7 +74,7 @@ window.mountMediaWidget = function (Homey, { root, frame }) {
     onButton: async (id) => {
       const res = await Homey.api('POST', '/button', { deviceId, id });
       // No usable API key: the widget says what to do (see the app settings).
-      if (res && res.ok === false) throw Object.assign(new Error(res.reason), { reason: res.reason });
+      window.WidgetkeeperKit.refused(res);
     },
     onArt: () => Homey.api('GET', `/art?deviceId=${encodeURIComponent(deviceId)}`),
     onReport: (text) => { Homey.api('POST', '/report', { text }).catch(() => {}); },
