@@ -73,23 +73,8 @@
    */
   function createElectricityWidget(root, opts = {}) {
     const locale = opts.locale || navigator.language || 'da-DK';
-    const t = (key, tokens) => {
-      let s = null;
-      try { s = opts.t ? opts.t(`electricity.${key}`, tokens) : null; } catch (err) { /* fall back */ }
-      if (!s || s === `electricity.${key}`) {
-        s = DEFAULT_STRINGS[key] || key;
-        for (const [k, v] of Object.entries(tokens || {})) s = s.replace(`__${k}__`, v);
-      }
-      return s;
-    };
-    const nfCache = {};
-    const nf = (v, d) => {
-      const key = d == null ? 'int' : d;
-      nfCache[key] = nfCache[key] || new Intl.NumberFormat(locale, d == null
-        ? { maximumFractionDigits: 0 }
-        : { minimumFractionDigits: d, maximumFractionDigits: d });
-      return nfCache[key].format(v);
-    };
+    const t = window.WidgetkeeperKit.translator('electricity', DEFAULT_STRINGS, opts);
+    const nf = C.numberFormatter(locale);
     // Negative power (solar export) gets a real minus sign: −1,5k.
     const kW = v => C.compactNumber(nf, v);
     const watts = v => (v < 0 ? '−' + nf(-v) : nf(v));
