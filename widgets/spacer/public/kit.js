@@ -1992,7 +1992,7 @@
     applySurface, WIDGET_MOUNTS, WIDGET_DEPS, loadWidgets,
     openVideoStream, playCameraStream, STREAM_NEXT_MS, STREAM_LAST_MS,
     icons: ICONS, lights: LIGHTS, TIGHT_UNITS, KEY_PROBLEMS, COLORS, scaled, formatNumber, formatValue, decimalsSetting, valueGlyph, undoTextZoom, el, setMask, tileNames, timeFormatter,
-    getTimeFormat, setTimeFormat, wireTimeFormat, setTileShadow, takeTileShadow, wireTileShadow, uses12Hours, clockTime, hourLabel, smoothValues,
+    getTimeFormat, setTimeFormat, wireTimeFormat, takeTileShadow, wireTileShadow, uses12Hours, clockTime, hourLabel, smoothValues,
     formatSince, baseTitle, lowestSlot, parseSpan, timeSpan, isTimeSpan, sixHourLog, spanSetting, slotId, wireFrame, wireRefresh, wireHaptic, pressGuard, markOffline, getDeviceIds, wireTileNames, touchGuard, onTap, messageLine, wireDeviceState,
     onDeviceNames, temperatureIn, colorStyle, applyColors, isCustomColor, customInk, paintColor, sound, optimistic, shake, translator, heightReporter, svgIcon, wireBar, roomTiles, knownValue, okRange, okLevel, batteryLevel, batteryFill, batteryGlyph,
   };

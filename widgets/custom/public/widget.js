@@ -26,7 +26,6 @@
     on: 'On',
     off: 'Off',
     setFailed: 'Could not change __name__.',
-    noValue: 'No value picked',
     noReady: 'Pick a ready-made component for the repeater.',
     noKey: 'For this, add an API key in the app settings.',
     keyScope: 'The API key may not do this (Flows or Variables).',
@@ -177,7 +176,6 @@
     }
     return { color, tint, hidden, icon };
   }
-  window.customLookOf = lookOf;
 
   /** A part's background: its `style`, or as kept before it had one (`tile: false`; text and icons none). */
   function styleOf(part) {
@@ -265,7 +263,6 @@
     rename(copy);
     return copy;
   }
-  window.customBindPart = bindPart;
 
   /**
    * A part's key in the widget's own maps (values hoped for, states, pages, calculated values): its id, and for a

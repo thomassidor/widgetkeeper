@@ -1041,7 +1041,6 @@ textarea.wd-input { width: 100%; resize: vertical; }
 .wd-sync-status:empty { display: none; }
 
 /* ---- The Widget Builder (dashboard-builder.js): the front page's designs, and the builder ---------------------------- */
-.wdb-front { margin-top: 28px; }
 /* The top grid's 12 columns and 16 px rows (dashboard-builder.js sets them), each block inset 2 px, so 4 px between them. */
 .wdb-art { display: grid !important; grid-template-columns: repeat(12, 1fr); grid-template-rows: repeat(var(--rows, 9), 1fr); gap: 0; padding: 8px; }
 .wdb-thumb { margin: 2px; border-radius: 4px; background: color-mix(in srgb, var(--wd-text) 18%, transparent); min-height: 0; }
@@ -1235,12 +1234,6 @@ textarea.wd-input { width: 100%; resize: vertical; }
 .wdb-source { display: grid; gap: 6px; min-width: 0; }
 .wdb-ref { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) auto; gap: 6px; align-items: start; padding: 6px 0; border-bottom: 1px solid var(--wd-line); }
 .wdb-ref-key { font-weight: 700; padding-top: 8px; font-variant-numeric: tabular-nums; }
-.wdb-rule-of { display: grid; gap: 6px; margin-top: 10px; }
-.wdb-action { display: grid; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--wd-line); }
-.wdb-action-head { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) auto; gap: 6px; align-items: center; }
-.wdb-colour { width: 100%; height: 36px; padding: 2px; border: 1px solid var(--wd-line); border-radius: 8px; background: var(--wd-tile); cursor: pointer; }
-.wdb-remove { align-self: flex-start; }
-.wdb-end { margin-top: 12px; gap: 8px; flex-wrap: wrap; align-items: center; }
 /* Add …: quiet, at the start of its line, with a plus, under what it adds to. */
 .wdb-add { align-self: flex-start; justify-content: flex-start; gap: 6px; padding-left: 8px; }
 .wdb-add svg { width: 16px; height: 16px; }
@@ -1617,8 +1610,6 @@ label.wdb-input-opt { cursor: pointer; }
 }
 
 /* ---- Contexts (1.5.0): the storyboard (the user's pick, layout C of `temp/moments-mockup.html`) --------------------- */
-.wdb-cxdes { flex: none; }
-.wdb-cxdes .wd-seg-option { font-size: 13px; line-height: 18px; }
 .wdb.wdb-cx { grid-template-columns: minmax(0, 1fr) auto; }
 .wdb-cx-main { padding: 16px 18px 24px; min-width: 0; overflow: auto; background: var(--wd-bg); }
 .wdb-cx-lead { margin: 0 0 14px; max-width: 980px; }

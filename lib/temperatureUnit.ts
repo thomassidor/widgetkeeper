@@ -72,12 +72,6 @@ export function convertTemperature(value: number, from: TemperatureScale, to: Te
   return to === 'f' ? value * 9 / 5 + 32 : (value - 32) * 5 / 9;
 }
 
-/** A temperature difference (a step, a margin) from one scale in another: no offset. */
-export function convertTemperatureStep(value: number, from: TemperatureScale, to: TemperatureScale): number {
-  if (from === to) return value;
-  return to === 'f' ? value * 9 / 5 : value * 5 / 9;
-}
-
 /** Rounded to 3 decimals, so a conversion doesn't show as 69.80000000000001 in an answer. */
 const tidy = (v: number) => Math.round(v * 1000) / 1000;
 

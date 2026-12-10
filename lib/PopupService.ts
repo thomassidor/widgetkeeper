@@ -490,7 +490,7 @@ export default class PopupService {
       throw new Error(`${this.homey.__('popups.pictureBadUrl') || 'Not a picture address'}: ${address.slice(0, 100)}`);
     }
     if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error(`${this.homey.__('popups.pictureBadUrl') || 'Not a picture address'}: ${url.protocol}`);
-    const signal = typeof AbortSignal?.timeout === 'function' ? AbortSignal.timeout(FETCH_TIMEOUT) : undefined;
+    const signal = AbortSignal.timeout(FETCH_TIMEOUT);
     let res: Response;
     try {
       res = await fetch(url, { signal });

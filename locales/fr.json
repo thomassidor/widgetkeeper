@@ -2098,7 +2098,6 @@
     "on": "Allumé",
     "off": "Éteint",
     "setFailed": "Impossible de modifier __name__.",
-    "noValue": "Aucune valeur choisie",
     "noKey": "Pour cela, ajoutez une clé API dans les réglages de l'app.",
     "keyScope": "La clé API n'y est pas autorisée (Flows ou Variables).",
     "keyInvalid": "La clé API n'a pas été acceptée.",

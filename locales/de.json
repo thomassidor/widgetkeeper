@@ -2098,7 +2098,6 @@
     "on": "Ein",
     "off": "Aus",
     "setFailed": "__name__ konnte nicht geändert werden.",
-    "noValue": "Kein Wert gewählt",
     "noKey": "Füge dafür einen API-Schlüssel in den App-Einstellungen hinzu.",
     "keyScope": "Der API-Schlüssel darf das nicht (Flows oder Variablen).",
     "keyInvalid": "Der API-Schlüssel wurde nicht akzeptiert.",

@@ -2098,7 +2098,6 @@
     "on": "On",
     "off": "Off",
     "setFailed": "Could not change __name__.",
-    "noValue": "No value picked",
     "noKey": "For this, add an API key in the app settings.",
     "keyScope": "The API key may not do this (Flows or Variables).",
     "keyInvalid": "The API key was not accepted.",

@@ -1,10 +1,10 @@
 import type { App } from 'homey';
 import type WidgetkeeperApp from './app.js';
 import { deviceNamesState, setDeviceNames } from './lib/deviceNames.js';
-import { KeyError, scopesAllow, type KeyUse } from './lib/PersonalApiKey.js';
+import { scopesAllow, type KeyUse } from './lib/PersonalApiKey.js';
 import { setTimeFormat, timeFormatOf } from './lib/timeFormat.js';
 import { homeyTemperatureScale, setTemperatureUnit, shownTemperatureScale, temperatureUnitOf } from './lib/temperatureUnit.js';
-import { idList, requireId } from './lib/widgetApi.js';
+import { idList, keyResult, requireId } from './lib/widgetApi.js';
 import { MAX_DASHBOARDS, MAX_SECTIONS, MAX_WIDGETS } from './lib/WebDashboardService.js';
 import { autocompleteKeyUse, callWidgetRoute, pageKeyUse, type WidgetApis } from './lib/widgetRoutes.js';
 import adaptive from './widgets/adaptive/api.js';
@@ -53,16 +53,6 @@ function assertWebSession(app: WidgetkeeperApp, query: Record<string, string> | 
 }
 
 /** No password, or a browser signed in with it, or a screen added with it (`WebScreens`). */
-/** `{ok: true, ...}`, or `{ok: false, reason}` when the stored key is missing, too narrow or refused. */
-async function keyAnswer<T extends object>(fn: () => Promise<T>): Promise<({ ok: true } & T) | { ok: false, reason: string }> {
-  try {
-    return { ok: true, ...(await fn()) };
-  } catch (err) {
-    if (err instanceof KeyError) return { ok: false, reason: err.reason };
-    throw err;
-  }
-}
-
 function signedIn(app: WidgetkeeperApp, query: Record<string, string> | undefined) {
   return !app.webPassword.isSet || app.webPassword.check(query?.session) || !!app.webScreens?.checkSession(query?.session);
 }
@@ -379,7 +369,7 @@ const api = {
   async getWebSyncHomey({ homey, query }: { homey: Homey, query?: Record<string, string> }) {
     const app = homey.app as WidgetkeeperApp;
     assertWebSession(app, query);
-    return keyAnswer(async () => ({ dashboards: await app.webSync.homeyDashboards() }));
+    return keyResult(app, 'Web sync dashboards', async () => ({ dashboards: await app.webSync.homeyDashboards() }));
   },
 
   /**
@@ -391,7 +381,7 @@ const api = {
     assertWebSession(app, query);
     const id = params?.id || '';
     if (body?.homeyId === undefined && app.webSync.status()[id]) return { ok: true, link: app.webSync.setPrefer(id, body?.prefer) };
-    return keyAnswer(() => app.webSync.link(id, body ?? {}));
+    return keyResult(app, 'Web sync link', () => app.webSync.link(id, body ?? {}));
   },
 
   /** Sync now (`?ifOlder=<seconds>`: only when the last sync is older, as when a dashboard is opened): the `LastSync`. */

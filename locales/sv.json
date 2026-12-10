@@ -2098,7 +2098,6 @@
     "on": "På",
     "off": "Av",
     "setFailed": "Kunde inte ändra __name__.",
-    "noValue": "Inget värde valt",
     "noKey": "Lägg till en API-nyckel i appinställningarna för detta.",
     "keyScope": "API-nyckeln får inte göra detta (Flows eller Variabler).",
     "keyInvalid": "API-nyckeln godtogs inte.",
