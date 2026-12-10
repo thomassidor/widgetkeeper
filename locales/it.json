@@ -2098,7 +2098,6 @@
     "on": "Acceso",
     "off": "Spento",
     "setFailed": "Impossibile modificare __name__.",
-    "noValue": "Nessun valore scelto",
     "noKey": "Per questo, aggiungi una chiave API nelle impostazioni dell'app.",
     "keyScope": "La chiave API non può farlo (Flow o Variabili).",
     "keyInvalid": "La chiave API non è stata accettata.",

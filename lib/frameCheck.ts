@@ -81,7 +81,7 @@ export default class FrameCheck {
       'User-Agent': `Widgetkeeper/${this.homey.manifest?.version ?? '0'} github.com/thomassidor/widgetkeeper`,
       Accept: 'text/html,application/xhtml+xml,*/*;q=0.8',
     };
-    const signal = typeof AbortSignal?.timeout === 'function' ? AbortSignal.timeout(FETCH_TIMEOUT) : undefined;
+    const signal = AbortSignal.timeout(FETCH_TIMEOUT);
     try {
       const res = await fetch(url, { headers, signal });
       // Only the headers are wanted.

@@ -2098,7 +2098,6 @@
     "on": "Tændt",
     "off": "Slukket",
     "setFailed": "Kunne ikke ændre __name__.",
-    "noValue": "Ingen værdi valgt",
     "noKey": "Tilføj en API-nøgle i appindstillingerne til dette.",
     "keyScope": "API-nøglen må ikke gøre dette (Flows eller Variabler).",
     "keyInvalid": "API-nøglen blev ikke accepteret.",

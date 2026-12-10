@@ -170,7 +170,6 @@ interface Window {
     getTimeFormat: () => 'auto' | '24' | '12',
     setTimeFormat: (value: unknown) => boolean,
     wireTimeFormat: (Homey: any, changed?: () => void) => void,
-    setTileShadow: (on: unknown) => void,
     takeTileShadow: (res: unknown) => void,
     wireTileShadow: (Homey: any) => void,
     uses12Hours: (locale?: string, timeFormat?: unknown) => boolean,
@@ -250,13 +249,11 @@ interface Window {
   createFlowsWidget:(root: HTMLElement, opts?: object) => any;
   createShortcutsWidget:(root: HTMLElement, opts?: object) => any;
   createCustomWidget:(root: HTMLElement, opts?: object) => any;
-  /** The Widget Builder's rule check and look (lib/customDesigns.ts' twins), for the tests and the builder page. */
+  /** The Widget Builder's rule check (lib/customDesigns.ts' twin), for the tests and the builder page. */
   customRuleHolds: (rule: any, value: unknown) => boolean;
   customYesNoWords: [string[], string[]];
-  customLookOf: (part: any, value: unknown, flow: any, valueOf?: (source: any) => unknown) => { color: string | null, tint: boolean, hidden: boolean };
   customFormula: (src: string) => ((inputs: Record<string, number>) => number) | null;
   customHtmlDoc: (html: string, look: { dark: boolean, ink: string, font: string }) => string;
-  customBindPart: (part: any, deviceId: string, prefix: string) => any;
   createPriceWidget: (root: HTMLElement, opts?: object) => any;
   electricityPriceLevel: (price: number | null, prices: (number | null)[]) => 'low' | 'medium' | 'high' | null;
   createTimersWidget: (root: HTMLElement, opts?: object) => any;

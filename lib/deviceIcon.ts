@@ -149,7 +149,7 @@ function isRepeat(err: unknown) {
 
 async function fetchSvg(url: string): Promise<string> {
   if (typeof fetch !== 'function') throw new Error('No fetch');
-  const res = await fetch(url, typeof AbortSignal?.timeout === 'function' ? { signal: AbortSignal.timeout(FETCH_TIMEOUT) } : undefined);
+  const res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const svg = await res.text();
   if (!svg.includes('<svg')) throw new Error('Not an SVG');

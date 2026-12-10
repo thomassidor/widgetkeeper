@@ -21,7 +21,6 @@ export const GRID_STEP = 3;
 const OLD_COLUMNS = 4;
 /** A container's fine grid: 12 columns of 8 px rows. */
 export const FINE_COLUMNS = 12;
-export const FINE_ROW_PX = 8;
 export const MAX_DESIGNS = 50;
 /** Every part of one of a design's canvases (Default, each context), the parts inside containers too. */
 export const MAX_PARTS = 80;
@@ -77,8 +76,6 @@ export type PartKind = typeof PART_KINDS[number];
 export const SLOT_KINDS: readonly PartKind[] = ['switch', 'slider', 'stepper', 'choice', 'sparkline', 'icon'];
 /** The kinds that may show or change a Homey variable instead of a device value. */
 export const VARIABLE_KINDS: readonly PartKind[] = ['slider', 'stepper', 'choice', 'variable'];
-/** The kinds that change something when used: a device (`slot`), a variable, a Flow or the tap trigger. */
-export const CONTROL_KINDS: readonly PartKind[] = ['switch', 'button', 'slider', 'stepper', 'choice', 'variable'];
 
 /**
  * Flow inputs (2026-11-25): named values Flows set, app-wide, each of one type. A component's setting may follow one
@@ -197,8 +194,6 @@ export const ICON_KINDS: readonly PartKind[] = ['switch', 'button', 'state', 'ri
 export const SCALE_KINDS: readonly PartKind[] = ['shape', 'text', 'icon', 'bar', 'arc'];
 export type ColorScale = { src?: Source, min?: number, max?: number, stops: TileColor[] };
 export const DEVICE_ICON_KINDS: readonly PartKind[] = ['switch', 'icon', 'repeat'];
-/** The kinds with a press setting (a tap, a second tap to confirm, a hold): a button, a switch, any tapped component. */
-export const PRESS_KINDS: readonly PartKind[] = ['button', 'switch'];
 /** A repeater's order: by name, or by value, lowest or highest first. */
 export const REPEAT_SORTS = ['name', 'up', 'down'] as const;
 
@@ -937,8 +932,8 @@ export function readPart(v: unknown, where: 'top' | 'grid' | 'free' = 'top'): Pa
   if (bind) p.bind = bind;
   if (Number.isInteger(r.page) && r.page >= 0 && r.page < MAX_PAGES) p.page = r.page;
   if (TEXT_KINDS.includes(kind)) {
-    // A Text's own colour was its text's before it had a text colour.
-    const ink = color(r.textColor) ?? (kind === 'text' ? color(r.color) : null);
+    // A Text's own colour was its text's before it had a text colour; a Post-it's is its paper.
+    const ink = color(r.textColor) ?? (kind === 'text' && p.style !== 'postit' ? color(r.color) : null);
     if (ink) p.textColor = ink;
     // A Text's own colour is a Post-it's paper only.
     if (kind === 'text' && p.style !== 'postit') p.color = null;

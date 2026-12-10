@@ -79,7 +79,7 @@ export default class PollenService {
       'User-Agent': `Widgetkeeper/${this.homey.manifest?.version ?? '0'} github.com/thomassidor/widgetkeeper`,
       Accept: 'application/json',
     };
-    const signal = typeof AbortSignal?.timeout === 'function' ? AbortSignal.timeout(FETCH_TIMEOUT) : undefined;
+    const signal = AbortSignal.timeout(FETCH_TIMEOUT);
     const res = await fetch(pollenUrl({ lat: Number(lat), lon: Number(lon) }, timeZone), { headers, signal });
     this.forecast.lastStatus = `${res.status} at ${new Date().toISOString()}`;
     if (!res.ok) throw new Error(`Open-Meteo air quality: HTTP ${res.status}`);

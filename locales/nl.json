@@ -2098,7 +2098,6 @@
     "on": "Aan",
     "off": "Uit",
     "setFailed": "Kon __name__ niet wijzigen.",
-    "noValue": "Geen waarde gekozen",
     "noKey": "Voeg hiervoor een API-sleutel toe in de app-instellingen.",
     "keyScope": "De API-sleutel mag dit niet (Flows of Variabelen).",
     "keyInvalid": "De API-sleutel werd niet geaccepteerd.",

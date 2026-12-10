@@ -2098,7 +2098,6 @@
     "on": "Wł.",
     "off": "Wył.",
     "setFailed": "Nie udało się zmienić __name__.",
-    "noValue": "Nie wybrano wartości",
     "noKey": "W tym celu dodaj klucz API w ustawieniach aplikacji.",
     "keyScope": "Klucz API nie może tego zrobić (Flow lub zmienne).",
     "keyInvalid": "Klucz API nie został zaakceptowany.",

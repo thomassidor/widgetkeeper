@@ -2098,7 +2098,6 @@
     "on": "켜짐",
     "off": "꺼짐",
     "setFailed": "__name__을(를) 변경하지 못했습니다.",
-    "noValue": "값이 선택되지 않음",
     "noKey": "이를 위해 앱 설정에서 API 키를 추가하세요.",
     "keyScope": "API 키에 이 권한이 없습니다(Flow 또는 변수).",
     "keyInvalid": "API 키가 승인되지 않았습니다.",

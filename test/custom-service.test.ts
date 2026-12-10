@@ -1090,6 +1090,8 @@ describe("the normal widgets' options (2026-11-24, the user's review of the styl
     expect(['body', 'heading', 'small', 'large', 'display', 'x'].map(size => text({ size }).size)).toEqual(['small', 'default', 'small', 'large', 'display', 'small']);
     expect([text({ overflow: 'scroll' }).overflow, text({ overflow: 'wrap' }).overflow, text({ muted: true }).muted]).toEqual(['scroll', undefined, true]);
     expect([text({ style: 'postit', color: 'pink' }).color, text({ style: 'tile', color: 'pink' }).color]).toEqual(['pink', null]);
+    // The paper isn't the text's colour, so a Post-it changed to a tile doesn't write in it.
+    expect([text({ style: 'postit', color: 'pink' }).textColor, text({ style: 'tile', color: 'pink' }).textColor]).toEqual([undefined, 'pink']);
     // A Post-it is a Text's only.
     expect(readPart(part('c', 'switch', { style: 'postit' }))!.style).toBe('tile');
   });

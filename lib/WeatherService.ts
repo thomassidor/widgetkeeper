@@ -116,7 +116,7 @@ export default class WeatherService {
     };
     if (stale?.lastModified) headers['If-Modified-Since'] = stale.lastModified;
     const [lat, lon] = key.split(',');
-    const signal = typeof AbortSignal?.timeout === 'function' ? AbortSignal.timeout(FETCH_TIMEOUT) : undefined;
+    const signal = AbortSignal.timeout(FETCH_TIMEOUT);
     const res = await fetch(`${FORECAST_URL}?lat=${lat}&lon=${lon}`, { headers, signal });
     this.forecast.lastStatus = `${res.status} at ${new Date().toISOString()}`;
     const expires = expiry(res.headers.get('expires'));
