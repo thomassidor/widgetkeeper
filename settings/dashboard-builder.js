@@ -2265,7 +2265,7 @@
      * pages), and other apps' (web dashboards only: the page runs them, `foreignEmbed()`).
      */
     const embeddable = type => !!wd.appWidget(type) || Object.prototype.hasOwnProperty.call(window.WidgetkeeperKit.WIDGET_MOUNTS, type);
-    /** Parts with new ids throughout (`rename`), their `{part}` references following them (freshCopy()'s). */
+    /** Parts with new ids throughout (`rename`), their `{part}` references following them. */
     function renamedParts(parts, rename) {
       const ids = new Map();
       const collect = (x) => { ids.set(x.id, rename(x.id)); for (const k of x.parts || []) collect(k); };
@@ -3337,20 +3337,11 @@
       placeKids({ name: ctx.inputName || name, w: r.w, h: made.h || r.h, kids: made.kids, box: made.box, top: r.top || !made.kids.length, select: made.select }, drop);
     }
 
-    /** A copy of a part with new ids (a container's parts too). */
-    function freshCopy(part) {
-      // New ids throughout, its `{part}` references to its own parts following them (lib/customDesigns.ts' renewIds()).
-      const ids = new Map();
-      const collect = (x) => { ids.set(x.id, partId()); for (const k of x.parts || []) collect(k); };
-      collect(part);
-      const walk = (x, key) => {
-        if (typeof x === 'string') return (key === 'id' || key === 'part') && ids.has(x) ? ids.get(x) : x;
-        if (Array.isArray(x)) return x.map(y => walk(y, ''));
-        if (x && typeof x === 'object') return Object.fromEntries(Object.entries(x).map(([k, y]) => [k, walk(y, k)]));
-        return x;
-      };
-      return walk(clone(part), '');
-    }
+    /**
+     * A copy of a part with new ids (a container's parts too), its `{part}` references to its own parts following them
+     * (lib/customDesigns.ts' renewIds()).
+     */
+    const freshCopy = part => renamedParts([part], () => partId())[0];
 
     /** The ready-made of your own a linked instance follows, or null when it's gone. */
     function sourceOf(p) {
@@ -3965,44 +3956,20 @@
 
     /** A list from `/web/designs/pick` (Flows, variables): the current one's name, a search and the rows. */
     function listPicker(what, current, picked, noneLabel) {
-      const wrap = el('div', 'wd-picker');
       const known = what === 'flow' && current && b.state && b.state.flows && b.state.flows[current];
       const knownVar = what === 'variable' && current && b.state && b.state.variables && b.state.variables[current];
       const knownImage = what === 'image' && current && b.imageNames && b.imageNames[current];
       const label = known && known.name ? known.name : knownVar && knownVar.name ? knownVar.name : knownImage || (current ? current : (noneLabel || t('choose')));
-      const head = el('div', 'wd-row');
-      const pick = button('wd-btn wd-choice', label, () => toggle());
-      head.append(pick);
-      if (current) head.append(button('wd-btn quiet small', t('clear'), () => picked(null)));
-      const search = el('input', 'wd-input');
-      search.type = 'search';
-      search.placeholder = t('search');
-      const list = el('div', 'wd-options');
-      wrap.append(head);
-      let open = false;
-      let seq = 0;
-      const load = async () => {
-        const mine = ++seq;
-        try {
-          const items = await request('POST', '/web/designs/pick', { what, query: search.value });
-          if (mine !== seq) return;
-          list.textContent = '';
-          for (const item of items || []) {
-            if (item.hint || item.id === 'none') { list.append(el('p', 'wd-muted', item.name)); continue; }
-            const r = button(`wd-option${item.id === current ? ' on' : ''}`, '', () => picked(item));
-            r.append(el('span', 'wd-option-name', item.name));
-            if (item.description) r.append(el('span', 'wd-muted', item.description));
-            list.append(r);
-          }
-        } catch (err) { list.textContent = ''; list.append(el('p', 'wd-muted', t('loadFailed'))); }
-      };
-      let timer = null;
-      search.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(load, 200); });
-      const toggle = () => {
-        open = !open;
-        if (open) { wrap.append(search, list); load(); search.focus(); } else { search.remove(); list.remove(); }
-      };
-      return wrap;
+      return wd.searchPicker({
+        label: () => label,
+        chosen: () => !!current,
+        onClear: () => picked(null),
+        // The app's `none` row only says something (no variables, no key).
+        fetch: async query => ((await request('POST', '/web/designs/pick', { what, query })) || []).map(item => (item.id === 'none' ? { ...item, hint: true } : item)),
+        onPick: item => picked(item),
+        isCurrent: item => item.id === current,
+        debounce: 200,
+      });
     }
 
     /**
@@ -4491,16 +4458,9 @@
 
     /** A repeater: which devices (a capability, a room), which of them show, and how. */
     function repeatRows(body, p) {
-      const caps = new Map();
-      const zones = new Map();
-      for (const d of b.devices || []) {
-        if (d.id === 'log') continue; // apps' logs aren't devices
-        for (const c of d.caps) if (!caps.has(c.id)) caps.set(c.id, c.title || c.id);
-        if (d.zone && d.zone.id) zones.set(d.zone.id, d.zone.name);
-      }
-      const byTitle = m => [...m].sort((x, y) => String(x[1]).localeCompare(String(y[1])));
-      body.append(row(t('builderRepeatCap'), selectOf([['', t('choose')], ...byTitle(caps).map(([id, title]) => [id, `${title} (${id})`])], p.capability || '', v => change(() => { if (v) p.capability = v; else delete p.capability; })), t('builderRepeatCapHint')));
-      body.append(row(t('builderRepeatZone'), selectOf([['', t('builderEverywhere')], ...byTitle(zones)], p.zone || '', v => change(() => { if (v) p.zone = v; else delete p.zone; }))));
+      const { caps, zones } = capsAndZones();
+      body.append(row(t('builderRepeatCap'), selectOf([['', t('choose')], ...caps], p.capability || '', v => change(() => { if (v) p.capability = v; else delete p.capability; })), t('builderRepeatCapHint')));
+      body.append(row(t('builderRepeatZone'), selectOf([['', t('builderEverywhere')], ...zones], p.zone || '', v => change(() => { if (v) p.zone = v; else delete p.zone; }))));
       body.append(checkRow(t('builderRepeatOnly'), !!p.test, v => change(() => { if (v) p.test = { op: 'is', value: 'on' }; else delete p.test; }, { preview: false })));
       if (p.test) {
         const two = el('div', 'wdb-two');

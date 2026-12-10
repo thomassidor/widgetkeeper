@@ -452,15 +452,21 @@
       return current.capabilityId !== undefined && current.capabilityId === item.capabilityId && current.value === item.value;
     }
 
-    /** An autocomplete setting: the choice, and a search through the app's own listener (with the draft's settings). */
-    function autocompletePicker(def, s, draft, changed = () => {}) {
+    /**
+     * A choice with a search under it (an autocomplete setting's, the Widget Builder's Flows, variables and pictures):
+     * the head is `label()` and Clear (`onClear`, while `chosen()`), a tap opens the search; `fetch(query)` gives the
+     * rows, `onPick(item)` takes one, `isCurrent(item)` ticks it. A `hint` row only says something (`Pick a device
+     * first`, `12 more: keep typing`).
+     * @param {{ label: () => string, chosen: () => boolean, onClear: () => void, fetch: (query: string) => Promise<any[]>,
+     *   onPick: (item: any) => void, isCurrent?: (item: any) => boolean, debounce?: number }} opts
+     */
+    function searchPicker({ label, chosen, onClear, fetch, onPick, isCurrent = () => false, debounce = 250 }) {
       const wrap = el('div', 'wd-picker');
       const head = el('div', 'wd-row');
       const pick = button('wd-btn wd-choice', '', () => toggle());
       const clear = button('wd-btn quiet small', t('clear'), () => {
-        draft.settings[s.id] = null;
-        label();
-        changed();
+        onClear();
+        relabel();
       });
       head.append(pick, clear);
       const search = el('input', 'wd-input');
@@ -468,39 +474,29 @@
       search.placeholder = t('search');
       const list = el('div', 'wd-options');
       wrap.append(head);
-      const label = () => {
-        const v = draft.settings[s.id];
-        pick.textContent = v && v.name ? v.name : t('choose');
-        clear.hidden = !v;
+      const relabel = () => {
+        pick.textContent = label();
+        clear.hidden = !chosen();
       };
-      label();
+      relabel();
       let open = false;
       let seq = 0;
       let timer = null;
       const load = async () => {
         const mine = ++seq;
         try {
-          // The page's key goes along: the Smart Stack's dashboards are read with the app's stored key. Another app's
-          // autocomplete is Homey's to ask that app (it needs a key with full access, as Homey's list of them does).
-          const items = def.app
-            ? await homeyRequest('GET', `/manager/dashboards/appwidget/${encodeURIComponent(def.type)}/autocomplete?${bracketQuery(new URLSearchParams({ settingId: s.id, query: search.value }), draft.settings, 'settings')}`)
-            : await request('POST', '/web/autocomplete', { type: def.type, setting: s.id, query: search.value, settings: draft.settings, key: wd.key });
+          const items = await fetch(search.value);
           if (mine !== seq) return;
           list.textContent = '';
           if (!items || !items.length) list.append(el('p', 'wd-hint', t('nothingFound')));
-          const current = draft.settings[s.id];
           for (const item of items || []) {
-            // A row that only says something (`hintRow()`): `Pick a device first`, `12 more: keep typing`.
             if (item.hint) {
               list.append(el('p', 'wd-hint', item.description || item.name));
               continue;
             }
             const row = button('wd-option', '', () => {
-              const chosen = {};
-              for (const k in item) if (k !== 'image') chosen[k] = item[k];
-              draft.settings[s.id] = chosen;
-              label();
-              changed();
+              onPick(item);
+              relabel();
               toggle(false);
             });
             if (item.image) {
@@ -513,7 +509,7 @@
             text.append(el('span', 'wd-option-name', item.name));
             if (item.description) text.append(el('span', 'wd-hint', item.description));
             row.append(text);
-            if (isChosen(current, item)) {
+            if (isCurrent(item)) {
               row.classList.add('current');
               row.setAttribute('aria-current', 'true');
               const mark = icon('check');
@@ -530,7 +526,7 @@
       };
       search.addEventListener('input', () => {
         clearTimeout(timer);
-        timer = setTimeout(load, 250);
+        timer = setTimeout(load, debounce);
       });
       // The arrows go from the search to the rows and between them, Enter in the search takes the first (a row is a
       // button: Enter on one presses it), Escape on a row goes back to the search.
@@ -577,6 +573,27 @@
       return wrap;
     }
 
-    Object.assign(wd, { autocompletePicker, chooseDevices, chooseValue, devicePicker, valueDevices, valuePicker, isChosen });
+    /** An autocomplete setting: the choice, and a search through the app's own listener (with the draft's settings). */
+    function autocompletePicker(def, s, draft, changed = () => {}) {
+      return searchPicker({
+        label: () => { const v = draft.settings[s.id]; return v && v.name ? v.name : t('choose'); },
+        chosen: () => !!draft.settings[s.id],
+        onClear: () => { draft.settings[s.id] = null; changed(); },
+        // The page's key goes along: the Smart Stack's dashboards are read with the app's stored key. Another app's
+        // autocomplete is Homey's to ask that app (it needs a key with full access, as Homey's list of them does).
+        fetch: query => (def.app
+          ? homeyRequest('GET', `/manager/dashboards/appwidget/${encodeURIComponent(def.type)}/autocomplete?${bracketQuery(new URLSearchParams({ settingId: s.id, query }), draft.settings, 'settings')}`)
+          : request('POST', '/web/autocomplete', { type: def.type, setting: s.id, query, settings: draft.settings, key: wd.key })),
+        onPick: (item) => {
+          const chosen = {};
+          for (const k in item) if (k !== 'image') chosen[k] = item[k];
+          draft.settings[s.id] = chosen;
+          changed();
+        },
+        isCurrent: item => isChosen(draft.settings[s.id], item),
+      });
+    }
+
+    Object.assign(wd, { autocompletePicker, searchPicker, chooseDevices, chooseValue, devicePicker, valueDevices, valuePicker, isChosen });
   });
 })();
