@@ -99,6 +99,7 @@ interface Window {
   WidgetkeeperKit: {
     icons: Record<string, { d: string, fill?: boolean }>,
     /** Light Controls' and Lights by Room's colours: chip glyphs, swatch palettes, a light's, swatch's or Mood's colour. */
+    quick: { svg: (viewBox: string, body: string) => string, glyphs: Record<'power' | 'locked' | 'unlocked' | 'play' | 'pause' | 'button', string> },
     lights: {
       glyphs: Record<'temp' | 'hue' | 'close' | 'pie', string>,
       PALETTES: Record<string, { colors: number[][], whites: number[] }>,
@@ -120,7 +121,7 @@ interface Window {
     /** The video frames decoded so far, from the connection's stats; null when the browser can't tell. */
     /** Plays a camera's streams in turn into a video until one gives a frame (a popup on a web dashboard). */
     playCameraStream: (video: HTMLVideoElement, videoIds: string[], post: (path: string, body: any) => Promise<any>, on: { onPlaying: (videoId: string) => void, onEnded: (played: boolean, why: string, info: { away: boolean }) => void, onStreamFailed?: (videoId: string, why: string, index: number) => void, onKeepAliveFailed?: (err: any) => void }) => { stop: () => void },
-    optimistic: (render: () => void, ms?: number) => {
+    optimistic: (render: () => void, ms?: number, read?: (d: any, capabilityId: string) => unknown) => {
       shown: (d: any, capabilityId: string) => any,
       set: (deviceId: string, capabilityId: string, value: unknown) => void,
       hope: (devices: any[], values: Record<string, unknown>) => void,
@@ -144,7 +145,7 @@ interface Window {
       hint: (id: unknown) => void,
       hold: (id: unknown, when: () => boolean, act: () => unknown) => any,
     },
-    wireBar: (bar: HTMLElement, opts: { id: string, drags: Map<string, number>, guard: TouchGuard, render: () => void, commit: (id: string, x: number) => void }) => void,
+    wireBar: (bar: HTMLElement, opts: { id: string, drags: Map<string, number>, guard: TouchGuard, render: () => void, commit: (id: string, x: number) => void, can?: () => boolean }) => void,
     roomTiles: (devices: any[], opts: { byZone?: boolean, usable: (d: any) => boolean, extra: (d: any) => object }) => any[],
     TIGHT_UNITS: RegExp,
     KEY_PROBLEMS: string[],

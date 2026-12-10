@@ -4,10 +4,11 @@
  * Plain browser JS (served as-is).
  */
 (function () {
-  const { el, tileNames, applyColors, onTap, touchGuard, messageLine, markOffline, pressGuard } = window.WidgetkeeperKit; // ../spacer/kit.js, loaded first
+  const { el, tileNames, applyColors, onTap, touchGuard, messageLine, markOffline, pressGuard, quick, optimistic: hoped } = window.WidgetkeeperKit; // ../spacer/kit.js, loaded first
   'use strict';
 
   const OPTIMISTIC_MS = 10e3; // how long a tapped tile shows its new state while waiting for the device
+  const QA = 'quickAction'; // the one value `optimistic` keeps per device
   const PRESS_MS = 600; // how long a momentary (button) action lights the tile
   const SECURE = ['locked', 'garagedoor_closed']; // the quick actions `pressFor: locks` guards
 
@@ -29,20 +30,8 @@
     paused: 'Paused',
   };
 
-  // Homey's standard capabilities carry no icon of their own (the Homey app draws them), so these
-  // stand in for the quick-action icon unless the capability has one. Each viewBox is cropped to the ink
-  // (plus half the stroke), so the glyph fills its box like the library icons do and its edge lines up with
-  // the tile's padding. The thin stroke matches the library icons' line (about 1 px).
-  const svg = (viewBox, body) => `data:image/svg+xml;base64,${btoa(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" fill="none" stroke="#000" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`)}`;
-  const LOCK_BOX = '4.4 2.4 15.2 19.2'; // both padlocks, so the body doesn't move when it toggles
-  const GLYPHS = {
-    power: svg('3.4 2.4 17.2 18.6', '<path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/>'),
-    locked: svg(LOCK_BOX, '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
-    unlocked: svg(LOCK_BOX, '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>'),
-    play: svg('7.4 4.4 12.2 15.2', '<path d="M8 5v14l11-7z" fill="#000"/>'),
-    pause: svg('8 4 8 16', '<path d="M9 5v14M15 5v14" stroke-width="2"/>'),
-    button: svg('3.4 3.4 17.2 17.2', '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="#000"/>'),
-  };
+  // The stand-in glyphs for a capability without an icon of its own (the kit's `quick`).
+  const GLYPHS = quick.glyphs;
 
   /** The built-in glyph for a capability and its current value. */
   function glyph(capabilityId, value) {
@@ -76,7 +65,7 @@
     const t = window.WidgetkeeperKit.translator('quickactions', DEFAULT_STRINGS, opts);
 
     let devices = []; // [{ id, name, icon, quickAction } | { id, missing }]
-    const optimistic = new Map(); // deviceId → { value, until }
+    const optimistic = hoped(() => render(), OPTIMISTIC_MS, d => d.quickAction.value); // the quick action's value just sent, per device (`QA`)
     const pressed = new Map(); // deviceId → until (momentary actions)
     const guard = pressGuard({ render: () => render(), onHaptic: opts.onHaptic }); // `press`, by device
     // What failed: a lasting message replaces the content, a transient one goes by itself.
@@ -111,8 +100,7 @@
       const d = devices.find(x => x.id === deviceId);
       if (!d || !d.quickAction || d.quickAction.capabilityId !== capabilityId) return;
       d.quickAction.value = value;
-      const o = optimistic.get(deviceId);
-      if (o && o.value === value) optimistic.delete(deviceId);
+      optimistic.confirm(deviceId, QA, value);
       if (guard.asking(deviceId) && guard.askedFrom(deviceId) !== value) guard.drop(deviceId); // changed elsewhere: a second tap would no longer do what was asked
       render();
     }
@@ -123,10 +111,7 @@
     }
 
     function shownValue(d) {
-      const o = optimistic.get(d.id);
-      if (o && Date.now() < o.until) return o.value;
-      optimistic.delete(d.id);
-      return d.quickAction.value;
+      return optimistic.shown(d, QA);
     }
 
     /** Whether the `press` setting (double or long) applies to a quick action: every tile, or locks and garage doors. */
@@ -162,7 +147,7 @@
         pressed.set(id, Date.now() + PRESS_MS);
         setTimeout(render, PRESS_MS + 20);
       } else {
-        optimistic.set(id, { value, until: Date.now() + OPTIMISTIC_MS });
+        optimistic.set(id, QA, value);
         setTimeout(render, OPTIMISTIC_MS + 50);
       }
       render();
@@ -170,7 +155,7 @@
         await opts.onTrigger(id, value);
       } catch (err) {
         console.error(err);
-        optimistic.delete(id);
+        optimistic.drop(id, QA);
         pressed.delete(id);
         shake(id);
         setMessage(t('failed', { name: names.name(d.id, d.name) }), true);
