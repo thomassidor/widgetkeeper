@@ -20,7 +20,6 @@ window.mountThermostatWidget = function (Homey, { root, frame }) {
   // Sent with a button's tap, so the Flow card *… was tapped* knows the button (a stack page has the original's id).
   let instance = '';
   try { instance = typeof Homey.getWidgetInstanceId === 'function' ? Homey.getWidgetInstanceId() || '' : ''; } catch (e) { /* none */ }
-  let loaded = false;
 
   const widget = window.createThermostatWidget(root, {
     colorStyle: settings.colorStyle,
@@ -44,26 +43,16 @@ window.mountThermostatWidget = function (Homey, { root, frame }) {
     return link.ready();
   }
 
-  async function load() {
-    if (!deviceId) {
-      widget.setMessage(widget.t('selectDevice'));
-      ready();
-      return;
+  const { load } = window.WidgetkeeperKit.wireLoad(async () => {
+    const sensorParam = sensor ? `&sensor=${encodeURIComponent(sensor)}` : '';
+    const state = await Homey.api('GET', `/state?deviceId=${encodeURIComponent(deviceId)}${sensorParam}${link.perfParam()}`);
+    // A deleted device: the buttons go, the next error is persistent too.
+    if (state.missing) {
+      widget.setMessage(widget.t('error'));
+      return false;
     }
-    try {
-      const sensorParam = sensor ? `&sensor=${encodeURIComponent(sensor)}` : '';
-      const state = await Homey.api('GET', `/state?deviceId=${encodeURIComponent(deviceId)}${sensorParam}${link.perfParam()}`);
-      loaded = !state.missing; // a deleted device: the buttons go, the next error is persistent too
-      if (state.missing) widget.setMessage(widget.t('error'));
-      else widget.setState(state);
-    } catch (err) {
-      console.error(err);
-      refresh.failed();
-      // A failed refresh keeps the buttons; only a failed first load replaces them with the error.
-      widget.setMessage(widget.t('error'), loaded);
-    }
-    ready();
-  }
+    widget.setState(state);
+  }, { widget, ready, every: REFRESH_MS, empty: () => !deviceId && 'selectDevice' });
 
   Homey.on('thermostat:state', (data) => {
     if (data && data.deviceId === deviceId) widget.pushChange(data);
@@ -73,7 +62,6 @@ window.mountThermostatWidget = function (Homey, { root, frame }) {
     if (sensor && data && `${data.deviceId}:${data.capabilityId}` === sensor) widget.pushSensor(data.value);
   });
 
-  const refresh = window.WidgetkeeperKit.wireRefresh(load, REFRESH_MS);
   onDeviceNames(Homey, load);
   load();
 };

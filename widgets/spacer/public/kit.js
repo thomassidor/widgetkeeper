@@ -790,6 +790,37 @@
   }
 
   /**
+   * A mount's read with `wireRefresh()` around it: `empty()` may name a message key to show instead of reading
+   * (nothing picked); `read()` asks the app and gives the widget the answer, returning `false` when what it read
+   * isn't there (the next failure then replaces it too). A failed read is logged and tried again; a failed refresh
+   * keeps what's shown with a transient error, only a failed first load replaces it. `ready()` after each.
+   * @param {() => Promise<any>} read
+   * @param {{ widget: any, ready?: () => any, every?: number | null, empty?: () => string | null | undefined | false }} opts
+   * @returns {{ load: () => Promise<void>, readonly loaded: boolean }}
+   */
+  function wireLoad(read, { widget, ready = () => {}, every = DEVICE_REFRESH_MS, empty } = /** @type {any} */ ({})) {
+    let loaded = false;
+    async function load() {
+      const why = empty && empty();
+      if (why) {
+        widget.setMessage(widget.t(why));
+        ready();
+        return;
+      }
+      try {
+        loaded = (await read()) !== false;
+      } catch (err) {
+        console.error(err);
+        refresh.failed();
+        widget.setMessage(widget.t('error'), loaded);
+      }
+      ready();
+    }
+    const refresh = wireRefresh(load, every);
+    return { load, get loaded() { return loaded; } };
+  }
+
+  /**
    * The mount's vibration for a tap that acts: Homey's haptic throws unless a touch has just ended (a click, a key, a
    * late send), and then there's nothing. `together`: once for what's sent at once (a room's lights, a preset's values).
    * @param {any} Homey
@@ -2020,7 +2051,7 @@
   window.WidgetkeeperKit = {
     applySurface, WIDGET_MOUNTS, WIDGET_DEPS, loadWidgets,
     openVideoStream, playCameraStream, STREAM_NEXT_MS, STREAM_LAST_MS,
-    icons: ICONS, lights: LIGHTS, quick: QUICK, TIGHT_UNITS, KEY_PROBLEMS, refused, COLORS, scaled, formatNumber, formatValue, decimalsSetting, valueGlyph, undoTextZoom, el, setMask, tileNames, timeFormatter,
+    icons: ICONS, lights: LIGHTS, quick: QUICK, TIGHT_UNITS, KEY_PROBLEMS, refused, wireLoad, COLORS, scaled, formatNumber, formatValue, decimalsSetting, valueGlyph, undoTextZoom, el, setMask, tileNames, timeFormatter,
     getTimeFormat, setTimeFormat, wireTimeFormat, takeTileShadow, wireTileShadow, uses12Hours, clockTime, hourLabel, smoothValues,
     formatSince, baseTitle, lowestSlot, parseSpan, timeSpan, isTimeSpan, sixHourLog, spanSetting, slotId, wireFrame, wireRefresh, wireHaptic, pressGuard, markOffline, getDeviceIds, wireTileNames, touchGuard, onTap, messageLine, wireDeviceState,
     onDeviceNames, temperatureIn, colorStyle, applyColors, isCustomColor, customInk, paintColor, sound, optimistic, shake, translator, heightReporter, svgIcon, wireBar, roomTiles, knownValue, okRange, okLevel, batteryLevel, batteryFill, batteryGlyph,

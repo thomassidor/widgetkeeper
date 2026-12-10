@@ -23,23 +23,14 @@ window.mountPollenWidget = function (Homey, { root, frame }) {
     onHeight: link.setHeight,
   });
 
-  let loaded = false;
-  async function load() {
-    try {
-      widget.setData(await Homey.api('GET', `/pollen${link.perfParam('?')}`));
-      loaded = true;
-    } catch (err) {
-      console.error(err);
-      refresh.failed();
-      // A failed refresh keeps what's shown; only a failed first load shows the error.
-      widget.setMessage(widget.t('error'), loaded);
-    }
-    link.ready();
-  }
+  // A failed refresh keeps what's shown; only a failed first load shows the error.
+  const reading = window.WidgetkeeperKit.wireLoad(async () => {
+    widget.setData(await Homey.api('GET', `/pollen${link.perfParam('?')}`));
+  }, { widget, ready: () => link.ready(), every: REFRESH_MS });
+  const { load } = reading;
 
   // The app's time format (the settings page's): the UV peak's time drawn again when it changes.
-  wireTimeFormat(Homey, () => { if (loaded) load(); });
-  const refresh = window.WidgetkeeperKit.wireRefresh(load, REFRESH_MS);
+  wireTimeFormat(Homey, () => { if (reading.loaded) load(); });
   load();
 };
 /** The classes index.html puts on its body; the Smart Stack puts them on the slide. */

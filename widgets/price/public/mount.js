@@ -12,7 +12,6 @@ window.mountPriceWidget = function (Homey, { root, frame }) {
   window.WidgetkeeperKit.wireTileShadow(Homey); // the app's Tile shadows (kit.css)
 
   const settings = Homey.getSettings() || {};
-  let loaded = false;
 
   const widget = window.createPriceWidget(root, {
     colorStyle: settings.colorStyle,
@@ -28,22 +27,14 @@ window.mountPriceWidget = function (Homey, { root, frame }) {
     return link.ready({ fonts: true });
   }
 
-  async function load() {
-    try {
-      widget.setState(await Homey.api('GET', `/price?${[settings.priceCosts === false ? 'costs=0' : '', Number(settings.hours) > 24 ? 'hours=36' : '', link.perfParam('')].filter(Boolean).join('&')}`));
-      loaded = true;
-    } catch (err) {
-      console.error(err);
-      refresh.failed();
-      // A failed refresh keeps the prices; only a failed first load replaces them with the error.
-      widget.setMessage(widget.t('error'), loaded);
-    }
-    ready();
-  }
+  // A failed refresh keeps the prices; only a failed first load replaces them with the error.
+  const reading = window.WidgetkeeperKit.wireLoad(async () => {
+    widget.setState(await Homey.api('GET', `/price?${[settings.priceCosts === false ? 'costs=0' : '', Number(settings.hours) > 24 ? 'hours=36' : '', link.perfParam('')].filter(Boolean).join('&')}`));
+  }, { widget, ready, every: REFRESH_MS });
+  const { load } = reading;
 
   // The hours follow the app's time format: drawn again when it changes.
-  wireTimeFormat(Homey, () => { if (loaded) load(); });
-  const refresh = window.WidgetkeeperKit.wireRefresh(load, REFRESH_MS);
+  wireTimeFormat(Homey, () => { if (reading.loaded) load(); });
   load();
 };
 /** The classes index.html puts on its body; the Smart Stack puts them on the slide. */

@@ -544,6 +544,47 @@ describe('wireRefresh()', () => {
   });
 });
 
+describe('wireLoad()', () => {
+  const { wireLoad } = (window as any).WidgetkeeperKit;
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
+  const widgetOf = () => ({ t: (key: string) => key, setMessage: vi.fn() });
+
+  it('shows what empty() names instead of reading, then ready', async () => {
+    const widget = widgetOf();
+    const read = vi.fn();
+    const ready = vi.fn();
+    await wireLoad(read, { widget, ready, every: null, empty: () => 'selectSlots' }).load();
+    expect(read).not.toHaveBeenCalled();
+    expect(widget.setMessage).toHaveBeenCalledWith('selectSlots');
+    expect(ready).toHaveBeenCalledTimes(1);
+  });
+
+  it('a failed first load is a lasting error, a failed refresh a passing one, and both are tried again', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const widget = widgetOf();
+    let fail = true;
+    const read = vi.fn(async () => { if (fail) throw new Error('busy'); });
+    const reading = wireLoad(read, { widget, every: null });
+    await reading.load();
+    expect(widget.setMessage).toHaveBeenLastCalledWith('error', false);
+    expect(reading.loaded).toBe(false);
+    fail = false;
+    await vi.advanceTimersByTimeAsync(5e3);
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(reading.loaded).toBe(true);
+    fail = true;
+    await reading.load();
+    expect(widget.setMessage).toHaveBeenLastCalledWith('error', true);
+  });
+
+  it('a read answering false counts as not loaded', async () => {
+    const reading = wireLoad(async () => false, { widget: widgetOf(), every: null });
+    await reading.load();
+    expect(reading.loaded).toBe(false);
+  });
+});
+
 describe('undoTextZoom()', () => {
   /** A WebView that zooms all text by `zoom` (Android's font scale), with Homey's tokens on the body. */
   function zoomed(zoom: number) {

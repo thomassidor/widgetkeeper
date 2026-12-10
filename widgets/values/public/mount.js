@@ -27,8 +27,6 @@ window.mountValuesWidget = function (Homey, { root, frame }) {
     .map(n => settings[`slot${n}`])
     .filter(item => slotId(item) && typeof item.name === 'string')
     .map(item => [item.id, item.name]));
-  let loaded = false;
-
   const tileNames = wireTileNames(Homey, names => widget.setNames(names));
   const widget = window.createValuesWidget(root, {
     t: (key, tokens) => Homey.__(key, tokens),
@@ -51,25 +49,10 @@ window.mountValuesWidget = function (Homey, { root, frame }) {
     return link.ready({ fonts: true });
   }
 
-  async function load() {
-    if (!slots.length) {
-      widget.setMessage(widget.t('selectSlots'));
-      ready();
-      return;
-    }
-    try {
-      const secondsParam = seconds.some(Boolean) ? `&seconds=${seconds.map(encodeURIComponent).join(',')}` : '';
-      const state = await tileNames.state(`/state?slots=${slots.map(encodeURIComponent).join(',')}${secondsParam}${link.perfParam()}`);
-      widget.setState(state);
-      loaded = true;
-    } catch (err) {
-      console.error(err);
-      refresh.failed();
-      // A failed refresh keeps the tiles; only a failed first load replaces them with the error.
-      widget.setMessage(widget.t('error'), loaded);
-    }
-    ready();
-  }
+  const { load } = window.WidgetkeeperKit.wireLoad(async () => {
+    const secondsParam = seconds.some(Boolean) ? `&seconds=${seconds.map(encodeURIComponent).join(',')}` : '';
+    widget.setState(await tileNames.state(`/state?slots=${slots.map(encodeURIComponent).join(',')}${secondsParam}${link.perfParam()}`));
+  }, { widget, ready, every: REFRESH_MS, empty: () => !slots.length && 'selectSlots' });
 
   Homey.on('values:state', (data) => {
     if (data) widget.pushChange(data);
@@ -80,7 +63,6 @@ window.mountValuesWidget = function (Homey, { root, frame }) {
     if (data) widget.pushColor(data);
   });
 
-  const refresh = window.WidgetkeeperKit.wireRefresh(load, REFRESH_MS);
   onDeviceNames(Homey, load);
   load();
 };
