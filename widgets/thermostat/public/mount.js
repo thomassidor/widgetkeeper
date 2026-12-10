@@ -43,16 +43,23 @@ window.mountThermostatWidget = function (Homey, { root, frame }) {
     return link.ready();
   }
 
-  const { load } = window.WidgetkeeperKit.wireLoad(async () => {
+  const { load } = window.WidgetkeeperKit.wireLoad(() => {
     const sensorParam = sensor ? `&sensor=${encodeURIComponent(sensor)}` : '';
-    const state = await Homey.api('GET', `/state?deviceId=${encodeURIComponent(deviceId)}${sensorParam}${link.perfParam()}`);
-    // A deleted device: the buttons go, the next error is persistent too.
-    if (state.missing) {
-      widget.setMessage(widget.t('error'));
-      return false;
-    }
-    widget.setState(state);
-  }, { widget, ready, every: REFRESH_MS, empty: () => !deviceId && 'selectDevice' });
+    return Homey.api('GET', `/state?deviceId=${encodeURIComponent(deviceId)}${sensorParam}${link.perfParam()}`);
+  }, {
+    widget,
+    show: (state) => {
+      // A deleted device: the buttons go, the next error is persistent too.
+      if (state.missing) {
+        widget.setMessage(widget.t('error'));
+        return false;
+      }
+      widget.setState(state);
+    },
+    ready,
+    every: REFRESH_MS,
+    empty: () => !deviceId && 'selectDevice',
+  });
 
   Homey.on('thermostat:state', (data) => {
     if (data && data.deviceId === deviceId) widget.pushChange(data);

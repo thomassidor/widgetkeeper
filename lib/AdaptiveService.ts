@@ -189,6 +189,8 @@ export default class AdaptiveService {
 
   private ranking = sharedCache(() => this.rank(), { keepFor: RANKING_AGE });
   private last: AdaptiveRanking | null = null;
+  /** Whether a widget has asked since the app started: until then nothing ranks, so nothing is recorded for it. */
+  private asked = false;
 
   constructor(
     private homey: Homey.App['homey'],
@@ -256,6 +258,7 @@ export default class AdaptiveService {
    * (`shown`), so a widget holding its order still has them.
    */
   async getState(pinned: string[], count: number, shown: string[] = []): Promise<AdaptiveState> {
+    this.asked = true;
     const ranking = await this.getRanking();
     const pins = new Set(pinned);
     const slots = Math.max(0, count - pinned.length);
@@ -265,9 +268,12 @@ export default class AdaptiveService {
     return { pinned, state, ranked, enough: ranking.enough };
   }
 
-  /** What the app settings card shows: how much was learnt and since when. */
+  /**
+   * What the app settings card shows: how much was learnt and since when. Ranks only once a widget has asked: the card
+   * opening on a Homey without the widget mustn't start the heatmap's recordings of up to 60 devices.
+   */
   async summary() {
-    const r = await this.getRanking().catch(() => this.last);
+    const r = this.asked ? await this.getRanking().catch(() => this.last) : this.last;
     const reset = this.resetAt();
     return {
       events: r?.events ?? 0, enough: r?.enough ?? false, since: r?.since ?? null, resetAt: reset || null,

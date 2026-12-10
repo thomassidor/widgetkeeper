@@ -58,8 +58,8 @@ window.mountVariablesWidget = function (Homey, { root, frame }) {
   const { load } = window.WidgetkeeperKit.wireLoad(async () => {
     const state = await tileNames.state(`/state?ids=${ids.map(encodeURIComponent).join(',')}${oldNames}${link.perfParam()}`);
     oldNames = '';
-    widget.setState(state);
-  }, { widget, ready, every: REFRESH_MS, empty: () => !ids.length && 'selectSlots' });
+    return state;
+  }, { widget, show: (state) => { widget.setState(state); }, ready, every: REFRESH_MS, empty: () => !ids.length && 'selectSlots' });
 
   Homey.on('variables:state', (data) => {
     if (data) widget.pushChange(data);

@@ -28,9 +28,10 @@ window.mountPriceWidget = function (Homey, { root, frame }) {
   }
 
   // A failed refresh keeps the prices; only a failed first load replaces them with the error.
-  const reading = window.WidgetkeeperKit.wireLoad(async () => {
-    widget.setState(await Homey.api('GET', `/price?${[settings.priceCosts === false ? 'costs=0' : '', Number(settings.hours) > 24 ? 'hours=36' : '', link.perfParam('')].filter(Boolean).join('&')}`));
-  }, { widget, ready, every: REFRESH_MS });
+  const reading = window.WidgetkeeperKit.wireLoad(
+    () => Homey.api('GET', `/price?${[settings.priceCosts === false ? 'costs=0' : '', Number(settings.hours) > 24 ? 'hours=36' : '', link.perfParam('')].filter(Boolean).join('&')}`),
+    { widget, show: (state) => { widget.setState(state); }, ready, every: REFRESH_MS },
+  );
   const { load } = reading;
 
   // The hours follow the app's time format: drawn again when it changes.

@@ -169,6 +169,16 @@ describe('AdaptiveService', () => {
     expect(await service.summary()).toMatchObject({ events: 0, enough: false, resetAt: wed(7) + 60e3 });
   });
 
+  it('the settings card ranks nothing until a widget has asked, so opening it records no device', async () => {
+    const { service, heatmap } = setup({ tv: [[wed(6), 1]] });
+    expect(await service.summary()).toMatchObject({ events: 0, enough: false, since: null });
+    expect(heatmap.getChanges).not.toHaveBeenCalled();
+    await service.getState([], 3);
+    const calls = heatmap.getChanges.mock.calls.length;
+    expect(calls).toBeGreaterThan(0);
+    expect((await service.summary()).events).toBeGreaterThan(0);
+  });
+
   it('answers with the last ranking while a new one is made, but not with one over half an hour old', async () => {
     const { service, heatmap } = setup({});
     const first = await service.getRanking();

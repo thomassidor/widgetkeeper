@@ -32,10 +32,9 @@ window.mountHeatmapWidget = function (Homey, { root, frame }) {
     return link.ready();
   }
 
-  const reading = window.WidgetkeeperKit.wireLoad(async () => {
-    widget.setData(await Homey.api('GET',
-      `/history?deviceId=${encodeURIComponent(deviceId)}&capabilityId=${encodeURIComponent(capabilityId)}&days=${window.heatmapPeriodDays(settings.period)}${link.perfParam()}`));
-  }, { widget, ready, every: REFRESH_MS, empty: () => (!deviceId || !capabilityId) && 'selectDevice' });
+  const reading = window.WidgetkeeperKit.wireLoad(() => Homey.api('GET',
+    `/history?deviceId=${encodeURIComponent(deviceId)}&capabilityId=${encodeURIComponent(capabilityId)}&days=${window.heatmapPeriodDays(settings.period)}${link.perfParam()}`),
+  { widget, show: (data) => { widget.setData(data); }, ready, every: REFRESH_MS, empty: () => (!deviceId || !capabilityId) && 'selectDevice' });
   const { load } = reading;
 
   onDeviceNames(Homey, load);

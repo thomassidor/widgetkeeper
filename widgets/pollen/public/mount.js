@@ -24,9 +24,8 @@ window.mountPollenWidget = function (Homey, { root, frame }) {
   });
 
   // A failed refresh keeps what's shown; only a failed first load shows the error.
-  const reading = window.WidgetkeeperKit.wireLoad(async () => {
-    widget.setData(await Homey.api('GET', `/pollen${link.perfParam('?')}`));
-  }, { widget, ready: () => link.ready(), every: REFRESH_MS });
+  const reading = window.WidgetkeeperKit.wireLoad(() => Homey.api('GET', `/pollen${link.perfParam('?')}`),
+    { widget, show: (data) => { widget.setData(data); }, ready: () => link.ready(), every: REFRESH_MS });
   const { load } = reading;
 
   // The app's time format (the settings page's): the UV peak's time drawn again when it changes.

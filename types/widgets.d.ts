@@ -192,7 +192,7 @@ interface Window {
       perfParam: (sep?: string) => string,
     },
     wireRefresh: (load: () => unknown, every?: number | null) => { failed: () => void },
-    wireLoad: (read: () => Promise<unknown>, opts: { widget: any, ready?: () => unknown, every?: number | null, empty?: () => string | null | undefined | false }) => { load: () => Promise<void>, readonly loaded: boolean },
+    wireLoad: (read: () => Promise<unknown>, opts: { widget: any, show?: (answer: any) => unknown, ready?: () => unknown, every?: number | null, empty?: () => string | null | undefined | false }) => { load: () => Promise<void>, readonly loaded: boolean },
     markOffline: (node: HTMLElement, offline: unknown, label?: string) => void,
     getDeviceIds: (Homey: any) => Promise<string[]>,
     slotId: (item: unknown) => string | null,

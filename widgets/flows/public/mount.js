@@ -45,12 +45,17 @@ window.mountFlowsWidget = function (Homey, { root, frame }) {
     return link.ready({ fonts: true });
   }
 
-  const { load } = window.WidgetkeeperKit.wireLoad(async () => {
+  const { load } = window.WidgetkeeperKit.wireLoad(() => Homey.api('GET', `/state?ids=${ids.map(encodeURIComponent).join(',')}${link.perfParam()}`), {
+    widget,
     // `{state, tileShadow}`: the buttons, and the app's Tile shadows (kit.css).
-    const res = await Homey.api('GET', `/state?ids=${ids.map(encodeURIComponent).join(',')}${link.perfParam()}`);
-    window.WidgetkeeperKit.takeTileShadow(res);
-    widget.setState(res && !Array.isArray(res) && 'state' in res ? res.state : res);
-  }, { widget, ready, every: REFRESH_MS, empty: () => !ids.length && 'selectSlots' });
+    show: (res) => {
+      window.WidgetkeeperKit.takeTileShadow(res);
+      widget.setState(res && !Array.isArray(res) && 'state' in res ? res.state : res);
+    },
+    ready,
+    every: REFRESH_MS,
+    empty: () => !ids.length && 'selectSlots',
+  });
 
   // A Flow set (or reset) the colour of a flow's buttons.
   Homey.on('flows:color', (data) => {
