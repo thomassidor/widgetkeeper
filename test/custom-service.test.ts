@@ -824,6 +824,12 @@ describe('readDesign: parts turned off, taps on any component, icons from values
     expect(designFlowsOf(d)).toEqual(['flow:f']);
   });
 
+  it('keeps the actions of a tapped chart and calculated value, as the builder offers them', () => {
+    const tap = { actions: [{ do: 'flow', flowId: 'flow:f' }] };
+    const d = readDesign({ parts: [part('ch', 'chart', { series: [{ slot: 'a:measure_power' }], ...tap }), part('ca', 'calc', { inputs: [{ slot: 'a:measure_power' }], op: 'sum', ...tap })] })!;
+    expect(d.parts.map(p => p.actions)).toEqual([tap.actions, tap.actions]);
+  });
+
   it("runs a tapped component's action as a button's", async () => {
     const { service, deps } = setup([{ id: 'tp', name: 'T', parts: [part('sh', 'shape', { actions: [{ do: 'flow', flowId: 'flow:x' }] })] }]);
     await service.runAction('tp', 'sh', 0, 'flow');

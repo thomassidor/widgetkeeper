@@ -90,6 +90,7 @@
     const readyParts = (id, slot, second) => RM.tileParts(id, slot, second, partId, t('builderReady_flowvalue'));
     /** A ready-made's name: a tile's own, a widget's its name in the page's language. */
     const readyName = r => (r.widget ? ((wd.types && wd.types.get(r.id)) || {}).name || r.id : t(`builderReady_${r.id}`));
+    /** The kinds whose value is picked in the Part tab's value row: lib/customDesigns.ts' SLOT_KINDS but the icon, which has its own Follows row. */
     const SLOT_KINDS = ['switch', 'slider', 'stepper', 'choice', 'sparkline'];
     /** lib/customDesigns.ts' TEXT_KINDS: the kinds with a text colour. */
     const TEXT_KINDS = ['text', 'switch', 'button', 'state', 'stepper', 'choice', 'variable', 'ring', 'segments', 'repeat', 'chart', 'container'];
@@ -137,7 +138,7 @@
     };
     /** Kinds whose name, left empty, is their device's, variable's or Flow's. */
     const NAMED_KINDS = [...new Set([...SLOT_KINDS, ...VARIABLE_KINDS, 'button'])];
-    const TAP_KINDS = ['container', 'text', 'icon', 'shape', 'image', 'html', 'ring', 'segments', 'sparkline', 'arc', 'bar', 'chart'];
+    const TAP_KINDS = ['container', 'text', 'icon', 'shape', 'calc', 'image', 'html', 'ring', 'segments', 'sparkline', 'arc', 'bar', 'chart'];
     /** lib/customDesigns.ts' ICON_KINDS: the kinds that draw an icon (a Ring only with one in its middle). */
     const ICON_KINDS = ['switch', 'button', 'state', 'ring', 'icon'];
     const drawsIcon = p => ICON_KINDS.includes(p.kind) && (p.kind !== 'ring' || p.center === 'icon');

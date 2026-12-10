@@ -66,6 +66,22 @@ describe('web dashboards: the Widget Builder', () => {
     expect(page).toContain(`const CONTEXT_STAYS = [${CONTEXT_STAYS.join(', ')}];`);
   });
 
+  it("every constant the page shares a name with lib/customDesigns.ts is the app's", async () => {
+    const lib: Record<string, unknown> = await import('../lib/customDesigns.js');
+    const { readFileSync } = await import('node:fs');
+    const page = readFileSync('settings/dashboard-builder.js', 'utf8');
+    // The page's own on purpose: the kinds with its value row (an icon has a Follows row of its own).
+    const OWN = ['SLOT_KINDS'];
+    const checked: string[] = [];
+    for (const [, name, literal] of page.matchAll(/^ *const ([A-Z][A-Z0-9_]+) = (.+);$/gm)) {
+      if (!(name in lib) || OWN.includes(name)) continue;
+      expect(new Function(`return (${literal})`)(), name).toEqual(lib[name]);
+      checked.push(name);
+    }
+    // The ones a tap, a rule or a limit hangs on are all found (a renamed or multi-line one isn't checked).
+    expect(checked).toEqual(expect.arrayContaining(['TAP_KINDS', 'ACTION_KINDS', 'RULE_OPS', 'CALC_OPS', 'ICON_KINDS', 'BIND_TYPES', 'MAX_ACTIONS', 'MAX_HTML']));
+  });
+
   it("previews a design that isn't saved, reading only what it shows", async () => {
     const { homey, deps, custom } = setup();
     const state: any = await api.postWebDesignPreview({ homey, body: { design: { name: 'Draft', parts: [{ kind: 'text', text: '{1}', refs: [{ slot: 'd1:measure_temperature' }], at: { x: 0, y: 0, w: 2, h: 1 } }] } } });

@@ -183,7 +183,7 @@ export const ELEMENTS: Partial<Record<string, readonly ('icon' | 'name' | 'value
 export type Element = 'icon' | 'name' | 'value' | 'graph';
 /** The kinds a tap can give actions to besides a button: everything that isn't a control of its own. */
 export const TAP_KINDS: readonly PartKind[] = [
-  'container', 'text', 'icon', 'shape', 'calc', 'image', 'html', 'ring', 'segments', 'sparkline', 'arc', 'bar',
+  'container', 'text', 'icon', 'shape', 'calc', 'image', 'html', 'ring', 'segments', 'sparkline', 'arc', 'bar', 'chart',
 ];
 /** A calculated value's `count` test: the rule ops without a look. */
 export type Test = { op: RuleOp, value: string, to?: string };
@@ -943,7 +943,7 @@ export function readPart(v: unknown, where: 'top' | 'grid' | 'free' = 'top'): Pa
     // A Text's own colour is a Post-it's paper only.
     if (kind === 'text' && p.style !== 'postit') p.color = null;
   }
-  if (SLOT_KINDS.includes(kind) || kind === 'icon') {
+  if (SLOT_KINDS.includes(kind)) {
     const slot = slotOf(r.slot);
     if (slot) p.slot = slot;
   }
