@@ -1,7 +1,8 @@
 import { tileShadowOf } from './tileShadow.js';
 import type Homey from 'homey';
 import { isReservedKey } from './storedSetting.js';
-import { logged } from './widgetApi.js';
+import { idList, logged, logPerf } from './widgetApi.js';
+import type WidgetkeeperApp from '../app.js';
 
 export const TILE_NAMES_EVENT = 'tilenames:state';
 /** The app setting holding the typed tile names: `{ '<widget instance id>': TileNames }`. */
@@ -217,6 +218,20 @@ export async function withTileNames<T>(homey: RouteArgs['homey'], query: RouteAr
   if (typeof query?.instance !== 'string') return s;
   // The app's Tile shadows ride along, so a tile widget needs no request for it (`lib/tileShadow.ts`).
   return { state: s, tileNames: service(homey).get(query.instance).names, tileShadow: tileShadowOf(homey) };
+}
+
+/**
+ * A device-tile widget's `GET /state` (`deviceIds` comma-separated), spread into its api.ts: what `read` gives for the
+ * ids, with the tile names (`withTileNames()`); the load marks logged as `label`, a failure as `<label> state failed:`.
+ */
+export function tileStateRoute<T>(label: string, read: (app: WidgetkeeperApp, ids: string[], query: Record<string, string>, homey: RouteArgs['homey']) => Promise<T>) {
+  return {
+    async getState({ homey, query }: { homey: RouteArgs['homey'], query: Record<string, string> }) {
+      const app = homey.app as WidgetkeeperApp;
+      logPerf(app, label, query);
+      return withTileNames(homey, query, logged(app, `${label} state failed:`, () => read(app, idList(query.deviceIds), query, homey)));
+    },
+  };
 }
 
 /** `POST /names {instance, key, name}`: spread into each device-tile widget's api.ts (the names come with `/state`, `withTileNames()`). */

@@ -1,8 +1,8 @@
 import type { App } from 'homey';
 import { timeFormatRoutes } from '../../lib/timeFormat.js';
 import type WidgetkeeperApp from '../../app.js';
-import { idList, logged, logPerf, requireId } from '../../lib/widgetApi.js';
-import { tileNameRoutes, withTileNames } from '../../lib/TileNameService.js';
+import { logged, requireId } from '../../lib/widgetApi.js';
+import { tileNameRoutes, tileStateRoute } from '../../lib/TileNameService.js';
 
 type Homey = App['homey'];
 
@@ -14,16 +14,7 @@ export default {
    * `deviceIds`: comma-separated. One entry per device, in order (`{id, missing: true}` for a deleted one). `open`: the
    * widget's Open capability, if any.
    */
-  async getState({ homey, query }: {
-    homey: Homey,
-    query: Record<string, string>,
-  }) {
-    const app = homey.app as WidgetkeeperApp;
-    logPerf(app, 'Locks', query);
-    return withTileNames(homey, query, logged(app, 'Locks state failed:', async () => (
-      { devices: await app.locks.getState(idList(query.deviceIds), query.open || null), language: homey.i18n.getLanguage() }
-    )));
-  },
+  ...tileStateRoute('Locks', async (app, ids, query, homey) => ({ devices: await app.locks.getState(ids, query.open || null), language: homey.i18n.getLanguage() })),
 
   /** `{deviceId, capabilityId: 'locked' | 'garagedoor_closed', value}`. */
   async set({ homey, body }: {

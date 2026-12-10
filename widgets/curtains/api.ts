@@ -1,21 +1,14 @@
 import type { App } from 'homey';
 import type WidgetkeeperApp from '../../app.js';
-import { idList, logged, logPerf, requireId } from '../../lib/widgetApi.js';
-import { tileNameRoutes, withTileNames } from '../../lib/TileNameService.js';
+import { logged, requireId } from '../../lib/widgetApi.js';
+import { tileNameRoutes, tileStateRoute } from '../../lib/TileNameService.js';
 
 type Homey = App['homey'];
 
 export default {
   ...tileNameRoutes,
 
-  async getState({ homey, query }: {
-    homey: Homey,
-    query: Record<string, string>,
-  }) {
-    const app = homey.app as WidgetkeeperApp;
-    logPerf(app, 'Curtains', query);
-    return withTileNames(homey, query, logged(app, 'Curtains state failed:', () => app.curtains.getState(idList(query.deviceIds))));
-  },
+  ...tileStateRoute('Curtains', (app, ids) => app.curtains.getState(ids)),
 
   async set({ homey, body }: {
     homey: Homey,
