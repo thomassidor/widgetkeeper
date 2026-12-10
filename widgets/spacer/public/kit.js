@@ -793,14 +793,21 @@
    * A mount's read with `wireRefresh()` around it: `empty()` may name a message key to show instead of reading
    * (nothing picked); `read()` asks the app and gives the widget the answer, returning `false` when what it read
    * isn't there (the next failure then replaces it too). A failed read is logged and tried again; a failed refresh
-   * keeps what's shown with a transient error, only a failed first load replaces it. `ready()` after each.
+   * keeps what's shown with a transient error, only a failed first load replaces it. `ready()` after each. Reads may
+   * overlap (a refresh, a names or time format change, the page back), so `read()` only fetches and `show(answer)`
+   * draws (returning `false` when it isn't there): only the latest read's answer or failure is shown, as in
+   * `wireDeviceState()`, and a slow older one can't draw over a newer one. Without `show`, `read()`'s own answer
+   * says whether it was there.
    * @param {() => Promise<any>} read
-   * @param {{ widget: any, ready?: () => any, every?: number | null, empty?: () => string | null | undefined | false }} opts
+   * @param {{ widget: any, show?: (answer: any) => any, ready?: () => any, every?: number | null,
+   *   empty?: () => string | null | undefined | false }} opts
    * @returns {{ load: () => Promise<void>, readonly loaded: boolean }}
    */
-  function wireLoad(read, { widget, ready = () => {}, every = DEVICE_REFRESH_MS, empty } = /** @type {any} */ ({})) {
+  function wireLoad(read, { widget, show, ready = () => {}, every = DEVICE_REFRESH_MS, empty } = /** @type {any} */ ({})) {
     let loaded = false;
+    let latest = 0;
     async function load() {
+      const mine = ++latest;
       const why = empty && empty();
       if (why) {
         widget.setMessage(widget.t(why));
@@ -808,9 +815,12 @@
         return;
       }
       try {
-        loaded = (await read()) !== false;
+        const answer = await read();
+        if (mine !== latest) return; // a newer read has its own answer
+        loaded = (show ? show(answer) : answer) !== false;
       } catch (err) {
         console.error(err);
+        if (mine !== latest) return;
         refresh.failed();
         widget.setMessage(widget.t('error'), loaded);
       }

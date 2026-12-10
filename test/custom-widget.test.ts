@@ -1287,6 +1287,46 @@ describe('Contexts (1.5.0)', () => {
     expect(cut.querySelector('.wb-embed img')!.getAttribute('src')).toBe('data:media');
   });
 
+  it("lets go of a canvas's widget once the design stops showing it: its events and requests reach nothing (1.5.2 review)", async () => {
+    vi.useFakeTimers();
+    const name = 'mountClockWidget';
+    const was = (win as any)[name];
+    let inner: any = null;
+    const heard = vi.fn();
+    (win as any)[name] = (H: any) => {
+      inner = H;
+      H.on('clock:tick', heard);
+      void H.api('GET', '/time-format');
+      return {};
+    };
+    try {
+      const embed = { type: 'clock', settings: {}, deviceIds: [] };
+      let showing = true;
+      const design = () => cxState([context('tv', [on('tv:onoff')], { parts: [], ...(showing ? { show: { widget: embed } } : {}) })], { 'tv:onoff': true });
+      const { frame, root } = frameElements();
+      const Homey = fakeFrame({ design: { id: 'd' } }, { instance: 'web-home-w1', api: async (method: string, path: string) => (path.startsWith('/state') ? design() : { ok: true }) });
+      win.mountCustomWidget(Homey, { root, frame });
+      await vi.advanceTimersByTimeAsync(100);
+      const calls = () => Homey.api.mock.calls.filter((c: any[]) => c[1] === '/call').length;
+      expect(calls()).toBe(1);
+      Homey.emit('clock:tick', 1);
+      expect(heard).toHaveBeenCalledTimes(1);
+      // The design changes: that context shows parts of its own now.
+      showing = false;
+      Homey.emit('custom:design', { id: 'd' });
+      await vi.advanceTimersByTimeAsync(100);
+      Homey.emit('clock:tick', 2);
+      let answered = false;
+      inner.api('GET', '/time-format').then(() => { answered = true; }, () => { answered = true; });
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(heard).toHaveBeenCalledTimes(1);
+      expect(calls()).toBe(1);
+      expect(answered).toBe(false);
+    } finally {
+      (win as any)[name] = was;
+    }
+  });
+
   it("skips a context showing another app's widget where the page can't run one, and says so on Default (1.5.2)", async () => {
     const garden = { type: 'homey:app:com.example.garden:plants', settings: {}, deviceIds: [] };
     const ms = [context('tv', [on('tv:onoff')], { parts: [], show: { widget: garden } })];

@@ -49,10 +49,10 @@ window.mountValuesWidget = function (Homey, { root, frame }) {
     return link.ready({ fonts: true });
   }
 
-  const { load } = window.WidgetkeeperKit.wireLoad(async () => {
+  const { load } = window.WidgetkeeperKit.wireLoad(() => {
     const secondsParam = seconds.some(Boolean) ? `&seconds=${seconds.map(encodeURIComponent).join(',')}` : '';
-    widget.setState(await tileNames.state(`/state?slots=${slots.map(encodeURIComponent).join(',')}${secondsParam}${link.perfParam()}`));
-  }, { widget, ready, every: REFRESH_MS, empty: () => !slots.length && 'selectSlots' });
+    return tileNames.state(`/state?slots=${slots.map(encodeURIComponent).join(',')}${secondsParam}${link.perfParam()}`);
+  }, { widget, show: (state) => { widget.setState(state); }, ready, every: REFRESH_MS, empty: () => !slots.length && 'selectSlots' });
 
   Homey.on('values:state', (data) => {
     if (data) widget.pushChange(data);

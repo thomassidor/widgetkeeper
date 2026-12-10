@@ -43,9 +43,10 @@ window.mountSparklinesWidget = function (Homey, { root, frame }) {
     return link.ready({ fonts: true });
   }
 
-  const { load } = window.WidgetkeeperKit.wireLoad(async () => {
-    widget.setState(await tileNames.state(`/state?slots=${slots.map(encodeURIComponent).join(',')}&window=${encodeURIComponent(widget.windowQuery())}${link.perfParam()}`));
-  }, { widget, ready, every: REFRESH_MS, empty: () => !slots.length && 'selectSlots' });
+  const { load } = window.WidgetkeeperKit.wireLoad(
+    () => tileNames.state(`/state?slots=${slots.map(encodeURIComponent).join(',')}&window=${encodeURIComponent(widget.windowQuery())}${link.perfParam()}`),
+    { widget, show: (state) => { widget.setState(state); }, ready, every: REFRESH_MS, empty: () => !slots.length && 'selectSlots' },
+  );
 
   // The live values come from the Device Values service, which the app's sparklines service uses.
   Homey.on('values:state', (data) => {

@@ -578,6 +578,41 @@ describe('wireLoad()', () => {
     expect(widget.setMessage).toHaveBeenLastCalledWith('error', true);
   });
 
+  it('shows only the latest read: a slower older answer or failure draws nothing (1.5.x review)', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const widget = widgetOf();
+    const answers: { resolve: (v: unknown) => void, reject: (e: unknown) => void }[] = [];
+    const read = vi.fn(() => new Promise((resolve, reject) => { answers.push({ resolve, reject }); }));
+    const show = vi.fn();
+    const ready = vi.fn();
+    const reading = wireLoad(read, { widget, show, ready, every: null });
+    const first = reading.load();
+    const second = reading.load();
+    answers[1].resolve('new');
+    await second;
+    answers[0].resolve('old');
+    await first;
+    expect(show.mock.calls).toEqual([['new']]);
+    expect(ready).toHaveBeenCalledTimes(1);
+    // An older failure neither shows the error nor retries.
+    const third = reading.load();
+    const fourth = reading.load();
+    answers[3].resolve('newer');
+    await fourth;
+    answers[2].reject(new Error('slow'));
+    await third;
+    expect(widget.setMessage).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(60e3);
+    expect(read).toHaveBeenCalledTimes(4);
+    expect(show.mock.calls.at(-1)).toEqual(['newer']);
+  });
+
+  it('show() answering false counts as not loaded', async () => {
+    const reading = wireLoad(async () => ({ missing: true }), { widget: widgetOf(), show: () => false, every: null });
+    await reading.load();
+    expect(reading.loaded).toBe(false);
+  });
+
   it('a read answering false counts as not loaded', async () => {
     const reading = wireLoad(async () => false, { widget: widgetOf(), every: null });
     await reading.load();

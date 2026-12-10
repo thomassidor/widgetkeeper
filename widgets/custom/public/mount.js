@@ -111,15 +111,24 @@ window.mountCustomWidget = function (Homey, { root, frame }) {
     host.classList.add(...String(mount.frameClass || 'homey-widget-full').split(/\s+/).filter(Boolean));
     await web; // the instance id, read by then
     const id = `${instance || 'custom'}:${canvas || 'default'}`;
+    // Let go (`dispose()`, when the canvas no longer shows it): its listeners hear nothing more and its requests never
+    // answer, so its refreshes and retries stop asking the app (no mount returns a dispose of its own).
+    let disposed = false;
+    const heard = [];
     const inner = {
       api: (method, path, body) => {
+        if (disposed) return new Promise(() => {});
         const [p, qs] = String(path).split('?');
         const query = {};
         // perf= is the frame's load marks (the kit's `wireFrame()`): this frame's, not the widget's, so it's left out.
         new URLSearchParams(qs || '').forEach((v, k) => { if (k !== 'perf') query[k] = v; });
         return Homey.api('POST', '/call', { design, context: canvas, type: embed.type, method, path: p, query, body: body || {} });
       },
-      on: (event, fn) => Homey.on(event, fn),
+      on: (event, fn) => {
+        const h = { fn };
+        heard.push(h);
+        Homey.on(event, (...args) => { if (h.fn) h.fn(...args); });
+      },
       __: (key, tokens) => Homey.__(key, tokens),
       getSettings: () => embed.settings || {},
       getDeviceIds: () => embed.deviceIds || [],
@@ -130,7 +139,15 @@ window.mountCustomWidget = function (Homey, { root, frame }) {
       hapticFeedback: haptic,
       popup: (url) => { if (Homey.popup) Homey.popup(url); },
     };
-    return mount(inner, { root, frame: host }) || {};
+    const ctl = mount(inner, { root, frame: host }) || {};
+    return {
+      ...ctl,
+      dispose() {
+        disposed = true;
+        for (const h of heard) h.fn = null;
+        if (typeof ctl.dispose === 'function') ctl.dispose();
+      },
+    };
   }
 
   const ready = () => link.ready({ fonts: true });
