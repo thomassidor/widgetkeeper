@@ -24,7 +24,6 @@ window.mountFlowsWidget = function (Homey, { root, frame }) {
     }))
     .filter(b => typeof b.id === 'string' && b.id && b.id !== 'none');
   const ids = buttons.map(b => b.id);
-  let loaded = false;
 
   const widget = window.createFlowsWidget(root, {
     colorStyle: settings.colorStyle,
@@ -46,33 +45,18 @@ window.mountFlowsWidget = function (Homey, { root, frame }) {
     return link.ready({ fonts: true });
   }
 
-  async function load() {
-    if (!ids.length) {
-      widget.setMessage(widget.t('selectSlots'));
-      ready();
-      return;
-    }
-    try {
-      // `{state, tileShadow}`: the buttons, and the app's Tile shadows (kit.css).
-      const res = await Homey.api('GET', `/state?ids=${ids.map(encodeURIComponent).join(',')}${link.perfParam()}`);
-      window.WidgetkeeperKit.takeTileShadow(res);
-      widget.setState(res && !Array.isArray(res) && 'state' in res ? res.state : res);
-      loaded = true;
-    } catch (err) {
-      console.error(err);
-      refresh.failed();
-      // A failed refresh keeps the buttons; only a failed first load replaces them with the error.
-      widget.setMessage(widget.t('error'), loaded);
-    }
-    ready();
-  }
+  const { load } = window.WidgetkeeperKit.wireLoad(async () => {
+    // `{state, tileShadow}`: the buttons, and the app's Tile shadows (kit.css).
+    const res = await Homey.api('GET', `/state?ids=${ids.map(encodeURIComponent).join(',')}${link.perfParam()}`);
+    window.WidgetkeeperKit.takeTileShadow(res);
+    widget.setState(res && !Array.isArray(res) && 'state' in res ? res.state : res);
+  }, { widget, ready, every: REFRESH_MS, empty: () => !ids.length && 'selectSlots' });
 
   // A Flow set (or reset) the colour of a flow's buttons.
   Homey.on('flows:color', (data) => {
     if (data) widget.pushColor(data);
   });
 
-  const refresh = window.WidgetkeeperKit.wireRefresh(load, REFRESH_MS);
   window.WidgetkeeperKit.onDeviceNames(Homey, load); // Flow names follow the app settings' Names
   load();
 };

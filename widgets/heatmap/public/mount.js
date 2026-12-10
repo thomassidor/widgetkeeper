@@ -14,7 +14,6 @@ window.mountHeatmapWidget = function (Homey, { root, frame }) {
   // `none`: a row that only said something (`Pick a device first`) was tapped.
   const deviceId = (settings.device && settings.device.id !== 'none' && settings.device.id) || null;
   const capabilityId = (settings.capability && settings.capability.id !== 'none' && settings.capability.id) || null;
-  let loaded = false;
 
   const widget = window.createHeatmapWidget(root, {
     colorStyle: settings.colorStyle,
@@ -33,29 +32,15 @@ window.mountHeatmapWidget = function (Homey, { root, frame }) {
     return link.ready();
   }
 
-  async function load() {
-    if (!deviceId || !capabilityId) {
-      widget.setMessage(widget.t('selectDevice'));
-      ready();
-      return;
-    }
-    try {
-      widget.setData(await Homey.api('GET',
-        `/history?deviceId=${encodeURIComponent(deviceId)}&capabilityId=${encodeURIComponent(capabilityId)}&days=${window.heatmapPeriodDays(settings.period)}${link.perfParam()}`));
-      loaded = true;
-    } catch (err) {
-      console.error(err);
-      refresh.failed();
-      // A failed refresh keeps the heatmap; only a failed first load replaces it with the error.
-      widget.setMessage(widget.t('error'), loaded);
-    }
-    ready();
-  }
+  const reading = window.WidgetkeeperKit.wireLoad(async () => {
+    widget.setData(await Homey.api('GET',
+      `/history?deviceId=${encodeURIComponent(deviceId)}&capabilityId=${encodeURIComponent(capabilityId)}&days=${window.heatmapPeriodDays(settings.period)}${link.perfParam()}`));
+  }, { widget, ready, every: REFRESH_MS, empty: () => (!deviceId || !capabilityId) && 'selectDevice' });
+  const { load } = reading;
 
-  const refresh = window.WidgetkeeperKit.wireRefresh(load, REFRESH_MS);
   onDeviceNames(Homey, load);
   // The hours follow the app's time format: drawn again when it changes.
-  wireTimeFormat(Homey, () => { if (loaded) load(); });
+  wireTimeFormat(Homey, () => { if (reading.loaded) load(); });
   load();
 };
 /** The classes index.html puts on its body; the Smart Stack puts them on the slide. */

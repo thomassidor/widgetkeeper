@@ -19,7 +19,6 @@ window.mountVariablesWidget = function (Homey, { root, frame }) {
     .map(n => ({ id: settings[`slot${n}`] && settings[`slot${n}`].id, name: settings[`name${n}`] }))
     .filter(s => typeof s.id === 'string' && s.id && s.id !== 'none');
   const ids = picked.map(s => s.id);
-  let loaded = false;
 
   // The rows' names from the old settings (`nameN`, text, before Rename tiles), by tile key: sent with `/state` until a
   // read goes through, and the app takes them over as typed names, once. The phone app leaves a removed setting out, so
@@ -56,31 +55,16 @@ window.mountVariablesWidget = function (Homey, { root, frame }) {
     return link.ready({ fonts: true });
   }
 
-  async function load() {
-    if (!ids.length) {
-      widget.setMessage(widget.t('selectSlots'));
-      ready();
-      return;
-    }
-    try {
-      const state = await tileNames.state(`/state?ids=${ids.map(encodeURIComponent).join(',')}${oldNames}${link.perfParam()}`);
-      oldNames = '';
-      widget.setState(state);
-      loaded = true;
-    } catch (err) {
-      console.error(err);
-      refresh.failed();
-      // A failed refresh keeps the rows; only a failed first load replaces them with the error.
-      widget.setMessage(widget.t('error'), loaded);
-    }
-    ready();
-  }
+  const { load } = window.WidgetkeeperKit.wireLoad(async () => {
+    const state = await tileNames.state(`/state?ids=${ids.map(encodeURIComponent).join(',')}${oldNames}${link.perfParam()}`);
+    oldNames = '';
+    widget.setState(state);
+  }, { widget, ready, every: REFRESH_MS, empty: () => !ids.length && 'selectSlots' });
 
   Homey.on('variables:state', (data) => {
     if (data) widget.pushChange(data);
   });
 
-  const refresh = window.WidgetkeeperKit.wireRefresh(load, REFRESH_MS);
   load();
 };
 /** The classes index.html puts on its body; the Smart Stack puts them on the slide. */
