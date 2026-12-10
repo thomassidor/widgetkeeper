@@ -292,6 +292,14 @@ A widget that changes with what's going on: the TV's controls while it's on, the
 - An unavailable device never meets a trigger.
 - **Make it standard** (Design) keeps only the Default.
 
+### Show a widget in a context
+
+A context, or the Default, doesn't have to be built from components. On its empty canvas, choose **Show a widget** instead of **Build it here** and pick:
+
+- **One of your designs:** linked, so a change to it shows here too. **Open** edits it, and **Detach a copy** turns it into components you can change here only. If the design is deleted, the context keeps a copy.
+- **One of Widgetkeeper's widgets,** such as Media or the Clock, with its own settings (**Settings** changes them).
+- **Another app's widget** (Web only): it shows on web dashboards only, as the Homey app can't show it inside another widget. On a Homey dashboard a context showing one is skipped, and a Default showing one says so.
+
 ## Share a design
 
 **Export** (Design) gives you a code or a file. **Import**, there or on the Widget Builder's page, adds it as a new design. On another Homey, use **Replace device** afterwards to swap the devices for your own.

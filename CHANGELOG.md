@@ -2,6 +2,26 @@
 
 All notable changes to Widgetkeeper. The version numbers match the Homey app version.
 
+## 1.5.2
+
+### Widget Builder
+- **Show a widget in a context:** a context, or the Default, can show a whole widget instead of components: one of your own designs, linked so a change to it shows here too (*Detach a copy* to change it here only), one of Widgetkeeper's widgets with its own settings, or, on web dashboards only, another app's widget. A context showing another app's widget is skipped on Homey's own dashboards, as the Homey app can't show it there. [How it works](docs/widgets/custom.md#show-a-widget-in-a-context).
+- **Pickers** for Flows, variables and pictures tick the current choice, say when nothing is found and work with the arrow keys.
+- **Fixed:** a Chart's tap actions were dropped on save, and a Calculated value couldn't get any.
+- **Fixed:** on iOS a context aware widget whose Default is empty could stay as a loading placeholder.
+- **Fixed:** a Post-it changed to a tile took its paper colour as its text colour.
+
+### Older iPads (Safari 15)
+- **Fixed:** on iPadOS 15 and other Safari before 16.2, tinted tiles came out transparent or black, and the Energy Price Strip's bars black, across nearly every widget and the web dashboards. They now get the same colours drawn another way; newer browsers look as before. Thanks to @mknuts for reporting it (#31).
+- **Fixed:** the rename field of Sensor Alarms, Activity Dots and Locks and Doors had no border there.
+
+### Adaptive Shortcuts
+- **Fixed:** after *Forget what it learnt*, a device used before could come back in its old place.
+- Opening the app settings no longer starts learning on a Homey without the widget.
+
+### Web dashboards
+- **Restoring a backup** brings each Widget Builder design whole, with all its ready-mades and Flow inputs, or skips it. A restore may take up to two minutes, and a save that gets no answer is sent again before it counts as failed.
+
 ## 1.5.1
 
 ### Cameras
