@@ -22,7 +22,6 @@ window.mountSparklinesWidget = function (Homey, { root, frame }) {
     .map(n => settings[`slot${n}`])
     .filter(item => slotId(item) && typeof item.name === 'string')
     .map(item => [item.id, item.name]));
-  let loaded = false;
 
   const tileNames = wireTileNames(Homey, names => widget.setNames(names));
   const widget = window.createSparklinesWidget(root, {
@@ -44,31 +43,15 @@ window.mountSparklinesWidget = function (Homey, { root, frame }) {
     return link.ready({ fonts: true });
   }
 
-  async function load() {
-    if (!slots.length) {
-      widget.setMessage(widget.t('selectSlots'));
-      ready();
-      return;
-    }
-    try {
-      const state = await tileNames.state(`/state?slots=${slots.map(encodeURIComponent).join(',')}&window=${encodeURIComponent(widget.windowQuery())}${link.perfParam()}`);
-      widget.setState(state);
-      loaded = true;
-    } catch (err) {
-      console.error(err);
-      refresh.failed();
-      // A failed refresh keeps the tiles; only a failed first load replaces them with the error.
-      widget.setMessage(widget.t('error'), loaded);
-    }
-    ready();
-  }
+  const { load } = window.WidgetkeeperKit.wireLoad(async () => {
+    widget.setState(await tileNames.state(`/state?slots=${slots.map(encodeURIComponent).join(',')}&window=${encodeURIComponent(widget.windowQuery())}${link.perfParam()}`));
+  }, { widget, ready, every: REFRESH_MS, empty: () => !slots.length && 'selectSlots' });
 
   // The live values come from the Device Values service, which the app's sparklines service uses.
   Homey.on('values:state', (data) => {
     if (data) widget.pushChange(data);
   });
 
-  const refresh = window.WidgetkeeperKit.wireRefresh(load, REFRESH_MS);
   onDeviceNames(Homey, load);
   load();
 
