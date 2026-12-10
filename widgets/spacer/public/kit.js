@@ -1587,6 +1587,30 @@
           else this.hope(d, { dim: value, onoff: true });
         }
       },
+      /** Sends one light's change through `onSet(id, change)`; a failure drops what was hoped and calls `failed()`. */
+      async send(d, change, onSet, failed) {
+        if (!onSet) return;
+        try {
+          await onSet(d.id, change);
+        } catch (err) {
+          console.error(err);
+          this.forget(d);
+          failed();
+        }
+      },
+      /** A tap on `item`: all its lights off when any is on, else all on, each through `send(d, change)`. */
+      toggle(item, send) {
+        const on = !this.itemOn(item);
+        this.hopeOnOff(item, on);
+        render();
+        for (const d of item.members) send(d, { onoff: on });
+      },
+      /** The bar let go at `value`: every light of `item` at it, each through `send(d, change)`. */
+      setLevel(item, value, send) {
+        this.hopeLevel(item, value);
+        render();
+        for (const d of item.members) send(d, { dim: value });
+      },
       /** On while any of its lights is. */
       itemOn: item => item.members.some(isOn),
       /**
