@@ -21,7 +21,8 @@ describe('copied widget helpers', () => {
   const read = (id: string, file: string) => readFileSync(`widgets/${id}/public/${file}`, 'utf8').replace(/\r\n/g, '\n');
   /** A function's source, from its `function` line to its closing brace, dedented (copies nest at different depths). */
   const source = (id: string, fn: string, file = 'widget.js') => {
-    const m = read(id, file).match(new RegExp(String.raw`\n( *)function ${fn}\([\s\S]*?\n\1}\n`));
+    // `(function name() {…})()` too: Media's volume bar was such a copy of the kit's wireBar.
+    const m = read(id, file).match(new RegExp(String.raw`\n( *)\(?function ${fn}\([\s\S]*?\n\1}\)?(?:\(\))?;?\n`));
     return m ? m[0].replace(new RegExp(`\n${m[1]}`, 'g'), '\n') : null;
   };
   /** Every copy is found and equal to the first, after `normalise`. */

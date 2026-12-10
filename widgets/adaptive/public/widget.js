@@ -6,10 +6,11 @@
  * Plain browser JS (served as-is).
  */
 (function () {
-  const { el, applyColors, onTap, touchGuard, messageLine, markOffline, pressGuard } = window.WidgetkeeperKit; // ../spacer/kit.js, loaded first
+  const { el, applyColors, onTap, touchGuard, messageLine, markOffline, pressGuard, quick, optimistic: hoped } = window.WidgetkeeperKit; // ../spacer/kit.js, loaded first
   'use strict';
 
   const OPTIMISTIC_MS = 10e3; // how long a tapped button shows its new state while waiting for the device
+  const QA = 'quickAction'; // the one value `optimistic` keeps per device
   const CALM_MS = 2 * 60e3; // no new order this long after the widget was last touched
   const SECURE = ['locked', 'garagedoor_closed']; // the quick actions `pressFor: locks` guards, and whose rest is `true`
   const COUNTS = [3, 6, 9];
@@ -35,16 +36,9 @@
     daysAgo: '__count__ days ago',
   };
 
-  // Quick Actions' glyphs, for a device without an icon of its own (copied: Homey has no shared folder for them).
-  const svg = (viewBox, body) => `data:image/svg+xml;base64,${btoa(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" fill="none" stroke="#000" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`)}`;
-  const LOCK_BOX = '4.4 2.4 15.2 19.2';
-  const GLYPHS = {
-    power: svg('3.4 2.4 17.2 18.6', '<path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/>'),
-    locked: svg(LOCK_BOX, '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
-    unlocked: svg(LOCK_BOX, '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>'),
-    play: svg('7.4 4.4 12.2 15.2', '<path d="M8 5v14l11-7z" fill="#000"/>'),
-  };
-  const PIN = svg('0 0 10 10', '<path d="M3 0h4l-.6 3.4L8.5 5.5v1h-3V10h-1V6.5h-3v-1L3.6 3.4z" fill="#000" stroke="none"/>');
+  // Quick Actions' glyphs (the kit's `quick`), for a device without an icon of its own.
+  const GLYPHS = quick.glyphs;
+  const PIN = quick.svg('0 0 10 10', '<path d="M3 0h4l-.6 3.4L8.5 5.5v1h-3V10h-1V6.5h-3v-1L3.6 3.4z" fill="#000" stroke="none"/>');
 
   const baseOf = capabilityId => String(capabilityId).split('.')[0];
 
@@ -107,7 +101,7 @@
     let latest = null; // the last answer, applied once the widget is left alone
     let touchedAt = -Infinity;
     let calmTimer = null;
-    const optimistic = new Map(); // deviceId → { value, until }
+    const optimistic = hoped(() => render(), OPTIMISTIC_MS, d => d.quickAction.value); // the quick action's value just sent, per device (`QA`)
     const guard = pressGuard({ render: () => render(), onHaptic: opts.onHaptic });
     const message = messageLine(() => render(), { clear: () => { devices.clear(); order = []; pinned = []; } });
 
@@ -167,8 +161,7 @@
       const d = devices.get(deviceId);
       if (!d || !d.quickAction || d.quickAction.capabilityId !== capabilityId) return;
       d.quickAction.value = value;
-      const o = optimistic.get(deviceId);
-      if (o && o.value === value) optimistic.delete(deviceId);
+      optimistic.confirm(deviceId, QA, value);
       if (guard.asking(deviceId) && guard.askedFrom(deviceId) !== value) guard.drop(deviceId);
       const r = reasons.get(deviceId);
       if (r) r.last = now();
@@ -180,10 +173,7 @@
     }
 
     function shownValue(d) {
-      const o = optimistic.get(d.id);
-      if (o && Date.now() < o.until) return o.value;
-      optimistic.delete(d.id);
-      return d.quickAction.value;
+      return optimistic.shown(d, QA);
     }
 
     const guarded = qa => opts.pressFor !== 'locks' || SECURE.includes(baseOf(qa.capabilityId));
@@ -206,14 +196,14 @@
       if (!d || !d.quickAction || !d.quickAction.actionable || !opts.onTrigger) return;
       if (asksConfirm(d.quickAction) && guard.ask(id, shownValue(d))) return;
       const value = !shownValue(d);
-      optimistic.set(id, { value, until: Date.now() + OPTIMISTIC_MS });
+      optimistic.set(id, QA, value);
       setTimeout(render, OPTIMISTIC_MS + 50);
       render();
       try {
         await opts.onTrigger(id, value);
       } catch (err) {
         console.error(err);
-        optimistic.delete(id);
+        optimistic.drop(id, QA);
         const tile = tiles.get(id);
         if (tile) window.WidgetkeeperKit.shake(tile.button);
         setMessage(t('failed', { name: d.name }), true);

@@ -12,7 +12,7 @@
  * Plain browser JS (served as-is).
  */
 (function () {
-  const { el, applyColors, KEY_PROBLEMS, onTap: kitOnTap, touchGuard, messageLine } = window.WidgetkeeperKit; // ../spacer/kit.js, loaded first
+  const { el, applyColors, KEY_PROBLEMS, onTap: kitOnTap, touchGuard, messageLine, wireBar } = window.WidgetkeeperKit; // ../spacer/kit.js, loaded first
   'use strict';
 
   const OPTIMISTIC_MS = 10e3; // how long a control shows its new value while waiting for the speaker
@@ -207,7 +207,7 @@
     const optimistic = new Map(); // capabilityId → { value, until }
     let volumeTimer = null; // a −/+ burst waiting to be sent
     let volumeSending = 0; // volume sends on their way
-    let drag = null; // the bar's fraction while a finger or the mouse is on it
+    const drags = new Map(); // 'volume' → the bar's fraction while a finger or the mouse is on it
     // The progress counts on locally while playing: from `positionBase` (s: the reported speaker_position, or where the
     // count was when play/pause changed) at `positionAt` (ms), on while `counting`.
     let positionBase = null;
@@ -355,7 +355,7 @@
         volumeTimer = null;
         busy.clear();
         flashes.clear();
-        drag = null;
+        drags.clear();
         panelOpen = false;
       }
       // A position report counts from now; the same report again (a refresh, a wake-up) lets the count go on.
@@ -688,65 +688,14 @@
     }
 
     /**
-     * The volume bar, as Light Controls' and Curtains' bar: a drag moves it live and sends when let go; a tap sets it
-     * where it lands. The bar runs from 0 to `maxVolume`. Homey's Android app takes a drag after ~100 ms
-     * (touchcancel), so there only a tap (or −/+) works.
+     * The volume bar, the kit's (Light Controls' and Curtains'): it runs from 0 to `maxVolume`. Homey's Android app takes
+     * a drag after ~100 ms (touchcancel), so there only a tap (or −/+) works. The arrow keys step it.
      */
-    (function wireBar() {
-      const at = (clientX) => {
-        const r = bar.getBoundingClientRect();
-        return r.width ? clamp01((clientX - r.left) / r.width) : 0;
-      };
-      const move = (clientX) => { drag = at(clientX); render(); };
-      const end = (commitIt) => {
-        if (drag == null) return;
-        const x = drag;
-        drag = null;
-        bar.classList.remove('dragging');
-        if (commitIt) setVolume(x * maxVolume, 0);
-        else render();
-      };
-      bar.addEventListener('touchstart', (e) => {
-        if (!settable('volume_set')) return;
-        e.preventDefault();
-        bar.classList.add('dragging');
-        move(e.changedTouches[0].clientX);
-      }, { passive: false });
-      bar.addEventListener('touchmove', (e) => {
-        if (drag == null) return;
-        e.preventDefault();
-        move(e.changedTouches[0].clientX);
-      }, { passive: false });
-      bar.addEventListener('touchend', (e) => {
-        e.preventDefault();
-        touches.touched();
-        end(true);
-      });
-      bar.addEventListener('touchcancel', () => end(false));
-      bar.addEventListener('pointerdown', (e) => {
-        if (e.pointerType === 'touch' || !settable('volume_set')) return;
-        e.preventDefault();
-        if (bar.setPointerCapture) bar.setPointerCapture(e.pointerId);
-        bar.classList.add('dragging');
-        move(e.clientX);
-      });
-      bar.addEventListener('pointermove', (e) => {
-        if (e.pointerType === 'touch' || drag == null) return;
-        move(e.clientX);
-      });
-      bar.addEventListener('pointerup', (e) => {
-        if (e.pointerType === 'touch') return;
-        end(true);
-      });
-      bar.addEventListener('pointercancel', (e) => {
-        if (e.pointerType === 'touch') return;
-        end(false);
-      });
-      bar.addEventListener('keydown', (e) => {
-        if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); stepVolume(1); }
-        if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); stepVolume(-1); }
-      });
-    })();
+    wireBar(bar, { id: 'volume', drags, guard: touches, render, commit: (_id, x) => setVolume(x * maxVolume, 0), can: () => settable('volume_set') });
+    bar.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); stepVolume(1); }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); stepVolume(-1); }
+    });
 
     // ---------------------------------------------------------------- album art
 
@@ -928,6 +877,7 @@
 
         // Volume: the bar (or, with the volume as buttons, the ring around mute) runs to `maxVolume`.
         const v = volumeValue();
+        const drag = drags.get('volume');
         const x = drag != null ? drag : v != null ? Math.min(1, v / maxVolume) : 0;
         const pct = drag != null ? Math.round(drag * maxVolume * 100) : v != null ? Math.round(v * 100) : null;
         volume.style.display = has('volume_set') ? '' : 'none';

@@ -5,10 +5,11 @@
  * on: Light Controls' room rule. The devices and their trigger are Device Quick Actions'. Plain browser JS (served as-is).
  */
 (function () {
-  const { el, applyColors, onTap, touchGuard, messageLine, markOffline, pressGuard } = window.WidgetkeeperKit; // ../spacer/kit.js, loaded first
+  const { el, applyColors, onTap, touchGuard, messageLine, markOffline, pressGuard, quick, optimistic: hoped } = window.WidgetkeeperKit; // ../spacer/kit.js, loaded first
   'use strict';
 
   const OPTIMISTIC_MS = 10e3; // how long a tapped device shows its new state while waiting for it
+  const QA = 'quickAction'; // the one value `optimistic` keeps per device
   const PRESS_MS = 600; // how long a momentary (button) action lights the tile
   const MAX_DOTS = 12; // more devices than this: the count alone
   const SECURE = ['locked', 'garagedoor_closed']; // orange in the state line while open
@@ -50,9 +51,8 @@
   };
   const ON_WORDS = ['allOff', 'allOn', 'someOn'];
 
-  const svg = (viewBox, body) => `data:image/svg+xml;base64,${btoa(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" fill="none" stroke="#000" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`)}`;
   /** A momentary button's action icon (Quick Actions' glyph), in place of the switch. */
-  const BUTTON_GLYPH = svg('3.4 3.4 17.2 17.2', '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="#000"/>');
+  const BUTTON_GLYPH = quick.glyphs.button;
 
   const base = capabilityId => String(capabilityId).split('.')[0];
 
@@ -68,7 +68,7 @@
     const typedName = typeof opts.name === 'string' ? opts.name.trim() : '';
 
     let devices = []; // [{ id, name, icon, quickAction, zone, offline? } | { id, missing }]
-    const optimistic = new Map(); // deviceId → { value, until }
+    const optimistic = hoped(() => render(), OPTIMISTIC_MS, d => d.quickAction.value); // the quick action's value just sent, per device (`QA`)
     let pressedUntil = 0; // a momentary action's flash
     const guard = pressGuard({ render: () => render(), onHaptic: opts.onHaptic });
     // What failed: a lasting message replaces the tile, a transient one goes by itself.
@@ -103,8 +103,7 @@
       const d = devices.find(x => x.id === deviceId);
       if (!d || !d.quickAction || d.quickAction.capabilityId !== capabilityId) return;
       d.quickAction.value = value;
-      const o = optimistic.get(deviceId);
-      if (o && o.value === value) optimistic.delete(deviceId);
+      optimistic.confirm(deviceId, QA, value);
       // Changed elsewhere while asking for the second tap: that tap would no longer do what was asked.
       if (guard.asking(ID) && guard.askedFrom(ID) !== group().key) guard.drop(ID);
       render();
@@ -115,10 +114,7 @@
     }
 
     function shownValue(d) {
-      const o = optimistic.get(d.id);
-      if (o && Date.now() < o.until) return o.value;
-      optimistic.delete(d.id);
-      return d.quickAction.value;
+      return optimistic.shown(d, QA);
     }
 
     /**
@@ -183,7 +179,7 @@
         const target = g.active > 0 ? g.rest : !g.rest;
         // An unavailable device's last value may be stale, so it's sent to whatever it last said.
         sends = g.members.filter(d => d.offline || shownValue(d) !== target).map(d => [d, target]);
-        for (const [d, value] of sends) optimistic.set(d.id, { value, until: Date.now() + OPTIMISTIC_MS });
+        for (const [d, value] of sends) optimistic.set(d.id, QA, value);
         setTimeout(render, OPTIMISTIC_MS + 50);
       }
       render();
@@ -191,7 +187,7 @@
         .then(() => opts.onTrigger(d.id, value))
         .then(() => null, (err) => {
           console.error(err);
-          optimistic.delete(d.id);
+          optimistic.drop(d.id, QA);
           return d.name;
         })))
         .then((failed) => {

@@ -561,7 +561,7 @@
     let url = null;
     return () => url || (url = `data:image/svg+xml;base64,${btoa(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" fill="none" stroke="#000" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`)}`);
   };
-  const LOCK_BOX = '4.4 2.4 15.2 19.2';
+  const LOCK_BOX = '4.4 2.4 15.2 19.2'; // both padlocks, so the body doesn't move when it toggles (also Quick Actions')
   const VALUE_GLYPHS = {
     thermometer: valueSvg('7.4 2.4 9.2 19.6', '<path d="M10 13.8V5a2 2 0 0 1 4 0v8.8a4 4 0 1 1-4 0z"/><path d="M12 9v6"/>'),
     drop: valueSvg('5.4 2.4 13.2 18.2', '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>'),
@@ -1153,9 +1153,10 @@
 
   /**
    * Values just sent, shown over the reported ones until the device confirms them or `ms` passes (Light Controls,
-   * Lights by Room, Curtains). Keyed by device and capability.
+   * Lights by Room, Curtains; Quick Actions, Group Quick Action and Adaptive Shortcuts with their own `read`, as their
+   * devices carry one `quickAction` value, not `caps`). Keyed by device and capability.
    */
-  function optimistic(render, ms = OPTIMISTIC_MS) {
+  function optimistic(render, ms = OPTIMISTIC_MS, read = (d, capabilityId) => (d.caps[capabilityId] ? d.caps[capabilityId].value : null)) {
     const map = new Map(); // `${deviceId}:${capabilityId}` → { value, until }
     return {
       /** A capability's value, or the one just sent while the device hasn't confirmed it. */
@@ -1164,7 +1165,7 @@
         const o = map.get(key);
         if (o && Date.now() < o.until) return o.value;
         map.delete(key);
-        return d.caps[capabilityId] ? d.caps[capabilityId].value : null;
+        return read(d, capabilityId);
       },
       /** One value, without a render when it runs out (the caller schedules that). */
       set(deviceId, capabilityId, value) { map.set(`${deviceId}:${capabilityId}`, { value, until: Date.now() + ms }); },
@@ -1231,14 +1232,14 @@
   }
 
   /**
-   * A bar (Light Controls', Lights by Room's, Curtains'): a drag sets the value live (`drags`, id → 0–1, then a
-   * render) and `commit(id, x)` sends it when let go; a tap sets it where it lands. The touches are taken
+   * A bar (Light Controls', Lights by Room's, Curtains', Media's volume): a drag sets the value live (`drags`, id → 0–1,
+   * then a render) and `commit(id, x)` sends it when let go; a tap sets it where it lands; nothing while `can()` is false. The touches are taken
    * (preventDefault, touch-action: none) so iOS doesn't scroll the dashboard. Homey's Android app takes the touch
    * anyway after about 100 ms (touchcancel): that gesture is dropped, but a quick tap still gets through.
    * @param {HTMLElement} bar
-   * @param {{ id: string, drags: Map<string, number>, guard: TouchGuard, render: () => void, commit: (id: string, x: number) => void }} opts
+   * @param {{ id: string, drags: Map<string, number>, guard: TouchGuard, render: () => void, commit: (id: string, x: number) => void, can?: () => boolean }} opts
    */
-  function wireBar(bar, { id, drags, guard, render, commit }) {
+  function wireBar(bar, { id, drags, guard, render, commit, can = () => true }) {
     const at = clientX => {
       const r = bar.getBoundingClientRect();
       return r.width ? Math.min(1, Math.max(0, (clientX - r.left) / r.width)) : 0;
@@ -1256,12 +1257,14 @@
       else render();
     };
     bar.addEventListener('touchstart', (e) => {
+      if (!can()) return;
       e.preventDefault();
       e.stopPropagation();
       bar.classList.add('dragging');
       move(e.changedTouches[0].clientX);
     }, { passive: false });
     bar.addEventListener('touchmove', (e) => {
+      if (!drags.has(id)) return;
       e.preventDefault();
       move(e.changedTouches[0].clientX);
     }, { passive: false });
@@ -1274,7 +1277,7 @@
     bar.addEventListener('touchcancel', () => end(false));
     // Mouse (and pen): pointer events with capture, ignored for touch (handled above).
     bar.addEventListener('pointerdown', (e) => {
-      if (e.pointerType === 'touch') return;
+      if (e.pointerType === 'touch' || !can()) return;
       e.preventDefault();
       if (bar.setPointerCapture) bar.setPointerCapture(e.pointerId);
       bar.classList.add('dragging');
@@ -1593,6 +1596,26 @@
       },
     };
   }
+
+  // Quick Actions' glyphs (also Adaptive Shortcuts' and Group Quick Action's): Homey's standard capabilities carry no
+  // icon of their own (the Homey app draws them), so these stand in for the quick-action icon unless the capability has
+  // one. Each viewBox is cropped to the ink (plus half the stroke), so the glyph fills its box like the library icons do
+  // and its edge lines up with the tile's padding. The thin stroke matches the library icons' line (about 1 px).
+  const quickSvg = (viewBox, body) => `data:image/svg+xml;base64,${btoa(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" fill="none" stroke="#000" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`)}`;
+  let quickGlyphs = null; // built on first use, as LIGHT_GLYPHS
+  const QUICK = {
+    svg: quickSvg,
+    get glyphs() {
+      return quickGlyphs || (quickGlyphs = {
+        power: quickSvg('3.4 2.4 17.2 18.6', '<path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/>'),
+        locked: quickSvg(LOCK_BOX, '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
+        unlocked: quickSvg(LOCK_BOX, '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>'),
+        play: quickSvg('7.4 4.4 12.2 15.2', '<path d="M8 5v14l11-7z" fill="#000"/>'),
+        pause: quickSvg('8 4 8 16', '<path d="M9 5v14M15 5v14" stroke-width="2"/>'),
+        button: quickSvg('3.4 3.4 17.2 17.2', '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="#000"/>'),
+      });
+    },
+  };
 
   const LIGHTS = { get glyphs() { return LIGHT_GLYPHS(); }, PALETTES, temperatureColor, hueColor, lightColor, moodDot, swatchList, setBlend, model: lightModel, panel: lightPanel };
 
@@ -1991,7 +2014,7 @@
   window.WidgetkeeperKit = {
     applySurface, WIDGET_MOUNTS, WIDGET_DEPS, loadWidgets,
     openVideoStream, playCameraStream, STREAM_NEXT_MS, STREAM_LAST_MS,
-    icons: ICONS, lights: LIGHTS, TIGHT_UNITS, KEY_PROBLEMS, COLORS, scaled, formatNumber, formatValue, decimalsSetting, valueGlyph, undoTextZoom, el, setMask, tileNames, timeFormatter,
+    icons: ICONS, lights: LIGHTS, quick: QUICK, TIGHT_UNITS, KEY_PROBLEMS, COLORS, scaled, formatNumber, formatValue, decimalsSetting, valueGlyph, undoTextZoom, el, setMask, tileNames, timeFormatter,
     getTimeFormat, setTimeFormat, wireTimeFormat, takeTileShadow, wireTileShadow, uses12Hours, clockTime, hourLabel, smoothValues,
     formatSince, baseTitle, lowestSlot, parseSpan, timeSpan, isTimeSpan, sixHourLog, spanSetting, slotId, wireFrame, wireRefresh, wireHaptic, pressGuard, markOffline, getDeviceIds, wireTileNames, touchGuard, onTap, messageLine, wireDeviceState,
     onDeviceNames, temperatureIn, colorStyle, applyColors, isCustomColor, customInk, paintColor, sound, optimistic, shake, translator, heightReporter, svgIcon, wireBar, roomTiles, knownValue, okRange, okLevel, batteryLevel, batteryFill, batteryGlyph,

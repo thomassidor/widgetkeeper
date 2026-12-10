@@ -228,6 +228,19 @@ describe('volume', () => {
     await vi.advanceTimersByTimeAsync(10);
     expect(onSet.mock.calls).toEqual([['volume_set', 0.25]]);
   });
+
+  it("leaves the bar alone when the speaker's volume can't be set", async () => {
+    const { q, onSet } = widget(speaker({ volume_set: cap(0.3, false) }));
+    const bar = q('.mw-bar');
+    bar.getBoundingClientRect = () => ({ left: 0, width: 100, top: 0, height: 36, right: 100, bottom: 36 }) as DOMRect;
+    const touch = (type: string) => Object.assign(new win.Event(type, { bubbles: true, cancelable: true }), { changedTouches: [{ clientX: 80 }] });
+    for (const type of ['touchstart', 'touchmove', 'touchend']) bar.dispatchEvent(touch(type));
+    bar.dispatchEvent(new win.PointerEvent('pointerdown', { pointerType: 'mouse', clientX: 80, bubbles: true }));
+    bar.dispatchEvent(new win.PointerEvent('pointerup', { pointerType: 'mouse', clientX: 80, bubbles: true }));
+    await vi.advanceTimersByTimeAsync(10);
+    expect(onSet).not.toHaveBeenCalled();
+    expect(bar.classList.contains('dragging')).toBe(false);
+  });
 });
 
 describe('volume as buttons', () => {
