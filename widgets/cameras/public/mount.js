@@ -34,6 +34,7 @@ window.mountCamerasWidget = function (Homey, { root, frame }) {
     battery: settings.battery,
     batteryPercent: settings.batteryPercent !== false,
     fullScreen: onWebDashboard,
+    liveFull: settings.liveFull === true,
     api:(method, path, body) => Homey.api(method, path, body),
     report: (text, warn) => { Homey.api('POST', '/report', { text, warn: !!warn }).catch(() => {}); },
     onHeight: link.setHeight,

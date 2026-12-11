@@ -550,6 +550,41 @@
       ]
     },
     {
+      "id": "liveFull",
+      "type": "checkbox",
+      "title": {
+        "en": "Open live view in full screen",
+        "nl": "Live beeld in volledig scherm openen",
+        "de": "Live-Ansicht im Vollbild öffnen",
+        "fr": "Ouvrir le direct en plein écran",
+        "it": "Apri la diretta a schermo intero",
+        "sv": "Öppna livevisning i helskärm",
+        "no": "Åpne direktevisning i fullskjerm",
+        "es": "Abrir el directo a pantalla completa",
+        "da": "Åbn live-visning i fuld skærm",
+        "ru": "Открывать эфир во весь экран",
+        "pl": "Otwieraj podgląd na pełnym ekranie",
+        "ko": "실시간 보기를 전체 화면으로 열기",
+        "ar": "فتح العرض المباشر بملء الشاشة"
+      },
+      "hint": {
+        "en": "Only on web dashboards, in browsers that allow it. A tap on the picture goes back to the dashboard and ends live view.",
+        "nl": "Alleen op webdashboards, in browsers die het toestaan. Een tik op het beeld gaat terug naar het dashboard en stopt het live beeld.",
+        "de": "Nur auf Web-Dashboards, in Browsern, die es zulassen. Ein Tippen auf das Bild führt zurück zum Dashboard und beendet die Live-Ansicht.",
+        "fr": "Uniquement sur les tableaux de bord web, dans les navigateurs qui le permettent. Toucher l'image revient au tableau de bord et arrête le direct.",
+        "it": "Solo sulle dashboard web, nei browser che lo consentono. Toccando l'immagine si torna alla dashboard e la diretta si chiude.",
+        "sv": "Bara på webbinstrumentpaneler, i webbläsare som tillåter det. Ett tryck på bilden går tillbaka till instrumentpanelen och avslutar livevisningen.",
+        "no": "Bare på nettdashbord, i nettlesere som tillater det. Et trykk på bildet går tilbake til dashbordet og avslutter direktevisningen.",
+        "es": "Solo en paneles web, en navegadores que lo permitan. Al tocar la imagen se vuelve al panel y se cierra el directo.",
+        "da": "Kun på webdashboards, i browsere, der tillader det. Et tryk på billedet går tilbage til dashboardet og stopper live-visningen.",
+        "ru": "Только на веб-панелях, в браузерах, которые это позволяют. Нажатие на изображение возвращает к панели и закрывает прямой эфир.",
+        "pl": "Tylko na pulpitach webowych, w przeglądarkach, które na to pozwalają. Dotknięcie obrazu wraca do pulpitu i kończy podgląd na żywo.",
+        "ko": "웹 대시보드에서, 이를 허용하는 브라우저에서만 됩니다. 영상을 탭하면 대시보드로 돌아가고 실시간 보기가 끝납니다.",
+        "ar": "على لوحات الويب فقط، في المتصفحات التي تسمح بذلك. النقر على الصورة يعيدك إلى اللوحة وينهي العرض المباشر."
+      },
+      "value": false
+    },
+    {
       "id": "autoLive",
       "type": "autocomplete",
       "title": {
