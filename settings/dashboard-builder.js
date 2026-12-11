@@ -722,6 +722,9 @@
 
     /** How long a context may stay, in seconds (lib/customDesigns.ts' `CONTEXT_STAYS`, `MAX_CONTEXTS`, `MAX_CONDS`; a test checks). */
     const CONTEXT_STAYS = [0, 30, 60, 120, 300, 900];
+    /** How a canvas comes on (1.6.0; lib/customDesigns.ts' own, a test checks): the first of each is the default, not stored. */
+    const CONTEXT_ENTERS = ['fade', 'slide', 'zoom', 'ripple', 'none'];
+    const CONTEXT_HIGHLIGHTS = ['none', 'pulse', 'ripple', 'flash'];
     /** The open condition's first control, where the focus goes when one is added. */
     const COND_FIRST = '.wdb-cx-cond select, .wdb-cx-cond button';
     const MAX_CONTEXTS = 8;
@@ -789,7 +792,7 @@
     /** Make it standard: its Default stays, its contexts go (Undo brings them back). */
     function makeStandard() {
       const had = (b.design.contexts || []).length;
-      change(() => { delete b.design.contexts; delete b.design.several; delete b.design.height; }, { preview: false });
+      change(() => { delete b.design.contexts; delete b.design.several; delete b.design.height; delete b.design.enter; delete b.design.highlight; }, { preview: false });
       setMode('design');
       if (had) toast(t('builderMadeStandard'), { label: t('undo'), run: () => undoChange(), ms: 8000 });
     }
@@ -1058,6 +1061,35 @@
       pick.setAttribute('aria-label', t('builderStays'));
       return pick;
     };
+    /**
+     * How a canvas comes on and what it does to be seen (`m` a context, or the design for Default), each change played
+     * on the Overview's preview, with Play to see it again.
+     */
+    function motionPicks(m, id) {
+      const words = {
+        fade: 'builderEnterFade', slide: 'builderEnterSlide', zoom: 'builderEnterZoom', ripple: 'builderMotionRipple', none: 'builderEnterNone',
+      };
+      const lights = { none: 'builderHighlightNone', pulse: 'builderHighlightPulse', ripple: 'builderMotionRipple', flash: 'builderHighlightFlash' };
+      const set = (key, value, standard) => {
+        change(() => { if (value === standard) delete m[key]; else m[key] = value; }, { preview: false });
+        playCanvas(id);
+      };
+      const enter = selectOf(CONTEXT_ENTERS.map(v => [v, t(words[v])]), m.enter || 'fade', v => set('enter', v, 'fade'));
+      enter.setAttribute('aria-label', t('builderEnter'));
+      const light = selectOf(CONTEXT_HIGHLIGHTS.map(v => [v, t(lights[v])]), m.highlight || 'none', v => set('highlight', v, 'none'));
+      light.setAttribute('aria-label', t('builderHighlight'));
+      const play = button('wd-btn small wdb-cx-play', t('builderPlay'), () => playCanvas(id));
+      return [el('span', 'wdb-label', t('builderEnter')), enter, el('span', 'wdb-label', t('builderHighlight')), light, play];
+    }
+    /** Plays a canvas's way in on the Overview's preview: again where it shows, else shown on its own for a few seconds. */
+    function playCanvas(id) {
+      const w = b && b.widget;
+      if (!w || !w.playCanvas || b.mode !== 'overview') return;
+      clearTimeout(b.playTimer);
+      if (w.contexts().shown.includes(id)) { w.playCanvas(id); return; }
+      w.showCanvas(id);
+      b.playTimer = setTimeout(() => { if (b && b.widget === w && b.mode === 'overview') w.showCanvas(null); }, 4000);
+    }
     function condChip(m, c, k) {
       const key = `${m.id}:${k}`;
       const open = b.openCond === key;
@@ -1197,7 +1229,7 @@
       if (issue === 'trigger' || issue === 'empty') r.card.append(el('p', 'wd-hint wdb-cx-issue', t(issue === 'trigger' ? 'builderContextNoTrigger' : 'builderContextEmpty')));
       setShotOpen(r, m.id);
       // How long it stays after its trigger stops.
-      r.stay.append(el('span', 'wdb-label', t('builderStays')), stayPick(m), el('span', 'wd-hint', t('builderStaysHint')));
+      r.stay.append(el('span', 'wdb-label', t('builderStays')), stayPick(m), el('span', 'wd-hint', t('builderStaysHint')), ...motionPicks(m, m.id));
     }
 
     /** One condition opened: what it reads (any source but the time) and its test, and Remove. */
@@ -1237,6 +1269,7 @@
       // Empty: said, or *Showing* beside an empty preview looked like something hadn't loaded.
       if (b.design.show) r.card.append(linkRow(b.design, ''));
       if (!canvasFull(b.design)) r.card.append(el('p', 'wd-hint wdb-cx-issue', t(b.design.height === 'fit' ? 'builderDefaultHides' : 'builderDefaultEmpty')));
+      r.stay.append(...motionPicks(b.design, ''));
     }
 
     /** Edit, over a canvas's small widget: its canvas opens. */
@@ -1343,6 +1376,7 @@
           t: key => lookup(key) || key,
           colorStyle: b.vivid ? 'deep' : 'soft',
           preview: true,
+          animate: true, // each canvas's way in, as on a dashboard (1.6.0)
           ...embedHooks(win, fit),
           onHeight: fit,
           onImage: part => request('POST', '/web/designs/image', { device: part.image.device }),
@@ -6239,7 +6273,7 @@
             ? Object.fromEntries(Object.entries(x).map(([k, y]) => [k, k === 'ready' && typeof y === 'string' && ids[y] ? ids[y] : remap(y)])) : x);
           const res = await request('PUT', '/web/designs', {
             name: design.name, grid: design.grid, span: design.span, parts: remap(design.parts),
-            ...(Array.isArray(design.contexts) ? { contexts: remap(design.contexts), several: design.several, height: design.height, show: design.show } : {}),
+            ...(Array.isArray(design.contexts) ? { contexts: remap(design.contexts), several: design.several, height: design.height, show: design.show, enter: design.enter, highlight: design.highlight } : {}),
           });
           wd.designs = res.designs;
           d.close();

@@ -2131,11 +2131,7 @@
       for (const [id, g] of all) {
         const on = pick.includes(id);
         g.classList.toggle('wb-off', !on);
-        if (on && before && !before.includes(id) && !opts.preview) {
-          g.classList.remove('wb-enter');
-          void g.offsetWidth; // restart the fade
-          g.classList.add('wb-enter');
-        }
+        if (on && before && !before.includes(id) && (!opts.preview || opts.animate)) playIn(g, id);
       }
       showEmbeds(pick);
       // Steady height (the default): the tallest canvas's, so the dashboard doesn't move as contexts come and go.
@@ -2145,6 +2141,36 @@
       const ends = contextsNow(now).filter(m => m.left > 0).map(m => now + m.left);
       if (holdUntil > now) ends.push(holdUntil);
       if (ends.length) contextTimer = setTimeout(() => update(), Math.max(50, Math.min(...ends) - now + 20));
+    }
+    /** A canvas's way in (lib/customDesigns.ts' `CONTEXT_ENTERS`, `CONTEXT_HIGHLIGHTS`): a context's own, Default's the design's. */
+    function motionOf(id) {
+      const m = !builtFor ? null : id ? (builtFor.contexts || []).find(x => x.id === id) : builtFor;
+      return { enter: (m && m.enter) || 'fade', highlight: (m && m.highlight) || 'none' };
+    }
+    const IN_CLASSES = ['wb-enter', 'wb-in-slide', 'wb-in-zoom', 'wb-in-ripple'];
+    /** How long each way in takes (ms, as widget.css has it): a highlight starts once the canvas is in. */
+    const IN_MS = { fade: 300, slide: 450, zoom: 400, ripple: 600, none: 0 };
+    const HIGHLIGHT_MS = { pulse: 2400, ripple: 1800, flash: 900 };
+    /**
+     * Plays a canvas coming on (1.6.0): its way in, then its highlight over it (`.wb-fx`, taking no pointer, gone once
+     * played). Nothing with reduced motion.
+     */
+    function playIn(g, id) {
+      if (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const { enter, highlight } = motionOf(id);
+      g.classList.remove(...IN_CLASSES);
+      for (const fx of g.querySelectorAll(':scope > .wb-fx')) fx.remove();
+      void g.offsetWidth; // restart it
+      if (enter !== 'none') g.classList.add(enter === 'fade' ? 'wb-enter' : `wb-in-${enter}`);
+      if (!HIGHLIGHT_MS[highlight]) return;
+      g.style.position = 'relative'; // the highlight's box (only while it plays: the canvas is otherwise as it was)
+      const fx = el('div', { class: `wb-fx wb-fx-${highlight}`, 'aria-hidden': 'true' }, g);
+      fx.style.animationDelay = `${IN_MS[enter] || 0}ms`;
+      if (highlight === 'ripple') for (let i = 0; i < 3; i++) el('span', null, fx).style.animationDelay = `${(IN_MS[enter] || 0) + i * 350}ms`;
+      setTimeout(() => {
+        fx.remove();
+        if (!g.querySelector(':scope > .wb-fx')) g.style.position = '';
+      }, (IN_MS[enter] || 0) + HIGHLIGHT_MS[highlight] + 800);
     }
     /** The most the widget can be in px, from the canvases' rows (16 px rows, 8 px apart): the tallest, or with `stack` the two tallest contexts. */
     function tallest() {
@@ -2331,6 +2357,12 @@
       tryContexts(map) {
         triedContexts = { ...map };
         update();
+      },
+      /** The builder: plays a canvas's way in and highlight again, if it shows ('' Default, a context's id; null: every one shown). */
+      playCanvas(id) {
+        for (const [cid, g] of [...contextGrids.entries(), ['', grid]]) {
+          if ((id === null || id === undefined || cid === String(id)) && (shownNow || []).includes(cid)) playIn(g, cid);
+        }
       },
       /** The contexts as things are now and what the triggers pick, whatever `showCanvas()` shows: the builder's tags, a card's line. */
       contexts() {
