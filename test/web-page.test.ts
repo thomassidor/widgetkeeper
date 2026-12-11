@@ -214,6 +214,29 @@ describe('web dashboards page: kiosk mode (takeKiosk)', () => {
     expect(page.takeKiosk()).toBe(true);
     expect([page.location.search, page.location.hash]).toEqual(['?kiosk=1&nav=1', '#/d/kitchen']);
   });
+
+  it('takes scale along too', () => {
+    const page = kioskPage(`${PAGE}#/d/kitchen?scale=0.8`);
+    expect(page.takeKiosk()).toBe(false);
+    expect([page.location.search, page.location.hash]).toEqual(['?scale=0.8', '#/d/kitchen']);
+  });
+});
+
+describe('web dashboards page: ?scale= (pageScale)', () => {
+  const pageScale = (search: string) => new Function('location', `${fn('pageScale')}\nreturn pageScale();`)(new URL(`${PAGE}${search}`));
+
+  it('reads a factor or a percentage', () => {
+    expect(['?scale=0.8', '?scale=.8', '?scale=0,8', '?scale=80', '?scale=80%', '?scale=80%25'].map(pageScale)).toEqual([0.8, 0.8, 0.8, 0.8, 0.8, 0.8]);
+    expect(pageScale('?kiosk=1&scale=1.5')).toBe(1.5);
+  });
+
+  it('keeps it between a quarter and four times', () => {
+    expect(['?scale=0.01', '?scale=9', '?scale=1000'].map(pageScale)).toEqual([0.25, 4, 4]);
+  });
+
+  it('is 1 without one, or for anything else', () => {
+    expect(['', '?scale=', '?scale=0', '?scale=-2', '?scale=big', '?scale=1e3'].map(pageScale)).toEqual([1, 1, 1, 1, 1, 1]);
+  });
 });
 
 describe("web dashboards page: a screen's code (takeCode, useCode)", () => {
