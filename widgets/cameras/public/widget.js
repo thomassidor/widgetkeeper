@@ -11,7 +11,7 @@
  * or never: the `battery` setting): yellow below 20 %, red below 10 % or with its low-battery alarm on.
  * `showNames` off leaves the name off the pictures, for cameras that write text in them.
  * On a web dashboard (`fullScreen`) a live camera has a button for the browser's full screen; a tap there goes back to
- * the widget, still live.
+ * the widget, still live. With `liveFull` the tap on a snapshot opens live view in full screen, and leaving it ends live view.
  * Plain browser JS (served as-is).
  */
 (function () {
@@ -114,7 +114,7 @@
    *   report?: (text: string, warn?: boolean) => void, onHeight?: (h: number) => void,
    *   now?: () => number, renameTiles?: boolean, onRename?: (key: string, name: string) => Promise<any>,
    *   liveView?: boolean, liveFor?: string, autoLive?: string, layout?: string, timeFormat?: string,
-   *   showNames?: boolean, battery?: string, batteryPercent?: boolean, fullScreen?: boolean }} opts
+   *   showNames?: boolean, battery?: string, batteryPercent?: boolean, fullScreen?: boolean, liveFull?: boolean }} opts
    */
   function createCamerasWidget(root, opts = {}) {
     const t = window.WidgetkeeperKit.translator('cameras', DEFAULT_STRINGS, opts);
@@ -132,6 +132,8 @@
     // Safari on an iPad may only have the webkit-prefixed calls; an iPhone's has none for an element, so no button there.
     const page = /** @type {any} */ (document);
     const canFull = opts.fullScreen === true && !!(page.fullscreenEnabled || page.webkitFullscreenEnabled);
+    /** A tap opens live view in full screen at once, where there is one; elsewhere in the widget as usual. */
+    const liveFull = opts.liveFull === true;
 
     let devices = []; // [{ id, name, icon, image: { id, url, lastUpdated } | null, video, videos, h265, battery: { level, low } | null } | { id, missing }]
     // What failed: a lasting message replaces the content, a transient one goes by itself.
@@ -485,6 +487,7 @@
       if (p && p.catch) {
         p.catch((err) => {
           if (!live || live.id !== id) return; // live view ended meanwhile
+          live.direct = false;
           root.classList.remove('can-full'); // the browser won't: no button that does nothing
           report(`full screen refused: ${err && err.message ? err.message : err}`, true);
         });
@@ -494,14 +497,17 @@
     /** Full screen came or went, also by Escape or the browser's own gesture. */
     function fullChanged() {
       const full = fullTile();
+      let ended = false; // out of a full screen the tap itself opened: back to the snapshots
       for (const [id, tile] of tiles) {
         const on = tile.tile === full;
         if (tile.tile.classList.contains('full') === on) continue;
+        if (!on && live && live.id === id && live.direct) ended = true;
         tile.tile.classList.toggle('full', on);
         tile.full.setAttribute('aria-pressed', String(on));
         tile.full.replaceChildren(svgIcon(on ? FULL_EXIT_ICON : FULL_ICON, 'cw-full-icon'));
         if (on && !(live && live.id === id)) leaveFull(); // live view ended while the browser was switching
       }
+      if (ended) stopLive();
       reportHeight();
     }
 
@@ -597,7 +603,7 @@
       clearTimeout(autoTimer);
       autoTimer = null;
       const order = videoOrder(d);
-      const l = { id: d.id, stream: null, playing: false, maxTimer: null };
+      const l = { id: d.id, stream: null, playing: false, maxTimer: null, direct: false };
       live = l;
       tile.tile.classList.add('connecting');
       expand(tile, true);
@@ -641,7 +647,13 @@
       resumeId = null;
       const wasLive = live && live.id === id;
       stopLive();
-      if (!wasLive) startLive(d);
+      if (wasLive) return;
+      startLive(d);
+      // Only a tap gets here, as the browser asks for one: Always live and resume() play in the widget.
+      if (liveFull && root.classList.contains('can-full') && live && live.id === id) {
+        live.direct = true;
+        toggleFull(id);
+      }
     }
 
     // ---------------------------------------------------------------- tiles

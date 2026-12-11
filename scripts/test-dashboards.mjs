@@ -486,6 +486,7 @@ const BUILD = {
       w('cameras', 'Every 6 h (the app keeps the picture)', { refresh: '21600' }, cams.slice(0, 2)),
       w('cameras', 'Only by Flow', { refresh: 'flow' }, cams.slice(0, 2)),
       w('cameras', 'Live until tapped', { liveFor: 'tap' }, cams.slice(0, 2)),
+      w('cameras', 'Live opens in full screen (web only)', { liveFull: true }, cams.slice(0, 2)),
       w('cameras', 'Live 30 s', { liveFor: '30' }, cams.slice(0, 1)),
       ...(repeat ? [w('cameras', 'Always live (the first camera)', { autoLive: repeat }, cams.slice(0, 2))] : []),
       w('cameras', 'Live view off (a tap does nothing)', { liveView: false }, cams.slice(0, 2)),

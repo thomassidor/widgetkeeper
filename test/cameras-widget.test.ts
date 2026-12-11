@@ -1258,6 +1258,45 @@ describe('full screen from live view, on a web dashboard (wk-149)', () => {
     expect(tile('a').classList.contains('full')).toBe(false);
   });
 
+  it('with liveFull, a tap opens it in full screen and leaving ends live view', () => {
+    const { set } = stubFullScreen();
+    const { tile, pcs } = live({ liveFull: true });
+    for (const back of [() => tile('a').click(), () => full(tile('a')).click(), () => set(null)]) {
+      expect((document as any).fullscreenElement).toBe(tile('a'));
+      expect(tile('a').classList.contains('expanded')).toBe(true);
+      back();
+      expect((document as any).fullscreenElement).toBeNull();
+      expect(tile('a').classList.contains('full')).toBe(false);
+      expect(tile('a').classList.contains('expanded')).toBe(false);
+      expect(pcs.every(pc => pc.closed)).toBe(true);
+      tile('a').click();
+    }
+    expect(pcs).toHaveLength(4);
+  });
+
+  it('with liveFull, opens in the widget when the browser refuses or can\'t', async () => {
+    const plain = live({ liveFull: true }); // no full screen here
+    expect(plain.tile('a').classList.contains('expanded')).toBe(true);
+    document.body.innerHTML = '';
+    stubFullScreen({ refuse: true });
+    const { root, tile, pcs } = live({ liveFull: true });
+    await vi.waitFor(() => expect(root.classList.contains('can-full')).toBe(false));
+    expect(tile('a').classList.contains('expanded')).toBe(true);
+    tile('a').click();
+    expect(pcs[0].closed).toBe(true);
+    tile('a').click(); // not asked again
+    expect((HTMLElement.prototype as any).requestFullscreen).toHaveBeenCalledTimes(1);
+  });
+
+  it('with liveFull, Always live and resume() play in the widget', () => {
+    stubFullScreen();
+    stubPeerConnection();
+    const { w, tile } = widget([cam('a'), cam('b')], offerApi(), undefined, { fullScreen: true, liveFull: true, autoLive: 'a' });
+    w.resume();
+    expect(tile('a').classList.contains('expanded')).toBe(true);
+    expect((document as any).fullscreenElement).toBeNull();
+  });
+
   it('leaves again when live view ended while the browser was switching', () => {
     const { set } = stubFullScreen();
     const { tile } = live();
