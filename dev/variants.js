@@ -418,7 +418,9 @@
     devicepanel: (el, { scene, ...o } = {}) => {
       const M = window.mockDevicePanel;
       const device = scene === 'tv' ? M.tv() : scene === 'offline' ? { ...M.vacuum(), offline: true } : M.vacuum({ cleaning: scene === 'cleaning' });
-      createDevicePanelWidget(el, o).setState([device]);
+      const w = createDevicePanelWidget(el, o);
+      if (o.chooseButtons || scene === 'hidden') w.setNames(M.hidden);
+      w.setState([device]);
     },
     battery: (el, { scene, ...o } = {}) => { createBatteryWidget(el, o).setState(BATTERY_SCENES[scene] || BATTERY_HOUSE); },
     // A made-up house's rooms, as dev/valueboard-preview.html's: Value Board has no README screenshot.

@@ -196,6 +196,9 @@
     "nothing": "To urządzenie nie ma przycisków ani opcji.",
     "failed": "Nie udało się zmienić: __name__.",
     "renameFailed": "Nie udało się zapisać nazwy.",
+    "choosing": "Dotknij przycisku lub opcji, aby ją pokazać lub ukryć.",
+    "allHidden": "Wszystkie przyciski i opcje są ukryte.",
+    "chooseFailed": "Nie udało się zapisać wyboru.",
     "on": "Wł.",
     "off": "Wył."
   },

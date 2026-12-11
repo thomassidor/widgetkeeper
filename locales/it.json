@@ -196,6 +196,9 @@
     "nothing": "Questo dispositivo non ha pulsanti né opzioni.",
     "failed": "Impossibile modificare __name__.",
     "renameFailed": "Impossibile salvare il nome.",
+    "choosing": "Tocca un pulsante o un'opzione per mostrarlo o nasconderlo.",
+    "allHidden": "Tutti i pulsanti e le opzioni sono nascosti.",
+    "chooseFailed": "Impossibile salvare la scelta.",
     "on": "Acceso",
     "off": "Spento"
   },

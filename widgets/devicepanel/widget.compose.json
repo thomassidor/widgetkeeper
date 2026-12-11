@@ -71,6 +71,41 @@
       "value": false
     },
     {
+      "id": "chooseButtons",
+      "type": "checkbox",
+      "title": {
+        "en": "Choose buttons",
+        "nl": "Knoppen kiezen",
+        "de": "Tasten auswählen",
+        "fr": "Choisir les boutons",
+        "it": "Scegli i pulsanti",
+        "sv": "Välj knappar",
+        "no": "Velg knapper",
+        "es": "Elegir botones",
+        "da": "Vælg knapper",
+        "ru": "Выбрать кнопки",
+        "pl": "Wybierz przyciski",
+        "ko": "버튼 선택",
+        "ar": "اختيار الأزرار"
+      },
+      "hint": {
+        "en": "To pick which buttons and options show: turn this on and save the widget, then leave the dashboard's edit mode. Every button and option shows with a tick: tap one to hide it, tap it again to show it. Then edit the widget again and turn this off.",
+        "nl": "Om te kiezen welke knoppen en opties zichtbaar zijn: zet dit aan en sla de widget op, en verlaat dan de bewerkmodus van het dashboard. Elke knop en optie krijgt een vinkje: tik erop om hem te verbergen, en nog eens om hem te tonen. Bewerk daarna de widget opnieuw en zet dit uit.",
+        "de": "Um auszuwählen, welche Tasten und Optionen angezeigt werden: Schalte dies ein und speichere das Widget, dann verlasse den Bearbeitungsmodus des Dashboards. Jede Taste und Option erhält ein Häkchen: Tippe darauf, um sie auszublenden, und erneut, um sie anzuzeigen. Bearbeite danach das Widget erneut und schalte dies aus.",
+        "fr": "Pour choisir les boutons et options affichés : activez ceci et enregistrez le widget, puis quittez le mode édition du tableau de bord. Chaque bouton et option porte une coche : touchez-le pour le masquer, à nouveau pour l'afficher. Ensuite, modifiez à nouveau le widget et désactivez ceci.",
+        "it": "Per scegliere quali pulsanti e opzioni mostrare: attiva questa opzione e salva il widget, poi esci dalla modalità di modifica della dashboard. Ogni pulsante e opzione ha un segno di spunta: toccalo per nasconderlo, di nuovo per mostrarlo. Poi modifica di nuovo il widget e disattiva questa opzione.",
+        "sv": "För att välja vilka knappar och alternativ som visas: slå på detta och spara widgeten, lämna sedan instrumentpanelens redigeringsläge. Varje knapp och alternativ får en bock: tryck på den för att dölja den, och igen för att visa den. Redigera sedan widgeten igen och slå av detta.",
+        "no": "For å velge hvilke knapper og alternativer som vises: slå på dette og lagre widgeten, og gå så ut av dashbordets redigeringsmodus. Hver knapp og hvert alternativ får en hake: trykk for å skjule den, og igjen for å vise den. Rediger deretter widgeten igjen og slå av dette.",
+        "es": "Para elegir qué botones y opciones se muestran: activa esto y guarda el widget, luego sal del modo de edición del panel. Cada botón y opción lleva una marca: tócalo para ocultarlo y otra vez para mostrarlo. Después edita de nuevo el widget y desactiva esto.",
+        "da": "For at vælge hvilke knapper og muligheder der vises: slå dette til og gem widgetten, og forlad så dashboardets redigeringstilstand. Hver knap og mulighed får et flueben: tryk for at skjule den, og igen for at vise den. Rediger derefter widgetten igen og slå dette fra.",
+        "ru": "Чтобы выбрать, какие кнопки и параметры показывать: включите это и сохраните виджет, затем выйдите из режима редактирования панели. У каждой кнопки и параметра появится галочка: нажмите, чтобы скрыть, и ещё раз, чтобы показать. Затем снова откройте настройки виджета и выключите это.",
+        "pl": "Aby wybrać, które przyciski i opcje są widoczne: włącz to i zapisz widżet, a następnie wyjdź z trybu edycji pulpitu. Każdy przycisk i opcja ma znacznik: dotknij, aby ukryć, i ponownie, aby pokazać. Potem ponownie edytuj widżet i wyłącz to.",
+        "ko": "표시할 버튼과 옵션을 고르려면: 이 옵션을 켜고 위젯을 저장한 뒤 대시보드 편집 모드를 나가세요. 모든 버튼과 옵션에 체크 표시가 붙습니다. 탭하면 숨기고, 다시 탭하면 표시합니다. 그런 다음 위젯을 다시 편집해 이 옵션을 끄세요.",
+        "ar": "لاختيار الأزرار والخيارات الظاهرة: فعّل هذا واحفظ الأداة، ثم اخرج من وضع تحرير لوحة المعلومات. تظهر علامة اختيار على كل زر وخيار: انقر عليه لإخفائه، ومرة أخرى لإظهاره. بعد ذلك حرّر الأداة مرة أخرى وأوقف هذا."
+      },
+      "value": false
+    },
+    {
       "id": "showPickers",
       "type": "checkbox",
       "value": false,

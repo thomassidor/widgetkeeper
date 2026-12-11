@@ -196,6 +196,9 @@
     "nothing": "Este dispositivo no tiene botones ni opciones.",
     "failed": "No se pudo cambiar __name__.",
     "renameFailed": "No se pudo guardar el nombre.",
+    "choosing": "Toca un botón u opción para mostrarlo u ocultarlo.",
+    "allHidden": "Todos los botones y opciones están ocultos.",
+    "chooseFailed": "No se pudo guardar tu elección.",
     "on": "Encendido",
     "off": "Apagado"
   },

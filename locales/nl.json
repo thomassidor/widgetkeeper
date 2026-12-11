@@ -196,6 +196,9 @@
     "nothing": "Dit apparaat heeft geen knoppen of opties.",
     "failed": "Kan __name__ niet wijzigen.",
     "renameFailed": "Kan de naam niet opslaan.",
+    "choosing": "Tik op een knop of optie om hem te tonen of te verbergen.",
+    "allHidden": "Alle knoppen en opties zijn verborgen.",
+    "chooseFailed": "Je keuze kon niet worden opgeslagen.",
     "on": "Aan",
     "off": "Uit"
   },

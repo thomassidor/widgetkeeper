@@ -8,7 +8,9 @@ Every button of one device in a card, as on its page in the Homey app: a robot v
 
 Turn on *Show options* for the device's lists below the buttons, such as a vacuum's cleaning mode or suction power: up to three choices side by side, more as a list that opens. The alarms that are on (*Water tank empty*) show along the bottom.
 
-**Settings:** [rename tiles](../../README.md#tile-names) (the device and each button), show options, show alarms, buttons per row (3, 4 or 5), colour, [colour style](../../README.md#colour-style).
+To leave buttons or options out, turn on *Choose buttons*, save the widget and leave the dashboard's edit mode: every button and option shows with a tick, and a tap hides it (or shows it again). Turn the setting off when done; the choice is kept for that widget on every screen.
+
+**Settings:** [rename tiles](../../README.md#tile-names) (the device and each button), choose buttons, show options, show alarms, buttons per row (3, 4 or 5), colour, [colour style](../../README.md#colour-style).
 
 ## Looks
 
@@ -20,6 +22,7 @@ Turn on *Show options* for the device's lists below the buttons, such as a vacuu
 <img src="../variants/devicepanel-options-light.webp" alt="Device Panel: Light · Its options, out cleaning" width="300" align="top">
 <img src="../variants/devicepanel-tv.webp" alt="Device Panel: A TV that is on, five per row" width="300" align="top">
 <img src="../variants/devicepanel-three.webp" alt="Device Panel: Three per row, no alarms" width="300" align="top">
+<img src="../variants/devicepanel-choose.webp" alt="Device Panel: Choose buttons: a tick on each one shown" width="300" align="top">
 <img src="../variants/devicepanel-offline.webp" alt="Device Panel: The device unavailable" width="300" align="top">
 </p>
 

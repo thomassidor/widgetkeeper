@@ -382,6 +382,7 @@ const BUILD = {
       w('devicepanel', 'Deleted device', {}, [MISSING]),
       w('devicepanel', 'Nothing picked'),
       renaming('devicepanel', 'Rename tiles', { showPickers: true }, first, first[0] ? { [first[0]]: 'Typed name' } : {}),
+      w('devicepanel', 'Choose buttons', { chooseButtons: true, showPickers: true }, first),
     ] };
   },
 

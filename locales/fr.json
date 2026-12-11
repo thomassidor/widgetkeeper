@@ -196,6 +196,9 @@
     "nothing": "Cet appareil n'a ni boutons ni options.",
     "failed": "Impossible de modifier __name__.",
     "renameFailed": "Impossible d'enregistrer le nom.",
+    "choosing": "Touchez un bouton ou une option pour l'afficher ou le masquer.",
+    "allHidden": "Tous les boutons et options sont masqués.",
+    "chooseFailed": "Impossible d'enregistrer votre choix.",
     "on": "Allumé",
     "off": "Éteint"
   },

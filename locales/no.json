@@ -196,6 +196,9 @@
     "nothing": "Denne enheten har ingen knapper eller alternativer.",
     "failed": "Kunne ikke endre __name__.",
     "renameFailed": "Kunne ikke lagre navnet.",
+    "choosing": "Trykk på en knapp eller et alternativ for å vise eller skjule det.",
+    "allHidden": "Alle knapper og alternativer er skjult.",
+    "chooseFailed": "Kunne ikke lagre valget.",
     "on": "På",
     "off": "Av"
   },

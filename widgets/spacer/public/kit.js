@@ -150,6 +150,8 @@
     return {
       renaming: opts.renameTiles === true,
       name: (key, own) => names[key] || own,
+      /** Saves a value under a key without a field (Device Panel's hidden buttons, `hide:<key>` → `1`); empty clears it. */
+      save,
       set(map) {
         reads++;
         names = {};

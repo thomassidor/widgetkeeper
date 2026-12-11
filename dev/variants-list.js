@@ -262,6 +262,7 @@
       v('options-light', 'Light · Its options, out cleaning', { showPickers: true, scene: 'cleaning' }, true),
       v('tv', 'A TV that is on, five per row', { scene: 'tv', columns: '5' }),
       v('three', 'Three per row, no alarms', { columns: '3', showAlarms: false }),
+      v('choose', 'Choose buttons: a tick on each one shown', { chooseButtons: true, showPickers: true }),
       v('offline', 'The device unavailable', OFFLINE)],
     battery: [
       v('default', 'Lowest first', {}),

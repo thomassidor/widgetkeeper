@@ -154,6 +154,62 @@ describe('Device Panel', () => {
     expect(root).toBeTruthy();
   });
 
+  it('leaves out the buttons and lists hidden with Choose buttons, and says so when all are', () => {
+    const { w, btns, root, text } = widget([vacuum()], { showPickers: true });
+    w.setNames({ 'hide:vac:dock': '1', 'hide:vac:clean_mode': '1' });
+    expect(btns().map(b => b.dataset.cap)).toEqual(['clean_full', 'onoff']);
+    expect([...root.querySelectorAll<HTMLElement>('.dp-pk')].map(r => r.dataset.cap)).toEqual(['suction_power']);
+    expect(root.querySelector('.dp-tick')).toBeNull();
+    w.setNames({ 'hide:vac:clean_full': '1', 'hide:vac:dock': '1', 'hide:vac:onoff': '1', 'hide:vac:clean_mode': '1', 'hide:vac:suction_power': '1' });
+    expect(btns()).toHaveLength(0);
+    expect(root.querySelector('.dp-pickers')).toBeNull();
+    expect(text('.dp-message')).toBe('Every button and option is hidden.');
+    // Rename mode lists only what's shown.
+    document.body.innerHTML = '';
+    const r = widget([vacuum()], { renameTiles: true, chooseButtons: true });
+    r.w.setNames({ 'hide:vac:dock': '1' });
+    expect([...r.root.querySelectorAll<HTMLElement>('.dp-rename-row')].map(x => x.dataset.rename)).toEqual(['vac', 'vac:clean_full', 'vac:onoff']);
+  });
+
+  it('in Choose buttons mode draws every button and list, a tap hiding or showing it instead of acting', async () => {
+    const onRename = vi.fn(async () => ({}));
+    const { w, btn, btns, root, onSet, text } = widget([vacuum()], { showPickers: true, chooseButtons: true, onRename });
+    w.setNames({ 'hide:vac:dock': '1' });
+    expect(root.classList.contains('dp-choosing')).toBe(true);
+    expect(btns()).toHaveLength(3);
+    expect(text('.dp-message')).toBe('Tap a button or option to show or hide it.');
+    expect(btn('dock').classList.contains('dp-hidden')).toBe(true);
+    expect(btn('dock').getAttribute('aria-pressed')).toBe('false');
+    expect(btn('clean_full').getAttribute('aria-pressed')).toBe('true');
+    btn('clean_full').click();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(onRename).toHaveBeenCalledWith('hide:vac:clean_full', '1');
+    expect(onSet).not.toHaveBeenCalled();
+    expect(btn('clean_full').classList.contains('dp-hidden')).toBe(true);
+    btn('dock').click();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(onRename).toHaveBeenLastCalledWith('hide:vac:dock', '');
+    expect(btn('dock').classList.contains('dp-hidden')).toBe(false);
+    // A list's row, its choices included, hides or shows it; a choice isn't picked.
+    root.querySelector<HTMLElement>('.dp-pk[data-cap="clean_mode"] .dp-seg-b')!.click();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(onSet).not.toHaveBeenCalled();
+    expect(onRename).toHaveBeenLastCalledWith('hide:vac:clean_mode', '1');
+    expect(root.querySelector('.dp-pk[data-cap="clean_mode"]')!.classList.contains('dp-hidden')).toBe(true);
+    expect(root.querySelector<HTMLSelectElement>('.dp-pk[data-cap="suction_power"] select')!.disabled).toBe(true);
+    root.querySelector<HTMLElement>('.dp-pk[data-cap="clean_mode"]')!.click();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(onRename).toHaveBeenLastCalledWith('hide:vac:clean_mode', '');
+  });
+
+  it('puts a choice back and says so when it could not be saved', async () => {
+    const { btn, text } = widget([vacuum()], { chooseButtons: true, onRename: vi.fn(async () => { throw new Error('nope'); }) });
+    btn('dock').click();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(btn('dock').classList.contains('dp-hidden')).toBe(false);
+    expect(text('.dp-message')).toBe('Could not save your choice.');
+  });
+
   it('lays out 4 buttons per row by default, else 3 or 5', () => {
     expect(widget(null).root.dataset.columns).toBe('4');
     expect(widget(null, { columns: '5' }).root.dataset.columns).toBe('5');
