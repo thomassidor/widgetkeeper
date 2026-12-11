@@ -520,7 +520,11 @@
         const top = parseFloat(cs.paddingTop) + Math.max(0, (boxH - shown) / 2);
         frame.style.height = `${height}px`;
         frame.style.transform = `translate(${left}px, ${top}px) scale(${scale})`;
-        art.classList.toggle('wdb-art-cut', shown > boxH + 1);
+        const cut = shown > boxH + 1;
+        // Clipped at the box's foot: on a context aware card the padding below holds the contexts' names, which a tall
+        // design ran under.
+        frame.style.clipPath = cut ? `inset(0 0 ${height - boxH / scale}px 0)` : '';
+        art.classList.toggle('wdb-art-cut', cut);
       };
       const measure = (doc) => {
         const root = doc.getElementById('root');

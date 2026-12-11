@@ -1835,6 +1835,8 @@ html:not(.homey-dark-mode) .wdb-src.gone { color: #A85700; }
 .wdb-sheet { position: absolute; left: 14px; right: 26px; top: 20px; bottom: 36px; border-radius: 10px; background: var(--wd-bg); border: 1px solid var(--wd-line); box-shadow: 0 1px 5px rgb(0 0 0 / .08); }
 .wdb-sheet:nth-child(1) { transform: translate(12px, -10px); opacity: .55; }
 .wdb-sheet:nth-child(2) { transform: translate(6px, -5px); opacity: .8; }
+/* A tall design's fade at the sheet's foot (the box's, above the names), not the card's. */
+.wdb-art-aware.wdb-art-cut::after { left: 22px; right: 34px; bottom: 44px; }
 .wdb-deck-names { position: absolute; left: 12px; right: 0; bottom: 8px; display: flex; gap: 4px; overflow: hidden; z-index: 2; }
 .wdb-deck-name { flex: none; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; line-height: 16px; padding: 1px 8px; border-radius: 99px; background: var(--wd-tile); border: 1px solid var(--wd-line); color: var(--wd-muted); }
 .wdb-deck-name.on { border-color: var(--homey-color-green, #3FC700); color: var(--wd-text); }
