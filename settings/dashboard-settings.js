@@ -211,7 +211,7 @@
         });
         const text = el('span', 'wd-type-text');
         text.append(el('span', 'wd-type-name', def.name), el('span', 'wd-type-about', wd.about(def.type)));
-        if (webOnly && wd.appWidget(def.type)) text.append(el('span', 'wd-webonly', t('builderWebOnlyBadge')));
+        if (webOnly && window.WidgetkeeperKit.isWebOnly(def.type)) text.append(el('span', 'wd-webonly', t('builderWebOnlyBadge')));
         b.append(wd.preview(def.type, 'wd-type-preview'), text);
         return b;
       }

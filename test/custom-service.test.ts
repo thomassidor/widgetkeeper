@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { OWN_APP_ID } from '../lib/widgetSettings.js';
 import { fakeApi, fakeDevice, fakeHomey, homeyApiMock } from './helpers/fakeHomey.js';
-import { MAX_CONDS, MAX_DESIGNS, MAX_HTML, MAX_INPUTS, MAX_CONTEXTS, MAX_PARTS, MAX_STAY, allParts, isEmptyDesign, bindDevice, designCharts, designInputs, designRooms, detachUses, inputValue, readInputs, renewIds, designFlows as designFlowsOf, designSlots, designVariables, readDesign, readPart, ruleHolds, usesDevice } from '../lib/customDesigns.js';
+import { EMBED_TYPES, MAX_CONDS, MAX_DESIGNS, MAX_HTML, MAX_INPUTS, MAX_CONTEXTS, MAX_PARTS, MAX_STAY, allParts, isEmptyDesign, bindDevice, designCharts, designInputs, designRooms, detachUses, inputValue, readInputs, renewIds, designFlows as designFlowsOf, designSlots, designVariables, readDesign, readPart, ruleHolds, usesDevice } from '../lib/customDesigns.js';
 import CustomWidgetService, {
   CUSTOM_CHOICE_CARD, CUSTOM_DESIGN_EVENT, CUSTOM_DESIGNS_SETTING, CUSTOM_INPUT_EVENT, CUSTOM_INPUT_VALUES_SETTING, CUSTOM_INPUTS_SETTING, CUSTOM_TAPPED_CARD, spanWindow,
 } from '../lib/CustomWidgetService.js';
@@ -1336,6 +1336,14 @@ describe("a canvas showing one of the app's widgets (1.5.2)", () => {
     expect(service.embedFor('aware', '').type).toBe('homey:app:com.example.garden:plants');
     const customApi = (await import('../widgets/custom/api.js')).default;
     await expect(customApi.call({ homey: { app: { custom: service } }, body: { design: 'aware', context: '', type: 'homey:app:com.example.garden:plants', method: 'GET', path: '/x' } } as any)).rejects.toThrow('No such widget');
+  });
+
+  it('may show every widget in Add widget but the Widget Builder itself, the Spacer, Smart Stack and Popups, each with its API', async () => {
+    const all = Object.keys(JSON.parse(readFileSync('app.json', 'utf8')).widgets);
+    expect([...EMBED_TYPES].sort()).toEqual(all.filter(id => !['custom', 'spacer', 'stack', 'popups'].includes(id)).sort());
+    for (const type of EMBED_TYPES) expect(readDesign({ ...AWARE, show: { widget: { type } } })!.show).toEqual({ widget: { type, settings: {}, deviceIds: [] } });
+    const { EMBED_APIS } = await import('../widgets/custom/api.js');
+    expect(Object.keys(EMBED_APIS).sort()).toEqual([...EMBED_TYPES].sort());
   });
 
   it("knows this app's own id", () => {

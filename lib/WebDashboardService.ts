@@ -741,14 +741,14 @@ export default class WebDashboardService {
 
   /**
    * Dashboard Shortcuts' state: each picked dashboard's name (`missing` for a deleted one), and `current`, the dashboard
-   * holding the widget instance (`web-<dashboard>-<widget>`, as the page names its frames; both ids may hold `-`, so
-   * it's matched against every Dashboard Shortcuts widget rather than split).
+   * holding the widget instance (`web-<dashboard>-<widget>`, as the page names its frames, with `:<context>` after a
+   * Widget Builder widget's; both ids may hold `-`, so it's matched against every widget of the two rather than split).
    */
   shortcuts(ids: string[], instance?: string): { current: string | null, tiles: ({ id: string, name: string } | { id: string, missing: true })[] } {
     const all = this.list();
     const byId = new Map(all.map(d => [d.id, d]));
     const holder = typeof instance === 'string' && instance.startsWith('web-')
-      ? all.find(d => d.columns.some(col => col.some(w => w.type === 'shortcuts' && instance === `web-${d.id}-${w.id}`)))
+      ? all.find(d => d.columns.some(col => col.some(w => (w.type === 'shortcuts' && instance === `web-${d.id}-${w.id}`) || (w.type === 'custom' && instance.startsWith(`web-${d.id}-${w.id}:`)))))
       : undefined;
     return {
       current: holder?.id ?? null,

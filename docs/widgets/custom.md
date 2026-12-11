@@ -297,7 +297,7 @@ A widget that changes with what's going on: the TV's controls while it's on, the
 A context, or the Default, doesn't have to be built from components. On its empty canvas, choose **Show a widget** instead of **Build it here** and pick:
 
 - **One of your designs:** linked, so a change to it shows here too. **Open** edits it, and **Detach a copy** turns it into components you can change here only. If the design is deleted, the context keeps a copy.
-- **One of Widgetkeeper's widgets,** such as Media or the Clock, with its own settings (**Settings** changes them).
+- **One of Widgetkeeper's widgets,** such as Media, the Clock or Web Page, with its own settings (**Settings** changes them). All but Smart Stack and Spacer; Dashboard Shortcuts shows on web dashboards only.
 - **Another app's widget** (Web only): it shows on web dashboards only, as the Homey app can't show it inside another widget. On a Homey dashboard a context showing one is skipped, and a Default showing one says so.
 
 ## Share a design

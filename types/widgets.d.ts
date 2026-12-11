@@ -235,6 +235,8 @@ interface Window {
     /** A Flow's colour on `data-<attr>`: a palette name, or `custom` with `--wk-custom`, `--wk-on-custom` and `--wk-on-custom-muted` inline. */
     paintColor: (node: HTMLElement, color: unknown, attr?: string) => string | null,
     applySurface: () => void,
+    /** Whether a widget a Widget Builder context shows only works on web dashboards. */
+    isWebOnly: (type: unknown) => boolean,
     /** The widgets another of ours can host, by type: their mount function's name on `window`. */
     WIDGET_MOUNTS: Record<string, string>,
     /** The files a widget's index.html loads before its own, as `<widget>/<name>`. */

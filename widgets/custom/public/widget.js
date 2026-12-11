@@ -1999,7 +1999,7 @@
      * (`triggerHolds()`), and Default says so.
      */
     const embeds = new Map();
-    const isForeign = embed => !!embed && /^homey:app:/.test(String(embed.type));
+    const webOnly = embed => !!embed && window.WidgetkeeperKit.isWebOnly(embed.type);
     function embedInto(g, id, show, keep) {
       const embed = show && show.widget;
       if (!embed) return;
@@ -2020,7 +2020,7 @@
             Promise.resolve(src).then((url) => { if (url) img.src = url; }, () => {});
           }
           e.mounted = true;
-        } else if (isForeign(embed) && !opts.foreign) {
+        } else if (webOnly(embed) && !opts.foreign) {
           el('p', { class: 'wb-embed-note' }, inner).textContent = t('webOnly');
           e.mounted = true;
         }
@@ -2073,8 +2073,8 @@
     }
     /** Whether a context's trigger holds: any or all of its conditions (none: never). */
     function triggerHolds(m) {
-      // Another app's widget can't show here (a Homey dashboard): as if its trigger didn't hold, so the next one shows.
-      if (isForeign(m.show && m.show.widget) && opts.onEmbed && !opts.foreign) return false;
+      // Another app's widget, or Dashboard Shortcuts, can't show here (a Homey dashboard): as if its trigger didn't hold, so the next one shows.
+      if (webOnly(m.show && m.show.widget) && opts.onEmbed && !opts.foreign) return false;
       const conds = m.conds || [];
       if (!conds.length) return false;
       return m.match === 'all' ? conds.every(condHolds) : conds.some(condHolds);
