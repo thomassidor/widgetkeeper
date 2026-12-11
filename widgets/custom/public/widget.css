@@ -72,14 +72,14 @@ html, body { background: transparent !important; }
 .wb-embed-frame.scaled iframe { transform-origin: 0 0; max-width: none; }
 .wb-embed-note { margin: 0; padding: var(--homey-su-3, 12px) var(--homey-su-4, 16px); font-size: var(--homey-font-size-small, 14px); line-height: var(--homey-line-height-small, 20px); color: var(--homey-text-color-light, #999AA3); }
 .wb-embed-preview { display: block; width: 100%; height: auto; border-radius: 10px; }
-.wb-enter { animation: wb-enter .6s ease-out; }
+.wb-enter { animation: wb-enter .8s ease-in-out; }
 @keyframes wb-enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-/* Each context's way in and highlight (1.6.0, `enter`/`highlight`/`highlightColor`, its colour set on `.wb-fx`; widget.js' `IN_MS`/`HIGHLIGHT_MS` are these lengths).
+/* Each context's way in and highlight (1.6.0; spread over their length and moving further, as quicker curves read as instant, the user, 2026-12-11; `enter`/`highlight`/`highlightColor`, its colour set on `.wb-fx`; widget.js' `IN_MS`/`HIGHLIGHT_MS` are these lengths).
    The highlight is drawn inside the canvas (the frame clips the widget's edges), over its parts, taking no pointer. */
-.wb-in-slide { animation: wb-in-slide .7s cubic-bezier(.2, .9, .3, 1.15); }
-@keyframes wb-in-slide { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
-.wb-in-zoom { animation: wb-in-zoom .65s cubic-bezier(.2, .9, .3, 1.2); }
-@keyframes wb-in-zoom { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
+.wb-in-slide { animation: wb-in-slide .8s cubic-bezier(.4, 0, .2, 1); }
+@keyframes wb-in-slide { from { opacity: 0; transform: translateY(48px); } to { opacity: 1; transform: none; } }
+.wb-in-zoom { animation: wb-in-zoom .8s cubic-bezier(.4, 0, .2, 1.2); }
+@keyframes wb-in-zoom { from { opacity: 0; transform: scale(.75); } to { opacity: 1; transform: none; } }
 .wb-in-ripple { animation: wb-in-ripple .9s ease-out; }
 @keyframes wb-in-ripple { from { clip-path: circle(0 at 50% 50%); } to { clip-path: circle(75% at 50% 50%); } }
 .wb-grid { --wb-fx: var(--wk-blue-bright, #2F8DF6); }
