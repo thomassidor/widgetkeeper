@@ -98,7 +98,7 @@
         add.disabled = true;
         try {
           const saved = await request('PUT', '/web/dashboards', { name: t('untitled'), theme: 'auto', columns: [[], [], []], ...(section ? { section } : {}) });
-          wd.dashboards.push(saved);
+          if (!wd.dashboards.some(d => d.id === saved.id)) wd.dashboards.push(saved); // the app's word of it may have come first
           location.hash = `#/d/${saved.id}/edit`;
         } catch (err) {
           add.disabled = false;

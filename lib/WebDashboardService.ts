@@ -28,6 +28,29 @@ export const WEB_REMOTE_SETTING = 'webRemoteAccess';
 /** The app setting with the front page's own choices (`WebFront`), made in its edit mode. */
 export const WEB_FRONT_SETTING = 'webFront';
 
+/** Sent (with nothing in it) when the dashboards or the front page's choices change, so open pages read them again. */
+export const WEB_DASHBOARDS_EVENT = 'webdashboards:state';
+/** A burst of writes (a slider, a restore) sends the event once, this long after the last. */
+const CHANGED_AFTER_MS = 300;
+
+/**
+ * Tells the open pages when a dashboard changes, whatever wrote it: every save goes through these two settings, and so
+ * do the scripts that write them from outside (`npm run test-dashboards`).
+ */
+export function watchWebDashboards(homey: Homey.App['homey']): void {
+  let timer: NodeJS.Timeout | null = null;
+  const changed = (key: string) => {
+    if (key !== WEB_DASHBOARDS_SETTING && key !== WEB_FRONT_SETTING) return;
+    if (timer) homey.clearTimeout(timer);
+    timer = homey.setTimeout(() => {
+      timer = null;
+      Promise.resolve(homey.api.realtime(WEB_DASHBOARDS_EVENT, {})).catch(() => { /* no page open */ });
+    }, CHANGED_AFTER_MS);
+  };
+  homey.settings.on('set', changed);
+  homey.settings.on('unset', changed);
+}
+
 const LOCALES_DIR = new URL('../locales/', import.meta.url);
 const LANGUAGES = ['en', 'nl', 'de', 'fr', 'it', 'sv', 'no', 'es', 'da', 'ru', 'pl', 'ko', 'ar'];
 
