@@ -1100,18 +1100,25 @@
       return [...label(t('builderEnter'), enter), ...label(t('builderHighlight'), light), ...(colour ? [colour] : []), play];
     }
     /**
-     * Plays a canvas's way in: on the Overview's preview again where it shows, else shown on its own for a few seconds;
-     * over a canvas being edited, on the editor's preview.
+     * Plays a canvas's way in, each time it's asked (the user, 2026-12-11: a second Play did nothing): in the Overview on
+     * the row's own small widget and on the preview (where the triggers don't show it, shown on its own for a few
+     * seconds); over a canvas being edited, on the editor's preview.
      */
     function playCanvas(id) {
       const w = b && b.widget;
       if (!w || !w.playCanvas) return;
       if (b.mode === 'design') { if ((b.edit || '') === id) w.playCanvas(id); return; }
       if (b.mode !== 'overview') return;
+      const r = b.rows.get(id);
+      if (r && r.widget && r.widget.playCanvas) r.widget.playCanvas(id);
       clearTimeout(b.playTimer);
-      if (w.contexts().shown.includes(id)) { w.playCanvas(id); return; }
-      w.showCanvas(id);
-      b.playTimer = setTimeout(() => { if (b && b.widget === w && b.mode === 'overview') w.showCanvas(null); }, 5000);
+      if (w.contexts().shown.includes(id)) w.showCanvas(null);
+      else {
+        w.showCanvas(id);
+        b.playTimer = setTimeout(() => { if (b && b.widget === w && b.mode === 'overview') w.showCanvas(null); }, 5000);
+      }
+      // Played here as well: showing it plays it only when it wasn't shown already (a second Play while it is).
+      w.playCanvas(id);
     }
     function condChip(m, c, k) {
       const key = `${m.id}:${k}`;
