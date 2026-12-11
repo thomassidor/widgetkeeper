@@ -58,6 +58,7 @@ export default class Diagnostics {
       pollen: (this.homey.app as any)?.pollen?.describe?.() ?? null,
       heatmap: (this.homey.app as any)?.heatmap?.describe?.() ?? null,
       adaptive: (this.homey.app as any)?.adaptive?.describe?.() ?? null,
+      devicePanel: (this.homey.app as any)?.devicePanel?.describe?.() ?? null,
       sparklines: (this.homey.app as any)?.sparklines?.describe?.() ?? null,
       combined: (this.homey.app as any)?.combined?.describe?.() ?? null,
       variables: (this.homey.app as any)?.variables?.describe?.() ?? null,

@@ -189,6 +189,16 @@
     "unavailableCount": "niedostępne: __count__",
     "renameFailed": "Nie udało się zapisać nazwy."
   },
+  "devicepanel": {
+    "selectDevices": "Wybierz urządzenie w ustawieniach widżetu.",
+    "error": "Nie udało się wczytać urządzenia.",
+    "unavailable": "Niedostępne",
+    "nothing": "To urządzenie nie ma przycisków ani opcji.",
+    "failed": "Nie udało się zmienić: __name__.",
+    "renameFailed": "Nie udało się zapisać nazwy.",
+    "on": "Wł.",
+    "off": "Wył."
+  },
   "weather": {
     "now": "Teraz",
     "error": "Nie udało się wczytać prognozy.",
@@ -1350,6 +1360,7 @@
       "valuematrix": "Urządzenia lub pomieszczenia względem wybranych wartości, zielone, pomarańczowe lub czerwone według zakresu.",
       "adaptive": "Szybkie akcje, które uczą się, czego i kiedy używasz: rano ekspres do kawy, wieczorem telewizor.",
       "battery": "Bateria każdego urządzenia w jednym kafelku, najsłabsze najpierw, żółte i czerwone przy niskim poziomie.",
+      "devicepanel": "Przyciski i opcje jednego urządzenia na karcie, jak na jego stronie w aplikacji Homey.",
       "valueboard": "Każda wartość wybranych urządzeń, według pomieszczeń lub urządzeń, jako kafelki lub zwarte wiersze.",
       "weather": "Pogoda godzina po godzinie, do 9 dni naprzód.",
       "pollen": "Dzisiejsze pyłki i szczyt UV, dla Europy.",

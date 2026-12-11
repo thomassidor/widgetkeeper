@@ -77,6 +77,7 @@ export const DEVICE_WRITES: readonly string[] = [
   'quickactions POST /trigger',
   'groupaction POST /trigger',
   'adaptive POST /trigger',
+  'devicepanel POST /set',
   'lights POST /set',
   'lightrooms POST /set',
   'curtains POST /set',

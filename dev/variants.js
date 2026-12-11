@@ -414,6 +414,12 @@
       createAdaptiveWidget(el, { count: s.count, ...o, now: () => s.now }).setState(s.answer(scene));
     },
     // A made-up house's batteries, as dev/battery-preview.html's: Batteries has no README screenshot.
+    // A made-up robot vacuum and TV (dev/mock-devicepanel.js): Device Panel has no README screenshot.
+    devicepanel: (el, { scene, ...o } = {}) => {
+      const M = window.mockDevicePanel;
+      const device = scene === 'tv' ? M.tv() : scene === 'offline' ? { ...M.vacuum(), offline: true } : M.vacuum({ cleaning: scene === 'cleaning' });
+      createDevicePanelWidget(el, o).setState([device]);
+    },
     battery: (el, { scene, ...o } = {}) => { createBatteryWidget(el, o).setState(BATTERY_SCENES[scene] || BATTERY_HOUSE); },
     // A made-up house's rooms, as dev/valueboard-preview.html's: Value Board has no README screenshot.
     valueboard: (el, { scene, ...o } = {}) => { createValueBoardWidget(el, o).setState(BOARD_SCENES[scene] || BOARD); },

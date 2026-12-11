@@ -189,6 +189,16 @@
     "unavailableCount": "__count__ utilgængelige",
     "renameFailed": "Kunne ikke gemme navnet."
   },
+  "devicepanel": {
+    "selectDevices": "Vælg en enhed i widgettens indstillinger.",
+    "error": "Kunne ikke indlæse enheden.",
+    "unavailable": "Utilgængelig",
+    "nothing": "Denne enhed har ingen knapper eller valgmuligheder.",
+    "failed": "Kunne ikke ændre __name__.",
+    "renameFailed": "Kunne ikke gemme navnet.",
+    "on": "Tændt",
+    "off": "Slukket"
+  },
   "weather": {
     "now": "Nu",
     "error": "Kunne ikke hente vejrudsigten.",
@@ -1350,6 +1360,7 @@
       "valuematrix": "Enheder eller rum mod valgte værdier, grønne, orange eller røde efter deres interval.",
       "adaptive": "Hurtighandlinger, der lærer, hvad du bruger hvornår: kaffemaskinen om morgenen, tv'et om aftenen.",
       "battery": "Hver enheds batteri i ét felt, lavest først, gult og rødt, når det er lavt.",
+      "devicepanel": "Én enheds knapper og valgmuligheder i et kort, som på dens side i Homey-appen.",
       "valueboard": "Hver værdi for de valgte enheder, pr. rum eller enhed, som felter eller kompakte linjer.",
       "weather": "Vejret time for time, op til 9 dage frem.",
       "pollen": "Dagens pollen og UV-toppen, for Europa.",

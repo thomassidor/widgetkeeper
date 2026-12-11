@@ -15,6 +15,7 @@ This file holds what applies across the app. Each widget's notes, and those of t
 | Thermostat Presets (and the shared presets module) | `thermostat` | `widgets/thermostat.md` |
 | Device Quick Actions | `quickactions` | `widgets/quickactions.md` |
 | Group Quick Action (several devices' quick action in one full-width tile; 1.4.0) | `groupaction` | `widgets/groupaction.md` |
+| Device Panel (one device's buttons, lists, state and alarms in a card, as its page in the Homey app; 1.6.0) | `devicepanel` | `widgets/devicepanel.md` |
 | Adaptive Shortcuts (quick-action buttons ranked by what's used at this time of day, learnt from every change; 1.5.0) | `adaptive` | `widgets/adaptive.md` |
 | Sensor Alarms | `sensoralarms` | `widgets/sensoralarms.md` |
 | Activity Dots | `sensordots` | `widgets/sensordots.md` |

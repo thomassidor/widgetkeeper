@@ -107,6 +107,11 @@ Your other web dashboards as buttons in your colours and icons, a menu for every
 <a href="docs/widgets/dayssince.md"><b>Days Since</b></a><br>
 How long since the plants were watered or the filter changed, amber and then red when it's due; tap to reset<br clear="left"></p>
 
+<a name="device-panel"></a>
+<p><a href="docs/widgets/devicepanel.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/previews/devicepanel-dark.png"><img src="docs/previews/devicepanel-light.png" alt="" width="120" align="left"></picture></a>
+<a href="docs/widgets/devicepanel.md"><b>Device Panel</b></a><br>
+Every button of one device in a card, as its page in the Homey app: a vacuum's clean, pause and dock, and its options<br clear="left"></p>
+
 <a name="device-quick-actions"></a>
 <p><a href="docs/widgets/quickactions.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/previews/quickactions-dark.png"><img src="docs/previews/quickactions-light.png" alt="" width="120" align="left"></picture></a>
 <a href="docs/widgets/quickactions.md"><b>Device Quick Actions</b></a><br>

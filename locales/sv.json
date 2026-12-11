@@ -189,6 +189,16 @@
     "unavailableCount": "__count__ inte tillgängliga",
     "renameFailed": "Kunde inte spara namnet."
   },
+  "devicepanel": {
+    "selectDevices": "Välj en enhet i widgetens inställningar.",
+    "error": "Kunde inte läsa in enheten.",
+    "unavailable": "Inte tillgänglig",
+    "nothing": "Den här enheten har inga knappar eller alternativ.",
+    "failed": "Kunde inte ändra __name__.",
+    "renameFailed": "Kunde inte spara namnet.",
+    "on": "På",
+    "off": "Av"
+  },
   "weather": {
     "now": "Nu",
     "error": "Kunde inte hämta prognosen.",
@@ -1350,6 +1360,7 @@
       "valuematrix": "Enheter eller rum mot valda värden, gröna, orange eller röda efter sitt intervall.",
       "adaptive": "Snabbåtgärder som lär sig vad du använder när: kaffebryggaren på morgonen, tv:n på kvällen.",
       "battery": "Varje enhets batteri i en ruta, lägst först, gult och rött när det är lågt.",
+      "devicepanel": "En enhets knappar och alternativ i ett kort, som på dess sida i Homey-appen.",
       "valueboard": "Varje värde för de valda enheterna, per rum eller enhet, som rutor eller kompakta rader.",
       "weather": "Vädret timme för timme, upp till 9 dagar framåt.",
       "pollen": "Dagens pollen och UV-toppen, för Europa.",

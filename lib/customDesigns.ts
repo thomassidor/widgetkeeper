@@ -467,7 +467,7 @@ export type Embed = { type: EmbedType | `homey:app:${string}`, settings: Record<
  * rules out (tall lists and pads, a Web Page's frame) or that need a web dashboard (Dashboard Shortcuts). The kit's
  * `WIDGET_MOUNTS` are the same (a test checks).
  */
-export const EMBED_TYPES = [...STACK_TYPES, 'lightrooms', 'valueboard', 'battery', 'adaptive', 'keypad', 'webpage', 'shortcuts'] as const;
+export const EMBED_TYPES = [...STACK_TYPES, 'lightrooms', 'valueboard', 'battery', 'devicepanel', 'adaptive', 'keypad', 'webpage', 'shortcuts'] as const;
 export type EmbedType = typeof EMBED_TYPES[number];
 /** A canvas's widget's settings at most, as JSON: a paste of something huge isn't stored. */
 export const MAX_EMBED_SETTINGS = 8000;
