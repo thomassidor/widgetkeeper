@@ -280,6 +280,7 @@ Your Widgetkeeper widgets in any browser: a wall tablet, an old iPad, a computer
 - An optional icon per dashboard, from the tile before its name: one of the app's icons or a picture of your own. It shows in the side pane, on the front page and on the browser tab.
 - Add a [Popups](docs/widgets/popups.md) widget for messages from Flows, and [Dashboard Shortcuts](docs/widgets/shortcuts.md) for big buttons to your other dashboards on a wall tablet, beside the [side pane](#moving-between-dashboards).
 - For a kiosk browser such as Fully Kiosk, add `?kiosk=1` to the address to hide the dashboard's bar. Add `&nav=1` too to keep the side pane there.
+- **Kiosk mode by tapping:** tap an empty spot five times quickly (the background, or a part of a widget that isn't a button) to go into kiosk mode, and again to leave it. `?softkiosk=1` starts in kiosk mode and the five taps still leave it; `?kiosk=1` can't be left by tapping.
 - Add `?scale=0.8` to the address to draw a dashboard's widgets smaller, so more fits on the screen, or `?scale=1.25` to draw them larger (0.25 to 4; `80%` works too). With kiosk mode: `?kiosk=1&scale=0.8`. The editor stays at its usual size.
 
 ### Moving between dashboards

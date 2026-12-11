@@ -1289,6 +1289,8 @@
     "navFootHide": "Plegar estas opciones",
     "navFootShow": "Mostrar más",
     "kioskHelp": "Para un navegador en modo quiosco: añade ?kiosk=1 a la dirección para ocultar la barra, y también &nav=1 para mantener el panel lateral.",
+    "kioskTaps": "O toca cinco veces rápido un punto vacío para entrar o salir del modo quiosco. ?softkiosk=1 empieza en él; con ?kiosk=1 no se puede salir tocando.",
+    "kioskOn": "Modo quiosco. Toca cinco veces para salir.",
     "widgetsTitle": "Widgets",
     "widgetsText": "Todo lo que puedes poner en un panel.",
     "previous": "Anterior",

@@ -1289,6 +1289,8 @@
     "navFootHide": "Deze inklappen",
     "navFootShow": "Meer tonen",
     "kioskHelp": "Voor een kioskbrowser: voeg ?kiosk=1 toe aan het adres om de balk te verbergen, en ook &nav=1 om het zijpaneel te houden.",
+    "kioskTaps": "Of tik vijf keer snel op een lege plek om de kioskmodus in of uit te gaan. ?softkiosk=1 start erin; met ?kiosk=1 kom je er niet uit door te tikken.",
+    "kioskOn": "Kioskmodus. Tik vijf keer om deze te verlaten.",
     "widgetsTitle": "Widgets",
     "widgetsText": "Alles wat je op een dashboard kunt zetten.",
     "previous": "Vorige",

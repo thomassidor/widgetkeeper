@@ -339,6 +339,7 @@
         return section;
       };
       const kiosk = el('p', 'wd-hint wd-kiosk-help', t('kioskHelp'));
+      const kioskTaps = el('p', 'wd-hint wd-kiosk-help', t('kioskTaps'));
       const app = wd.appSettingsTabs();
       const tabs = [
         { group: t('allBrowsers') },
@@ -347,7 +348,7 @@
         { id: 'backup', label: t('backupTitle'), panel: backupSection() },
         { group: t('thisBrowser') },
         { id: 'screen', label: t('tabScreen'), panel: browserSection(t('tabScreen'), setRow(t('darkLight'), t('darkLightText'), mode), awake, dim, scheduled) },
-        { id: 'kiosk', label: t('tabKiosk'), panel: browserSection(t('tabKiosk'), rotation, goBack, kiosk) },
+        { id: 'kiosk', label: t('tabKiosk'), panel: browserSection(t('tabKiosk'), rotation, goBack, kiosk, kioskTaps) },
         { id: 'signin', label: t('tabSignIn'), panel: browserSection(t('tabSignIn'), setRow(t('signedIn'), t('forgetKeyText'), forget)) },
         // The app's own settings (`dashboard-app.js`), shown once the app says this browser's key may change them.
         ...app.tabs,

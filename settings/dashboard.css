@@ -43,7 +43,7 @@ body { margin: 0; color: var(--wd-text); font-size: var(--homey-font-size-defaul
    its backdrop, and scrolls away. */
 .wd-full .wd-bar-title, .wd-full .wd-bar-edit { display: none; }
 .wd-full .wd-bar { position: static; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
-/* Kiosk mode (`?kiosk=1`, a kiosk browser that fills the screen itself): a dashboard's bar keeps only the live note,
+/* Kiosk mode (`?kiosk=1`, a kiosk browser that fills the screen itself; or `?softkiosk=1` or five taps): a dashboard's bar keeps only the live note,
    without the full screen button, and is gone while the note is hidden (`wd-online`, set with it: older kiosk
    WebViews, before Chrome 105, have no `:has()`). The editor's bar is left as it is. */
 .wd-kiosk:not(.wd-kiosk-nav) .wd-nav-toggle, .wd-kiosk:not(.wd-kiosk-nav) .wd-nav-group, .wd-kiosk .wd-bar-view .wd-bar-title, .wd-kiosk .wd-bar-view .wd-bar-edit,

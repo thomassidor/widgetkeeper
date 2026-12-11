@@ -1289,6 +1289,8 @@
     "navFootHide": "이 항목 접기",
     "navFootShow": "더 보기",
     "kioskHelp": "키오스크 브라우저: 주소에 ?kiosk=1을 추가하면 막대가 숨겨지고, &nav=1도 추가하면 측면 창이 유지됩니다.",
+    "kioskTaps": "또는 빈 곳을 빠르게 다섯 번 탭하면 키오스크 모드를 켜거나 끌 수 있습니다. ?softkiosk=1은 이 모드로 시작하며, ?kiosk=1에서는 탭으로 나갈 수 없습니다.",
+    "kioskOn": "키오스크 모드입니다. 나가려면 다섯 번 탭하세요.",
     "widgetsTitle": "위젯",
     "widgetsText": "대시보드에 넣을 수 있는 모든 것.",
     "previous": "이전",

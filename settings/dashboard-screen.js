@@ -158,6 +158,58 @@
     }
     watchTouches(window);
 
+    // ---- Five quick taps: kiosk mode (`toggleKiosk()`, dashboard.js) ----------------------------------------
+
+    const KIOSK_TAPS = 5;
+    const KIOSK_TAP_MS = 500; // at most this between two taps
+    const KIOSK_TAP_REACH = 40; // px: the taps on one spot
+    const KIOSK_TAP_SLOP = 10; // px: further is a drag
+    let taps = { n: 0, at: 0, win: null, x: 0, y: 0 };
+
+    /** Something a tap does something with (a widget's button, pressed five times on purpose): not a tap for kiosk mode. */
+    function isControl(node, win) {
+      if (!node || !node.closest) return false;
+      return !!node.closest('a, button, input, select, textarea, label, video, [role="button"], [role="link"], [role="slider"], [role="switch"], [role="radio"], [role="tab"], .wd-nav, .wd-nav-scrim, dialog')
+        || /^(pointer|grab|grabbing)$/.test(win.getComputedStyle(node).cursor);
+    }
+
+    /** Kiosk mode comes and goes on a dashboard and the front page, not in an editor or under a dialog. */
+    function kioskTapsAllowed() {
+      return !!wd.key && !wd.kioskLocked && /^(#(\/(d\/[A-Za-z0-9_-]+)?)?)?$/.test(location.hash)
+        && !!wd.root.querySelector(':scope > .wd-grid, :scope > .wd-home') && !document.querySelector('dialog[open]')
+        && !(wd.nav && wd.nav.customizing);
+    }
+
+    /** Counts the taps in `win`: the page, or a widget's frame, where most of them land. */
+    function watchTaps(win) {
+      let down = null;
+      const on = (type, fn) => win.addEventListener(type, fn, { capture: true, passive: true });
+      const forget = () => { down = null; taps.n = 0; };
+      on('pointerdown', (e) => {
+        if (!e.isPrimary || e.button || isControl(e.target, win)) { forget(); return; }
+        down = { x: e.clientX, y: e.clientY };
+      });
+      on('pointercancel', forget);
+      on('pointerup', (e) => {
+        if (!down || !e.isPrimary) return;
+        const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y) > KIOSK_TAP_SLOP;
+        const { x, y } = down;
+        down = null;
+        if (moved) { taps.n = 0; return; }
+        const now = Date.now();
+        const next = taps.n > 0 && taps.win === win && now - taps.at <= KIOSK_TAP_MS && Math.hypot(x - taps.x, y - taps.y) <= KIOSK_TAP_REACH;
+        taps = { n: next ? taps.n + 1 : 1, at: now, win, x, y };
+        if (taps.n < KIOSK_TAPS) return;
+        taps.n = 0;
+        if (!kioskTapsAllowed()) return;
+        const selection = win.getSelection && win.getSelection();
+        if (selection) selection.removeAllRanges(); // a mouse's clicks select the text under them
+        wd.toggleKiosk();
+      });
+      win.document.documentElement.style.touchAction = 'manipulation'; // no double-tap zoom
+    }
+    watchTaps(window);
+
     /** Someone is at work, a question is on the screen, or the page has nothing to show yet: no moving on. */
     function holdRotation() {
       const full = document.fullscreenElement || /** @type {any} */ (document).webkitFullscreenElement;
@@ -215,6 +267,6 @@
       storageSet(GO_BACK_STORAGE, config ? JSON.stringify(config) : null);
     }
 
-    Object.assign(wd, { dimFlowLevel, GO_BACK_DEFAULT_MINUTES, GO_BACK_MAX_MINUTES, GO_BACK_MIN_MINUTES, goBackConfig, saveGoBack, refreshDim, ROTATE_DEFAULT_SECONDS, ROTATE_MAX_SECONDS, ROTATE_MIN_SECONDS, rotateConfig, saveRotate, setDimFlows, syncDim, watchTouches });
+    Object.assign(wd, { dimFlowLevel, GO_BACK_DEFAULT_MINUTES, GO_BACK_MAX_MINUTES, GO_BACK_MIN_MINUTES, goBackConfig, saveGoBack, refreshDim, ROTATE_DEFAULT_SECONDS, ROTATE_MAX_SECONDS, ROTATE_MIN_SECONDS, rotateConfig, saveRotate, setDimFlows, syncDim, watchTaps, watchTouches });
   });
 })();

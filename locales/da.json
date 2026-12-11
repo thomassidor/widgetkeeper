@@ -1289,6 +1289,8 @@
     "navFootHide": "Fold disse sammen",
     "navFootShow": "Vis mere",
     "kioskHelp": "Til en kioskbrowser: Tilføj ?kiosk=1 til adressen for at skjule bjælken, og også &nav=1 for at beholde sidepanelet.",
+    "kioskTaps": "Eller tryk hurtigt fem gange på et tomt sted for at starte eller forlade kiosktilstand. ?softkiosk=1 starter i den; med ?kiosk=1 kan den ikke forlades med tryk.",
+    "kioskOn": "Kiosktilstand. Tryk fem gange for at forlade den.",
     "widgetsTitle": "Widgets",
     "widgetsText": "Alt, du kan sætte på et dashboard.",
     "previous": "Forrige",

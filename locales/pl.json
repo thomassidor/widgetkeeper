@@ -1289,6 +1289,8 @@
     "navFootHide": "Zwiń te opcje",
     "navFootShow": "Pokaż więcej",
     "kioskHelp": "Dla przeglądarki w trybie kiosku: dodaj do adresu ?kiosk=1, aby ukryć pasek, oraz &nav=1, aby zachować panel boczny.",
+    "kioskTaps": "Albo stuknij szybko pięć razy puste miejsce, aby włączyć lub wyłączyć tryb kiosku. ?softkiosk=1 uruchamia w nim stronę; przy ?kiosk=1 nie można z niego wyjść stukaniem.",
+    "kioskOn": "Tryb kiosku. Stuknij pięć razy, aby wyjść.",
     "widgetsTitle": "Widżety",
     "widgetsText": "Wszystko, co możesz umieścić na pulpicie.",
     "previous": "Poprzedni",

@@ -1289,6 +1289,8 @@
     "navFootHide": "Comprimi queste opzioni",
     "navFootShow": "Mostra altro",
     "kioskHelp": "Per un browser kiosk: aggiungi ?kiosk=1 all’indirizzo per nascondere la barra e anche &nav=1 per mantenere il pannello laterale.",
+    "kioskTaps": "Oppure tocca cinque volte rapidamente un punto vuoto per attivare o lasciare la modalità kiosk. ?softkiosk=1 parte in questa modalità; con ?kiosk=1 i tocchi non la disattivano.",
+    "kioskOn": "Modalità kiosk. Tocca cinque volte per uscire.",
     "widgetsTitle": "Widget",
     "widgetsText": "Tutto ciò che puoi mettere in una dashboard.",
     "previous": "Precedente",
