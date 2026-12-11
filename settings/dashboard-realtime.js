@@ -8,7 +8,7 @@
   'use strict';
 
   window.WidgetkeeperWeb.part('realtime', (wd) => {
-    const { APP_ID, listeners, request, root } = wd;
+    const { APP_ID, listeners, loadSetup, request, root, route } = wd;
 
     const ACK_TIMEOUT_MS = 10e3;
 
@@ -110,7 +110,7 @@
         setLive(true);
         checkVersion();
         if (lostAt != null && Date.now() - lostAt > STALE_AFTER_MS) wd.reloadFrames();
-        if (lostAt != null) { wd.refreshPopups(); wd.refreshDim(); }
+        if (lostAt != null) { wd.refreshPopups(); wd.refreshDim(); dashboardsChanged(); }
         lostAt = null;
       } catch (err) {
         fail(err);
@@ -171,6 +171,80 @@
 
     setInterval(checkVersion, VERSION_EVERY_MS);
 
-    Object.assign(wd, { checkVersion, connectSocket, listenerKey, listenToApp, setLive, stopSocket });
+    // ---- A dashboard changed in another browser (or by the app): what's on screen follows ------------------------------
+
+    /** While busy, and after a failed read, it's tried again this much later. */
+    const CHANGED_RETRY_MS = 3000;
+
+    let reading = false;
+    let readAgain = false;
+    let changedTimer = null;
+
+    /** Not now: an editor has the user's own copy, and a redrawn front page or side pane would lose what's being done. */
+    function busyToUpdate() {
+      return !!(wd.current && wd.current.editing) || /^#\/(edit$|builder|d\/[^/]+\/edit$)/.test(location.hash)
+        || !!(wd.nav && wd.nav.customizing) || (!wd.current && !!document.querySelector('dialog[open]'));
+    }
+
+    function changedLater() {
+      clearTimeout(changedTimer);
+      changedTimer = setTimeout(dashboardsChanged, CHANGED_RETRY_MS);
+    }
+
+    /** Reads the dashboards again and brings the view in line; one read at a time, another after it if more changed. */
+    async function dashboardsChanged() {
+      clearTimeout(changedTimer);
+      if (!wd.setup || wd.setup.disabled || wd.setup.passwordRequired) return;
+      if (reading) { readAgain = true; return; }
+      if (busyToUpdate()) { changedLater(); return; }
+      reading = true;
+      readAgain = false;
+      try {
+        const saves = wd.saving;
+        await saves;
+        const setup = await request('GET', '/web/setup');
+        // Started editing, or saved something, meanwhile: this answer may be older than that.
+        if (busyToUpdate() || wd.saving !== saves) changedLater();
+        else if (setup.disabled || setup.passwordRequired) { await loadSetup(); route(); }
+        else takeDashboards(setup);
+      } catch (err) {
+        // A lost connection reads again when it's back.
+        if (wd.live && !(err && (err.handled || err.unauthorized))) changedLater();
+      } finally {
+        reading = false;
+        if (readAgain) dashboardsChanged();
+      }
+    }
+
+    function takeDashboards(setup) {
+      const pending = wd.pendingDelete && wd.pendingDelete.id; // deleted here, with its Undo still on offer
+      const dashboards = (setup.dashboards || []).filter(d => d.id !== pending);
+      const front = { widgets: true, sections: [], ...setup.front };
+      const codes = setup.codes || [];
+      const all = (d, f, c) => JSON.stringify([d, f, c]);
+      if (all(dashboards, front, codes) === all(wd.dashboards, wd.frontPage, wd.setup.codes || [])) return;
+      const id = wd.current && wd.current.dashboard.id;
+      const before = wd.dashboards.find(d => d.id === id);
+      const fresh = dashboards.find(d => d.id === id);
+      wd.dashboards = dashboards;
+      wd.frontPage = front;
+      wd.syncLinks = setup.sync || {};
+      if (setup.designs) wd.designs = setup.designs;
+      wd.setup = Object.assign({}, wd.setup, { dashboards: setup.dashboards, front: setup.front, sync: setup.sync, codes });
+      if (id && fresh) wd.updateDashboard(fresh, JSON.stringify(before) !== JSON.stringify(fresh));
+      else {
+        const y = window.scrollY;
+        route(); // the front page, or a dashboard that's gone (or came)
+        window.scrollTo(0, y);
+      }
+    }
+
+    {
+      const k = listenerKey(`homey:app:${APP_ID}`, 'webdashboards:state');
+      if (!listeners.has(k)) listeners.set(k, new Set());
+      listeners.get(k).add(dashboardsChanged);
+    }
+
+    Object.assign(wd, { checkVersion, dashboardsChanged, connectSocket, listenerKey, listenToApp, setLive, stopSocket });
   });
 })();

@@ -11,7 +11,7 @@
   window.WidgetkeeperWeb.part('views', (wd) => {
     const { appWidget, BACKGROUNDS, frames, button, clone, confirmButton, CUSTOM_BACKGROUND, hardToRead, surfaceColours, darkQuery, DEFAULT_STRINGS, el, failed, HOMEY_WIDTH,
       icon, isScreenCode, KEY_STORAGE, LAYOUT, loadAll, persist, request, root, route, SESSION_STORAGE, start,
-      storageSet, t, THEME_STORAGE, unlocked, useCode } = wd;
+      STAY_STORAGE, storageSet, t, THEME_STORAGE, unlocked, useCode } = wd;
 
     /** The app's logomark (assets/icon.svg): three rounded squares and a sparkle, stroked and filled in currentColor. */
     const LOGO = '<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3">'
@@ -318,6 +318,23 @@
       wd.sizes.observe(wd.current.grid);
       syncGrid();
       if (!editing) wd.onSyncOpen(dashboard.id);
+    }
+
+    /**
+     * The dashboard on screen (not its editor) after it changed elsewhere, or (`changed` false) only the others did: the
+     * widgets that stayed the same keep running (`syncGrid()`), where `renderDashboard()` would reload them all.
+     */
+    function updateDashboard(dashboard, changed) {
+      if (lockOf(dashboard)) storageSet(STAY_STORAGE, dashboard.id); // a code set on it meanwhile holds this browser there
+      if (changed) {
+        wd.current.dashboard = editable(dashboard);
+        setTitle(dashboard);
+        applyTheme(dashboard.theme, dashboard.background, dashboard.surface);
+        const old = root.querySelector('.wd-bar');
+        if (old) old.replaceWith(viewBar());
+        syncGrid();
+        wd.showNav(); // and the new bar's button says whether it's open
+      } else wd.redrawNav();
     }
 
     /**
@@ -843,7 +860,7 @@
     }
 
     Object.assign(wd, { about, applyTheme, askCode, bar, brand, brandChanged, brandName, clearRoot, editable, liveNote, lockOf, preview,
-      renderDashboard, renderFailed, renderKey, renderMissing, renderOff, renderPassword, signOut, stored, syncGrid,
+      renderDashboard, renderFailed, renderKey, renderMissing, renderOff, renderPassword, signOut, stored, syncGrid, updateDashboard,
       widgetFolder });
   });
 })();

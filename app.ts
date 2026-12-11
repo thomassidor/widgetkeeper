@@ -52,7 +52,7 @@ import { watchTemperatureUnit } from './lib/temperatureUnit.js';
 import ValueService from './lib/ValueService.js';
 import VariableService from './lib/VariableService.js';
 import WeatherService from './lib/WeatherService.js';
-import WebDashboardService from './lib/WebDashboardService.js';
+import WebDashboardService, { watchWebDashboards } from './lib/WebDashboardService.js';
 import WebSyncService from './lib/WebSyncService.js';
 import WebDim, { WEB_DIM_CARD } from './lib/WebDim.js';
 import WebPassword, { WEB_PASSWORD_REMOVE_CARD } from './lib/WebPassword.js';
@@ -122,6 +122,7 @@ export default class WidgetkeeperApp extends Homey.App {
     const debug = this.debug.bind(this);
     watchTileShadow(this.homey);
     watchTemperatureUnit(this.homey);
+    watchWebDashboards(this.homey);
     this.electricity = new ElectricityService(this.homey, log, debug);
     this.electricity.start();
     // Connect to Homey's API and fetch the prices now, not when the first widget asks.
