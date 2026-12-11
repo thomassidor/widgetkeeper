@@ -602,6 +602,6 @@
     window.addEventListener('resize', apply);
     for (const type of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(type, () => { draw(); apply(); });
 
-    Object.assign(wd, { tintNav, hideNav, navBlocked: blocked, navButton, navGroup, navCopied, navGroups, navInOrder, ordered, readPrefs, redrawNav, reorder, showNav, PIN_MIN_WIDTH });
+    Object.assign(wd, { applyNav: apply, tintNav, hideNav, navBlocked: blocked, navButton, navGroup, navCopied, navGroups, navInOrder, ordered, readPrefs, redrawNav, reorder, showNav, PIN_MIN_WIDTH });
   });
 })();

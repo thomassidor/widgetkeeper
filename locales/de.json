@@ -1289,6 +1289,8 @@
     "navFootHide": "Diese einklappen",
     "navFootShow": "Mehr anzeigen",
     "kioskHelp": "Für einen Kiosk-Browser: Füge der Adresse ?kiosk=1 hinzu, um die Leiste auszublenden, und zusätzlich &nav=1, um die Seitenleiste zu behalten.",
+    "kioskTaps": "Oder tippe fünfmal schnell auf eine leere Stelle, um den Kioskmodus ein- oder auszuschalten. ?softkiosk=1 startet darin; bei ?kiosk=1 lässt er sich nicht durch Tippen verlassen.",
+    "kioskOn": "Kioskmodus. Zum Verlassen fünfmal tippen.",
     "widgetsTitle": "Widgets",
     "widgetsText": "Alles, was du auf ein Dashboard setzen kannst.",
     "previous": "Zurück",

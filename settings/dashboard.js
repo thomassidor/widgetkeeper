@@ -269,6 +269,8 @@
     navFootHide: 'Fold these away',
     navFootShow: 'Show more',
     kioskHelp: 'For a kiosk browser: add ?kiosk=1 to the address to hide the bar, and &nav=1 as well to keep the side pane.',
+    kioskTaps: 'Or tap an empty spot five times quickly to enter or leave kiosk mode. ?softkiosk=1 starts in it; with ?kiosk=1 the taps can\'t leave it.',
+    kioskOn: 'Kiosk mode. Tap five times to leave it.',
     widgetsTitle: 'Widgets',
     widgetsText: 'Everything you can put on a dashboard.',
     previous: 'Previous',
@@ -1041,6 +1043,16 @@
     try { if (value == null) localStorage.removeItem(key); else localStorage.setItem(key, value); } catch (e) { /* private mode */ }
   }
 
+  /** The same for what lasts as long as the tab, reloads included. */
+  function sessionGet(key) {
+    try { return sessionStorage.getItem(key); } catch (e) { return null; }
+  }
+  function sessionSet(key, value) {
+    try { if (value == null) sessionStorage.removeItem(key); else sessionStorage.setItem(key, value); } catch (e) { /* private mode */ }
+  }
+  /** In kiosk mode by five taps. */
+  const SOFT_KIOSK_STORAGE = 'widgetkeeper.web.kiosk';
+
   /** An element with a class and text. */
   function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -1706,7 +1718,7 @@
      * so the routes and a screen's code read the hash as before and kiosk mode holds while the hash changes.
      */
     function takeKiosk() {
-      const ADDRESS_OPTIONS = ['kiosk', 'nav', 'scale'];
+      const ADDRESS_OPTIONS = ['kiosk', 'softkiosk', 'nav', 'scale'];
       const m = location.hash.match(/^#(\/[^?]*)?\??(.*)$/);
       const query = new URLSearchParams(m ? m[2] : '');
       if (m && (ADDRESS_OPTIONS.some(name => query.has(name)))) {
@@ -1721,6 +1733,32 @@
         history.replaceState(null, '', `${location.pathname}?${search}#${path}${rest ? `${path ? '?' : ''}${rest}` : ''}`);
       }
       return /^(1|true|yes|on)$/i.test(new URLSearchParams(location.search).get('kiosk') || '');
+    }
+
+    /**
+     * The kiosk mode five taps go into and out of (`watchTaps()`, dashboard-screen.js): null until the page starts, and
+     * after an address names kiosk mode again, when it's what the address's `softkiosk=1` says, or the taps before a
+     * reload (an app update's). `?kiosk=1` is above it: kiosk mode that the taps can't leave.
+     */
+    let softKiosk = null;
+
+    /** Kiosk mode from the address and the taps, as classes on html. */
+    function applyKiosk() {
+      const flag = (name) => /^(1|true|yes|on)$/i.test(new URLSearchParams(location.search).get(name) || '');
+      wd.kioskLocked = takeKiosk();
+      if (softKiosk === null) softKiosk = flag('softkiosk') || sessionGet(SOFT_KIOSK_STORAGE) === '1';
+      document.documentElement.classList.toggle('wd-kiosk', wd.kioskLocked || softKiosk);
+      document.documentElement.classList.toggle('wd-kiosk-nav', flag('nav'));
+    }
+
+    /** Five taps: into kiosk mode, or out of it. Not with `?kiosk=1`. */
+    function toggleKiosk() {
+      if (wd.kioskLocked) return;
+      softKiosk = !softKiosk;
+      sessionSet(SOFT_KIOSK_STORAGE, softKiosk ? '1' : null);
+      applyKiosk();
+      if (wd.current) wd.applyNav(); else route(); // the front page is drawn again; a dashboard's frames mustn't reload
+      if (softKiosk) toast(t('kioskOn'));
     }
 
     /**
@@ -1764,7 +1802,7 @@
       confirmButton, darkQuery, DEFAULT_STRINGS, deleted, DIM_CHANGED_STORAGE, dimChoices, dimFlowHolds, DIM_SCHEDULE_STORAGE, DIM_STORAGE, dimLevel, dimScheduleOf, dimWanted, DRAG_SLOP, EDGE_PX, el, failed,
       frames, HOMEY_WIDTH, homeyRequest, icon, isScreenCode, keepAwake, KEY_STORAGE, LAYOUT, listeners, loadAll, loadSetup, MAX_DIM,
       newId, opts, persist, request, root, route, SESSION_STORAGE, start, STAY_STORAGE, storageGet, storageSet,
-      stringsOf, t, THEME_STORAGE, toast, typeOf, unlocked, useCode });
+      stringsOf, t, THEME_STORAGE, toast, toggleKiosk, typeOf, unlocked, useCode });
     for (const name of PARTS) {
       const part = window.WidgetkeeperWeb.parts.get(name);
       if (!part) throw new Error(`settings/dashboard-${name}.js isn't loaded`);
@@ -1827,8 +1865,7 @@
     }
 
     async function start() {
-      document.documentElement.classList.toggle('wd-kiosk', takeKiosk());
-      document.documentElement.classList.toggle('wd-kiosk-nav', /^(1|true|yes|on)$/i.test(new URLSearchParams(location.search).get('nav') || ''));
+      applyKiosk();
       wd.scale = pageScale();
       document.documentElement.classList.toggle('wd-scale', wd.scale !== 1);
       document.documentElement.style.setProperty('--wd-scale', String(wd.scale));
@@ -1853,6 +1890,7 @@
 
     window.addEventListener('hashchange', async (e) => {
       wd.cameFrom = new URL(e.oldURL).hash || '#/';
+      if (/kiosk=/.test(location.hash)) { softKiosk = null; sessionSet(SOFT_KIOSK_STORAGE, null); }
       if (/(kiosk|scale)=/.test(location.hash)) { start(); return; } // kiosk mode or the scale changed in an open page
       // A screen's code opened in a page already open: used as at a load.
       if (/code=/.test(location.hash)) { start(); return; }

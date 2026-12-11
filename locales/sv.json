@@ -1289,6 +1289,8 @@
     "navFootHide": "Fäll ihop dessa",
     "navFootShow": "Visa mer",
     "kioskHelp": "För en kioskwebbläsare: lägg till ?kiosk=1 i adressen för att dölja fältet, och även &nav=1 för att behålla sidopanelen.",
+    "kioskTaps": "Eller tryck snabbt fem gånger på en tom plats för att starta eller lämna kioskläget. ?softkiosk=1 startar i det; med ?kiosk=1 går det inte att lämna med tryck.",
+    "kioskOn": "Kioskläge. Tryck fem gånger för att lämna det.",
     "widgetsTitle": "Widgets",
     "widgetsText": "Allt du kan lägga på en instrumentpanel.",
     "previous": "Föregående",

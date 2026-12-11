@@ -1289,6 +1289,8 @@
     "navFootHide": "Fold these away",
     "navFootShow": "Show more",
     "kioskHelp": "For a kiosk browser: add ?kiosk=1 to the address to hide the bar, and &nav=1 as well to keep the side pane.",
+    "kioskTaps": "Or tap an empty spot five times quickly to enter or leave kiosk mode. ?softkiosk=1 starts in it; with ?kiosk=1 the taps can't leave it.",
+    "kioskOn": "Kiosk mode. Tap five times to leave it.",
     "widgetsTitle": "Widgets",
     "widgetsText": "Everything you can put on a dashboard.",
     "previous": "Previous",

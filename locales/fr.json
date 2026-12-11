@@ -1289,6 +1289,8 @@
     "navFootHide": "Replier ces options",
     "navFootShow": "Afficher plus",
     "kioskHelp": "Pour un navigateur kiosque : ajoutez ?kiosk=1 à l’adresse pour masquer la barre, et aussi &nav=1 pour garder le panneau latéral.",
+    "kioskTaps": "Ou touchez cinq fois rapidement un endroit vide pour activer ou quitter le mode kiosque. ?softkiosk=1 démarre dans ce mode ; avec ?kiosk=1, toucher l’écran ne permet pas d’en sortir.",
+    "kioskOn": "Mode kiosque. Touchez cinq fois pour le quitter.",
     "widgetsTitle": "Widgets",
     "widgetsText": "Tout ce que vous pouvez mettre sur un tableau de bord.",
     "previous": "Précédent",

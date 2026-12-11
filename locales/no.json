@@ -1289,6 +1289,8 @@
     "navFootHide": "Fold sammen disse",
     "navFootShow": "Vis mer",
     "kioskHelp": "For en kioskleser: legg til ?kiosk=1 i adressen for å skjule linjen, og også &nav=1 for å beholde sidepanelet.",
+    "kioskTaps": "Eller trykk raskt fem ganger på et tomt sted for å starte eller forlate kioskmodus. ?softkiosk=1 starter i den; med ?kiosk=1 kan den ikke forlates med trykk.",
+    "kioskOn": "Kioskmodus. Trykk fem ganger for å forlate den.",
     "widgetsTitle": "Widgeter",
     "widgetsText": "Alt du kan legge på et dashbord.",
     "previous": "Forrige",
