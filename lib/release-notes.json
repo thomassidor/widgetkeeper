@@ -1,18 +1,18 @@
 {
   "version": "1.6.0",
   "notes": {
-    "en": "Web dashboards: tap an empty spot five times to enter or leave kiosk mode, or open one with ?softkiosk=1.",
-    "nl": "Webdashboards: tik vijf keer op een lege plek om de kioskmodus aan of uit te zetten, of open er een met ?softkiosk=1.",
-    "de": "Web-Dashboards: Tippe fünfmal auf eine leere Stelle, um den Kioskmodus zu starten oder zu beenden, oder öffne mit ?softkiosk=1.",
-    "fr": "Tableaux web : touchez cinq fois un espace vide pour entrer ou sortir du mode kiosque, ou ouvrez avec ?softkiosk=1.",
-    "it": "Dashboard web: tocca cinque volte uno spazio vuoto per entrare o uscire dalla modalità kiosk, o apri con ?softkiosk=1.",
-    "sv": "Webbdashboards: tryck fem gånger på en tom yta för att gå in i eller ur kioskläge, eller öppna med ?softkiosk=1.",
-    "no": "Nettdashbord: trykk fem ganger på et tomt sted for å gå inn i eller ut av kioskmodus, eller åpne med ?softkiosk=1.",
-    "es": "Paneles web: toca cinco veces un espacio vacío para entrar o salir del modo quiosco, o ábrelo con ?softkiosk=1.",
-    "da": "Webdashboards: tryk fem gange på et tomt sted for at gå ind i eller ud af kiosktilstand, eller åbn med ?softkiosk=1.",
-    "ru": "Веб-панели: коснитесь пустого места пять раз, чтобы войти в режим киоска или выйти, или откройте с ?softkiosk=1.",
-    "pl": "Panele webowe: stuknij pięć razy w puste miejsce, by włączyć lub wyłączyć tryb kiosku, albo otwórz z ?softkiosk=1.",
-    "ko": "웹 대시보드: 빈 곳을 다섯 번 탭하면 키오스크 모드를 켜고 끕니다. ?softkiosk=1로 열 수도 있습니다.",
-    "ar": "لوحات الويب: انقر خمس مرات على مكان فارغ لدخول وضع الكشك أو الخروج منه، أو افتحها بـ ?softkiosk=1."
+    "en": "New Device Panel widget: all of a device's buttons in one card. Web dashboards: tap five times for kiosk mode.",
+    "nl": "Nieuwe widget Apparaatpaneel: alle knoppen van een apparaat in één kaart. Webdashboards: tik vijf keer voor kioskmodus.",
+    "de": "Neues Widget Gerätepanel: alle Tasten eines Geräts in einer Karte. Web-Dashboards: fünfmal tippen für den Kioskmodus.",
+    "fr": "Nouveau widget Panneau d'appareil : tous les boutons d'un appareil dans une carte. Tableaux web : cinq touches pour le kiosque.",
+    "it": "Nuovo widget Pannello dispositivo: tutti i pulsanti di un dispositivo in una scheda. Dashboard web: cinque tocchi per il kiosk.",
+    "sv": "Ny widget Enhetspanel: alla en enhets knappar i ett kort. Webbdashboards: tryck fem gånger för kioskläge.",
+    "no": "Ny widget Enhetspanel: alle knappene til en enhet i ett kort. Nettdashbord: trykk fem ganger for kioskmodus.",
+    "es": "Nuevo widget Panel de dispositivo: todos los botones de un dispositivo en una tarjeta. Paneles web: cinco toques para el quiosco.",
+    "da": "Ny widget Enhedspanel: alle en enheds knapper i ét kort. Webdashboards: tryk fem gange for kiosktilstand.",
+    "ru": "Новый виджет «Панель устройства»: все кнопки устройства в одной карточке. Веб-панели: пять касаний — режим киоска.",
+    "pl": "Nowy widżet Panel urządzenia: wszystkie przyciski urządzenia na jednej karcie. Panele webowe: pięć stuknięć — tryb kiosku.",
+    "ko": "새 위젯 기기 패널: 기기의 모든 버튼을 카드 하나에. 웹 대시보드: 다섯 번 탭하면 키오스크 모드.",
+    "ar": "أداة جديدة «لوحة الجهاز»: كل أزرار الجهاز في بطاقة واحدة. لوحات الويب: خمس نقرات لوضع الكشك."
   }
 }

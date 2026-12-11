@@ -189,6 +189,16 @@
     "unavailableCount": "__count__ indisponibles",
     "renameFailed": "Impossible d'enregistrer le nom."
   },
+  "devicepanel": {
+    "selectDevices": "Choisissez un appareil dans les réglages du widget.",
+    "error": "Impossible de charger l'appareil.",
+    "unavailable": "Indisponible",
+    "nothing": "Cet appareil n'a ni boutons ni options.",
+    "failed": "Impossible de modifier __name__.",
+    "renameFailed": "Impossible d'enregistrer le nom.",
+    "on": "Allumé",
+    "off": "Éteint"
+  },
   "weather": {
     "now": "Actuel",
     "error": "Impossible de charger les prévisions.",
@@ -1350,6 +1360,7 @@
       "valuematrix": "Appareils ou pièces face aux valeurs choisies, en vert, orange ou rouge selon leur plage.",
       "adaptive": "Des actions rapides qui apprennent ce que vous utilisez et quand : la cafetière le matin, la télé le soir.",
       "battery": "La batterie de chaque appareil dans une tuile, la plus faible en premier, en jaune et rouge quand elle baisse.",
+      "devicepanel": "Les boutons et options d'un appareil dans une carte, comme sur sa page dans l'app Homey.",
       "valueboard": "Chaque valeur des appareils choisis, par pièce ou par appareil, en tuiles ou en lignes compactes.",
       "weather": "La météo heure par heure, jusqu'à 9 jours.",
       "pollen": "Les pollens du jour et le pic d'UV, pour l'Europe.",

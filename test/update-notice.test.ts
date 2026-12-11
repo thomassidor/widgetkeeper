@@ -102,6 +102,6 @@ describe('the update notice on the Timeline', () => {
   it("reads the release notes it ships", async () => {
     const homey = homeyAt('1.6.0', '1.5.3');
     await postUpdateNotice(homey, () => {}, { ranBefore: true });
-    expect(excerpts(homey)[0]).toBe("**Widgetkeeper 1.6.0**: Web dashboards: tap an empty spot five times to enter or leave kiosk mode, or open one with ?softkiosk=1.");
+    expect(excerpts(homey)[0]).toBe("**Widgetkeeper 1.6.0**: New Device Panel widget: all of a device's buttons in one card. Web dashboards: tap five times for kiosk mode.");
   });
 });

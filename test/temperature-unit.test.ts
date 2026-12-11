@@ -203,6 +203,7 @@ describe('every service', () => {
   const NO_TEMPERATURES: Record<string, string> = {
     'AdaptiveService.ts': 'quick actions\' booleans and when they changed only (the states come from QuickActionService)',
     'BatteryService.ts': 'battery levels and low-battery alarms only',
+    'DevicePanelService.ts': 'buttons, lists, a vacuum\'s state, the battery and alarms only (no temperatures)',
     'CurtainService.ts': 'positions and on/off only',
     'ElectricityService.ts': 'power and prices only',
     'LightService.ts': "light_temperature is a colour's warmth (0–1), not degrees",

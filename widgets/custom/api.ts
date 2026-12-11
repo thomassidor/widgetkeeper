@@ -7,6 +7,7 @@ import type { EmbedType } from '../../lib/customDesigns.js';
 import { PAGE_APIS } from '../stack/api.js';
 import adaptive from '../adaptive/api.js';
 import battery from '../battery/api.js';
+import devicepanel from '../devicepanel/api.js';
 import keypad from '../keypad/api.js';
 import lightrooms from '../lightrooms/api.js';
 import shortcuts from '../shortcuts/api.js';
@@ -17,7 +18,7 @@ import { foreignWidget } from '../../lib/widgetSettings.js';
 type Homey = App['homey'];
 
 /** The API of each widget a canvas may show, by widget id: one for every `EMBED_TYPES` (tsc checks). */
-export const EMBED_APIS: Record<EmbedType, WidgetApis[string]> = { ...PAGE_APIS, adaptive, battery, keypad, lightrooms, shortcuts, valueboard, webpage };
+export const EMBED_APIS: Record<EmbedType, WidgetApis[string]> = { ...PAGE_APIS, adaptive, battery, devicepanel, keypad, lightrooms, shortcuts, valueboard, webpage };
 type Body = { design?: unknown, context?: unknown, type?: unknown, method?: unknown, path?: unknown, query?: unknown, body?: unknown, part?: unknown, value?: unknown, instance?: unknown, slot?: unknown, index?: unknown, do?: unknown, device?: unknown };
 
 export default {

@@ -158,6 +158,9 @@ const ROUTES: Route[] = [
   setName('valueboard'),
   ['battery', 'GET', '/state', { deviceIds: 'a,b' }, {}, [['battery.getState', [['a', 'b']]]]],
   setName('battery'),
+  ['devicepanel', 'GET', '/state', { deviceIds: 'v1' }, {}, [['devicePanel.getState', [['v1']]]]],
+  ['devicepanel', 'POST', '/set', {}, { deviceId: 'v1', capabilityId: 'clean_full', value: true }, [['devicePanel.set', ['v1', 'clean_full', true]]]],
+  setName('devicepanel'),
   setName('sensordots'),
   // Every device with the value when none were picked.
   ['combined', 'GET', '/state', { capabilityId: 'measure_temperature', deviceIds: 'a,b' }, {}, [['combined.getState', ['measure_temperature', ['a', 'b']]]]],
@@ -243,6 +246,7 @@ describe('widget routes: from the request to the service', () => {
     ['quickactions', 'POST', '/trigger', {}, {}, /Missing deviceId/],
     ['groupaction', 'POST', '/trigger', {}, {}, /Missing deviceId/],
     ['adaptive', 'POST', '/trigger', {}, {}, /Missing deviceId/],
+    ['devicepanel', 'POST', '/set', {}, { deviceId: 'v1' }, /Missing capabilityId/],
     ['thermostat', 'POST', '/apply', {}, { deviceId: 't1' }, /Missing values/],
     ['timers', 'GET', '/state', {}, {}, /Missing instance/],
     ['timers', 'POST', '/action', {}, { instance: 'w1', id: 't1', action: 'explode' }, /Unknown action/],

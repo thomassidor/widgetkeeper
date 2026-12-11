@@ -48,7 +48,7 @@ export type FakeDeviceOptions = {
   /** The device class (`light`, `curtain`, `blinds` …). */
   class?: string,
   caps: Record<string, FakeCap>,
-  ui?: { quickAction?: string | null, quickActionOverride?: string | null },
+  ui?: { quickAction?: string | null, quickActionOverride?: string | null, components?: { id: string, capabilities: string[] }[] },
   /** ms before a set value is reported back; `null` = never reported. */
   reportDelay?: number | null,
 };

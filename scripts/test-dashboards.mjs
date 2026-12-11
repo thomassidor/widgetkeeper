@@ -364,6 +364,27 @@ const BUILD = {
   },
 
   // Value Board: every setting's values, on the sensors, plugs and alarms (no device is switched: it only shows values).
+  // Device Panel: one device per widget, the ones with the most buttons (settable booleans) first, so a robot vacuum or a TV
+  // comes up; every setting's values, a light (one on/off), a deleted device and none picked.
+  devicepanel: () => {
+    const buttons = d => Object.entries(d.capabilitiesObj ?? {}).filter(([id, c]) => c?.type === 'boolean' && c.setable !== false && !id.startsWith('alarm_') && !c.maintenanceAction).length;
+    const many = devices.filter(d => buttons(d) >= 3).sort((a, b) => buttons(b) - buttons(a)).slice(0, 3).map(d => d.id);
+    const light = where(d => cls(d) === 'light' && has(d, 'onoff'), 1);
+    const first = many.slice(0, 1);
+    return { cols: 3, widgets: [
+      w('devicepanel', 'Defaults · the device with the most buttons', {}, first),
+      w('devicepanel', 'Show options', { showPickers: true }, first),
+      w('devicepanel', 'Show options · Vivid · purple', { showPickers: true, colorStyle: 'deep', color: 'purple' }, first),
+      w('devicepanel', '3 per row · no alarms', { columns: '3', showAlarms: false }, first),
+      w('devicepanel', '5 per row', { columns: '5' }, first),
+      ...many.slice(1).map((id, i) => w('devicepanel', `Another device with many buttons (${i + 2})`, { showPickers: true }, [id])),
+      w('devicepanel', 'A light (one on/off)', {}, light),
+      w('devicepanel', 'Deleted device', {}, [MISSING]),
+      w('devicepanel', 'Nothing picked'),
+      renaming('devicepanel', 'Rename tiles', { showPickers: true }, first, first[0] ? { [first[0]]: 'Typed name' } : {}),
+    ] };
+  },
+
   valueboard: () => {
     const climate = where(d => d.class === 'sensor' && (has(d, 'measure_temperature') || has(d, 'measure_humidity') || has(d, 'measure_co2')), 8);
     const plugs = where(d => has(d, 'measure_power') && cls(d) === 'socket', 3);

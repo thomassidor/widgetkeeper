@@ -189,6 +189,16 @@
     "unavailableCount": "__count__ non disponibili",
     "renameFailed": "Impossibile salvare il nome."
   },
+  "devicepanel": {
+    "selectDevices": "Seleziona un dispositivo nelle impostazioni del widget.",
+    "error": "Impossibile caricare il dispositivo.",
+    "unavailable": "Non disponibile",
+    "nothing": "Questo dispositivo non ha pulsanti né opzioni.",
+    "failed": "Impossibile modificare __name__.",
+    "renameFailed": "Impossibile salvare il nome.",
+    "on": "Acceso",
+    "off": "Spento"
+  },
   "weather": {
     "now": "Ora",
     "error": "Impossibile caricare le previsioni.",
@@ -1350,6 +1360,7 @@
       "valuematrix": "Dispositivi o stanze per i valori scelti, verdi, arancioni o rossi secondo il loro intervallo.",
       "adaptive": "Azioni rapide che imparano cosa usi e quando: la macchina del caffè al mattino, la TV la sera.",
       "battery": "La batteria di ogni dispositivo in un riquadro, la più scarica per prima, gialla e rossa quando è bassa.",
+      "devicepanel": "I pulsanti e le opzioni di un dispositivo in una scheda, come nella sua pagina dell'app Homey.",
       "valueboard": "Ogni valore dei dispositivi scelti, per stanza o per dispositivo, in riquadri o righe compatte.",
       "weather": "Il meteo ora per ora, fino a 9 giorni.",
       "pollen": "I pollini di oggi e il picco UV, per l'Europa.",

@@ -255,6 +255,14 @@
       v('pill-plain', 'Light · Pills without the reason line', { tileStyle: 'pill', details: false }, true),
       v('three', 'Three tiles, without the reason line, in orange', { count: '3', details: false, color: 'orange' }),
       v('offline', 'A device unavailable', OFFLINE)],
+    devicepanel: [
+      v('default', 'A robot vacuum', {}),
+      LIGHT, VIVID,
+      v('options', 'With its options', { showPickers: true }),
+      v('options-light', 'Light · Its options, out cleaning', { showPickers: true, scene: 'cleaning' }, true),
+      v('tv', 'A TV that is on, five per row', { scene: 'tv', columns: '5' }),
+      v('three', 'Three per row, no alarms', { columns: '3', showAlarms: false }),
+      v('offline', 'The device unavailable', OFFLINE)],
     battery: [
       v('default', 'Lowest first', {}),
       LIGHT, VIVID,

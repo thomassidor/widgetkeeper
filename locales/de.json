@@ -189,6 +189,16 @@
     "unavailableCount": "__count__ nicht verfügbar",
     "renameFailed": "Der Name konnte nicht gespeichert werden."
   },
+  "devicepanel": {
+    "selectDevices": "Wähle ein Gerät in den Widget-Einstellungen.",
+    "error": "Das Gerät konnte nicht geladen werden.",
+    "unavailable": "Nicht verfügbar",
+    "nothing": "Dieses Gerät hat keine Tasten oder Optionen.",
+    "failed": "__name__ konnte nicht geändert werden.",
+    "renameFailed": "Der Name konnte nicht gespeichert werden.",
+    "on": "An",
+    "off": "Aus"
+  },
   "weather": {
     "now": "Jetzt",
     "error": "Vorhersage nicht geladen.",
@@ -1350,6 +1360,7 @@
       "valuematrix": "Geräte oder Räume gegen gewählte Werte, grün, orange oder rot nach ihrem Bereich.",
       "adaptive": "Schnellaktionen, die lernen, was du wann nutzt: morgens die Kaffeemaschine, abends den Fernseher.",
       "battery": "Die Batterie jedes Geräts in einer Kachel, die niedrigste zuerst, gelb und rot, wenn sie schwach ist.",
+      "devicepanel": "Tasten und Optionen eines Geräts in einer Karte, wie auf seiner Seite in der Homey-App.",
       "valueboard": "Jeder Wert der gewählten Geräte, nach Raum oder Gerät, als Kacheln oder kompakte Zeilen.",
       "weather": "Das Wetter Stunde für Stunde, bis zu 9 Tage voraus.",
       "pollen": "Die heutigen Pollen und die UV-Spitze, für Europa.",

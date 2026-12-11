@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Device Panel widget preview</title>
+  <link rel="stylesheet" href="../widgets/spacer/public/kit.css">
+  <link rel="stylesheet" href="../widgets/devicepanel/public/widget.css">
+  <script src="../widgets/spacer/public/kit.js"></script>
+  <script>WidgetkeeperKit.setTimeFormat('24');</script>
+  <script src="../widgets/devicepanel/public/widget.js"></script>
+  <script src="i18n.js"></script>
+  <script src="mock-devicepanel.js"></script>
+  <link rel="stylesheet" href="preview.css">
+  <style>
+    /* The widget is transparent: it sits straight on the dashboard background. */
+    .dash { padding: 0; box-sizing: border-box; }
+    .light { background: #F2F3F5; padding: 12px; border-radius: 12px; }
+  </style>
+</head>
+<body>
+  <div class="col"><span>358 px (phone) · dark · a robot vacuum</span><div class="dash homey-dark-mode" style="width:358px"><div id="vacuum"></div></div></div>
+  <div class="col"><span>358 px · dark · with its options</span><div class="dash homey-dark-mode" style="width:358px"><div id="options"></div></div></div>
+  <div class="col"><span>358 px · light · with its options</span><div class="dash light" style="width:358px"><div id="light"></div></div></div>
+  <div class="col"><span>358 px · dark · Vivid · cleaning</span><div class="dash homey-dark-mode" style="width:358px"><div id="vivid"></div></div></div>
+  <div class="col"><span>358 px · dark · a TV, on · 5 per row</span><div class="dash homey-dark-mode" style="width:358px"><div id="tv"></div></div></div>
+  <div class="col"><span>358 px · dark · 3 per row · no alarms shown</span><div class="dash homey-dark-mode" style="width:358px"><div id="three"></div></div></div>
+  <div class="col"><span>358 px · dark · unavailable</span><div class="dash homey-dark-mode" style="width:358px"><div id="offline"></div></div></div>
+  <div class="col"><span>358 px · dark · Rename tiles</span><div class="dash homey-dark-mode" style="width:358px"><div id="rename"></div></div></div>
+  <div class="col"><span>358 px · light · gone</span><div class="dash light" style="width:358px"><div id="gone"></div></div></div>
+  <div class="col"><span>358 px · no device</span><div class="dash homey-dark-mode" style="width:358px"><div id="empty"></div></div></div>
+
+  <script>
+    const M = window.mockDevicePanel;
+    for (const [id, device, opts] of [
+      ['vacuum', M.vacuum(), {}],
+      ['options', M.vacuum(), { showPickers: true }],
+      ['light', M.vacuum(), { showPickers: true }],
+      ['vivid', M.vacuum({ cleaning: true }), { colorStyle: 'deep', showPickers: true }],
+      ['tv', M.tv(), { columns: '5' }],
+      ['three', M.vacuum(), { columns: '3', showAlarms: false }],
+      ['offline', { ...M.vacuum(), offline: true }, {}],
+      ['rename', M.vacuum(), { renameTiles: true, onRename: async () => {} }],
+      ['gone', { id: 'vac', missing: true }, {}],
+    ]) {
+      // Simulate the device confirming after a moment.
+      const w = createDevicePanelWidget(document.getElementById(id), {
+        t: devT, ...opts,
+        onSet: (deviceId, capabilityId, value) => new Promise(r => setTimeout(() => {
+          if (capabilityId === 'onoff' || !device.actions.some(a => a.id === capabilityId)) w.pushChange({ deviceId, capabilityId, value });
+          r();
+        }, 600)),
+      });
+      w.setState([device]);
+    }
+    const empty = createDevicePanelWidget(document.getElementById('empty'), { t: devT });
+    empty.setMessage(empty.t('selectDevices'));
+  </script>
+</body>
+</html>

@@ -76,12 +76,12 @@ describe('dashboardPages', () => {
     expect(dashboardPages(null, APP)).toEqual([]);
   });
 
-  it('knows every widget of the app but the stack, the spacer, Lights by Room, Value Board, Batteries, Adaptive Shortcuts, Dashboard Shortcuts, Web Page, Popups, Keypad and the Widget Builder', () => {
+  it('knows every widget of the app but the stack, the spacer, Lights by Room, Value Board, Batteries, Device Panel, Adaptive Shortcuts, Dashboard Shortcuts, Web Page, Popups, Keypad and the Widget Builder', () => {
     const app = JSON.parse(readFileSync('app.json', 'utf8'));
     // Dashboard Shortcuts is web only (deprecated on Homey's dashboards), so a stack never meets it; the Widget Builder isn't a page yet. A Web Page's frame
-    // would take the stack's swipes; Popups draws nothing; Lights by Room's list of rooms and Value Board's groups, Batteries' grid and Adaptive Shortcuts' buttons are too tall for a slide (for now), and
+    // would take the stack's swipes; Popups draws nothing; Lights by Room's list of rooms and Value Board's groups, Batteries' grid, Device Panel's card and Adaptive Shortcuts' buttons are too tall for a slide (for now), and
     // the Keypad's pad grows it, which isn't tried in a slide yet.
-    expect([...STACK_TYPES].sort()).toEqual(Object.keys(app.widgets).filter(id => !['stack', 'spacer', 'lightrooms', 'valueboard', 'battery', 'adaptive', 'shortcuts', 'webpage', 'popups', 'keypad', 'custom'].includes(id)).sort());
+    expect([...STACK_TYPES].sort()).toEqual(Object.keys(app.widgets).filter(id => !['stack', 'spacer', 'lightrooms', 'valueboard', 'battery', 'devicepanel', 'adaptive', 'shortcuts', 'webpage', 'popups', 'keypad', 'custom'].includes(id)).sort());
     // The kit's list of the widgets another hosts (WIDGET_MOUNTS, the stack's TYPES) is the Widget Builder's, which has more.
     const js = readFileSync('widgets/spacer/public/kit.js', 'utf8');
     const types = js.match(/const WIDGET_MOUNTS = \{([\s\S]*?)\};/)![1];

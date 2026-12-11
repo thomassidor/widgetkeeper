@@ -69,6 +69,7 @@ interface Window {
   createAdaptiveWidget: (root: HTMLElement, opts?: object) => any;
   adaptiveSlots: (current: string[], wanted: string[], slots: number) => string[];
   createBatteryWidget: (root: HTMLElement, opts?: object) => any;
+  createDevicePanelWidget: (root: HTMLElement, opts?: object) => any;
   batteryLevel: (device: { level?: number | null, low?: boolean | null }, limits?: { red?: number, yellow?: number }) => 'alert' | 'warn' | 'fine' | null;
   batteryOrder: (devices: object[]) => any[];
   createValueBoardWidget: (root: HTMLElement, opts?: object) => any;
@@ -321,6 +322,7 @@ interface Window {
   mountValueMatrixWidget: MountWidget;
   mountValueBoardWidget: MountWidget;
   mountBatteryWidget: MountWidget;
+  mountDevicePanelWidget: MountWidget;
   mountAdaptiveWidget: MountWidget;
   mountSparklinesWidget: MountWidget;
   mountChartsWidget: MountWidget;
