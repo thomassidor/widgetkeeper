@@ -23,14 +23,24 @@
     }
 
     /**
+     * `?scale=`: the grid is drawn scaled (dashboard.css), which leaves it the room of its full height; the margin under
+     * it takes or gives the difference, so the page ends where the widgets do. The editor isn't scaled.
+     */
+    function fitScale(grid, editing) {
+      const scale = editing ? 1 : wd.scale || 1;
+      grid.style.marginBottom = scale === 1 ? '' : `${Math.round(grid.offsetHeight * (scale - 1))}px`;
+    }
+
+    /**
      * Moves the wide widgets and their covers down to where `place()` puts them (a top margin) and gives each cover
      * its widget's height. In one column (a phone) the wide widgets are as wide as the rest and the covers hidden (the
      * CSS), so the margins go.
      */
     function layoutWide() {
       if (!wd.current) return;
-      const { dashboard, grid, widgets, covers } = wd.current;
+      const { dashboard, grid, widgets, covers, editing } = wd.current;
       const cols = [...grid.children];
+      fitScale(grid, editing);
       const stacked = cols.length < 2 || /** @type {HTMLElement} */ (cols[1]).offsetLeft === /** @type {HTMLElement} */ (cols[0]).offsetLeft;
       const any = dashboard.columns.some((col, c) => col.some(w => !w.cover && LAYOUT.spanOf(w, c, cols.length) > 1));
       const nodeOf = (e, k) => (e.cover ? covers.get(`${e.cover}@${k}`) : widgets.get(e.id) && widgets.get(e.id).el);

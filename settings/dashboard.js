@@ -1706,11 +1706,12 @@
      * so the routes and a screen's code read the hash as before and kiosk mode holds while the hash changes.
      */
     function takeKiosk() {
+      const ADDRESS_OPTIONS = ['kiosk', 'nav', 'scale'];
       const m = location.hash.match(/^#(\/[^?]*)?\??(.*)$/);
       const query = new URLSearchParams(m ? m[2] : '');
-      if (m && (query.has('kiosk') || query.has('nav'))) {
+      if (m && (ADDRESS_OPTIONS.some(name => query.has(name)))) {
         const search = new URLSearchParams(location.search);
-        for (const name of ['kiosk', 'nav']) {
+        for (const name of ADDRESS_OPTIONS) {
           if (!query.has(name)) continue;
           search.set(name, query.get(name) || '');
           query.delete(name);
@@ -1720,6 +1721,17 @@
         history.replaceState(null, '', `${location.pathname}?${search}#${path}${rest ? `${path ? '?' : ''}${rest}` : ''}`);
       }
       return /^(1|true|yes|on)$/i.test(new URLSearchParams(location.search).get('kiosk') || '');
+    }
+
+    /**
+     * How large a dashboard's widgets are drawn (`?scale=0.8`; `80` and `80%` too): 0.25 to 4, and 1 without one or for
+     * anything else. Read from the address's query, where `takeKiosk()` has moved the hash's.
+     */
+    function pageScale() {
+      const m = /^(\d+(?:[.,]\d+)?|[.,]\d+)%?$/.exec((new URLSearchParams(location.search).get('scale') || '').trim());
+      const n = m ? Number(m[1].replace(',', '.')) : 1;
+      const scale = m && (m[0].endsWith('%') || n >= 10) ? n / 100 : n;
+      return scale > 0 ? Math.min(4, Math.max(0.25, scale)) : 1;
     }
 
     /** A key Homey no longer accepts: not kept, and the socket that used it stops. */
@@ -1817,6 +1829,9 @@
     async function start() {
       document.documentElement.classList.toggle('wd-kiosk', takeKiosk());
       document.documentElement.classList.toggle('wd-kiosk-nav', /^(1|true|yes|on)$/i.test(new URLSearchParams(location.search).get('nav') || ''));
+      wd.scale = pageScale();
+      document.documentElement.classList.toggle('wd-scale', wd.scale !== 1);
+      document.documentElement.style.setProperty('--wd-scale', String(wd.scale));
       const code = takeCode();
       if (code) {
         const problem = await useCode(code);
@@ -1838,7 +1853,7 @@
 
     window.addEventListener('hashchange', async (e) => {
       wd.cameFrom = new URL(e.oldURL).hash || '#/';
-      if (/kiosk=/.test(location.hash)) { start(); return; } // kiosk mode turned on or off in an open page
+      if (/(kiosk|scale)=/.test(location.hash)) { start(); return; } // kiosk mode or the scale changed in an open page
       // A screen's code opened in a page already open: used as at a load.
       if (/code=/.test(location.hash)) { start(); return; }
       // Leaving the editor: wait for the last save, so the view shows what was saved (not for ever: a save that
