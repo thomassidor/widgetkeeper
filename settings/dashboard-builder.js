@@ -2261,8 +2261,7 @@
       return (def && def.name) || (app ? app.widgetId : type);
     };
     /**
-     * The widgets a canvas may show: those the kit can host (lib/customDesigns.ts' EMBED_TYPES, the Smart Stack's
-     * pages), and other apps' (web dashboards only: the page runs them, `foreignEmbed()`).
+     * The widgets a canvas may show: those the kit can host (lib/customDesigns.ts' EMBED_TYPES), and other apps' (web dashboards only: the page runs them, `foreignEmbed()`).
      */
     const embeddable = type => !!wd.appWidget(type) || Object.prototype.hasOwnProperty.call(window.WidgetkeeperKit.WIDGET_MOUNTS, type);
     /** Parts with new ids throughout (`rename`), their `{part}` references following them. */
@@ -2299,7 +2298,7 @@
         ic.classList.add('wdb-src-icon');
         tag.append(ic, el('span', null, t('builderWidgetTag', { name: widgetName(embed.type) })));
         // Another app's: the Homey app can't show it, which every place showing the canvas says.
-        if (!wd.appWidget(embed.type)) return tag;
+        if (!window.WidgetkeeperKit.isWebOnly(embed.type)) return tag;
         const both = el('span', 'wdb-src-group');
         both.append(tag, el('span', 'wd-webonly', t('builderWebOnlyBadge')));
         return both;
@@ -2399,7 +2398,7 @@
         head.append(linkTag(c));
         node.append(head, el('p', 'wd-hint', t('builderEmbedHint', { name: widgetName(embed.type) })));
         // Another app's: the web page runs it, a Homey dashboard can't (that context is skipped there).
-        if (wd.appWidget(embed.type)) node.append(el('p', 'wd-hint wdb-webonly', t(id ? 'builderWebOnlyContext' : 'builderWebOnlyDefault')));
+        if (window.WidgetkeeperKit.isWebOnly(embed.type)) node.append(el('p', 'wd-hint wdb-webonly', t(id ? 'builderWebOnlyContext' : 'builderWebOnlyDefault')));
         const actions = el('div', 'wd-row wdb-linked-actions');
         actions.append(
           button('wd-btn primary', t('settings'), () => embedSettings(id, embedDraft(id, embed))),

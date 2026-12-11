@@ -1343,6 +1343,11 @@ describe('Contexts (1.5.0)', () => {
     const { root: web } = widget(cxState(ms, { 'tv:onoff': true }), { onEmbed, foreign: true });
     expect(shown(web)).toEqual(['tv']);
     expect(onEmbed).toHaveBeenCalledTimes(1);
+    // Dashboard Shortcuts the same, though it's the app's own; Web Page shows anywhere.
+    const one = (type: string) => [context('tv', [on('tv:onoff')], { parts: [], show: { widget: { type, settings: {}, deviceIds: [] } } })];
+    expect(shown(widget(cxState(one('shortcuts'), { 'tv:onoff': true }), { onEmbed }).root)).not.toContain('tv');
+    expect(shown(widget(cxState(one('shortcuts'), { 'tv:onoff': true }), { onEmbed, foreign: true }).root)).toEqual(['tv']);
+    expect(shown(widget(cxState(one('webpage'), { 'tv:onoff': true }), { onEmbed }).root)).toEqual(['tv']);
   });
 
   it('takes Homey variables as triggers (yes/no, number, text) and follows their changes live', () => {

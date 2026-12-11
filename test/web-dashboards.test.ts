@@ -409,7 +409,7 @@ describe('web dashboards: the old Variables names', () => {
 
 describe('web dashboards: Dashboard Shortcuts', () => {
   const saved = [
-    { id: 'home-1', name: 'Home', columns: [[{ id: 'w-1', type: 'shortcuts', settings: {} }, { id: 'w2', type: 'clock', settings: {} }]] },
+    { id: 'home-1', name: 'Home', columns: [[{ id: 'w-1', type: 'shortcuts', settings: {} }, { id: 'w2', type: 'clock', settings: {} }, { id: 'b1', type: 'custom', settings: {} }]] },
     { id: 'home', name: '', columns: [[{ id: '1-w-1', type: 'shortcuts', settings: {} }]] },
     { id: 'lights', name: 'Lights', columns: [[]] },
   ];
@@ -422,6 +422,9 @@ describe('web dashboards: Dashboard Shortcuts', () => {
       current: 'home-1',
       tiles: [{ id: 'lights', name: 'Lights' }, { id: 'gone', missing: true }, { id: 'home', name: 'Dashboard' }],
     });
+    // In a Widget Builder widget's context.
+    expect(web.shortcuts([], 'web-home-1-b1:tv').current).toBe('home-1');
+    expect(web.shortcuts([], 'web-home-1-w2:tv').current).toBeNull();
     expect(web.shortcuts(['lights'], 'web-home-1-w2').current).toBeNull(); // the clock, not a shortcuts widget
     expect(web.shortcuts(['lights'], 'a-homey-dashboard-widget').current).toBeNull();
     expect(web.shortcuts([], undefined)).toEqual({ current: null, tiles: [] });
@@ -442,7 +445,7 @@ describe('web dashboards: Dashboard Shortcuts', () => {
     expect(web.dashboardItems('')).toEqual([
       { id: 'none', name: 'None' },
       { id: 'home', name: 'Dashboard', description: '1 widgets' }, // no name: en.json's "Dashboard"
-      { id: 'home-1', name: 'Home', description: '2 widgets' },
+      { id: 'home-1', name: 'Home', description: '3 widgets' },
       { id: 'lights', name: 'Lights', description: '0 widgets' },
     ]);
     expect(web.dashboardItems('lig').map(i => i.id)).toEqual(['lights']);

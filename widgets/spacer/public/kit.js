@@ -2007,7 +2007,8 @@
 
   /**
    * The widgets another of ours can host (the Smart Stack's pages, a Widget Builder context), each by its mount
-   * function's name on `window` (its `mount.js`). lib/StackService.ts' STACK_TYPES are the same (a test checks).
+   * function's name on `window` (its `mount.js`). lib/customDesigns.ts' EMBED_TYPES are the same (a test checks); the
+   * app only gives a stack its STACK_TYPES, without the last seven.
    */
   const WIDGET_MOUNTS = {
     electricity: 'mountElectricityWidget', thermostat: 'mountThermostatWidget', quickactions: 'mountQuickActionsWidget', groupaction: 'mountGroupActionWidget',
@@ -2018,7 +2019,12 @@
     varpresets: 'mountVarPresetsWidget', flows: 'mountFlowsWidget', price: 'mountPriceWidget',
     timers: 'mountTimersWidget', locks: 'mountLocksWidget', curtains: 'mountCurtainsWidget', media: 'mountMediaWidget',
     clock: 'mountClockWidget', textline: 'mountTextLineWidget', dayssince: 'mountDaysSinceWidget',
+    lightrooms: 'mountLightRoomsWidget', valueboard: 'mountValueBoardWidget', battery: 'mountBatteryWidget', adaptive: 'mountAdaptiveWidget',
+    keypad: 'mountKeypadWidget', webpage: 'mountWebPageWidget', shortcuts: 'mountShortcutsWidget',
   };
+
+  /** Whether a widget a Widget Builder context shows only works on web dashboards: another app's, or Dashboard Shortcuts. */
+  const isWebOnly = type => type === 'shortcuts' || /^homey:app:/.test(String(type));
 
   /**
    * The files a widget's index.html loads before its own, as `<widget>/<name>` (both a .css and a .js): the chart
@@ -2083,7 +2089,7 @@
   }
 
   window.WidgetkeeperKit = {
-    applySurface, WIDGET_MOUNTS, WIDGET_DEPS, loadWidgets,
+    applySurface, isWebOnly, WIDGET_MOUNTS, WIDGET_DEPS, loadWidgets,
     openVideoStream, playCameraStream, STREAM_NEXT_MS, STREAM_LAST_MS,
     icons: ICONS, lights: LIGHTS, quick: QUICK, TIGHT_UNITS, KEY_PROBLEMS, refused, wireLoad, COLORS, scaled, formatNumber, formatValue, decimalsSetting, valueGlyph, undoTextZoom, el, setMask, tileNames, timeFormatter,
     getTimeFormat, setTimeFormat, wireTimeFormat, takeTileShadow, wireTileShadow, uses12Hours, clockTime, hourLabel, smoothValues,

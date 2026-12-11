@@ -2,11 +2,22 @@ import type { App } from 'homey';
 import type WidgetkeeperApp from '../../app.js';
 import { keyResult, logged, logPerf, requireId } from '../../lib/widgetApi.js';
 import { tileShadowOf } from '../../lib/tileShadow.js';
-import { callWidgetRoute } from '../../lib/widgetRoutes.js';
+import { callWidgetRoute, type WidgetApis } from '../../lib/widgetRoutes.js';
+import type { EmbedType } from '../../lib/customDesigns.js';
 import { PAGE_APIS } from '../stack/api.js';
+import adaptive from '../adaptive/api.js';
+import battery from '../battery/api.js';
+import keypad from '../keypad/api.js';
+import lightrooms from '../lightrooms/api.js';
+import shortcuts from '../shortcuts/api.js';
+import valueboard from '../valueboard/api.js';
+import webpage from '../webpage/api.js';
 import { foreignWidget } from '../../lib/widgetSettings.js';
 
 type Homey = App['homey'];
+
+/** The API of each widget a canvas may show, by widget id: one for every `EMBED_TYPES` (tsc checks). */
+export const EMBED_APIS: Record<EmbedType, WidgetApis[string]> = { ...PAGE_APIS, adaptive, battery, keypad, lightrooms, shortcuts, valueboard, webpage };
 type Body = { design?: unknown, context?: unknown, type?: unknown, method?: unknown, path?: unknown, query?: unknown, body?: unknown, part?: unknown, value?: unknown, instance?: unknown, slot?: unknown, index?: unknown, do?: unknown, device?: unknown };
 
 export default {
@@ -76,6 +87,6 @@ export default {
     const embed = await app.custom.embedFor(requireId(body?.design, 'design'), typeof body?.context === 'string' ? body.context : '');
     // Another app's widget is the web page's to call with its own key, never the app's.
     if (embed.type !== body?.type || foreignWidget(embed.type)) throw new Error('No such widget');
-    return callWidgetRoute(homey, PAGE_APIS, embed.type, String(body?.method ?? ''), String(body?.path ?? ''), body?.query, body?.body);
+    return callWidgetRoute(homey, EMBED_APIS, embed.type, String(body?.method ?? ''), String(body?.path ?? ''), body?.query, body?.body);
   },
 };

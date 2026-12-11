@@ -6,7 +6,7 @@
  */
 import { TILE_COLORS, type TileColor } from './tileColors.js';
 import { isReservedKey } from './storedSetting.js';
-import { STACK_TYPES, type StackType } from './StackService.js';
+import { STACK_TYPES } from './StackService.js';
 import { foreignWidget, plainSettings } from './widgetSettings.js';
 
 /**
@@ -429,7 +429,7 @@ export type Design = {
  * - another standard design, linked, so edits to it show here. `device`: the device its `@` values take, else the
  *   widget's. Followed when the widget reads it (`expandLinks()`): one that's gone, a ready-made or context aware
  *   itself shows an empty canvas;
- * - one of this app's widgets (`EMBED_TYPES`, the Smart Stack's pages), with its own settings and devices;
+ * - one of this app's widgets (`EMBED_TYPES`), with its own settings and devices;
  * - another app's widget (`homey:app:<appId>:<widgetId>`, web dashboards only: the page runs it with its own key, as
  *   its other apps' widgets; on a Homey dashboard a context showing one never holds), with `trusted` and `scaled` as
  *   a web dashboard's.
@@ -437,9 +437,14 @@ export type Design = {
 export type Shows = LinkedDesign | { widget: Embed };
 export type LinkedDesign = { design: string, device?: string };
 /** A widget a canvas shows: its type, its settings as a dashboard keeps them, and its devices. */
-export type Embed = { type: StackType | `homey:app:${string}`, settings: Record<string, unknown>, deviceIds: string[], trusted?: true, scaled?: true };
-/** The widgets a canvas may show: those a Smart Stack's page may be (lib/StackService.ts). */
-export const EMBED_TYPES: readonly StackType[] = STACK_TYPES;
+export type Embed = { type: EmbedType | `homey:app:${string}`, settings: Record<string, unknown>, deviceIds: string[], trusted?: true, scaled?: true };
+/**
+ * The widgets a canvas may show: those a Smart Stack's page may be (lib/StackService.ts), and those only a swiped slide
+ * rules out (tall lists and pads, a Web Page's frame) or that need a web dashboard (Dashboard Shortcuts). The kit's
+ * `WIDGET_MOUNTS` are the same (a test checks).
+ */
+export const EMBED_TYPES = [...STACK_TYPES, 'lightrooms', 'valueboard', 'battery', 'adaptive', 'keypad', 'webpage', 'shortcuts'] as const;
+export type EmbedType = typeof EMBED_TYPES[number];
 /** A canvas's widget's settings at most, as JSON: a paste of something huge isn't stored. */
 export const MAX_EMBED_SETTINGS = 8000;
 const MAX_EMBED_DEVICES = 50;

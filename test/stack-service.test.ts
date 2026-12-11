@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeApi, fakeHomey, homeyApiMock, keyApis } from './helpers/fakeHomey.js';
 import { API_KEY_SETTING, KeyError } from '../lib/PersonalApiKey.js';
 import Secrets from '../lib/secrets.js';
+import { EMBED_TYPES } from '../lib/customDesigns.js';
 import StackService, { dashboardPages, STACK_RESUME_EVENT, STACK_SHOW_EVENT, STACK_TYPES } from '../lib/StackService.js';
 import stackApi, { PAGE_APIS } from '../widgets/stack/api.js';
 import { findWidgetRoute } from '../lib/widgetRoutes.js';
@@ -81,10 +82,11 @@ describe('dashboardPages', () => {
     // would take the stack's swipes; Popups draws nothing; Lights by Room's list of rooms and Value Board's groups, Batteries' grid and Adaptive Shortcuts' buttons are too tall for a slide (for now), and
     // the Keypad's pad grows it, which isn't tried in a slide yet.
     expect([...STACK_TYPES].sort()).toEqual(Object.keys(app.widgets).filter(id => !['stack', 'spacer', 'lightrooms', 'valueboard', 'battery', 'adaptive', 'shortcuts', 'webpage', 'popups', 'keypad', 'custom'].includes(id)).sort());
-    // The kit's list of the widgets another hosts (WIDGET_MOUNTS, the stack's TYPES) must match too, both ways.
+    // The kit's list of the widgets another hosts (WIDGET_MOUNTS, the stack's TYPES) is the Widget Builder's, which has more.
     const js = readFileSync('widgets/spacer/public/kit.js', 'utf8');
     const types = js.match(/const WIDGET_MOUNTS = \{([\s\S]*?)\};/)![1];
-    expect([...types.matchAll(/(\w+): 'mount\w+Widget'/g)].map(m => m[1]).sort()).toEqual([...STACK_TYPES].sort());
+    expect([...types.matchAll(/(\w+): 'mount\w+Widget'/g)].map(m => m[1]).sort()).toEqual([...EMBED_TYPES].sort());
+    expect(EMBED_TYPES).toEqual(expect.arrayContaining([...STACK_TYPES]));
   });
 
   it("offers every stack type on the Flow card, by its widget's name", () => {
