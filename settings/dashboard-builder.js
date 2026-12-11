@@ -724,7 +724,7 @@
     const CONTEXT_STAYS = [0, 30, 60, 120, 300, 900];
     /** How a canvas comes on (1.6.0; lib/customDesigns.ts' own, a test checks): the first of each is the default, not stored. */
     const CONTEXT_ENTERS = ['fade', 'slide', 'zoom', 'ripple', 'none'];
-    const CONTEXT_HIGHLIGHTS = ['none', 'pulse', 'ripple', 'flash'];
+    const CONTEXT_HIGHLIGHTS = ['none', 'pulse', 'ripple', 'flash', 'glow'];
     /** The open condition's first control, where the focus goes when one is added. */
     const COND_FIRST = '.wdb-cx-cond select, .wdb-cx-cond button';
     const MAX_CONTEXTS = 8;
@@ -792,7 +792,7 @@
     /** Make it standard: its Default stays, its contexts go (Undo brings them back). */
     function makeStandard() {
       const had = (b.design.contexts || []).length;
-      change(() => { delete b.design.contexts; delete b.design.several; delete b.design.height; delete b.design.enter; delete b.design.highlight; }, { preview: false });
+      change(() => { delete b.design.contexts; delete b.design.several; delete b.design.height; delete b.design.enter; delete b.design.highlight; delete b.design.highlightColor; }, { preview: false });
       setMode('design');
       if (had) toast(t('builderMadeStandard'), { label: t('undo'), run: () => undoChange(), ms: 8000 });
     }
@@ -1038,6 +1038,7 @@
         line.append(el('span', 'wd-muted', t('builderDefaultWhen')), ...trying());
         line.append(...linkLine(b.design, ''));
         if (!canvasFull(b.design)) line.append(el('span', 'wd-muted wdb-cx-issue', t(b.design.height === 'fit' ? 'builderDefaultHides' : 'builderDefaultEmpty')));
+        line.append(motionLine(b.design, ''));
         return;
       }
       const at = b.design.contexts.indexOf(m);
@@ -1047,13 +1048,19 @@
       if (!m.conds.length) line.append(el('span', 'wd-muted', t('builderNoConds')));
       const stays = el('span', 'wdb-cxwhen-stay');
       stays.append(el('span', 'wd-muted', t('builderStays')), stayPick(m), el('span', 'wd-muted', t('builderStaysHint')));
-      line.append(addCond(m), stays, ...trying(), contextTools(m, at, false));
+      line.append(addCond(m), stays, motionLine(m, m.id), ...trying(), contextTools(m, at, false));
       const open = m.conds.findIndex((c, k) => b.openCond === `${m.id}:${k}`);
       if (open >= 0) box.append(condEditor(m, m.conds[open], open));
       const issue = contextIssue(m);
       if (issue === 'trigger' || issue === 'empty') box.append(el('p', 'wd-hint wdb-cx-issue', t(issue === 'trigger' ? 'builderContextNoTrigger' : 'builderContextEmpty')));
     }
 
+    /** How the canvas comes on, in the trigger line over it (as the Overview's row has it). */
+    function motionLine(m, id) {
+      const box = el('span', 'wdb-cxwhen-stay wdb-cxwhen-motion');
+      box.append(...motionPicks(m, id, true));
+      return box;
+    }
     /** A trigger's controls, the same in the Overview's card and over the canvas. */
     const matchPick = m => segs([['any', t('builderMatchAny')], ['all', t('builderMatchAll')]], m.match, v => change(() => { m.match = v; }, { preview: false }));
     const stayPick = (m) => {
@@ -1065,30 +1072,42 @@
      * How a canvas comes on and what it does to be seen (`m` a context, or the design for Default), each change played
      * on the Overview's preview, with Play to see it again.
      */
-    function motionPicks(m, id) {
+    function motionPicks(m, id, inline = false) {
       const words = {
         fade: 'builderEnterFade', slide: 'builderEnterSlide', zoom: 'builderEnterZoom', ripple: 'builderMotionRipple', none: 'builderEnterNone',
       };
-      const lights = { none: 'builderHighlightNone', pulse: 'builderHighlightPulse', ripple: 'builderMotionRipple', flash: 'builderHighlightFlash' };
+      const lights = { none: 'builderHighlightNone', pulse: 'builderHighlightPulse', ripple: 'builderMotionRipple', flash: 'builderHighlightFlash', glow: 'builderHighlightGlow' };
       const set = (key, value, standard) => {
-        change(() => { if (value === standard) delete m[key]; else m[key] = value; }, { preview: false });
+        change(() => {
+          if (value === standard) delete m[key]; else m[key] = value;
+          if (!m.highlight) delete m.highlightColor;
+        }, { preview: false });
         playCanvas(id);
       };
       const enter = selectOf(CONTEXT_ENTERS.map(v => [v, t(words[v])]), m.enter || 'fade', v => set('enter', v, 'fade'));
       enter.setAttribute('aria-label', t('builderEnter'));
       const light = selectOf(CONTEXT_HIGHLIGHTS.map(v => [v, t(lights[v])]), m.highlight || 'none', v => set('highlight', v, 'none'));
       light.setAttribute('aria-label', t('builderHighlight'));
+      // The highlight's colour, the palette's (blue unless picked), only with a highlight.
+      const colour = m.highlight ? selectOf(window.WidgetkeeperKit.COLORS.map(c => [c, colourName(c)]), m.highlightColor || 'blue', v => set('highlightColor', v, 'blue')) : null;
+      if (colour) colour.setAttribute('aria-label', `${t('builderHighlight')}: ${t('builderColour')}`);
       const play = button('wd-btn small wdb-cx-play', t('builderPlay'), () => playCanvas(id));
-      return [el('span', 'wdb-label', t('builderEnter')), enter, el('span', 'wdb-label', t('builderHighlight')), light, play];
+      const label = (text, ...controls) => (inline ? [el('span', 'wd-muted', text), ...controls] : [el('span', 'wdb-label', text), ...controls]);
+      return [...label(t('builderEnter'), enter), ...label(t('builderHighlight'), light), ...(colour ? [colour] : []), play];
     }
-    /** Plays a canvas's way in on the Overview's preview: again where it shows, else shown on its own for a few seconds. */
+    /**
+     * Plays a canvas's way in: on the Overview's preview again where it shows, else shown on its own for a few seconds;
+     * over a canvas being edited, on the editor's preview.
+     */
     function playCanvas(id) {
       const w = b && b.widget;
-      if (!w || !w.playCanvas || b.mode !== 'overview') return;
+      if (!w || !w.playCanvas) return;
+      if (b.mode === 'design') { if ((b.edit || '') === id) w.playCanvas(id); return; }
+      if (b.mode !== 'overview') return;
       clearTimeout(b.playTimer);
       if (w.contexts().shown.includes(id)) { w.playCanvas(id); return; }
       w.showCanvas(id);
-      b.playTimer = setTimeout(() => { if (b && b.widget === w && b.mode === 'overview') w.showCanvas(null); }, 4000);
+      b.playTimer = setTimeout(() => { if (b && b.widget === w && b.mode === 'overview') w.showCanvas(null); }, 5000);
     }
     function condChip(m, c, k) {
       const key = `${m.id}:${k}`;
@@ -6273,7 +6292,7 @@
             ? Object.fromEntries(Object.entries(x).map(([k, y]) => [k, k === 'ready' && typeof y === 'string' && ids[y] ? ids[y] : remap(y)])) : x);
           const res = await request('PUT', '/web/designs', {
             name: design.name, grid: design.grid, span: design.span, parts: remap(design.parts),
-            ...(Array.isArray(design.contexts) ? { contexts: remap(design.contexts), several: design.several, height: design.height, show: design.show, enter: design.enter, highlight: design.highlight } : {}),
+            ...(Array.isArray(design.contexts) ? { contexts: remap(design.contexts), several: design.several, height: design.height, show: design.show, enter: design.enter, highlight: design.highlight, highlightColor: design.highlightColor } : {}),
           });
           wd.designs = res.designs;
           d.close();

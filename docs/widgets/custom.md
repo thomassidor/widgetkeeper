@@ -285,13 +285,14 @@ A widget that changes with what's going on: the TV's controls while it's on, the
 | **Order** | The first context whose trigger is met is shown. Move them with the arrows |
 | **Stays** | How long a context stays after its trigger stops, up to 15 minutes |
 | **Comes in** | How a context, or the Default, appears when the widget changes to it: **Fade** (the default), **Slide up**, **Zoom**, **Ripple** (opens out from the middle) or **At once** |
-| **Highlight** | Then catches the eye: **Pulse** (a glowing outline, three times), **Ripple** (rings from the middle) or **Flash**; **None** by default. **Play** shows both in the preview |
+| **Highlight** | Then catches the eye: **Pulse** (a glowing outline, three times), **Ripple** (rings from the middle), **Flash**, or **Keep glowing** (a soft glowing outline for as long as the context shows); **None** by default. Pick its colour beside it (blue unless you change it). **Play** shows both in the preview |
 | **When several are met** | Show the first only, or the first two: top and bottom, or side by side |
 | **Height** | **Fixed** is as tall as the tallest layout, so the dashboard doesn't move. **Fits what's shown** grows and shrinks |
 
 - Side by side, each layout gets half the width. Switch **Width** to **Half** while you edit a context to check it fits.
 - A touch keeps what's shown for 10 seconds, so it doesn't change under your finger.
-- Nothing moves when the widget first loads, nor with *Reduce motion* turned on in the phone's or computer's settings.
+- **Comes in** and **Highlight** are also above each context's own layout, and the Default's.
+- Nothing moves when the widget first loads, nor with *Reduce motion* turned on in the phone's or computer's settings (**Keep glowing** is then a still outline).
 - An unavailable device never meets a trigger.
 - **Make it standard** (Design) keeps only the Default.
 

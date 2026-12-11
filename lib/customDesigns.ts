@@ -42,13 +42,19 @@ export const CONTEXT_STAYS = [0, 30, 60, 120, 300, 900] as const;
  */
 export const CONTEXT_ENTERS = ['fade', 'slide', 'zoom', 'ripple', 'none'] as const;
 export type ContextEnter = typeof CONTEXT_ENTERS[number];
-export const CONTEXT_HIGHLIGHTS = ['none', 'pulse', 'ripple', 'flash'] as const;
+/** `glow`: a gentle pulse for as long as the canvas shows (the others play once). */
+export const CONTEXT_HIGHLIGHTS = ['none', 'pulse', 'ripple', 'flash', 'glow'] as const;
 export type ContextHighlight = typeof CONTEXT_HIGHLIGHTS[number];
-/** A canvas's `enter` and `highlight` as read: only those that aren't the defaults. */
-function motionOf(m: Record<string, unknown>): { enter?: ContextEnter, highlight?: ContextHighlight } {
-  const out: { enter?: ContextEnter, highlight?: ContextHighlight } = {};
+type Motion = { enter?: ContextEnter, highlight?: ContextHighlight, highlightColor?: TileColor };
+/**
+ * A canvas's `enter`, `highlight` and `highlightColor` (one of the palette's, blue when missing) as read: only those
+ * that aren't the defaults, the colour only with a highlight.
+ */
+function motionOf(m: Record<string, unknown>): Motion {
+  const out: Motion = {};
   if (typeof m.enter === 'string' && m.enter !== 'fade' && (CONTEXT_ENTERS as readonly string[]).includes(m.enter)) out.enter = m.enter as ContextEnter;
   if (typeof m.highlight === 'string' && m.highlight !== 'none' && (CONTEXT_HIGHLIGHTS as readonly string[]).includes(m.highlight)) out.highlight = m.highlight as ContextHighlight;
+  if (out.highlight && typeof m.highlightColor === 'string' && m.highlightColor !== 'blue' && (TILE_COLORS as readonly string[]).includes(m.highlightColor)) out.highlightColor = m.highlightColor as TileColor;
   return out;
 }
 export const MAX_RULES = 6;
@@ -438,7 +444,7 @@ export type Design = {
   id: string, name: string, updatedAt: number, grid: typeof GRID_COLUMNS, parts: Part[], span?: number, ready?: true, sample?: string,
   contexts?: Context[], several?: 'stack' | 'side', height?: 'fit', show?: Shows,
   /** Default's way in, only on a context aware design (`CONTEXT_ENTERS`). */
-  enter?: ContextEnter, highlight?: ContextHighlight,
+  enter?: ContextEnter, highlight?: ContextHighlight, highlightColor?: TileColor,
 };
 
 /**
@@ -483,7 +489,7 @@ export type Cond = { of: Source, op: RuleOp, value: string, to?: string };
  */
 export type Context = {
   id: string, name: string, match: 'any' | 'all', conds: Cond[], stay: number, parts: Part[], show?: Shows,
-  enter?: ContextEnter, highlight?: ContextHighlight,
+  enter?: ContextEnter, highlight?: ContextHighlight, highlightColor?: TileColor,
 };
 
 /**

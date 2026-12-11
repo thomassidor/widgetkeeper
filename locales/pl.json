@@ -2073,6 +2073,7 @@
     "builderHighlightNone": "Brak",
     "builderHighlightPulse": "Puls",
     "builderHighlightFlash": "Błysk",
+    "builderHighlightGlow": "Ciągła poświata",
     "builderPlay": "Odtwórz",
     "builderStaysHint": "po ustaniu wyzwalacza",
     "builderOnDashboard": "Na pulpicie",

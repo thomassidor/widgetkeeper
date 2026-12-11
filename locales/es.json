@@ -2073,6 +2073,7 @@
     "builderHighlightNone": "Ninguno",
     "builderHighlightPulse": "Pulso",
     "builderHighlightFlash": "Destello",
+    "builderHighlightGlow": "Brillo continuo",
     "builderPlay": "Reproducir",
     "builderStaysHint": "después de que pare su disparador",
     "builderOnDashboard": "En el panel",
