@@ -1000,6 +1000,7 @@
     builderHighlightNone: "None",
     builderHighlightPulse: "Pulse",
     builderHighlightFlash: "Flash",
+    builderHighlightGlow: "Keep glowing",
     builderPlay: "Play",
     builderStaysHint: "after its trigger stops",
     builderOnDashboard: "On the dashboard",

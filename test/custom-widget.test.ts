@@ -1295,6 +1295,31 @@ describe('Contexts (1.5.0)', () => {
     expect(live.root.querySelector('[data-canvas="tv"]')!.classList.contains('wb-in-zoom')).toBe(true);
   });
 
+  it("keeps a glow on a canvas for as long as it shows, in the highlight's colour, from the first draw too (1.6.0)", () => {
+    vi.useFakeTimers();
+    const ms = [context('tv', [on('tv:onoff')], { highlight: 'glow', highlightColor: 'purple' })];
+    const { w, root } = widget(cxState(ms, { 'tv:onoff': true }));
+    const glow = () => root.querySelector<HTMLElement>('[data-canvas="tv"] > .wb-fx-glow');
+    expect(glow()).not.toBeNull();
+    expect(glow()!.style.getPropertyValue('--wb-fx')).toBe('var(--wk-purple-bright)');
+    vi.advanceTimersByTime(60_000);
+    w.setState(cxState(ms, { 'tv:onoff': true }));
+    expect(root.querySelectorAll('[data-canvas="tv"] > .wb-fx')).toHaveLength(1);
+    // Gone with its canvas, and with a change of colour drawn again in the new one.
+    w.setState(cxState(ms, { 'tv:onoff': false }));
+    expect(glow()).toBeNull();
+    const red = [context('tv', [on('tv:onoff')], { highlight: 'glow', highlightColor: 'red' })];
+    w.setState(cxState(red, { 'tv:onoff': true }));
+    expect(glow()!.style.getPropertyValue('--wb-fx')).toBe('var(--wk-red-bright)');
+    // Not in the builder's small widgets; once on the editor's Play.
+    const small = widget(cxState(ms, { 'tv:onoff': true }), { preview: true });
+    expect(small.root.querySelector('.wb-fx')).toBeNull();
+    small.w.playCanvas('tv');
+    expect(small.root.querySelector('.wb-fx-glow')).not.toBeNull();
+    vi.advanceTimersByTime(7000);
+    expect(small.root.querySelector('.wb-fx')).toBeNull();
+  });
+
   it("mounts a canvas's widget once it first shows, keeps it across a design change, and tells it when it's off screen (1.5.2)", async () => {
     const embed = { type: 'media', settings: { a: 1 }, deviceIds: ['sp1'] };
     const ms = [context('tv', [on('tv:onoff')], { parts: [], show: { widget: embed } })];

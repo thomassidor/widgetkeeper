@@ -2121,7 +2121,7 @@
       const contexts = (builtFor && builtFor.contexts) || [];
       clearTimeout(contextTimer);
       contextTimer = null;
-      if (!contexts.length) { shownNow = ['']; grid.classList.remove('wb-off'); canvasBox.classList.remove('wb-side'); canvasBox.style.minHeight = ''; showEmbeds(shownNow); return; }
+      if (!contexts.length) { for (const fx of grid.querySelectorAll(':scope > .wb-fx')) dropFx(grid, fx); shownNow = ['']; grid.classList.remove('wb-off'); canvasBox.classList.remove('wb-side'); canvasBox.style.minHeight = ''; showEmbeds(shownNow); return; }
       const pick = pickCanvases();
       const before = shownNow;
       shownNow = pick;
@@ -2131,7 +2131,8 @@
       for (const [id, g] of all) {
         const on = pick.includes(id);
         g.classList.toggle('wb-off', !on);
-        if (on && before && !before.includes(id) && (!opts.preview || opts.animate)) playIn(g, id);
+        if (on && before && !before.includes(id) && animates()) playIn(g, id);
+        keepGlow(g, id, on);
       }
       showEmbeds(pick);
       // Steady height (the default): the tallest canvas's, so the dashboard doesn't move as contexts come and go.
@@ -2145,32 +2146,56 @@
     /** A canvas's way in (lib/customDesigns.ts' `CONTEXT_ENTERS`, `CONTEXT_HIGHLIGHTS`): a context's own, Default's the design's. */
     function motionOf(id) {
       const m = !builtFor ? null : id ? (builtFor.contexts || []).find(x => x.id === id) : builtFor;
-      return { enter: (m && m.enter) || 'fade', highlight: (m && m.highlight) || 'none' };
+      return { enter: (m && m.enter) || 'fade', highlight: (m && m.highlight) || 'none', color: (m && m.highlightColor) || 'blue' };
     }
     const IN_CLASSES = ['wb-enter', 'wb-in-slide', 'wb-in-zoom', 'wb-in-ripple'];
     /** How long each way in takes (ms, as widget.css has it): a highlight starts once the canvas is in. */
     const IN_MS = { fade: 300, slide: 450, zoom: 400, ripple: 600, none: 0 };
-    const HIGHLIGHT_MS = { pulse: 2400, ripple: 1800, flash: 900 };
+    /** A highlight's length; `glow` lasts while its canvas shows (`keepGlow()`), and plays this long where it can't (the builder's Play). */
+    const HIGHLIGHT_MS = { pulse: 2400, ripple: 1800, flash: 900, glow: 4800 };
+    const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    /** Whether this widget moves: on a dashboard, and in the builder's Overview preview (`animate`). */
+    const animates = () => !opts.preview || !!opts.animate;
+    /** A highlight over a canvas (`.wb-fx`, inside it, taking no pointer), in its colour, after `delay` ms. */
+    function addFx(g, highlight, color, delay) {
+      g.style.position = 'relative'; // the highlight's box (only while one is there: the canvas is otherwise as it was)
+      const fx = el('div', { class: `wb-fx wb-fx-${highlight}`, 'aria-hidden': 'true' }, g);
+      fx.style.setProperty('--wb-fx', `var(--wk-${color}-bright)`);
+      fx.style.animationDelay = `${delay}ms`;
+      if (highlight === 'ripple') for (let i = 0; i < 3; i++) el('span', null, fx).style.animationDelay = `${delay + i * 350}ms`;
+      return fx;
+    }
+    function dropFx(g, fx) {
+      fx.remove();
+      if (!g.querySelector(':scope > .wb-fx')) g.style.position = '';
+    }
     /**
-     * Plays a canvas coming on (1.6.0): its way in, then its highlight over it (`.wb-fx`, taking no pointer, gone once
-     * played). Nothing with reduced motion.
+     * Plays a canvas coming on (1.6.0): its way in, then its highlight over it, gone once played (a `glow` stays while
+     * the canvas shows, where the widget moves). Nothing with reduced motion.
      */
     function playIn(g, id) {
-      if (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      const { enter, highlight } = motionOf(id);
+      if (reducedMotion()) return;
+      const { enter, highlight, color } = motionOf(id);
       g.classList.remove(...IN_CLASSES);
-      for (const fx of g.querySelectorAll(':scope > .wb-fx')) fx.remove();
+      for (const fx of g.querySelectorAll(':scope > .wb-fx')) dropFx(g, fx);
       void g.offsetWidth; // restart it
       if (enter !== 'none') g.classList.add(enter === 'fade' ? 'wb-enter' : `wb-in-${enter}`);
       if (!HIGHLIGHT_MS[highlight]) return;
-      g.style.position = 'relative'; // the highlight's box (only while it plays: the canvas is otherwise as it was)
-      const fx = el('div', { class: `wb-fx wb-fx-${highlight}`, 'aria-hidden': 'true' }, g);
-      fx.style.animationDelay = `${IN_MS[enter] || 0}ms`;
-      if (highlight === 'ripple') for (let i = 0; i < 3; i++) el('span', null, fx).style.animationDelay = `${(IN_MS[enter] || 0) + i * 350}ms`;
-      setTimeout(() => {
-        fx.remove();
-        if (!g.querySelector(':scope > .wb-fx')) g.style.position = '';
-      }, (IN_MS[enter] || 0) + HIGHLIGHT_MS[highlight] + 800);
+      const fx = addFx(g, highlight, color, IN_MS[enter] || 0);
+      if (highlight === 'glow' && animates()) { fx.dataset.keep = ''; return; }
+      setTimeout(() => dropFx(g, fx), (IN_MS[enter] || 0) + HIGHLIGHT_MS[highlight] + 800);
+    }
+    /**
+     * A `glow` for as long as its canvas shows: there from the first draw too (it says the canvas is on, not that it
+     * just came), gone when the canvas goes or its highlight changes. With reduced motion a still outline.
+     */
+    function keepGlow(g, id, on) {
+      const { highlight, color } = motionOf(id);
+      const want = on && highlight === 'glow' && animates();
+      for (const fx of g.querySelectorAll(':scope > .wb-fx[data-keep]')) {
+        if (!want || fx.style.getPropertyValue('--wb-fx') !== `var(--wk-${color}-bright)`) dropFx(g, fx);
+      }
+      if (want && !g.querySelector(':scope > .wb-fx[data-keep]')) addFx(g, 'glow', color, 0).dataset.keep = '';
     }
     /** The most the widget can be in px, from the canvases' rows (16 px rows, 8 px apart): the tallest, or with `stack` the two tallest contexts. */
     function tallest() {

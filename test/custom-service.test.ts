@@ -188,6 +188,9 @@ describe('readDesign: Contexts (1.5.0)', () => {
     expect(moving.contexts![1]).not.toHaveProperty('enter');
     expect([moving.enter, moving.highlight]).toEqual(['zoom', 'pulse']);
     expect(readDesign({ parts: [], enter: 'zoom', highlight: 'pulse' })).not.toHaveProperty('enter');
+    // A highlight's colour: the palette's, blue left out, and only with a highlight.
+    const coloured = readDesign({ parts: [], contexts: [{ id: 'g', parts: [], highlight: 'glow', highlightColor: 'teal' }, { id: 'h', parts: [], highlightColor: 'teal' }, { id: 'i', parts: [], highlight: 'pulse', highlightColor: 'blue' }, { id: 'j', parts: [], highlight: 'pulse', highlightColor: '#ff0000' }] })!;
+    expect(coloured.contexts!.map(m => [m.highlight, m.highlightColor])).toEqual([['glow', 'teal'], [undefined, undefined], ['pulse', undefined], ['pulse', undefined]]);
     const none = readDesign({ parts: [], several: 'stack', height: 'fit' })!;
     expect(none).not.toHaveProperty('contexts');
     expect(none).not.toHaveProperty('several');

@@ -1814,6 +1814,8 @@ html:not(.homey-dark-mode) .wdb-src.gone { color: #A85700; }
 .wdb-cxwhen > .wdb-cx-issue { margin-top: 6px; }
 .wdb-cxwhen-stay { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .wdb-cxwhen-stay > select { width: auto; min-height: 30px; padding: 3px 8px; font-size: 13px; }
+/* How the canvas comes on (1.6.0): four controls, wrapping on a narrow screen. */
+.wdb-cxwhen-motion { flex-wrap: wrap; white-space: normal; }
 /* Values tried in the Overview, still on: an orange dot before the way back. */
 .wdb-cxwhen .wdb-cx-cond .wd-input { min-height: 32px; padding: 5px 10px; font-size: 14px; box-sizing: border-box; min-width: 0; width: 100%; }
 /* Which kind it is, beside its name, and the way to the other. */
