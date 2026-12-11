@@ -173,6 +173,7 @@ const ROUTES: Route[] = [
     [['keypad.press', [{ flow: 'flow:f1', codeId: 'c1', code: '1234' }]]]],
   ['varpresets', 'POST', '/set', {}, { id: 'v1', value: 3 }, [['variables.set', ['v1', 3]]]],
   ['weather', 'GET', '/forecast', {}, {}, [['weather.getForecast', []]]],
+  ['weather', 'GET', '/forecast', { hours: '228' }, {}, [['weather.getForecast', [228]]]],
   ['webpage', 'GET', '/location', {}, {}, []],
   timeFormat('cameras'),
   timeFormat('flowtiles'),

@@ -18,11 +18,15 @@ window.mountWeatherWidget = function (Homey, { root, frame }) {
     density: settings.density,
     rows: settings.rows,
     step: settings.step,
+    span: settings.span,
     theme: settings.theme,
     frame: frame,
     // The widget reports its own height; Homey needs the body's, which adds the widget padding.
     onHeight: link.setHeight,
   });
+
+  // The app sends 48 hours unless asked; the 12 more than shown cover the hours passing between reads, as those 48 do.
+  const path = widget.span > 36 ? `/forecast?hours=${widget.span + 12}` : '/forecast';
 
   function ready() {
     return link.ready();
@@ -31,7 +35,7 @@ window.mountWeatherWidget = function (Homey, { root, frame }) {
   let loaded = false;
   async function load() {
     try {
-      widget.setForecast(await Homey.api('GET', `/forecast${link.perfParam('?')}`));
+      widget.setForecast(await Homey.api('GET', `${path}${link.perfParam(path.includes('?') ? '&' : '?')}`));
       loaded = true;
     } catch (err) {
       console.error(err);

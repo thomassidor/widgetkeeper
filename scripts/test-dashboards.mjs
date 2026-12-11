@@ -424,6 +424,11 @@ const BUILD = {
     w('weather', 'Detailed · 2 rows · 3 h', { density: 'detailed', rows: '2', step: '3' }),
     w('weather', 'Compact · 2 h · warm and cold', { step: '2', theme: 'vivid' }),
     w('weather', 'Vivid · 2 rows', { theme: 'card', rows: '2' }),
+    w('weather', '2 days', { span: '48' }),
+    w('weather', '3 days · 2 h', { span: '72', step: '2' }),
+    w('weather', '5 days · 3 h', { span: '120', step: '3' }),
+    w('weather', '7 days · detailed', { span: '168', density: 'detailed' }),
+    w('weather', '9 days · 2 rows · 3 h', { span: '216', rows: '2', step: '3' }),
   ] }),
 
   pollen: () => ({ cols: 3, widgets: [

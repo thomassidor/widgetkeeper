@@ -18,6 +18,151 @@
   "transparent": false,
   "settings": [
     {
+      "id": "span",
+      "type": "dropdown",
+      "title": {
+        "en": "Time span",
+        "nl": "Periode",
+        "de": "Zeitraum",
+        "fr": "Période",
+        "it": "Periodo",
+        "sv": "Tidsperiod",
+        "no": "Tidsrom",
+        "es": "Periodo",
+        "da": "Tidsrum",
+        "ru": "Период",
+        "pl": "Okres",
+        "ko": "기간",
+        "ar": "الفترة الزمنية"
+      },
+      "hint": {
+        "en": "The forecast is hour by hour for about 2½ days. After that, a column is 6 hours.",
+        "nl": "De verwachting is per uur voor ongeveer 2½ dag. Daarna is een kolom 6 uur.",
+        "de": "Die Vorhersage ist für etwa 2½ Tage stündlich. Danach umfasst eine Spalte 6 Stunden.",
+        "fr": "Les prévisions sont heure par heure pendant environ 2 jours et demi. Ensuite, une colonne couvre 6 heures.",
+        "it": "Le previsioni sono ora per ora per circa 2 giorni e mezzo. Poi una colonna vale 6 ore.",
+        "sv": "Prognosen är timme för timme i ungefär 2½ dygn. Därefter är en kolumn 6 timmar.",
+        "no": "Varselet er time for time i omtrent 2½ døgn. Deretter er en kolonne 6 timer.",
+        "es": "La previsión es hora a hora durante unos 2 días y medio. Después, cada columna son 6 horas.",
+        "da": "Udsigten er time for time i cirka 2½ døgn. Derefter er en kolonne 6 timer.",
+        "ru": "Прогноз почасовой примерно на 2,5 дня. Дальше один столбец — 6 часов.",
+        "pl": "Prognoza jest godzinowa na około 2,5 dnia. Dalej jedna kolumna to 6 godzin.",
+        "ko": "약 2일 반 동안은 시간별로 예보합니다. 그 이후에는 한 열이 6시간입니다.",
+        "ar": "التوقعات كل ساعة لنحو يومين ونصف. بعد ذلك يمثل كل عمود 6 ساعات."
+      },
+      "value": "36",
+      "values": [
+        {
+          "id": "36",
+          "title": {
+            "en": "36 hours",
+            "nl": "36 uur",
+            "de": "36 Stunden",
+            "fr": "36 heures",
+            "it": "36 ore",
+            "sv": "36 timmar",
+            "no": "36 timer",
+            "es": "36 horas",
+            "da": "36 timer",
+            "ru": "36 часов",
+            "pl": "36 godzin",
+            "ko": "36시간",
+            "ar": "36 ساعة"
+          }
+        },
+        {
+          "id": "48",
+          "title": {
+            "en": "2 days",
+            "nl": "2 dagen",
+            "de": "2 Tage",
+            "fr": "2 jours",
+            "it": "2 giorni",
+            "sv": "2 dagar",
+            "no": "2 dager",
+            "es": "2 días",
+            "da": "2 dage",
+            "ru": "2 дня",
+            "pl": "2 dni",
+            "ko": "2일",
+            "ar": "يومان"
+          }
+        },
+        {
+          "id": "72",
+          "title": {
+            "en": "3 days",
+            "nl": "3 dagen",
+            "de": "3 Tage",
+            "fr": "3 jours",
+            "it": "3 giorni",
+            "sv": "3 dagar",
+            "no": "3 dager",
+            "es": "3 días",
+            "da": "3 dage",
+            "ru": "3 дня",
+            "pl": "3 dni",
+            "ko": "3일",
+            "ar": "3 أيام"
+          }
+        },
+        {
+          "id": "120",
+          "title": {
+            "en": "5 days",
+            "nl": "5 dagen",
+            "de": "5 Tage",
+            "fr": "5 jours",
+            "it": "5 giorni",
+            "sv": "5 dagar",
+            "no": "5 dager",
+            "es": "5 días",
+            "da": "5 dage",
+            "ru": "5 дней",
+            "pl": "5 dni",
+            "ko": "5일",
+            "ar": "5 أيام"
+          }
+        },
+        {
+          "id": "168",
+          "title": {
+            "en": "7 days",
+            "nl": "7 dagen",
+            "de": "7 Tage",
+            "fr": "7 jours",
+            "it": "7 giorni",
+            "sv": "7 dagar",
+            "no": "7 dager",
+            "es": "7 días",
+            "da": "7 dage",
+            "ru": "7 дней",
+            "pl": "7 dni",
+            "ko": "7일",
+            "ar": "7 أيام"
+          }
+        },
+        {
+          "id": "216",
+          "title": {
+            "en": "9 days",
+            "nl": "9 dagen",
+            "de": "9 Tage",
+            "fr": "9 jours",
+            "it": "9 giorni",
+            "sv": "9 dagar",
+            "no": "9 dager",
+            "es": "9 días",
+            "da": "9 dage",
+            "ru": "9 дней",
+            "pl": "9 dni",
+            "ko": "9일",
+            "ar": "9 أيام"
+          }
+        }
+      ]
+    },
+    {
       "id": "density",
       "type": "dropdown",
       "title": {

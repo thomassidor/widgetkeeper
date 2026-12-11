@@ -13,6 +13,7 @@ export default {
   }) {
     const app = homey.app as WidgetkeeperApp;
     logPerf(app, 'Weather', query);
-    return logged(app, 'Weather forecast failed:', () => app.weather.getForecast());
+    const ahead = Number(query.hours); // only a time span past the default 36 hours asks
+    return logged(app, 'Weather forecast failed:', () => (ahead > 0 ? app.weather.getForecast(ahead) : app.weather.getForecast()));
   },
 };

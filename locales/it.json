@@ -1349,7 +1349,7 @@
       "adaptive": "Azioni rapide che imparano cosa usi e quando: la macchina del caffè al mattino, la TV la sera.",
       "battery": "La batteria di ogni dispositivo in un riquadro, la più scarica per prima, gialla e rossa quando è bassa.",
       "valueboard": "Ogni valore dei dispositivi scelti, per stanza o per dispositivo, in riquadri o righe compatte.",
-      "weather": "Le prossime 36 ore, ora per ora.",
+      "weather": "Il meteo ora per ora, fino a 9 giorni.",
       "pollen": "I pollini di oggi e il picco UV, per l'Europa.",
       "heatmap": "Una settimana di un valore come mappa di calore giorno × ora.",
       "cameras": "Istantanee delle telecamere, con video dal vivo con un tocco.",

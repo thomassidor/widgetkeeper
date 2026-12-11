@@ -1349,7 +1349,7 @@
       "adaptive": "Hurtighandlinger som lærer hva du bruker når: kaffemaskinen om morgenen, TV-en om kvelden.",
       "battery": "Hver enhets batteri i én flis, lavest først, gult og rødt når det er lavt.",
       "valueboard": "Hver verdi for de valgte enhetene, per rom eller enhet, som fliser eller kompakte linjer.",
-      "weather": "De neste 36 timene, time for time.",
+      "weather": "Været time for time, opptil 9 dager frem.",
       "pollen": "Dagens pollen og UV-toppen, for Europa.",
       "heatmap": "En uke av en verdi som varmekart ukedag × time.",
       "cameras": "Kamerabilder, med direktevideo ved et trykk.",

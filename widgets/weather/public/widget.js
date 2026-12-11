@@ -1,5 +1,6 @@
 /*
- * Weather Forecast: hourly columns (icon, temperature, precipitation, wind) for the next 36 hours,
+ * Weather Forecast: hourly columns (icon, temperature, precipitation, wind) for the next 36 hours (or up to
+ * 9 days),
  * from MET Norway via the app, in a horizontally scrolling strip. With two rows, the hours are laid out
  * in pages of two rows that scroll a page at a time. Plain browser JS (served as-is).
  */
@@ -8,6 +9,7 @@
   'use strict';
 
   const SHOWN_HOURS = 36;
+  const SPANS = [36, 48, 72, 120, 168, 216]; // the `span` setting's hours
   const HOUR = 3600e3;
 
   const DEFAULT_STRINGS = {
@@ -72,6 +74,7 @@
    * @param {HTMLElement} root
    * @param {{ t?: (key: string, tokens?: object) => string, locale?: string, iconBase?: string,
    *   density?: 'compact' | 'detailed', rows?: number | string, step?: number | string,
+   *   span?: number | string,
    *   theme?: string, frame?: HTMLElement, now?: () => number, onHeight?: (h: number) => void }} opts
    *   `frame`: the element that paints the card (the widget's body), for the `card` theme's background.
    */
@@ -87,6 +90,9 @@
     const rows = Number(opts.rows) === 2 ? 2 : 1;
     // Hours per column: 1, or 2 or 3 with the hours combined (see combine()).
     const step = [2, 3].includes(Number(opts.step)) ? Number(opts.step) : 1;
+
+    // How far ahead, in hours.
+    const span = SPANS.includes(Number(opts.span)) ? Number(opts.span) : SHOWN_HOURS;
 
     let hours = [];
     let icons = {}; // symbol → SVG text, sent with the forecast
@@ -154,7 +160,8 @@
 
     function visibleHours() {
       const from = Math.floor(now() / HOUR) * HOUR;
-      return hours.filter(h => Date.parse(h.t) >= from).slice(0, SHOWN_HOURS);
+      // A 6-hour column (`h.span`, past MET's hourly ones) starting within the span is shown whole.
+      return hours.filter(h => Date.parse(h.t) >= from && Date.parse(h.t) < from + span * HOUR);
     }
 
     /** Columns per screen, from the CSS (`--wf-cols`, which depends on the widget's width). */
@@ -176,13 +183,17 @@
       while (strip.firstChild) strip.removeChild(strip.firstChild);
       if (rows === 2) {
         pageCols = columns();
+        // With room for more than there is, the two rows share it evenly.
+        const cols = Math.min(pageCols, Math.max(1, Math.ceil(list.length / 2)));
+        strip.style.setProperty('--wf-page-cols', String(cols));
         let page = null;
         list.forEach((h, i) => {
-          if (i % (pageCols * 2) === 0) page = el('div', { class: 'wf-page' }, strip);
-          renderHour(h, i, page);
+          if (i % (cols * 2) === 0) page = el('div', { class: 'wf-page' }, strip);
+          renderHour(h, i, page, startsDay(list, i));
         });
       } else {
-        list.forEach((h, i) => renderHour(h, i, strip));
+        strip.style.setProperty('--wf-count', String(Math.max(1, list.length)));
+        list.forEach((h, i) => renderHour(h, i, strip, startsDay(list, i)));
       }
       // The current sky, for the `card` theme's background.
       const sky = list.length ? skyOf(list[0].symbol) : '';
@@ -201,14 +212,14 @@
 
     /**
      * Columns of `step` hours, on the clock (with 3: 00, 03, 06 …). The first column runs from the
-     * current hour to the next boundary, so it can be shorter.
+     * current hour to the next boundary, so it can be shorter. MET's 6-hour entries stay columns of their own.
      */
     function group(list) {
       if (step === 1) return list;
       const out = [];
       let cur = [];
       for (const h of list) {
-        if (cur.length && new Date(h.t).getHours() % step === 0) {
+        if (cur.length && (h.span || cur[0].span || new Date(h.t).getHours() % step === 0)) {
           out.push(combine(cur));
           cur = [];
         }
@@ -247,12 +258,17 @@
       };
     }
 
-    function renderHour(h, i, parent) {
+    /** Whether a column is its day's first: at midnight, or for the 6-hour ones the first after it (01, say, as they're on UTC's clock). */
+    function startsDay(list, i) {
+      const date = new Date(list[i].t);
+      return date.getHours() === 0 || (i > 0 && date.toDateString() !== new Date(list[i - 1].t).toDateString());
+    }
+
+    function renderHour(h, i, parent, newDay) {
       const date = new Date(h.t);
-      const midnight = date.getHours() === 0;
-      const col = el('div', { class: `wf-col${midnight && i > 0 ? ' wf-newday' : ''}`, 'data-t': h.t }, parent);
-      const label = i === 0 ? t('now') : midnight ? weekdayFmt.format(date) : hourLabel(date.getHours()); // `14`, or `2 PM` in 12 hours
-      el('div', { class: `wf-hour${i === 0 || midnight ? ' strong' : ''}`, dir: 'auto', text: label }, col);
+      const col = el('div', { class: `wf-col${newDay && i > 0 ? ' wf-newday' : ''}`, 'data-t': h.t }, parent);
+      const label = i === 0 ? t('now') : newDay ? weekdayFmt.format(date) : hourLabel(date.getHours()); // `14`, or `2 PM` in 12 hours
+      el('div', { class: `wf-hour${i === 0 || newDay ? ' strong' : ''}`, dir: 'auto', text: label }, col);
       const iconBox = el('div', { class: 'wf-icon' }, col);
       if (h.symbol && /^[a-z_]+$/.test(h.symbol)) {
         const img = el('img', { src: iconSrc(h.symbol), alt: '', draggable: 'false' }, iconBox);
@@ -323,7 +339,7 @@
       hourTimer = setTimeout(render, next - now() + 1000);
     }
 
-    return { setForecast, setMessage, t, render };
+    return { setForecast, setMessage, t, render, span };
   }
 
   /**

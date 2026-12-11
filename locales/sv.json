@@ -1349,7 +1349,7 @@
       "adaptive": "Snabbåtgärder som lär sig vad du använder när: kaffebryggaren på morgonen, tv:n på kvällen.",
       "battery": "Varje enhets batteri i en ruta, lägst först, gult och rött när det är lågt.",
       "valueboard": "Varje värde för de valda enheterna, per rum eller enhet, som rutor eller kompakta rader.",
-      "weather": "De kommande 36 timmarna, timme för timme.",
+      "weather": "Vädret timme för timme, upp till 9 dagar framåt.",
       "pollen": "Dagens pollen och UV-toppen, för Europa.",
       "heatmap": "En vecka av ett värde som värmekarta veckodag × timme.",
       "cameras": "Kamerabilder, med livevideo vid ett tryck.",
