@@ -74,7 +74,25 @@ html, body { background: transparent !important; }
 .wb-embed-preview { display: block; width: 100%; height: auto; border-radius: 10px; }
 .wb-enter { animation: wb-enter .3s ease-out; }
 @keyframes wb-enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .wb-enter { animation: none; } }
+/* Each context's way in and highlight (1.6.0, `enter`/`highlight`; widget.js' `IN_MS`/`HIGHLIGHT_MS` are these lengths).
+   The highlight is drawn inside the canvas (the frame clips the widget's edges), over its parts, taking no pointer. */
+.wb-in-slide { animation: wb-in-slide .45s cubic-bezier(.2, .9, .3, 1.15); }
+@keyframes wb-in-slide { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+.wb-in-zoom { animation: wb-in-zoom .4s cubic-bezier(.2, .9, .3, 1.2); }
+@keyframes wb-in-zoom { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
+.wb-in-ripple { animation: wb-in-ripple .6s ease-out; }
+@keyframes wb-in-ripple { from { clip-path: circle(0 at 50% 50%); } to { clip-path: circle(75% at 50% 50%); } }
+.wb-grid { --wb-fx: var(--wk-blue-bright, #2F8DF6); }
+.wb-fx { position: absolute; inset: 0; z-index: 5; pointer-events: none; border-radius: var(--wb-radius); opacity: 0; animation-fill-mode: both; }
+.wb-fx-pulse { box-shadow: inset 0 0 0 2px var(--wb-fx), inset 0 0 18px color-mix(in srgb, var(--wb-fx) 45%, transparent); animation: wb-fx-pulse .8s ease-in-out 3 both; }
+@keyframes wb-fx-pulse { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+.wb-fx-flash { background: color-mix(in srgb, var(--wb-fx) 35%, transparent); animation: wb-fx-flash .45s ease-in-out 2 both; }
+@keyframes wb-fx-flash { 0%, 100% { opacity: 0; } 40% { opacity: 1; } }
+.wb-fx-ripple { overflow: hidden; opacity: 1; }
+.wb-fx-ripple > span { position: absolute; left: 50%; top: 50%; width: 140%; aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--wb-fx); background: color-mix(in srgb, var(--wb-fx) 8%, transparent);
+  transform: translate(-50%, -50%) scale(0); opacity: 0; animation: wb-fx-ripple 1.1s ease-out both; }
+@keyframes wb-fx-ripple { 0% { transform: translate(-50%, -50%) scale(0); opacity: .9; } 100% { transform: translate(-50%, -50%) scale(1); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .wb-enter, .wb-in-slide, .wb-in-zoom, .wb-in-ripple { animation: none; } .wb-fx { display: none; } }
 
 /* A part. Hidden by a rule or a Flow keeps its cells. */
 .wb-part { position: relative; isolation: isolate; min-width: 0; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; -webkit-tap-highlight-color: transparent; }

@@ -182,6 +182,12 @@ describe('readDesign: Contexts (1.5.0)', () => {
     expect(readDesign({ parts: [], contexts: [] })!.contexts).toEqual([]);
     expect(readDesign({ parts: [], contexts: [], several: 'side' })!.several).toBe('side');
     expect(readDesign({ parts: [], contexts: [], several: 'odd' })!).not.toHaveProperty('several');
+    // Each canvas's way in (1.6.0): only what isn't the default is kept, and only on a context aware design.
+    const moving = readDesign({ parts: [], contexts: [{ id: 'm', parts: [], enter: 'ripple', highlight: 'flash' }, { id: 'n', parts: [], enter: 'fade', highlight: 'none' }, { id: 'o', parts: [], enter: 'spin', highlight: 'boom' }], enter: 'zoom', highlight: 'pulse' })!;
+    expect(moving.contexts!.map(m => [m.enter, m.highlight])).toEqual([['ripple', 'flash'], [undefined, undefined], [undefined, undefined]]);
+    expect(moving.contexts![1]).not.toHaveProperty('enter');
+    expect([moving.enter, moving.highlight]).toEqual(['zoom', 'pulse']);
+    expect(readDesign({ parts: [], enter: 'zoom', highlight: 'pulse' })).not.toHaveProperty('enter');
     const none = readDesign({ parts: [], several: 'stack', height: 'fit' })!;
     expect(none).not.toHaveProperty('contexts');
     expect(none).not.toHaveProperty('several');

@@ -35,6 +35,22 @@ export const MAX_CONDS = 6;
 /** How long a context stays after its trigger stops, in seconds (the builder offers `CONTEXT_STAYS`). */
 export const MAX_STAY = 3600;
 export const CONTEXT_STAYS = [0, 30, 60, 120, 300, 900] as const;
+/**
+ * How a canvas comes on when the widget changes to it (1.6.0, the user's ask, 2026-12-11: both to make the change smooth
+ * and to point it out), per context and for Default: `enter` how it appears (`fade` when missing), `highlight` what it
+ * does once there to catch the eye (nothing when missing). Never with reduced motion, nor on the widget's first draw.
+ */
+export const CONTEXT_ENTERS = ['fade', 'slide', 'zoom', 'ripple', 'none'] as const;
+export type ContextEnter = typeof CONTEXT_ENTERS[number];
+export const CONTEXT_HIGHLIGHTS = ['none', 'pulse', 'ripple', 'flash'] as const;
+export type ContextHighlight = typeof CONTEXT_HIGHLIGHTS[number];
+/** A canvas's `enter` and `highlight` as read: only those that aren't the defaults. */
+function motionOf(m: Record<string, unknown>): { enter?: ContextEnter, highlight?: ContextHighlight } {
+  const out: { enter?: ContextEnter, highlight?: ContextHighlight } = {};
+  if (typeof m.enter === 'string' && m.enter !== 'fade' && (CONTEXT_ENTERS as readonly string[]).includes(m.enter)) out.enter = m.enter as ContextEnter;
+  if (typeof m.highlight === 'string' && m.highlight !== 'none' && (CONTEXT_HIGHLIGHTS as readonly string[]).includes(m.highlight)) out.highlight = m.highlight as ContextHighlight;
+  return out;
+}
 export const MAX_RULES = 6;
 export const MAX_CHOICES = 6;
 const MAX_NAME = 40;
@@ -421,6 +437,8 @@ export type BackgroundDim = typeof BACKGROUND_DIMS[number];
 export type Design = {
   id: string, name: string, updatedAt: number, grid: typeof GRID_COLUMNS, parts: Part[], span?: number, ready?: true, sample?: string,
   contexts?: Context[], several?: 'stack' | 'side', height?: 'fit', show?: Shows,
+  /** Default's way in, only on a context aware design (`CONTEXT_ENTERS`). */
+  enter?: ContextEnter, highlight?: ContextHighlight,
 };
 
 /**
@@ -463,7 +481,10 @@ export type Cond = { of: Source, op: RuleOp, value: string, to?: string };
  * each other, `'side'` beside each other at half the width (else only the highest), `height: 'fit'` lets the widget's height follow what shows, down to nothing for
  * an empty Default (else it keeps the tallest canvas's, so the dashboard doesn't move).
  */
-export type Context = { id: string, name: string, match: 'any' | 'all', conds: Cond[], stay: number, parts: Part[], show?: Shows };
+export type Context = {
+  id: string, name: string, match: 'any' | 'all', conds: Cond[], stay: number, parts: Part[], show?: Shows,
+  enter?: ContextEnter, highlight?: ContextHighlight,
+};
 
 /**
  * What a canvas shows (`Shows`), as read: a design's id other than `self`, and a device without `:` or spaces; or a
@@ -791,6 +812,7 @@ export function readDesign(v: unknown, fallbackId = newId()): Design | null {
         stay: num(m.stay, 0, MAX_STAY, 60),
         parts: show ? [] : partsOf(m.parts, 'top'),
         ...(show ? { show } : {}),
+        ...motionOf(m),
       });
     }
     // Kept when empty too: the list is what makes a design context aware (one just made has only its Default).
@@ -798,6 +820,7 @@ export function readDesign(v: unknown, fallbackId = newId()): Design | null {
   }
   if (design.contexts && (d.several === 'stack' || d.several === 'side')) design.several = d.several;
   if (design.contexts && d.height === 'fit') design.height = 'fit';
+  if (design.contexts) Object.assign(design, motionOf(d));
   // Default's linked design: only a context aware design has a Default.
   const show = design.contexts ? showsOf(d.show, id) : undefined;
   if (show) { design.show = show; design.parts = []; }

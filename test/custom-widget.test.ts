@@ -1254,6 +1254,47 @@ describe('Contexts (1.5.0)', () => {
     expect(w.contexts().shown).toEqual(['tv', 'door']);
   });
 
+  it("plays a canvas's way in and highlight when it comes on, not on the first draw, and the builder's preview only with animate (1.6.0)", () => {
+    vi.useFakeTimers();
+    const ms = [context('tv', [on('tv:onoff')], { enter: 'zoom', highlight: 'ripple' }), context('door', [on('door:alarm_contact')])];
+    const vals = (tv: boolean, door = false) => ({ 'tv:onoff': tv, 'door:alarm_contact': door });
+    const { w, root } = widget(cxState(ms, vals(true), { enter: 'slide', highlight: 'pulse' }));
+    const canvas = (id: string) => root.querySelector<HTMLElement>(`[data-canvas="${id}"]`)!;
+    // The first draw: nothing plays.
+    expect(canvas('tv').className).not.toMatch(/wb-in-|wb-enter/);
+    expect(root.querySelector('.wb-fx')).toBeNull();
+    // Default comes back: its own (the design's) slide and pulse.
+    w.setState(cxState(ms, vals(false), { enter: 'slide', highlight: 'pulse' }));
+    expect(canvas('').classList.contains('wb-in-slide')).toBe(true);
+    expect(canvas('').querySelector('.wb-fx-pulse')).not.toBeNull();
+    // The TV's: zoom, then three rings once it's in.
+    w.setState(cxState(ms, vals(true), { enter: 'slide', highlight: 'pulse' }));
+    expect(canvas('tv').classList.contains('wb-in-zoom')).toBe(true);
+    const fx = canvas('tv').querySelector<HTMLElement>('.wb-fx-ripple')!;
+    expect(fx.querySelectorAll('span')).toHaveLength(3);
+    expect(fx.style.animationDelay).toBe('400ms');
+    expect(canvas('tv').style.position).toBe('relative');
+    // Gone once played.
+    vi.advanceTimersByTime(4000);
+    expect(canvas('tv').querySelector('.wb-fx')).toBeNull();
+    expect(canvas('tv').style.position).toBe('');
+    // A context without its own: the fade, no highlight.
+    w.setState(cxState(ms, vals(false, true), { enter: 'slide', highlight: 'pulse' }));
+    expect(canvas('door').classList.contains('wb-enter')).toBe(true);
+    expect(canvas('door').querySelector('.wb-fx')).toBeNull();
+    // Played again on the builder's ask.
+    canvas('door').classList.remove('wb-enter');
+    w.playCanvas('door');
+    expect(canvas('door').classList.contains('wb-enter')).toBe(true);
+    // The builder's preview plays nothing, unless asked to.
+    const quiet = widget(cxState(ms, vals(false)), { preview: true });
+    quiet.w.setState(cxState(ms, vals(true)));
+    expect(quiet.root.querySelector('[data-canvas="tv"]')!.className).not.toMatch(/wb-in-/);
+    const live = widget(cxState(ms, vals(false)), { preview: true, animate: true });
+    live.w.setState(cxState(ms, vals(true)));
+    expect(live.root.querySelector('[data-canvas="tv"]')!.classList.contains('wb-in-zoom')).toBe(true);
+  });
+
   it("mounts a canvas's widget once it first shows, keeps it across a design change, and tells it when it's off screen (1.5.2)", async () => {
     const embed = { type: 'media', settings: { a: 1 }, deviceIds: ['sp1'] };
     const ms = [context('tv', [on('tv:onoff')], { parts: [], show: { widget: embed } })];

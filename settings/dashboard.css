@@ -1688,6 +1688,9 @@ html.homey-dark-mode .wdb-cx-issue { color: var(--homey-color-orange, #FF8400); 
 }
 .wdb-cx-stay { display: grid; gap: 4px; align-content: center; }
 .wdb-cx-stay .wd-input { min-height: 32px; padding: 5px 8px; font-size: 14px; }
+/* How the canvas comes on (1.6.0): under the stay, a little apart; Play replays it on the preview. */
+.wdb-cx-stay .wd-hint + .wdb-label { margin-top: 6px; }
+.wdb-cx-play { justify-self: start; margin-top: 2px; }
 .wdb-cx-add { align-self: flex-start; margin-left: 36px; }
 .wdb-cx-intro { margin: -6px 0 0 36px; max-width: 560px; }
 .wdb-cx-try { margin-top: 18px; }
