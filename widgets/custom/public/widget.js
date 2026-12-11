@@ -2150,7 +2150,7 @@
     }
     const IN_CLASSES = ['wb-enter', 'wb-in-slide', 'wb-in-zoom', 'wb-in-ripple'];
     /** How long each way in takes (ms, as widget.css has it): a highlight starts once the canvas is in. */
-    const IN_MS = { fade: 300, slide: 450, zoom: 400, ripple: 600, none: 0 };
+    const IN_MS = { fade: 600, slide: 700, zoom: 650, ripple: 900, none: 0 }; // twice the first lengths, near enough: the user found those a tad quick
     /** A highlight's length; `glow` lasts while its canvas shows (`keepGlow()`), and plays this long where it can't (the builder's Play). */
     const HIGHLIGHT_MS = { pulse: 2400, ripple: 1800, flash: 900, glow: 4800 };
     const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
