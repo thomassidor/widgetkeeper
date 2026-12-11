@@ -196,6 +196,9 @@
     "nothing": "Denne enhed har ingen knapper eller valgmuligheder.",
     "failed": "Kunne ikke ændre __name__.",
     "renameFailed": "Kunne ikke gemme navnet.",
+    "choosing": "Tryk på en knap eller mulighed for at vise eller skjule den.",
+    "allHidden": "Alle knapper og muligheder er skjult.",
+    "chooseFailed": "Dit valg kunne ikke gemmes.",
     "on": "Tændt",
     "off": "Slukket"
   },

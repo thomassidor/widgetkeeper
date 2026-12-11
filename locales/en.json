@@ -196,6 +196,9 @@
     "nothing": "This device has no buttons or options.",
     "failed": "Could not change __name__.",
     "renameFailed": "Could not save the name.",
+    "choosing": "Tap a button or option to show or hide it.",
+    "allHidden": "Every button and option is hidden.",
+    "chooseFailed": "Could not save your choice.",
     "on": "On",
     "off": "Off"
   },

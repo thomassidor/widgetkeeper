@@ -196,6 +196,9 @@
     "nothing": "Dieses Gerät hat keine Tasten oder Optionen.",
     "failed": "__name__ konnte nicht geändert werden.",
     "renameFailed": "Der Name konnte nicht gespeichert werden.",
+    "choosing": "Tippe auf eine Taste oder Option, um sie ein- oder auszublenden.",
+    "allHidden": "Alle Tasten und Optionen sind ausgeblendet.",
+    "chooseFailed": "Deine Auswahl konnte nicht gespeichert werden.",
     "on": "An",
     "off": "Aus"
   },

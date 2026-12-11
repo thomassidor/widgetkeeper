@@ -60,5 +60,8 @@
     };
   }
 
-  window.mockDevicePanel = { vacuum, tv, ICONS };
+  /** The vacuum's tile names with Locate, Spot clean and Mop intensity hidden (Choose buttons). */
+  const hidden = { 'hide:vac:locate': '1', 'hide:vac:spot_clean': '1', 'hide:vac:scrub_intensity': '1' };
+
+  window.mockDevicePanel = { vacuum, tv, hidden, ICONS };
 })();

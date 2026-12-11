@@ -16,6 +16,7 @@ window.mountDevicePanelWidget = function (Homey, { root, frame }) {
   const widget = window.createDevicePanelWidget(root, {
     renameTiles: settings.renameTiles === true,
     onRename: (key, name) => tileNames.rename(key, name),
+    chooseButtons: settings.chooseButtons === true,
     showPickers: settings.showPickers === true,
     showAlarms: settings.showAlarms !== false,
     columns: settings.columns,

@@ -2,13 +2,15 @@
  * Device Panel: one device as its sheet in Homey's app has it. The device's icon, name and a state line (a vacuum's
  * state, the charging state, the battery) on top; a round button for each of its settable on/off and button
  * capabilities, the quick action first; with `showPickers` its lists (a vacuum's suction power, cleaning mode) below;
- * with `showAlarms` the alarms that are on along the bottom. A button only flashes when pressed (many drivers' values
+ * with `showAlarms` the alarms that are on along the bottom. With `chooseButtons` every button and list is drawn and a
+ * tap shows or hides it, kept with the tile names (`hide:<deviceId>:<capabilityId>` → `1`), so shared as they are. A button only flashes when pressed (many drivers' values
  * don't say what the device is doing); an on/off is lit while on. Plain browser JS (served as-is).
  */
 (function () {
   const { el, applyColors, onTap, touchGuard, messageLine, markOffline, tileNames, quick, optimistic: hoped, setMask, shake } = window.WidgetkeeperKit; // ../spacer/kit.js, loaded first
   'use strict';
 
+  const HIDE = 'hide:'; // a hidden button's or list's tile-name key: `hide:<deviceId>:<capabilityId>`
   const FLASH_MS = 700; // how long a pressed button is lit
   const SEGMENTS_MAX = 3; // a list with up to this many choices is a segmented control; a longer one opens a list
 
@@ -19,6 +21,9 @@
     nothing: 'This device has no buttons or options.',
     failed: 'Could not change __name__.',
     renameFailed: 'Could not save the name.',
+    choosing: 'Tap a button or option to show or hide it.',
+    allHidden: 'Every button and option is hidden.',
+    chooseFailed: 'Could not save your choice.',
     on: 'On',
     off: 'Off',
   };
@@ -35,7 +40,7 @@
   /**
    * @param {HTMLElement} root
    * @param {{ t?: (key: string, tokens?: object) => string, renameTiles?: boolean,
-   *   onRename?: (key: string, name: string) => Promise<any>, showPickers?: boolean, showAlarms?: boolean, columns?: string,
+   *   onRename?: (key: string, name: string) => Promise<any>, chooseButtons?: boolean, showPickers?: boolean, showAlarms?: boolean, columns?: string,
    *   color?: string, colorStyle?: string, onSet?: (deviceId: string, capabilityId: string, value: unknown) => Promise<any>,
    *   onHaptic?: () => void, onHeight?: (h: number) => void }} opts
    */
@@ -55,13 +60,21 @@
     const message = messageLine(() => render(), { clear: () => { device = null; } });
     let shaking = null; // a rename field's key whose save failed
     const typed = tileNames(opts, () => render(), (key) => {
+      if (key.startsWith(HIDE)) {
+        message.set(t('chooseFailed'), true);
+        shake(body.querySelector(`[data-cap="${CSS.escape(key.slice(key.lastIndexOf(':') + 1))}"]`));
+        return;
+      }
       shaking = key;
       setTimeout(() => { if (shaking === key) shaking = null; }, 400);
       message.set(t('renameFailed'), true);
     });
+    // Choose buttons: every button and list is drawn, a tap shows or hides it. Rename tiles comes first.
+    const choosing = opts.chooseButtons === true && !typed.renaming;
 
     root.classList.add('dp');
     root.classList.toggle('renaming', typed.renaming);
+    root.classList.toggle('dp-choosing', choosing);
     root.dataset.columns = ['3', '5'].includes(String(opts.columns)) ? String(opts.columns) : '4';
     applyColors(root, { style: opts.colorStyle, color: opts.color, fallback: 'blue' });
     const body = el('div', { class: 'dp-body' }, root);
@@ -89,6 +102,24 @@
     const keyOf = capabilityId => `${device.id}:${capabilityId}`;
     const labelOf = x => typed.name(keyOf(x.id), capital(x.title));
     const nameOf = d => typed.name(d.id, d.name);
+    const isHidden = x => !!typed.name(HIDE + keyOf(x.id), '');
+    /** What the card shows: every button and list while choosing, else those not hidden. */
+    const shownActions = d => (choosing ? d.actions : d.actions.filter(a => !isHidden(a)));
+    const shownPickers = d => (!showPickers ? [] : choosing ? d.pickers : d.pickers.filter(p => !isHidden(p)));
+
+    /** Choose buttons: shows a hidden button or list, hides a shown one. */
+    function toggleHidden(x) {
+      if (opts.onHaptic) opts.onHaptic();
+      typed.save(HIDE + keyOf(x.id), isHidden(x) ? '' : '1');
+    }
+
+    /** While choosing, a button or list row's mark: ticked while shown. */
+    function chooseMark(node, x) {
+      const hidden = isHidden(x);
+      node.classList.toggle('dp-hidden', hidden);
+      node.setAttribute('aria-pressed', String(!hidden));
+      el('span', { class: 'dp-tick', 'aria-hidden': 'true' }, node);
+    }
 
     /** The state line: each of the device's state values (a list's choice, the battery), joined. */
     function stateText(d) {
@@ -127,6 +158,7 @@
     /** A button: an on/off switches, any other is pressed (sent `true`) and flashes. */
     function press(a, node) {
       if (typed.renaming) return;
+      if (choosing) { toggleHidden(a); return; }
       if (a.toggle) {
         send(node, a.id, optimistic.shown(device, a.id) !== true, true);
       } else {
@@ -148,9 +180,10 @@
     }
 
     function buttons(card, d) {
-      if (!d.actions.length) return;
+      const actions = shownActions(d);
+      if (!actions.length) return;
       const grid = el('div', { class: 'dp-btns' }, card);
-      for (const a of d.actions) {
+      for (const a of actions) {
         const on = a.toggle && optimistic.shown(d, a.id) === true;
         const lit = !a.toggle && (flashing.get(a.id) || 0) > Date.now();
         const label = labelOf(a);
@@ -160,6 +193,7 @@
           'aria-label': a.toggle ? `${label}: ${t(on ? 'on' : 'off')}` : label,
         }, grid);
         if (a.toggle) node.setAttribute('aria-pressed', String(on));
+        if (choosing) chooseMark(node, a);
         const o = el('span', { class: 'dp-o' }, node);
         const glyph = el('span', { class: 'dp-glyph' }, o);
         setMask(glyph, a.icon || (base(a.id) === 'onoff' ? quick.glyphs.power : quick.glyphs.button), '--dp-mask');
@@ -169,10 +203,19 @@
     }
 
     function pickers(card, d) {
-      if (!showPickers || !d.pickers.length) return;
+      const shown = shownPickers(d);
+      if (!shown.length) return;
       const list = el('div', { class: 'dp-pickers' }, card);
-      for (const p of d.pickers) {
+      for (const p of shown) {
         const row = el('div', { class: 'dp-pk', 'data-cap': p.id }, list);
+        if (choosing) {
+          // The whole row shows or hides the list; its choices are only drawn.
+          row.setAttribute('role', 'button');
+          row.setAttribute('tabindex', '0');
+          row.setAttribute('aria-label', capital(p.title));
+          chooseMark(row, p);
+          onTap(row, () => toggleHidden(p), { guard: touches });
+        }
         const icon = el('span', { class: 'dp-pk-icon' }, row);
         setMask(icon, p.icon || PICKER_GLYPH, '--dp-mask');
         const label = labelOf(p);
@@ -184,7 +227,7 @@
           for (const c of p.values) {
             const on = c.id === current;
             const b = el('div', { class: `dp-seg-b${on ? ' on' : ''}`, role: 'radio', tabindex: '0', 'aria-checked': String(on), dir: 'auto', text: capital(c.title) }, seg);
-            onTap(b, () => { if (c.id !== current) { send(b, p.id, c.id, true); render(); } }, { guard: touches });
+            if (!choosing) onTap(b, () => { if (c.id !== current) { send(b, p.id, c.id, true); render(); } }, { guard: touches });
           }
         } else {
           const chosen = p.values.find(c => c.id === current);
@@ -194,6 +237,7 @@
           if (!chosen) el('option', { value: '', text: '–' }, select);
           for (const c of p.values) el('option', { value: c.id, text: capital(c.title) }, select);
           select.value = chosen ? chosen.id : '';
+          if (choosing) select.disabled = true;
           select.addEventListener('change', () => {
             if (select.value && select.value !== current) { send(sel, p.id, select.value, true); render(); }
           });
@@ -216,8 +260,8 @@
         row.append(typed.field(key, own));
       };
       field(d.id, d.name);
-      for (const a of d.actions) field(keyOf(a.id), capital(a.title));
-      if (showPickers) for (const p of d.pickers) field(keyOf(p.id), capital(p.title));
+      for (const a of shownActions(d)) field(keyOf(a.id), capital(a.title));
+      for (const p of shownPickers(d)) field(keyOf(p.id), capital(p.title));
     }
 
     const reportHeight = window.WidgetkeeperKit.heightReporter(root, opts);
@@ -251,7 +295,10 @@
           pickers(card, d);
           alarms(card, d);
           markOffline(card, d.offline, t('unavailable'));
-          if (!d.actions.length && !(showPickers && d.pickers.length)) note = t('nothing');
+          const any = d.actions.length || (showPickers && d.pickers.length);
+          if (!any) note = t('nothing');
+          else if (choosing) note = t('choosing');
+          else if (!shownActions(d).length && !shownPickers(d).length) note = t('allHidden');
         }
       }
       const shown = message.text || note;
