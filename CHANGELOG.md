@@ -2,6 +2,23 @@
 
 All notable changes to Widgetkeeper. The version numbers match the Homey app version.
 
+## 1.5.3
+
+### Weather Forecast
+- **Time span:** 36 hours as before, or 2, 3, 5, 7 or 9 days. It's hour by hour for about 2½ days, then in columns of 6 hours.
+- A wide widget shows more hours, where it used to stop at 18 columns.
+
+### Cameras
+- **Open live view in full screen, on web dashboards:** with this setting on, a tap on a camera goes straight to full screen, and a tap there ends live view. A browser that can't do it, such as an iPhone's, opens live view in the widget as before.
+
+### Web dashboards
+- **Open pages follow a changed dashboard:** a change saved in one browser shows on the tablets and screens that have the dashboard open. Only the widgets that changed or moved reload.
+- **Scale:** add `?scale=0.8` to the address to draw a dashboard's widgets smaller, so more fits on the screen, or `?scale=1.25` to draw them larger.
+- **Fixed:** *Done* could take several presses to leave the editor after changing a widget's settings.
+
+### Widget Builder
+- **Show a widget in a context** has seven more widgets: Adaptive Shortcuts, Batteries, Dashboard Shortcuts (web dashboards only), Keypad, Lights by Room, Value Board and Web Page.
+
 ## 1.5.2
 
 ### Widget Builder
