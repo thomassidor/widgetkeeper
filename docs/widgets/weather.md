@@ -4,7 +4,7 @@
 
 <img src="../screenshots/weather.png" alt="Weather Forecast on a Homey dashboard" width="358">
 
-The next 36 hours from [MET Norway](https://www.met.no/en) ([yr.no](https://www.yr.no)), hour by hour, with today's and tomorrow's high and low. Swipe sideways to see further ahead.
+The next 36 hours, or up to 9 days, from [MET Norway](https://www.met.no/en) ([yr.no](https://www.yr.no)), hour by hour, with today's and tomorrow's high and low. Swipe sideways to see further ahead.
 
 **Settings:** time span (36 hours, or 2, 3, 5, 7 or 9 days: hour by hour for about 2½ days, then in columns of 6 hours), compact or detailed, one or two rows, 1–3 hours per column, colour style: Standard, Warm and cold (coloured temperatures) or [Vivid](../../README.md#colour-style) (the card on a gradient for the current weather).
 

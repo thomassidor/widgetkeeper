@@ -37,7 +37,7 @@ Hi all,
 
 > :white_check_mark: **Live version (1.4.3):** https://homey.app/a/com.thomassidor.widgetkeeper/
 >
-> :test_tube: **Test version (1.5.2):** https://homey.app/a/com.thomassidor.widgetkeeper/test/
+> :test_tube: **Test version (1.5.3):** https://homey.app/a/com.thomassidor.widgetkeeper/test/
 
 ## The widgets
 
