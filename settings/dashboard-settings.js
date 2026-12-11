@@ -532,7 +532,10 @@
         let n = 0;
         draw = () => {
           frame.widget = shown();
-          iframe.src = `${wd.widgetFolder(w.type)}/index.html?widgetInstanceId=${encodeURIComponent(`web-preview-${w.id}`)}&v=${++n}`;
+          const url = new URL(`${wd.widgetFolder(w.type)}/index.html?widgetInstanceId=${encodeURIComponent(`web-preview-${w.id}`)}&v=${++n}`, location.href).href;
+          // In place: a new `src` would add a step to the browser's Back, for every changed setting.
+          if (n > 1 && iframe.contentWindow) iframe.contentWindow.location.replace(url);
+          else iframe.src = url;
         };
         dialog.addEventListener('close', () => { wd.dropListeners(frame); frames.delete(frame); });
       }

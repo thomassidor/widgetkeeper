@@ -1025,6 +1025,8 @@
   const RESTORE_MS = 120000;
   /** How long leaving an editor waits for its queued saves. */
   const SAVE_WAIT_MS = 5000;
+  /** How long a step back may take to leave an editor, before the page leaves it itself. */
+  const LEAVE_MS = 400;
   /** A press on a widget's bar that moves this far is a drag. */
   const DRAG_SLOP = 6;
   /** Near the window's top or bottom edge, a drag scrolls the page. */
@@ -1800,10 +1802,16 @@
       wd.renderDashboard(dashboard, !!m[2]);
     }
 
-    /** Out of an editor to the view it was opened from: a step back, or Back would open the editor again; else in its place. */
+    /**
+     * Out of an editor to the view it was opened from: a step back, or Back would open the editor again; else in its
+     * place. A widget's frame that went to another page added a step of its own, and then back only moves that frame
+     * (Done did nothing, once per step), so a page still here a moment later goes there itself.
+     */
     function leaveEditor(hash) {
-      if (wd.cameFrom === hash) history.back();
-      else location.replace(hash);
+      if (wd.cameFrom !== hash) { location.replace(hash); return; }
+      const from = location.hash;
+      history.back();
+      setTimeout(() => { if (location.hash === from) location.replace(hash); }, LEAVE_MS);
     }
 
     async function start() {

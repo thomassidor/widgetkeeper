@@ -377,6 +377,49 @@ describe('web dashboards page: after an app update (checkVersion)', () => {
   });
 });
 
+describe('web dashboards page: leaving an editor (leaveEditor)', () => {
+  /** `back`: what a step back does to the page's address. */
+  function setup(cameFrom: string, back: (location: { hash: string }) => void) {
+    const location = { hash: '#/d/a/edit', replace: vi.fn((hash: string) => { location.hash = hash; }) };
+    const history = { back: vi.fn(() => back(location)) };
+    const leave = new Function('wd', 'location', 'history', `${constant('LEAVE_MS')}\n${fn('leaveEditor')}\nreturn leaveEditor;`)({ cameFrom }, location, history);
+    return { leave, location, history };
+  }
+
+  it('steps back to the view it was opened from', async () => {
+    vi.useFakeTimers();
+    try {
+      const { leave, location } = setup('#/d/a', (l) => { l.hash = '#/d/a'; });
+      leave('#/d/a');
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(location.hash).toBe('#/d/a');
+      expect(location.replace).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("leaves even when the step back was a widget frame's own", async () => {
+    vi.useFakeTimers();
+    try {
+      const { leave, location, history } = setup('#/d/a', () => {});
+      leave('#/d/a');
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(history.back).toHaveBeenCalledTimes(1);
+      expect(location.hash).toBe('#/d/a');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("takes the view's place when it wasn't opened from it", () => {
+    const { leave, location, history } = setup('#/', () => {});
+    leave('#/d/a');
+    expect(history.back).not.toHaveBeenCalled();
+    expect(location.replace).toHaveBeenCalledWith('#/d/a');
+  });
+});
+
 describe("web dashboards page: a request that doesn't answer (fetchJson, wd.saved)", () => {
   function fetchJson(fetch: (url: string, init: RequestInit) => Promise<unknown>) {
     return new Function('fetch', 'wd', 'passwordLost', `async ${fn('fetchJson')}\nreturn fetchJson;`)(fetch, { key: 'k' }, () => {});
