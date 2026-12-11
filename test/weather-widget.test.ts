@@ -136,6 +136,40 @@ describe('interval', () => {
   });
 });
 
+describe('time span', () => {
+  // 58 hourly entries, then 6-hour ones on UTC's clock, as MET sends them.
+  const long = () => {
+    const hourly = hours(59);
+    const six = hours(30).map((h, i) => ({ ...h, t: new Date(Date.parse('2026-10-06T00:00:00Z') + i * 6 * HOUR).toISOString(), span: 6 }));
+    return { hours: [...hourly, ...six], language: 'en' };
+  };
+
+  it('shows 36 hours unless another span is set', () => {
+    expect(widget(long()).cols()).toHaveLength(36);
+    expect(widget(long(), { span: '17' }).cols()).toHaveLength(36);
+    expect(widget(long(), { span: '48' }).cols()).toHaveLength(48);
+  });
+
+  it('goes on in 6-hour columns, each day starting with its weekday', () => {
+    const { cols } = widget(long(), { span: '120' });
+    const six = cols().slice(59, 64);
+    expect(six.map(c => c.querySelector('.wf-hour')!.textContent)).toEqual(['02', '08', '14', '20', 'Wed']);
+    expect(six.map(c => c.classList.contains('wf-newday'))).toEqual([false, false, false, false, true]);
+    expect(cols()).toHaveLength(59 + 11); // 6 Oct 00:00Z to 8 Oct 12:00Z
+  });
+
+  it('tells the strip how many columns there are, so a wide one is filled', () => {
+    expect(widget(long(), { step: '3' }).strip.style.getPropertyValue('--wf-count')).toBe('12');
+  });
+
+  it('does not combine the 6-hour columns', () => {
+    const { cols } = widget(long(), { span: '120', step: '3' });
+    // 15:00 on 3 Oct to 02:00 on 6 Oct in 3-hour columns (the last two hours make a short one), then the 11.
+    expect(cols()).toHaveLength(20 + 11);
+    expect(cols().at(-1)!.dataset.t).toBe('2026-10-08T12:00:00.000Z');
+  });
+});
+
 describe('two rows', () => {
   it('lays the hours out in pages of two rows of the visible columns', () => {
     const { root, cols } = widget(undefined, { rows: '2' });
@@ -144,6 +178,12 @@ describe('two rows', () => {
     const pages = [...root.querySelectorAll('.wf-page')];
     expect(pages.map(p => p.querySelectorAll('.wf-col').length)).toEqual([18, 18]);
     expect(cols()).toHaveLength(36);
+  });
+
+  it('shares fewer columns than fit evenly between the two rows', () => {
+    const { root, strip } = widget(undefined, { rows: '2', step: '3' }); // 12 columns, where 2 × 9 fit
+    expect(root.querySelectorAll('.wf-page')).toHaveLength(1);
+    expect(strip.style.getPropertyValue('--wf-page-cols')).toBe('6');
   });
 
   it('uses one row by default', () => {

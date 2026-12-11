@@ -28,6 +28,12 @@
 @container wf (max-width: 299px) { .wf-compact .wf-strip { --wf-cols: 8; } }
 @container wf (min-width: 460px) { .wf-detailed .wf-strip { --wf-cols: 8; } .wf-compact .wf-strip { --wf-cols: 13; } }
 @container wf (min-width: 620px) { .wf-detailed .wf-strip { --wf-cols: 10; } .wf-compact .wf-strip { --wf-cols: 18; } }
+@container wf (min-width: 760px) { .wf-detailed .wf-strip { --wf-cols: 12; } .wf-compact .wf-strip { --wf-cols: 22; } }
+@container wf (min-width: 900px) { .wf-detailed .wf-strip { --wf-cols: 14; } .wf-compact .wf-strip { --wf-cols: 26; } }
+@container wf (min-width: 1040px) { .wf-detailed .wf-strip { --wf-cols: 17; } .wf-compact .wf-strip { --wf-cols: 30; } }
+@container wf (min-width: 1200px) { .wf-detailed .wf-strip { --wf-cols: 20; } .wf-compact .wf-strip { --wf-cols: 35; } }
+@container wf (min-width: 1400px) { .wf-detailed .wf-strip { --wf-cols: 23; } .wf-compact .wf-strip { --wf-cols: 41; } }
+@container wf (min-width: 1600px) { .wf-detailed .wf-strip { --wf-cols: 26; } .wf-compact .wf-strip { --wf-cols: 47; } }
 
 /* On html, so a font Homey's widget stylesheet sets on body wins; this is the fallback outside Homey. */
 html { font-family: Roboto, -apple-system, system-ui, sans-serif; }
@@ -52,7 +58,7 @@ html, body { margin: 0; }
 
 /* The strip: a native horizontal scroller. No preventDefault, so vertical swipes still scroll the dashboard. */
 .wf-strip {
-  display: grid; grid-auto-flow: column; grid-auto-columns: calc(100% / var(--wf-cols));
+  display: grid; grid-auto-flow: column; grid-auto-columns: calc(100% / min(var(--wf-cols), var(--wf-count, 99))); /* --wf-count: no more than there are */
   overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
   touch-action: pan-x pan-y; scroll-snap-type: x proximity; scrollbar-width: none;
   -webkit-overflow-scrolling: touch; user-select: none; -webkit-user-select: none;
@@ -62,7 +68,7 @@ html, body { margin: 0; }
 /* Two rows: each page is the strip's full width and snaps into place a page at a time. */
 .wf-paged .wf-strip { grid-auto-columns: 100%; scroll-snap-type: x mandatory; }
 .wf-page {
-  display: grid; grid-template-columns: repeat(var(--wf-cols), minmax(0, 1fr)); align-content: start;
+  display: grid; grid-template-columns: repeat(var(--wf-page-cols, var(--wf-cols)), minmax(0, 1fr)); align-content: start;
   row-gap: var(--homey-su-3, 12px); scroll-snap-align: start; scroll-snap-stop: always;
 }
 .wf-paged .wf-col { scroll-snap-align: none; }

@@ -1349,7 +1349,7 @@
       "adaptive": "Des actions rapides qui apprennent ce que vous utilisez et quand : la cafetière le matin, la télé le soir.",
       "battery": "La batterie de chaque appareil dans une tuile, la plus faible en premier, en jaune et rouge quand elle baisse.",
       "valueboard": "Chaque valeur des appareils choisis, par pièce ou par appareil, en tuiles ou en lignes compactes.",
-      "weather": "Les 36 prochaines heures, heure par heure.",
+      "weather": "La météo heure par heure, jusqu'à 9 jours.",
       "pollen": "Les pollens du jour et le pic d'UV, pour l'Europe.",
       "heatmap": "Une semaine d'une valeur en carte de chaleur jour × heure.",
       "cameras": "Images des caméras, avec la vidéo en direct d'un geste.",

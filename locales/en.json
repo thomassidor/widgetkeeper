@@ -1349,7 +1349,7 @@
       "adaptive": "Quick actions that learn what you use when: the coffee machine in the morning, the TV at night.",
       "battery": "Each device's battery in one tile, lowest first, yellow and red when low.",
       "valueboard": "Every value of the picked devices, by room or by device, as tiles or compact lines.",
-      "weather": "The next 36 hours, hour by hour.",
+      "weather": "The forecast, hour by hour, up to 9 days ahead.",
       "pollen": "Today's pollen and the UV peak, for Europe.",
       "heatmap": "A week of any value as a weekday × hour heatmap.",
       "cameras": "Camera snapshots, with live video on a tap.",

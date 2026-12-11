@@ -1349,7 +1349,7 @@
       "adaptive": "Schnellaktionen, die lernen, was du wann nutzt: morgens die Kaffeemaschine, abends den Fernseher.",
       "battery": "Die Batterie jedes Geräts in einer Kachel, die niedrigste zuerst, gelb und rot, wenn sie schwach ist.",
       "valueboard": "Jeder Wert der gewählten Geräte, nach Raum oder Gerät, als Kacheln oder kompakte Zeilen.",
-      "weather": "Die nächsten 36 Stunden, Stunde für Stunde.",
+      "weather": "Das Wetter Stunde für Stunde, bis zu 9 Tage voraus.",
       "pollen": "Die heutigen Pollen und die UV-Spitze, für Europa.",
       "heatmap": "Eine Woche eines Werts als Heatmap aus Wochentag × Stunde.",
       "cameras": "Kamerabilder, mit Live-Video auf Tipp.",

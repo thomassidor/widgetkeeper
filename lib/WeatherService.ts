@@ -13,7 +13,8 @@ const HOUR = 60 * MINUTE;
 const DEFAULT_TTL = 30 * MINUTE; // when MET sends no usable Expires
 /** A MET request that takes longer gives up (the Weather Forecast and the Clock's weather wait for it). */
 const FETCH_TIMEOUT = 15e3;
-const HOURS = 48; // the widget shows 36 from the current hour; the rest covers hours passing between fetches
+const HOURS = 48; // the widget shows 36 from the current hour by default; the rest covers hours passing between fetches
+const MAX_HOURS = 240; // about as far as MET goes
 
 export const FORECAST_URL = 'https://api.met.no/weatherapi/locationforecast/2.0/compact';
 
@@ -23,7 +24,8 @@ export type ForecastHour = {
   temp: number | null, // °C
   wind: number | null, // m/s
   windDir: number | null, // degrees the wind comes from
-  precip: number | null, // mm in this hour
+  precip: number | null, // mm in this hour (or these `span` hours)
+  span?: 6, // the hours it covers, where MET has no hourly ones
 };
 
 export type Forecast = {
@@ -75,13 +77,14 @@ export default class WeatherService {
     this.forecast.stop();
   }
 
-  async getForecast(): Promise<Forecast> {
+  /** `ahead`: hours from the current one. Past the default, MET's 6-hour periods follow its hourly ones (see `hoursFrom()`). */
+  async getForecast(ahead = HOURS): Promise<Forecast> {
     const language = this.homey.i18n.getLanguage();
     const loc = this.forecast.location();
     if (!loc) return { hours: [], updatedAt: null, language, noLocation: true };
     const tm = new Timings();
     const cached = await tm.time('met', () => this.forecast.get(`${loc.lat},${loc.lon}`));
-    const hours = hoursFrom(cached.body, Date.now());
+    const hours = hoursFrom(cached.body, Date.now(), ahead);
     const icons = await tm.time('icons', () => this.iconsFor(hours));
     this.debug(`Weather forecast: ${tm.summary()}`);
     // MET's °C, with the app's temperature unit for the widget to show them in (its colours are set in °C).
@@ -156,24 +159,37 @@ function num(v: unknown): number | null {
   return typeof v === 'number' && Number.isFinite(v) ? v : null;
 }
 
-/** The hourly entries from the start of the current hour on. */
-export function hoursFrom(body: any, now: number): ForecastHour[] {
+function mean(a: number | null, b: number | null): number | null {
+  return a == null || b == null ? a : Math.round((a + b) * 5) / 10;
+}
+
+/**
+ * The entries of the next `ahead` hours, from the start of the current hour on: MET's hourly ones, and where more than
+ * the default is asked for, its 6-hour ones after them (`span: 6`; their temperature and wind speed the average of the
+ * period's start and end, as MET only gives the moment).
+ */
+export function hoursFrom(body: any, now: number, ahead = HOURS): ForecastHour[] {
+  const sixHourly = ahead > HOURS;
   const from = Math.floor(now / HOUR) * HOUR;
+  const to = from + Math.min(ahead, MAX_HOURS) * HOUR;
   const out: ForecastHour[] = [];
-  for (const entry of body?.properties?.timeseries ?? []) {
+  const series: any[] = body?.properties?.timeseries ?? [];
+  for (const [i, entry] of series.entries()) {
     const t = Date.parse(entry?.time);
-    const next = entry?.data?.next_1_hours;
-    if (!(t >= from) || !next) continue;
+    const hourly = entry?.data?.next_1_hours;
+    const next = hourly ?? (sixHourly ? entry?.data?.next_6_hours : null);
+    if (!(t >= from && t < to) || !next) continue;
     const d = entry.data.instant?.details ?? {};
+    const end = series[i + 1]?.data?.instant?.details ?? {}; // a 6-hour period's end is the next entry
     out.push({
       t: new Date(t).toISOString(),
       symbol: typeof next.summary?.symbol_code === 'string' ? next.summary.symbol_code : null,
-      temp: num(d.air_temperature),
-      wind: num(d.wind_speed),
+      temp: hourly ? num(d.air_temperature) : mean(num(d.air_temperature), num(end.air_temperature)),
+      wind: hourly ? num(d.wind_speed) : mean(num(d.wind_speed), num(end.wind_speed)),
       windDir: num(d.wind_from_direction),
       precip: num(next.details?.precipitation_amount),
+      ...(hourly ? {} : { span: 6 as const }),
     });
-    if (out.length >= HOURS) break;
   }
   return out;
 }

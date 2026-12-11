@@ -248,7 +248,7 @@ Compact rows to switch variables on and off or change a number or text, with the
 <a name="weather-forecast"></a>
 <p><a href="docs/widgets/weather.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/previews/weather-dark.png"><img src="docs/previews/weather-light.png" alt="" width="120" align="left"></picture></a>
 <a href="docs/widgets/weather.md"><b>Weather Forecast</b></a><br>
-The next 36 hours, hour by hour, from MET Norway (yr.no)<br clear="left"></p>
+The next 36 hours, hour by hour, or up to 9 days, from MET Norway (yr.no)<br clear="left"></p>
 
 <a name="web-page"></a>
 <p><a href="docs/widgets/webpage.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/previews/webpage-dark.png"><img src="docs/previews/webpage-light.png" alt="" width="120" align="left"></picture></a>

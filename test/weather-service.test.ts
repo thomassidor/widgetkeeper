@@ -70,6 +70,18 @@ describe('hoursFrom', () => {
   });
 });
 
+describe('hoursFrom, further ahead', () => {
+  it('follows the hourly entries with the 6-hour ones, up to the hours asked for', () => {
+    const hours = hoursFrom(body(), NOW, 84);
+    const six = hours.filter(h => h.span);
+    expect(hours.slice(0, 59).every(h => !h.span)).toBe(true); // 13:00 to 60 h after 12:00
+    // MET's 6-hour entries start at 60 h; 84 h from 13:00 ends before the one at 85 h.
+    expect(six.map(h => h.t)).toEqual(['2026-10-06T00:00:00.000Z', '2026-10-06T06:00:00.000Z', '2026-10-06T12:00:00.000Z', '2026-10-06T18:00:00.000Z', '2026-10-07T00:00:00.000Z']);
+    // The average of the period's start (16°) and end (16.1°).
+    expect(six[0]).toEqual({ t: '2026-10-06T00:00:00.000Z', symbol: 'cloudy', temp: 16.1, wind: 3.4, windDir: 200, precip: 1, span: 6 });
+  });
+});
+
 describe('getForecast', () => {
   it('fetches with rounded coordinates and an identifying User-Agent', async () => {
     const { service } = setup();

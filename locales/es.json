@@ -1349,7 +1349,7 @@
       "adaptive": "Acciones rápidas que aprenden qué usas y cuándo: la cafetera por la mañana, la tele por la noche.",
       "battery": "La batería de cada dispositivo en un mosaico, la más baja primero, amarilla y roja cuando está baja.",
       "valueboard": "Cada valor de los dispositivos elegidos, por habitación o dispositivo, en mosaicos o líneas compactas.",
-      "weather": "Las próximas 36 horas, hora a hora.",
+      "weather": "El tiempo hora a hora, hasta 9 días.",
       "pollen": "El polen de hoy y el pico de UV, para Europa.",
       "heatmap": "Una semana de cualquier valor como mapa de calor día × hora.",
       "cameras": "Imágenes de las cámaras, con vídeo en directo con un toque.",
