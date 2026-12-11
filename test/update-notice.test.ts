@@ -100,8 +100,8 @@ describe('the update notice on the Timeline', () => {
   });
 
   it("reads the release notes it ships", async () => {
-    const homey = homeyAt('1.5.0', '1.4.3');
+    const homey = homeyAt('1.6.0', '1.5.3');
     await postUpdateNotice(homey, () => {}, { ranBefore: true });
-    expect(excerpts(homey)[0]).toBe("**Widgetkeeper 1.5.0**: Adaptive Shortcuts learns which devices you use when, and Widget Builder widgets can change with what's going on.");
+    expect(excerpts(homey)[0]).toBe("**Widgetkeeper 1.6.0**: Web dashboards: tap an empty spot five times to enter or leave kiosk mode, or open one with ?softkiosk=1.");
   });
 });

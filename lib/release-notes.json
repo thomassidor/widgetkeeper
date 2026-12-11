@@ -1,18 +1,18 @@
 {
-  "version": "1.5.0",
+  "version": "1.6.0",
   "notes": {
-    "en": "Adaptive Shortcuts learns which devices you use when, and Widget Builder widgets can change with what's going on.",
-    "nl": "Slimme snelkoppelingen leert welke apparaten je wanneer gebruikt, en eigen widgets passen zich aan de situatie aan.",
-    "de": "Lernende Verknüpfungen merkt sich, was du wann nutzt, und eigene Widgets passen sich der Situation an.",
-    "fr": "Raccourcis adaptatifs apprend quels appareils vous utilisez et quand, et vos widgets s'adaptent à la situation.",
-    "it": "Scorciatoie adattive impara quali dispositivi usi e quando, e i tuoi widget cambiano con la situazione.",
-    "sv": "Adaptiva genvägar lär sig vilka enheter du använder när, och egna widgetar kan ändras efter vad som händer.",
-    "no": "Adaptive snarveier lærer hvilke enheter du bruker når, og egne widgeter kan endre seg etter hva som skjer.",
-    "es": "Accesos adaptativos aprende qué dispositivos usas y cuándo, y tus widgets cambian según lo que ocurre.",
-    "da": "Adaptive genveje lærer, hvilke enheder du bruger hvornår, og egne widgets kan skifte efter, hvad der sker.",
-    "ru": "Адаптивные ярлыки запоминают, чем и когда вы пользуетесь, а свои виджеты меняются по ситуации.",
-    "pl": "Adaptacyjne skróty uczą się, których urządzeń i kiedy używasz, a własne widżety zmieniają się z sytuacją.",
-    "ko": "적응형 바로 가기가 언제 어떤 기기를 쓰는지 학습하고, 직접 만든 위젯은 상황에 따라 바뀝니다.",
-    "ar": "تتعلم الاختصارات التكيفية أي الأجهزة تستخدمها ومتى، ويمكن لأدواتك الخاصة أن تتغير حسب ما يحدث."
+    "en": "Web dashboards: tap an empty spot five times to enter or leave kiosk mode, or open one with ?softkiosk=1.",
+    "nl": "Webdashboards: tik vijf keer op een lege plek om de kioskmodus aan of uit te zetten, of open er een met ?softkiosk=1.",
+    "de": "Web-Dashboards: Tippe fünfmal auf eine leere Stelle, um den Kioskmodus zu starten oder zu beenden, oder öffne mit ?softkiosk=1.",
+    "fr": "Tableaux web : touchez cinq fois un espace vide pour entrer ou sortir du mode kiosque, ou ouvrez avec ?softkiosk=1.",
+    "it": "Dashboard web: tocca cinque volte uno spazio vuoto per entrare o uscire dalla modalità kiosk, o apri con ?softkiosk=1.",
+    "sv": "Webbdashboards: tryck fem gånger på en tom yta för att gå in i eller ur kioskläge, eller öppna med ?softkiosk=1.",
+    "no": "Nettdashbord: trykk fem ganger på et tomt sted for å gå inn i eller ut av kioskmodus, eller åpne med ?softkiosk=1.",
+    "es": "Paneles web: toca cinco veces un espacio vacío para entrar o salir del modo quiosco, o ábrelo con ?softkiosk=1.",
+    "da": "Webdashboards: tryk fem gange på et tomt sted for at gå ind i eller ud af kiosktilstand, eller åbn med ?softkiosk=1.",
+    "ru": "Веб-панели: коснитесь пустого места пять раз, чтобы войти в режим киоска или выйти, или откройте с ?softkiosk=1.",
+    "pl": "Panele webowe: stuknij pięć razy w puste miejsce, by włączyć lub wyłączyć tryb kiosku, albo otwórz z ?softkiosk=1.",
+    "ko": "웹 대시보드: 빈 곳을 다섯 번 탭하면 키오스크 모드를 켜고 끕니다. ?softkiosk=1로 열 수도 있습니다.",
+    "ar": "لوحات الويب: انقر خمس مرات على مكان فارغ لدخول وضع الكشك أو الخروج منه، أو افتحها بـ ?softkiosk=1."
   }
 }
