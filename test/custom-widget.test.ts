@@ -1272,7 +1272,7 @@ describe('Contexts (1.5.0)', () => {
     expect(canvas('tv').classList.contains('wb-in-zoom')).toBe(true);
     const fx = canvas('tv').querySelector<HTMLElement>('.wb-fx-ripple')!;
     expect(fx.querySelectorAll('span')).toHaveLength(3);
-    expect(fx.style.animationDelay).toBe('400ms');
+    expect(fx.style.animationDelay).toBe('650ms');
     expect(canvas('tv').style.position).toBe('relative');
     // Gone once played.
     vi.advanceTimersByTime(4000);
