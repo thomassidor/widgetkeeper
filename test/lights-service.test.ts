@@ -229,7 +229,41 @@ describe('moods', () => {
     expect(await service.describeMoods()).toMatchObject({ perZone: { z1: 2, z2: 1 }, started: 1 });
   });
 
+  it("gives the Moods widget the picked rooms in order, or every room with Moods by name, each room's Moods by name", async () => {
+    const { homey, service } = withMoods();
+    (homey.fakeApi as any).zones.getZones = vi.fn(async () => ({ z1: { name: 'Køkken' }, z2: { name: 'Bio' }, z3: { name: 'Empty' } }));
+    const z1 = { zone: { id: 'z1', name: 'Køkken' }, moods: [
+      { id: 'm2', name: 'Bright', colors: [{ temperature: 0.1 }] },
+      { id: 'm1', name: 'Relax', colors: [{ hue: 0.6, saturation: 0.5 }, { temperature: 0.8 }] },
+    ] };
+    const z2 = { zone: { id: 'z2', name: 'Bio' }, moods: [{ id: 'm3', name: 'Cinema', colors: [] }] };
+    expect(await service.moodRooms([])).toEqual([z2, z1]);
+    // Picked: in that order, a room without Moods or no longer there left out, a repeat once.
+    expect(await service.moodRooms(['z1', 'z3', 'z9', 'z2', 'z1'])).toEqual([z1, z2]);
+  });
+
+  it("names the Moods widget's rooms by the app settings' Names when rooms are ticked", async () => {
+    const { homey, service } = withMoods();
+    (homey.fakeApi as any).zones.getZones = vi.fn(async () => ({ z1: { name: 'Home | Kitchen' }, z2: { name: 'Bio' } }));
+    homey.settings.set(DEVICE_NAMES_SETTING, { mode: 'after', separator: '|', apply: ['devices', 'rooms'] });
+    expect((await service.moodRooms(['z1'])).map(r => r.zone.name)).toEqual(['Kitchen']);
+  });
+
+  it("lists the rooms with Moods for the Moods widget's settings, with None and how many", async () => {
+    const { homey, service } = withMoods();
+    (homey.fakeApi as any).zones.getZones = vi.fn(async () => ({ z1: { name: 'Køkken' }, z2: { name: 'Bio' } }));
+    expect(await service.listMoodRooms('')).toEqual([
+      { id: 'none', name: 'None' },
+      { id: 'z2', name: 'Bio', description: '1 Mood' },
+      { id: 'z1', name: 'Køkken', description: '2 Moods' },
+    ]);
+    expect((await service.listMoodRooms('kø')).map(i => i.id)).toEqual(['z1']);
+    (service as any).moods = (await import('../lib/sharedCache.js')).sharedCache(async () => []);
+    expect(await service.listMoodRooms('')).toEqual([{ id: 'none', name: 'No Moods on this Homey', hint: true }]);
+  });
+
   it('starting a Mood uses the moods permission on the web dashboards', () => {
+    expect(routeKeyUse('moods', 'POST', '/mood', { id: 'm1' })).toBe('moods');
     expect(routeKeyUse('lights', 'POST', '/mood', { id: 'm1' })).toBe('moods');
     expect(routeKeyUse('stack', 'POST', '/call', { type: 'lights', method: 'POST', path: '/mood' })).toBe('moods');
     expect(routeKeyUse('lights', 'POST', '/set', {})).toBe(null);

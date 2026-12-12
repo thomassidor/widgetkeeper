@@ -1053,6 +1053,19 @@
     "speakerAction": "Speakeractie",
     "appAction": "App-actie"
   },
+  "moods": {
+    "title": "Moods",
+    "noRoomMoods": "Geen Moods in deze kamers.",
+    "error": "Kon de Moods niet laden.",
+    "count": "__count__ Moods",
+    "countOne": "1 Mood",
+    "moodFailed": "Kon __name__ niet starten.",
+    "started": "__name__ gestart",
+    "noMoods": "Geen Moods op deze Homey",
+    "noKey": "Voeg in de app-instellingen een API-sleutel toe om Moods te starten.",
+    "keyScope": "De API-sleutel mag geen Moods starten: hij heeft het recht Moods zetten nodig.",
+    "keyInvalid": "De API-sleutel werd niet geaccepteerd."
+  },
   "textline": {
     "noMessage": "Geen bericht",
     "typeNote": "Typ je notitie in de widgetinstellingen.",
@@ -1389,6 +1402,7 @@
       "battery": "De batterij van elk apparaat in één tegel, de laagste eerst, geel en rood als ze bijna leeg zijn.",
       "devicepanel": "De knoppen en opties van één apparaat in een kaart, zoals op zijn pagina in de Homey-app.",
       "calendar": "Je iCal-agenda's als maand, week, lijst of wat hierna komt.",
+      "moods": "De Homey Moods van je kamers als knoppen, een kaart per kamer.",
       "valueboard": "Elke waarde van de gekozen apparaten, per ruimte of per apparaat, als tegels of compacte regels.",
       "weather": "Het weer uur voor uur, tot 9 dagen vooruit.",
       "pollen": "De pollen van vandaag en de uv-piek, voor Europa.",

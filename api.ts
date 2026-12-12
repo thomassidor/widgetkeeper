@@ -14,6 +14,7 @@ import dayssince from './widgets/dayssince/api.js';
 import devicepanel from './widgets/devicepanel/api.js';
 import keypad from './widgets/keypad/api.js';
 import lightrooms from './widgets/lightrooms/api.js';
+import moods from './widgets/moods/api.js';
 import popups from './widgets/popups/api.js';
 import shortcuts from './widgets/shortcuts/api.js';
 import custom from './widgets/custom/api.js';
@@ -28,10 +29,10 @@ type Homey = App['homey'];
 
 /**
  * Every widget's API, by widget id, for the web dashboards' frames (the Smart Stack's included, and Days Since, Lights by
- * Room, Value Board, Batteries, Device Panel, Calendar, Adaptive Shortcuts, Dashboard Shortcuts, Web Page, Popups and Keypad, which aren't stack pages; a Popups widget on a web dashboard never
+ * Room, Value Board, Batteries, Device Panel, Calendar, Moods, Adaptive Shortcuts, Dashboard Shortcuts, Web Page, Popups and Keypad, which aren't stack pages; a Popups widget on a web dashboard never
  * calls it).
  */
-export const WEB_APIS: WidgetApis = { ...PAGE_APIS, stack, dayssince, lightrooms, valueboard, battery, devicepanel, calendar, adaptive, shortcuts, webpage, popups, keypad, custom };
+export const WEB_APIS: WidgetApis = { ...PAGE_APIS, stack, dayssince, lightrooms, valueboard, battery, devicepanel, calendar, moods, adaptive, shortcuts, webpage, popups, keypad, custom };
 
 /** Why the web page's own key (`key`) may not do what the app's stored key would do here, or null when it may. */
 async function pageKeyProblem(app: WidgetkeeperApp, key: unknown, use: KeyUse): Promise<'keyInvalid' | 'keyScope' | null> {

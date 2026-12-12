@@ -332,6 +332,7 @@
       battery: "Each device's battery in one tile, lowest first, yellow and red when low.",
       devicepanel: "One device's buttons and options in a card, as its page in the Homey app.",
       calendar: 'Your iCal calendars as a month, a week, a list or what’s next.',
+      moods: "Your rooms' Homey Moods as buttons, a card per room.",
       valueboard: 'Every value of the picked devices, by room or by device, as tiles or compact lines.',
       weather: 'The forecast, hour by hour, up to 9 days ahead.',
       pollen: "Today's pollen and the UV peak, for Europe.",

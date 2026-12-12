@@ -427,6 +427,12 @@
       if (o.chooseButtons || scene === 'hidden') w.setNames(M.hidden);
       w.setState([device]);
     },
+    // The made-up house's Moods (dev/mock-moods.js): Moods has no README screenshot.
+    // `noKey`: a tap answers as without the personal API key (the message stays 8 s, past the render's 4).
+    moods: (el, { scene, noKey, ...o } = {}) => {
+      const onMood = noKey ? async () => { throw Object.assign(new Error('noKey'), { reason: 'noKey' }); } : undefined;
+      createMoodsWidget(el, { onMood, ...o }).setState(window.mockMoods.answer(scene === 'one' ? 1 : undefined));
+    },
     battery: (el, { scene, ...o } = {}) => { createBatteryWidget(el, o).setState(BATTERY_SCENES[scene] || BATTERY_HOUSE); },
     // A made-up house's rooms, as dev/valueboard-preview.html's: Value Board has no README screenshot.
     valueboard: (el, { scene, ...o } = {}) => { createValueBoardWidget(el, o).setState(BOARD_SCENES[scene] || BOARD); },

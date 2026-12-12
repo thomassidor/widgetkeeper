@@ -52,6 +52,7 @@ This file holds what applies across the app. Each widget's notes, and those of t
 | Locks and Doors | `locks` | `widgets/locks.md` |
 | Curtains | `curtains` | `widgets/curtains.md` |
 | Media | `media` | `widgets/media.md` |
+| Moods (the rooms' Homey Moods as pills, a card or a row per room; 1.6.0) | `moods` | `widgets/moods.md` |
 | Clock | `clock` | `widgets/clock.md` |
 | Notes (called Text Line while it was built) | `textline` | `widgets/textline.md` |
 | Days Since | `dayssince` | `widgets/dayssince.md` |

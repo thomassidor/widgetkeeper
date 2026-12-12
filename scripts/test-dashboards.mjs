@@ -462,6 +462,21 @@ const BUILD = {
     ] };
   },
 
+  // Moods: the rooms from the widget's own autocomplete (the rooms with Moods, by name). A tap starts a Mood for real,
+  // which only sets lights.
+  async moods() {
+    const rooms = pick(await autocomplete('moods', 'room1'), i => !i.hint, 4);
+    const r = (...list) => Object.fromEntries(list.map((item, i) => [`room${i + 1}`, item]));
+    return { cols: 3, widgets: [
+      w('moods', 'Defaults · every room with Moods'),
+      w('moods', 'Compact · every room', { layout: 'rows' }),
+      w('moods', 'One room', r(rooms[0])),
+      w('moods', 'Two rooms, the second first', r(rooms[1] ?? rooms[0], rooms[0])),
+      w('moods', 'Compact · four rooms', { layout: 'rows', ...r(...rooms) }),
+      w('moods', 'A deleted room', r({ id: 'deleted-zone', name: 'Deleted room' })),
+    ] };
+  },
+
   weather: () => ({ cols: 3, widgets: [
     wide(w('weather', 'Detailed · 2 rows', { density: 'detailed', rows: '2' })),
     w('weather', 'Defaults (compact, 1 row, 1 h)'),

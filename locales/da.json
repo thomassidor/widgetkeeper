@@ -1053,6 +1053,19 @@
     "speakerAction": "Højttalerhandling",
     "appAction": "App-handling"
   },
+  "moods": {
+    "title": "Moods",
+    "noRoomMoods": "Ingen Moods i disse rum.",
+    "error": "Kunne ikke indlæse Moods.",
+    "count": "__count__ Moods",
+    "countOne": "1 Mood",
+    "moodFailed": "Kunne ikke starte __name__.",
+    "started": "__name__ startet",
+    "noMoods": "Ingen Moods på denne Homey",
+    "noKey": "Tilføj en API-nøgle i app-indstillingerne for at starte Moods.",
+    "keyScope": "API-nøglen må ikke starte Moods: den skal have Indstil Moods.",
+    "keyInvalid": "API-nøglen blev ikke godkendt."
+  },
   "textline": {
     "noMessage": "Ingen besked",
     "typeNote": "Skriv din note i widgettens indstillinger.",
@@ -1389,6 +1402,7 @@
       "battery": "Hver enheds batteri i ét felt, lavest først, gult og rødt, når det er lavt.",
       "devicepanel": "Én enheds knapper og valgmuligheder i et kort, som på dens side i Homey-appen.",
       "calendar": "Dine iCal-kalendere som måned, uge, liste eller det, der kommer nu.",
+      "moods": "Dine rums Homey Moods som knapper, et kort pr. rum.",
       "valueboard": "Hver værdi for de valgte enheder, pr. rum eller enhed, som felter eller kompakte linjer.",
       "weather": "Vejret time for time, op til 9 dage frem.",
       "pollen": "Dagens pollen og UV-toppen, for Europa.",

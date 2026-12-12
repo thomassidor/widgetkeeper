@@ -183,6 +183,11 @@ One line that says whether every lock and door is locked and closed<br clear="le
 <a href="docs/widgets/media.md"><b>Media</b></a><br>
 A speaker with its album art, mute, a volume that never overshoots and buttons for its sources<br clear="left"></p>
 
+<a name="moods"></a>
+<p><a href="docs/widgets/moods.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/previews/moods-dark.png"><img src="docs/previews/moods-light.png" alt="" width="120" align="left"></picture></a>
+<a href="docs/widgets/moods.md"><b>Moods</b></a><br>
+Your rooms' Homey Moods as buttons, a card per room or a compact row each: one tap starts a Mood<br clear="left"></p>
+
 <a name="notes"></a>
 <p><a href="docs/widgets/textline.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/previews/textline-dark.png"><img src="docs/previews/textline-light.png" alt="" width="120" align="left"></picture></a>
 <a href="docs/widgets/textline.md"><b>Notes</b></a><br>

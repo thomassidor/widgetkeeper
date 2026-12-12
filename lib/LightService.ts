@@ -2,6 +2,7 @@ import type Homey from 'homey';
 import { getAppApi } from './appApi.js';
 import { capValuesText, copyCaps, presentCaps, readCaps, type CapState } from './capabilities.js';
 import DeviceTracker, { readZones, zoneRef, type TrackedEntry, offlineFlag } from './DeviceTracker.js';
+import { byName, filterItems, hintRow, withNone, type AutocompleteItem } from './autocomplete.js';
 import { fetchZoneIcon } from './deviceIcon.js';
 import { roomNamer, shownName } from './deviceNames.js';
 import PersonalApiKey from './PersonalApiKey.js';
@@ -37,6 +38,9 @@ type MoodColor = { hue: number, saturation: number } | { temperature: number };
 
 /** A Homey Mood of a room, for the Light Controls palette (`palette: moods`). */
 export type LightMood = { id: string, name: string, zone: string, colors: MoodColor[] };
+
+/** A room's Moods, for the Moods widget: the room as the widgets name it, its Moods by name. */
+export type MoodRoom = { zone: { id: string, name: string }, moods: { id: string, name: string, colors: MoodColor[] }[] };
 
 /**
  * How long a group member that isn't a light (no `dim` or `onoff`) or is a group itself is left out before it's read
@@ -313,6 +317,47 @@ export default class LightService {
     this.lastMoodError = null;
     this.moodsStarted++;
     this.debug(`Started mood ${id}`);
+  }
+
+  /**
+   * The Moods widget's rooms: those picked (zone ids, in that order; a room without Moods or no longer there is left
+   * out), or with none picked every room with Moods, by name. Each room's Moods by name.
+   */
+  async moodRooms(zoneIds: string[]): Promise<MoodRoom[]> {
+    const tm = new Timings();
+    const [all, zones] = await Promise.all([this.moods.get(MOODS_CACHE_MS), readZones(this.homey, tm, this.log, 'Moods')]);
+    const byZone = new Map<string, MoodRoom['moods']>();
+    for (const m of all) {
+      if (!m || typeof m.id !== 'string' || typeof m.zone !== 'string') continue;
+      let list = byZone.get(m.zone);
+      if (!list) byZone.set(m.zone, list = []);
+      list.push({ id: m.id, name: String(m.name ?? ''), colors: moodColors(m) });
+    }
+    const room = roomNamer(this.homey);
+    const order = byName(this.homey);
+    const picked = [...new Set(zoneIds)];
+    const rooms: MoodRoom[] = [];
+    for (const id of picked.length ? picked : [...byZone.keys()]) {
+      const moods = byZone.get(id);
+      if (!moods?.length) continue;
+      const zone = zoneRef(zones, id, room) ?? { id, name: '' };
+      rooms.push({ zone, moods: [...moods].sort(order) });
+    }
+    if (!picked.length) rooms.sort((a, b) => order(a.zone, b.zone));
+    this.debug(`Moods widget: ${rooms.length} rooms, ${tm.summary()}`);
+    return rooms;
+  }
+
+  /** The Moods widget's room settings: None, then each room with Moods by name, described by how many. */
+  async listMoodRooms(query: string): Promise<AutocompleteItem[]> {
+    const [all, zones] = await Promise.all([this.moods.get(MOODS_CACHE_MS), readZones(this.homey, new Timings(), this.log, 'Moods')]);
+    const counts = new Map<string, number>();
+    for (const m of all) if (m && typeof m.zone === 'string') counts.set(m.zone, (counts.get(m.zone) ?? 0) + 1);
+    if (!counts.size) return [hintRow(this.homey.__('moods.noMoods') || 'No Moods on this Homey')];
+    const items = [...counts].filter(([id]) => zones[id]).map(([id, n]) => ({
+      id, name: String(zones[id].name), description: (n === 1 ? this.homey.__('moods.countOne') || '1 Mood' : this.homey.__('moods.count', { count: n }) || `${n} Moods`),
+    })).sort(byName(this.homey));
+    return withNone(this.homey.__('values.none') || 'None', query, filterItems(query, items));
   }
 
   /** For the diagnostics report: counts, never names. */

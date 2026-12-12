@@ -21,6 +21,7 @@ const MEDIA_BUTTONS = [1, 2, 3, 4, 5, 6, 7, 8];
 const DAYS_SINCE_COUNTERS = [1, 2, 3, 4, 5, 6, 7, 8];
 const MATRIX_COLUMNS = [1, 2, 3, 4, 5, 6];
 const CAMERA_SLOTS = [1, 2, 3, 4, 5, 6];
+const MOOD_ROOMS = [1, 2, 3, 4];
 
 /**
  * Every autocomplete setting's listener, by widget and setting id. `app.ts` registers them with Homey (the widget
@@ -76,6 +77,9 @@ export function widgetAutocompletes(app: WidgetkeeperApp): Record<string, Record
   for (const n of PRESET_SLOTS) {
     add('varpresets', `value${n}`, (query, settings) => app.variables.listPresetValues(settings?.variable?.id, query));
   }
+
+  // Moods: the rooms whose Moods it shows.
+  for (const n of MOOD_ROOMS) add('moods', `room${n}`, query => app.lights.listMoodRooms(query));
 
   // Flow buttons: each button's flow and icon.
   for (const n of FLOW_SLOTS) {

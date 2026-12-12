@@ -1,0 +1,94 @@
+/*
+ * Colours map to Homey widget tokens (https://apps.developer.homey.app/the-basics/widgets/styling).
+ * The fallbacks are the dark-theme values, used outside Homey (dev/moods-preview.html).
+ * The pills are Light Controls' Mood pills (widgets/lights/public/widget.css), the cards Lights by Room's.
+ */
+.mo {
+  --mo-tile: var(--homey-background-color, #FFFFFF);
+  --mo-text: var(--homey-text-color, #EDEEF0);
+  --mo-muted: var(--homey-text-color-light, #9C9DA5);
+  --mo-red: var(--homey-color-red, #F25F5C);
+  --mo-green: var(--homey-color-green, #71D51B);
+  --mo-track: color-mix(in srgb, var(--mo-text) 12%, var(--mo-tile));
+  /* Homey's type scale: only these size/line-height pairs are used natively. */
+  --mo-fs-small: var(--homey-font-size-small, 14px); --mo-lh-small: var(--homey-line-height-small, 20px);
+  --mo-bold: var(--homey-font-weight-bold, 700);
+  --mo-medium: var(--homey-font-weight-medium, 500);
+  --mo-radius: 10px; /* Homey's native device tiles, measured from a phone screenshot */
+}
+/* Dark mode: each card looks like a native device tile, darker than the default widget background. */
+.homey-dark-mode .mo, .mo.homey-dark-mode { --mo-tile: var(--wk-surface, #181920); }
+
+/* On html, so a font Homey's widget stylesheet sets on body wins; this is the fallback outside Homey. */
+html { font-family: Roboto, -apple-system, system-ui, sans-serif; }
+html, body { margin: 0; }
+/* Transparent, but Homey paints body light until .homey-dark-mode arrives (see Quick Actions). */
+html, body { background: transparent !important; }
+
+.mo { display: flex; flex-direction: column; gap: var(--homey-su-2, 8px); min-width: 0; color: var(--mo-text);
+  font-size: var(--mo-fs-small); line-height: var(--mo-lh-small); }
+.mo * { box-sizing: border-box; }
+/* Text is dir="auto" so RTL names get their punctuation right; the layout itself stays LTR. */
+.mo [dir="auto"] { text-align: left; }
+:where(.mo button) { appearance: none; border: 0; margin: 0; padding: 0; font: inherit; color: inherit; background: none;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+.mo-list { display: flex; flex-direction: column; gap: var(--homey-su-2, 8px); }
+.mo.compact .mo-list { gap: 6px; }
+
+/* A room's card: its name and how many Moods, then the pills, wrapping. */
+.mo-card, .mo-row { position: relative; background: var(--mo-tile); border-radius: var(--mo-radius); min-width: 0;
+  user-select: none; -webkit-user-select: none; }
+.mo-card { padding: 12px; }
+/* The native tiles' 1px rim, brightest along the top. */
+.homey-dark-mode :is(.mo-card, .mo-row)::after, .mo.homey-dark-mode :is(.mo-card, .mo-row)::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .05), inset 0 0 0 1px rgb(255 255 255 / .03);
+}
+.mo-head { display: flex; align-items: baseline; gap: 8px; min-width: 0; margin-bottom: 8px; }
+.mo-room { flex: 1; min-width: 0; font-weight: var(--mo-bold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mo-count { flex-shrink: 0; font-size: 12px; line-height: 16px; color: var(--mo-muted); }
+.mo-card .mo-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Compact: a row per room, the name on the left and the pills in one line that scrolls sideways. */
+.mo-row { display: flex; align-items: center; gap: 8px; padding: 6px 0 6px 12px; }
+.mo-row .mo-head { flex: 0 0 76px; margin: 0; }
+.mo-row .mo-room { font-size: 13px; line-height: 18px; }
+.mo-row .mo-pills {
+  flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; overflow-y: hidden; padding-right: 12px;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  /* A soft right edge, so a pill cut off there reads as more to scroll to. */
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent);
+}
+.mo-row .mo-pills::-webkit-scrollbar { display: none; }
+
+/* A Mood: Light Controls' pill, a dot of the Mood's colours and its name. */
+.mo-pill {
+  flex-shrink: 0; display: flex; align-items: center; gap: 6px; height: 32px; max-width: 180px; padding: 0 12px 0 10px;
+  border-radius: 16px; background: var(--mo-track); color: var(--mo-text);
+  font-size: 12px; line-height: 16px; font-weight: var(--mo-medium); transition: transform .1s;
+}
+.mo-dot { position: relative; flex-shrink: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--mo-swatch);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / .12); }
+/* A Mood without lights in colour (only switches, or every light off): a hollow ring. */
+.mo-dot.none { background: none; box-shadow: inset 0 0 0 1.5px var(--mo-muted); }
+.mo-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mo-pill.pressing { transform: scale(.95); }
+.mo-pill.busy { opacity: .6; }
+/* Just started: the dot is a check for a moment. */
+.mo-pill.done .mo-dot { background: var(--mo-green); box-shadow: none; }
+.mo-pill.done .mo-dot::after {
+  content: ''; position: absolute; left: 3px; top: 3px; width: 6px; height: 3px;
+  border: solid #fff; border-width: 0 0 1.6px 1.6px; transform: rotate(-45deg);
+}
+.mo-pill.shake { animation: mo-shake .4s; }
+@keyframes mo-shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
+.mo-message { font-size: var(--mo-fs-small); line-height: var(--mo-lh-small); color: var(--mo-muted); }
+.mo-message.failed { color: var(--mo-red); }
+
+/* Browsers without color-mix() (Safari before 16.2, so iPadOS 15; issue #31): the pills' track a translucent grey. */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .mo-pill { background: rgb(128 128 128 / .18); }
+}

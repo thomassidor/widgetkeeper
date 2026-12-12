@@ -71,6 +71,7 @@ interface Window {
   createBatteryWidget: (root: HTMLElement, opts?: object) => any;
   createDevicePanelWidget: (root: HTMLElement, opts?: object) => any;
   createCalendarWidget: (root: HTMLElement, opts?: object) => any;
+  createMoodsWidget: (root: HTMLElement, opts?: object) => any;
   calendarFeeds: (settings: object) => { n: number, url: string, name: string, color: string }[];
   batteryLevel: (device: { level?: number | null, low?: boolean | null }, limits?: { red?: number, yellow?: number }) => 'alert' | 'warn' | 'fine' | null;
   batteryOrder: (devices: object[]) => any[];
@@ -326,6 +327,7 @@ interface Window {
   mountBatteryWidget: MountWidget;
   mountDevicePanelWidget: MountWidget;
   mountCalendarWidget: MountWidget;
+  mountMoodsWidget: MountWidget;
   mountAdaptiveWidget: MountWidget;
   mountSparklinesWidget: MountWidget;
   mountChartsWidget: MountWidget;

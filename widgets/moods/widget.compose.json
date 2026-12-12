@@ -1,0 +1,195 @@
+{
+  "name": {
+    "en": "Moods",
+    "nl": "Moods",
+    "de": "Moods",
+    "fr": "Moods",
+    "it": "Mood",
+    "sv": "Moods",
+    "no": "Moods",
+    "es": "Moods",
+    "da": "Moods",
+    "ru": "Настроения",
+    "pl": "Nastroje",
+    "ko": "무드",
+    "ar": "الأجواء"
+  },
+  "height": 160,
+  "transparent": true,
+  "settings": [
+    {
+      "id": "room1",
+      "type": "autocomplete",
+      "title": {
+        "en": "Room 1",
+        "nl": "Kamer 1",
+        "de": "Raum 1",
+        "fr": "Pièce 1",
+        "it": "Stanza 1",
+        "sv": "Rum 1",
+        "no": "Rom 1",
+        "es": "Habitación 1",
+        "da": "Rum 1",
+        "ru": "Комната 1",
+        "pl": "Pokój 1",
+        "ko": "방 1",
+        "ar": "الغرفة 1"
+      },
+      "hint": {
+        "en": "The rooms whose Homey Moods are shown, in this order. Leave them all empty for every room with Moods. To start them from the widget, add an API key with the Set Moods permission in Widgetkeeper’s app settings.",
+        "nl": "De kamers waarvan de Homey Moods worden getoond, in deze volgorde. Laat ze allemaal leeg voor elke kamer met Moods. Om ze vanuit de widget te starten, voeg je in de app-instellingen van Widgetkeeper een API-sleutel toe met het recht Moods zetten.",
+        "de": "Die Räume, deren Homey Moods gezeigt werden, in dieser Reihenfolge. Alle leer lassen für jeden Raum mit Moods. Um sie im Widget zu starten, füge in den App-Einstellungen von Widgetkeeper einen API-Schlüssel hinzu, mit dem Recht Moods festlegen.",
+        "fr": "Les pièces dont les Moods Homey sont affichés, dans cet ordre. Laissez-les toutes vides pour chaque pièce ayant des Moods. Pour les lancer depuis le widget, ajoutez une clé API avec le droit Définir les Moods dans les réglages de l'app Widgetkeeper.",
+        "it": "Le stanze di cui mostrare i Mood di Homey, in quest'ordine. Lasciale tutte vuote per ogni stanza con Mood. Per avviarli dal widget, aggiungi una chiave API con il permesso Imposta Mood nelle impostazioni dell'app Widgetkeeper.",
+        "sv": "Rummen vars Homey Moods visas, i denna ordning. Lämna alla tomma för varje rum med Moods. Lägg till en API-nyckel med behörigheten Ställ in Moods i Widgetkeepers appinställningar för att starta dem från widgeten.",
+        "no": "Rommene som får Homey Moods vist, i denne rekkefølgen. La alle stå tomme for hvert rom med Moods. For å starte dem fra widgeten, legg til en API-nøkkel med tillatelsen Innstill Moods i Widgetkeepers appinnstillinger.",
+        "es": "Las habitaciones cuyos Moods de Homey se muestran, en este orden. Déjalas todas vacías para cada habitación con Moods. Para iniciarlos desde el widget, añade una clave API con el permiso Establecer Moods en los ajustes de la app Widgetkeeper.",
+        "da": "Rummene, hvis Homey Moods vises, i denne rækkefølge. Lad dem alle være tomme for hvert rum med Moods. For at starte dem fra widgetten skal du tilføje en API-nøgle med tilladelsen Indstil Moods i Widgetkeepers app-indstillinger.",
+        "ru": "Комнаты, чьи Moods Homey показываются, в этом порядке. Оставьте все пустыми, чтобы показать все комнаты с Moods. Чтобы запускать их из виджета, добавьте в настройках приложения Widgetkeeper API-ключ с правом Настроить Moods.",
+        "pl": "Pokoje, których Moods Homey są pokazywane, w tej kolejności. Zostaw wszystkie puste, aby pokazać każdy pokój z Moods. Aby uruchamiać je z widżetu, dodaj w ustawieniach aplikacji Widgetkeeper klucz API z uprawnieniem Ustaw Mood.",
+        "ko": "Homey 무드를 표시할 방을 이 순서대로 고릅니다. 모두 비워 두면 무드가 있는 모든 방이 표시됩니다. 위젯에서 시작하려면 Widgetkeeper 앱 설정에서 Mood 설정 권한이 있는 API 키를 추가하세요.",
+        "ar": "الغرف التي تظهر أجواء Homey الخاصة بها، بهذا الترتيب. اتركها كلها فارغة لكل غرفة فيها أجواء. لتشغيلها من الأداة، أضف مفتاح API بإذن ضبط Moods في إعدادات تطبيق Widgetkeeper."
+      }
+    },
+    {
+      "id": "room2",
+      "type": "autocomplete",
+      "title": {
+        "en": "Room 2",
+        "nl": "Kamer 2",
+        "de": "Raum 2",
+        "fr": "Pièce 2",
+        "it": "Stanza 2",
+        "sv": "Rum 2",
+        "no": "Rom 2",
+        "es": "Habitación 2",
+        "da": "Rum 2",
+        "ru": "Комната 2",
+        "pl": "Pokój 2",
+        "ko": "방 2",
+        "ar": "الغرفة 2"
+      }
+    },
+    {
+      "id": "room3",
+      "type": "autocomplete",
+      "title": {
+        "en": "Room 3",
+        "nl": "Kamer 3",
+        "de": "Raum 3",
+        "fr": "Pièce 3",
+        "it": "Stanza 3",
+        "sv": "Rum 3",
+        "no": "Rom 3",
+        "es": "Habitación 3",
+        "da": "Rum 3",
+        "ru": "Комната 3",
+        "pl": "Pokój 3",
+        "ko": "방 3",
+        "ar": "الغرفة 3"
+      }
+    },
+    {
+      "id": "room4",
+      "type": "autocomplete",
+      "title": {
+        "en": "Room 4",
+        "nl": "Kamer 4",
+        "de": "Raum 4",
+        "fr": "Pièce 4",
+        "it": "Stanza 4",
+        "sv": "Rum 4",
+        "no": "Rom 4",
+        "es": "Habitación 4",
+        "da": "Rum 4",
+        "ru": "Комната 4",
+        "pl": "Pokój 4",
+        "ko": "방 4",
+        "ar": "الغرفة 4"
+      }
+    },
+    {
+      "id": "layout",
+      "type": "dropdown",
+      "title": {
+        "en": "Layout",
+        "nl": "Indeling",
+        "de": "Layout",
+        "fr": "Disposition",
+        "it": "Layout",
+        "sv": "Layout",
+        "no": "Oppsett",
+        "es": "Diseño",
+        "da": "Layout",
+        "ru": "Вид",
+        "pl": "Układ",
+        "ko": "레이아웃",
+        "ar": "التخطيط"
+      },
+      "hint": {
+        "en": "A card per room shows all its Moods; the compact rows keep each room to one line, which scrolls sideways.",
+        "nl": "Een kaart per kamer toont al haar Moods; de compacte rijen houden elke kamer op één regel, die zijwaarts scrolt.",
+        "de": "Eine Karte pro Raum zeigt alle seine Moods; die kompakten Zeilen halten jeden Raum auf einer Zeile, die seitlich scrollt.",
+        "fr": "Une carte par pièce montre tous ses Moods ; les lignes compactes gardent chaque pièce sur une ligne, qui défile latéralement.",
+        "it": "Una scheda per stanza mostra tutti i suoi Mood; le righe compatte tengono ogni stanza su una riga, che scorre di lato.",
+        "sv": "Ett kort per rum visar alla dess Moods; de kompakta raderna håller varje rum på en rad, som rullar i sidled.",
+        "no": "Et kort per rom viser alle Moods; de kompakte radene holder hvert rom på én linje, som ruller sidelengs.",
+        "es": "Una tarjeta por habitación muestra todos sus Moods; las filas compactas dejan cada habitación en una línea que se desplaza de lado.",
+        "da": "Et kort pr. rum viser alle dets Moods; de kompakte rækker holder hvert rum på én linje, der ruller sidelæns.",
+        "ru": "Карточка показывает все Moods комнаты; в компактном виде каждая комната занимает одну строку, которая прокручивается вбок.",
+        "pl": "Karta pokazuje wszystkie Moods pokoju; kompaktowe wiersze mieszczą każdy pokój w jednej linii, przewijanej w bok.",
+        "ko": "방마다 카드는 무드를 모두 보여 줍니다. 간단히는 방마다 한 줄이며 옆으로 스크롤됩니다.",
+        "ar": "تعرض بطاقة كل غرفة جميع أجوائها؛ أما الصفوف المضغوطة فتضع كل غرفة في سطر واحد يُمرَّر جانبيًا."
+      },
+      "value": "cards",
+      "values": [
+        {
+          "id": "cards",
+          "title": {
+            "en": "A card per room",
+            "nl": "Een kaart per kamer",
+            "de": "Eine Karte pro Raum",
+            "fr": "Une carte par pièce",
+            "it": "Una scheda per stanza",
+            "sv": "Ett kort per rum",
+            "no": "Et kort per rom",
+            "es": "Una tarjeta por habitación",
+            "da": "Et kort pr. rum",
+            "ru": "Карточка на комнату",
+            "pl": "Karta na pokój",
+            "ko": "방마다 카드",
+            "ar": "بطاقة لكل غرفة"
+          }
+        },
+        {
+          "id": "rows",
+          "title": {
+            "en": "Compact: a row per room",
+            "nl": "Compact: een rij per kamer",
+            "de": "Kompakt: eine Zeile pro Raum",
+            "fr": "Compact : une ligne par pièce",
+            "it": "Compatto: una riga per stanza",
+            "sv": "Kompakt: en rad per rum",
+            "no": "Kompakt: en rad per rom",
+            "es": "Compacto: una fila por habitación",
+            "da": "Kompakt: en række pr. rum",
+            "ru": "Компактно: строка на комнату",
+            "pl": "Kompaktowo: wiersz na pokój",
+            "ko": "간단히: 방마다 한 줄",
+            "ar": "مضغوط: صف لكل غرفة"
+          }
+        }
+      ]
+    }
+  ],
+  "api": {
+    "getState": {
+      "method": "GET",
+      "path": "/state"
+    },
+    "setMood": {
+      "method": "POST",
+      "path": "/mood"
+    }
+  }
+}

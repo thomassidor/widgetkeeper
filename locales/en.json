@@ -1053,6 +1053,19 @@
     "speakerAction": "Speaker action",
     "appAction": "App action"
   },
+  "moods": {
+    "title": "Moods",
+    "noRoomMoods": "No Moods in these rooms.",
+    "error": "Could not load the Moods.",
+    "count": "__count__ Moods",
+    "countOne": "1 Mood",
+    "moodFailed": "Could not start __name__.",
+    "started": "__name__ started",
+    "noMoods": "No Moods on this Homey",
+    "noKey": "To start Moods, add an API key in the app settings.",
+    "keyScope": "The API key may not start Moods: it needs Set Moods.",
+    "keyInvalid": "The API key was not accepted."
+  },
   "textline": {
     "noMessage": "No message",
     "typeNote": "Type your note in the widget settings.",
@@ -1389,6 +1402,7 @@
       "battery": "Each device's battery in one tile, lowest first, yellow and red when low.",
       "devicepanel": "One device's buttons and options in a card, as its page in the Homey app.",
       "calendar": "Your iCal calendars as a month, a week, a list or what’s next.",
+      "moods": "Your rooms' Homey Moods as buttons, a card per room.",
       "valueboard": "Every value of the picked devices, by room or by device, as tiles or compact lines.",
       "weather": "The forecast, hour by hour, up to 9 days ahead.",
       "pollen": "Today's pollen and the UV peak, for Europe.",

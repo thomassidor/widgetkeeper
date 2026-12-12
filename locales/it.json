@@ -1053,6 +1053,19 @@
     "speakerAction": "Azione dell’altoparlante",
     "appAction": "Azione dell’app"
   },
+  "moods": {
+    "title": "Mood",
+    "noRoomMoods": "Nessun Mood in queste stanze.",
+    "error": "Impossibile caricare i Mood.",
+    "count": "__count__ Mood",
+    "countOne": "1 Mood",
+    "moodFailed": "Impossibile avviare __name__.",
+    "started": "__name__ avviato",
+    "noMoods": "Nessun Mood su questo Homey",
+    "noKey": "Per avviare i Mood, aggiungi una chiave API nelle impostazioni dell'app.",
+    "keyScope": "La chiave API non può avviare i Mood: serve il permesso Imposta Mood.",
+    "keyInvalid": "La chiave API non è stata accettata."
+  },
   "textline": {
     "noMessage": "Nessun messaggio",
     "typeNote": "Scrivi la tua nota nelle impostazioni del widget.",
@@ -1389,6 +1402,7 @@
       "battery": "La batteria di ogni dispositivo in un riquadro, la più scarica per prima, gialla e rossa quando è bassa.",
       "devicepanel": "I pulsanti e le opzioni di un dispositivo in una scheda, come nella sua pagina dell'app Homey.",
       "calendar": "I tuoi calendari iCal come mese, settimana, elenco o cosa viene dopo.",
+      "moods": "I Mood di Homey delle tue stanze come pulsanti, una scheda per stanza.",
       "valueboard": "Ogni valore dei dispositivi scelti, per stanza o per dispositivo, in riquadri o righe compatte.",
       "weather": "Il meteo ora per ora, fino a 9 giorni.",
       "pollen": "I pollini di oggi e il picco UV, per l'Europa.",

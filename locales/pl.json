@@ -1053,6 +1053,19 @@
     "speakerAction": "Akcja głośnika",
     "appAction": "Akcja aplikacji"
   },
+  "moods": {
+    "title": "Nastroje",
+    "noRoomMoods": "Brak Moods w tych pokojach.",
+    "error": "Nie udało się wczytać Moods.",
+    "count": "Moods: __count__",
+    "countOne": "Moods: 1",
+    "moodFailed": "Nie udało się uruchomić __name__.",
+    "started": "Uruchomiono __name__",
+    "noMoods": "Brak Moods na tym Homey",
+    "noKey": "Aby uruchamiać Moods, dodaj klucz API w ustawieniach aplikacji.",
+    "keyScope": "Klucz API nie może uruchamiać Moods: potrzebuje uprawnienia Ustaw Mood.",
+    "keyInvalid": "Klucz API nie został zaakceptowany."
+  },
   "textline": {
     "noMessage": "Brak wiadomości",
     "typeNote": "Wpisz notatkę w ustawieniach widżetu.",
@@ -1389,6 +1402,7 @@
       "battery": "Bateria każdego urządzenia w jednym kafelku, najsłabsze najpierw, żółte i czerwone przy niskim poziomie.",
       "devicepanel": "Przyciski i opcje jednego urządzenia na karcie, jak na jego stronie w aplikacji Homey.",
       "calendar": "Twoje kalendarze iCal jako miesiąc, tydzień, lista lub to, co następne.",
+      "moods": "Moods Homey twoich pokoi jako przyciski, karta na pokój.",
       "valueboard": "Każda wartość wybranych urządzeń, według pomieszczeń lub urządzeń, jako kafelki lub zwarte wiersze.",
       "weather": "Pogoda godzina po godzinie, do 9 dni naprzód.",
       "pollen": "Dzisiejsze pyłki i szczyt UV, dla Europy.",

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Moods widget preview</title>
+  <link rel="stylesheet" href="../widgets/spacer/public/kit.css">
+  <link rel="stylesheet" href="../widgets/moods/public/widget.css">
+  <script src="../widgets/spacer/public/kit.js"></script>
+  <script src="../widgets/moods/public/widget.js"></script>
+  <script src="i18n.js"></script>
+  <script src="mock-moods.js"></script>
+  <link rel="stylesheet" href="preview.css">
+  <style>
+    /* The widget is transparent: it sits straight on the dashboard background. */
+    .dash { padding: 0; box-sizing: border-box; }
+    .light { background: #F2F3F5; padding: 12px; border-radius: 12px; }
+  </style>
+</head>
+<body>
+  <div class="col"><span>358 px (phone) · dark · a card per room</span><div class="dash homey-dark-mode" style="width:358px"><div id="cards"></div></div></div>
+  <div class="col"><span>358 px · light · a card per room</span><div class="dash light" style="width:358px"><div id="cardsLight"></div></div></div>
+  <div class="col"><span>358 px · dark · compact rows</span><div class="dash homey-dark-mode" style="width:358px"><div id="rows"></div></div></div>
+  <div class="col"><span>358 px · light · compact rows</span><div class="dash light" style="width:358px"><div id="rowsLight"></div></div></div>
+  <div class="col"><span>300 px · dark · one room · Movie night fails with noKey</span><div class="dash homey-dark-mode" style="width:300px"><div id="one"></div></div></div>
+  <div class="col"><span>358 px · no Moods in these rooms</span><div class="dash homey-dark-mode" style="width:358px"><div id="empty"></div></div></div>
+
+  <script>
+    const M = window.mockMoods;
+    // A tap starts the Mood after a moment; Movie night fails as without an API key.
+    const onMood = id => new Promise((resolve, reject) => setTimeout(() => (id === 'm-movie'
+      ? reject(Object.assign(new Error('noKey'), { reason: 'noKey' })) : resolve()), 300));
+    const make = (id, opts, answer = M.answer()) => createMoodsWidget(document.getElementById(id), { t: devT, onMood, ...opts }).setState(answer);
+    make('cards', {});
+    make('cardsLight', {});
+    make('rows', { layout: 'rows' });
+    make('rowsLight', { layout: 'rows' });
+    make('one', {}, M.answer(1));
+    make('empty', {}, []);
+  </script>
+</body>
+</html>

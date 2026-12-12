@@ -277,6 +277,13 @@
       v('next', 'Up next', { view: 'next' }),
       v('detail', 'An event\'s details', { view: 'list' }, false, '.cl-ev.now'),
       v('sunday', 'Week from Sunday, with its number', { view: 'week', weekStart: 'sunday', weekNumbers: true })],
+    moods: [
+      v('default', 'A card per room', {}),
+      LIGHT,
+      v('rows', 'Compact: a row per room', { layout: 'rows' }),
+      v('rows-light', 'Light · Compact', { layout: 'rows' }, true),
+      v('one', 'One room picked', { scene: 'one' }),
+      v('nokey', 'A tap without an API key', { scene: 'one', noKey: true }, false, ['.mo-pill', 2])],
     battery: [
       v('default', 'Lowest first', {}),
       LIGHT, VIVID,

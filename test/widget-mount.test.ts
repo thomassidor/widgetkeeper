@@ -117,11 +117,11 @@ describe('widget mount.js: its requests reach its own routes', () => {
 });
 
 /**
- * The widgets that show device names (or Flow names: Flow Buttons). The names come with their reads, so these read
+ * The widgets that show device names (or Flow names: Flow Buttons; or only room names: Moods). The names come with their reads, so these read
  * again when the setting changes.
  */
 const DEVICE_NAMES: WidgetName[] = [
-  'cameras', 'charts', 'curtains', 'adaptive', 'flows', 'groupaction', 'heatmap', 'keypad', 'lightrooms', 'lights', 'locks', 'media', 'quickactions', 'roomhealth',
+  'cameras', 'charts', 'curtains', 'adaptive', 'flows', 'groupaction', 'heatmap', 'keypad', 'lightrooms', 'lights', 'locks', 'media', 'moods', 'quickactions', 'roomhealth',
   'sensoralarms', 'sensordots', 'sparklines', 'thermostat', 'totals', 'scatter', 'typicalday', 'dailyrange', 'compare', 'timeline', 'stacked', 'lines', 'gauge', 'valuematrix', 'valueboard', 'battery', 'devicepanel', 'values', 'combined', 'custom',
 ];
 

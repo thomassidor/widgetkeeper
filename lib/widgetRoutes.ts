@@ -62,6 +62,7 @@ export function routeKeyUse(type: string, method: string, path: string, body: un
     case 'custom POST /action': return b.do === 'set' || b.do === 'input' ? null : b.do === 'variable' ? 'variables' : 'flows';
     case 'lights POST /mood': return 'moods';
     case 'lightrooms POST /mood': return 'moods';
+    case 'moods POST /mood': return 'moods';
     case 'stack POST /call': return routeKeyUse(String(b.type ?? ''), String(b.method ?? ''), String(b.path ?? ''), b.body);
     // A Widget Builder canvas's widget: its own route's (the request names its type, which must be the canvas's).
     case 'custom POST /call': return b.type === 'custom' || b.type === 'stack' ? null : routeKeyUse(String(b.type ?? ''), String(b.method ?? ''), String(b.path ?? ''), b.body);

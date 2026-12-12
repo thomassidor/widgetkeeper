@@ -6,7 +6,7 @@
 <title>Widget Previews</title>
 <!--
   Source for the widget preview PNGs (from the "Widget Previews" Claude Design project).
-  Without a query it shows them all on a canvas; `?p=elec-dark|elec-light|thermo-dark|thermo-light|qa-dark|qa-light|ga-dark|ga-light|dp-dark|dp-light|cal-dark|cal-light|sa-dark|sa-light|sd-dark|sd-light|rh-dark|rh-light|weather-dark|weather-light|hm-dark|hm-light|cam-dark|cam-light|val-dark|val-light|cv-dark|cv-light|ft-dark|ft-light|lc-dark|lc-light|lr-dark|lr-light|spark-dark|spark-light|chart-dark|chart-light|var-dark|var-light|vp-dark|vp-light|sd-dark|sd-light|fb-dark|fb-light|pb-dark|pb-light|tm-dark|tm-light|lk-dark|lk-light|ct-dark|ct-light|mw-dark|mw-light|sk-dark|sk-light|ck-dark|ck-light|sp-dark|sp-light|tl-dark|tl-light|ds-dark|ds-light|sc-dark|sc-light|wp-dark|wp-light|pw-dark|pw-light|pu-dark|pu-light|kp-dark|kp-light|tt-dark|tt-light|xy-dark|xy-light|td-dark|td-light|dr-dark|dr-light|cp-dark|cp-light|tln-dark|tln-light|stk-dark|stk-light|lns-dark|lns-light|gg-dark|gg-light|wb-dark|wb-light`
+  Without a query it shows them all on a canvas; `?p=elec-dark|elec-light|thermo-dark|thermo-light|qa-dark|qa-light|ga-dark|ga-light|dp-dark|dp-light|cal-dark|cal-light|sa-dark|sa-light|sd-dark|sd-light|rh-dark|rh-light|weather-dark|weather-light|hm-dark|hm-light|cam-dark|cam-light|val-dark|val-light|cv-dark|cv-light|ft-dark|ft-light|lc-dark|lc-light|lr-dark|lr-light|spark-dark|spark-light|chart-dark|chart-light|var-dark|var-light|vp-dark|vp-light|sd-dark|sd-light|fb-dark|fb-light|pb-dark|pb-light|tm-dark|tm-light|lk-dark|lk-light|ct-dark|ct-light|mw-dark|mw-light|mo-dark|mo-light|sk-dark|sk-light|ck-dark|ck-light|sp-dark|sp-light|tl-dark|tl-light|ds-dark|ds-light|sc-dark|sc-light|wp-dark|wp-light|pw-dark|pw-light|pu-dark|pu-light|kp-dark|kp-light|tt-dark|tt-light|xy-dark|xy-light|td-dark|td-light|dr-dark|dr-light|cp-dark|cp-light|tln-dark|tln-light|stk-dark|stk-light|lns-dark|lns-light|gg-dark|gg-light|wb-dark|wb-light`
   renders that one 1024×1024 frame alone on a transparent page, for scripts/render-previews.mjs.
 -->
 <style>
@@ -379,6 +379,26 @@ function lightRooms(t, theme) {
     ${card(WARM, 65, 200)}
     ${card(VIOLET, 45, 260, [[WARM, 45], [VIOLET, 60]])}
     ${card(null, 0, 170)}
+  </div>`;
+}
+
+// Moods: two room cards, each the room's name and count, then its Moods as pills with a dot of their colours; the
+// first just started (a green check).
+function moods(t, theme) {
+  const tileBg = theme === 'dark' ? '#181920' : '#FFFFFF';
+  const shadow = theme === 'dark' ? 'inset 0 2px 0 rgba(255,255,255,.06), 0 12px 40px rgba(0,0,0,.45)' : '0 12px 40px rgba(17,18,23,.12)';
+  const track = theme === 'dark' ? '#2E2F37' : '#E6E7EA', muted = theme === 'dark' ? '#9C9DA5' : '#6B6C75';
+  const GREEN = '#71D51B';
+  const moodPill = (dot, w) => `<div style="display:flex;align-items:center;gap:20px;height:96px;padding:0 36px 0 30px;border-radius:48px;background:${track}">
+      <div style="width:36px;height:36px;border-radius:50%;background:${dot};position:relative;flex-shrink:0">${dot === GREEN
+        ? '<div style="position:absolute;left:9px;top:8px;width:16px;height:8px;border:solid #fff;border-width:0 0 5px 5px;transform:rotate(-45deg)"></div>' : ''}</div>
+      ${pill(w, 26, t.fg, 'opacity:.85')}</div>`;
+  const card = (nameW, pills) => `<div style="border-radius:32px;background:${tileBg};box-shadow:${shadow};padding:36px;box-sizing:border-box">
+      <div style="display:flex;align-items:center;gap:20px;margin-bottom:28px">${pill(nameW, 34, t.fg)}<div style="flex:1"></div>${pill(120, 22, muted, 'opacity:.7')}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:18px">${pills.map(([d, w]) => moodPill(d, w)).join('')}</div></div>`;
+  return `<div style="width:880px;display:flex;flex-direction:column;gap:28px">
+    ${card(230, [[GREEN, 150], ['linear-gradient(135deg, #FFB25B, #FFE2B0)', 100], ['#FFF4E0', 110], ['linear-gradient(135deg, #6A3DF0, #F06A3D)', 170], ['#FF9A3D', 120]])}
+    ${card(170, [['#FFD9A0', 130], ['#FF7A2E', 150], ['#3D4DF0', 90]])}
   </div>`;
 }
 
@@ -1553,6 +1573,8 @@ const PREVIEWS = [
   { id: 'ct-light',     label: '2h · Curtains — preview-light.png',              theme: 'light', render: curtains },
   { id: 'mw-dark',      label: '2i · Media — preview-dark.png',                  theme: 'dark',  render: media },
   { id: 'mw-light',     label: '2j · Media — preview-light.png',                 theme: 'light', render: media },
+  { id: 'mo-dark',      label: '2j′ · Moods — preview-dark.png',                 theme: 'dark',  render: moods },
+  { id: 'mo-light',     label: '2j″ · Moods — preview-light.png',                theme: 'light', render: moods },
   { id: 'sk-dark',      label: '2k · Smart Stack — preview-dark.png',            theme: 'dark',  render: stack },
   { id: 'sk-light',     label: '2l · Smart Stack — preview-light.png',           theme: 'light', render: stack },
   { id: 'ck-dark',      label: '2m · Clock — preview-dark.png',                  theme: 'dark',  render: clock },

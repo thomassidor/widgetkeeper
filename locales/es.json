@@ -1053,6 +1053,19 @@
     "speakerAction": "Acción del altavoz",
     "appAction": "Acción de la app"
   },
+  "moods": {
+    "title": "Moods",
+    "noRoomMoods": "No hay Moods en estas habitaciones.",
+    "error": "No se pudieron cargar los Moods.",
+    "count": "__count__ Moods",
+    "countOne": "1 Mood",
+    "moodFailed": "No se pudo iniciar __name__.",
+    "started": "__name__ iniciado",
+    "noMoods": "No hay Moods en este Homey",
+    "noKey": "Para iniciar Moods, añade una clave API en los ajustes de la app.",
+    "keyScope": "La clave API no puede iniciar Moods: necesita Establecer Moods.",
+    "keyInvalid": "La clave API no fue aceptada."
+  },
   "textline": {
     "noMessage": "Sin mensaje",
     "typeNote": "Escribe tu nota en los ajustes del widget.",
@@ -1389,6 +1402,7 @@
       "battery": "La batería de cada dispositivo en un mosaico, la más baja primero, amarilla y roja cuando está baja.",
       "devicepanel": "Los botones y opciones de un dispositivo en una tarjeta, como en su página de la app Homey.",
       "calendar": "Tus calendarios iCal como mes, semana, lista o lo siguiente.",
+      "moods": "Los Moods de Homey de tus habitaciones como botones, una tarjeta por habitación.",
       "valueboard": "Cada valor de los dispositivos elegidos, por habitación o dispositivo, en mosaicos o líneas compactas.",
       "weather": "El tiempo hora a hora, hasta 9 días.",
       "pollen": "El polen de hoy y el pico de UV, para Europa.",

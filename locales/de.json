@@ -1053,6 +1053,19 @@
     "speakerAction": "Lautsprecheraktion",
     "appAction": "App-Aktion"
   },
+  "moods": {
+    "title": "Moods",
+    "noRoomMoods": "Keine Moods in diesen Räumen.",
+    "error": "Die Moods konnten nicht geladen werden.",
+    "count": "__count__ Moods",
+    "countOne": "1 Mood",
+    "moodFailed": "__name__ konnte nicht gestartet werden.",
+    "started": "__name__ gestartet",
+    "noMoods": "Keine Moods auf diesem Homey",
+    "noKey": "Füge in den App-Einstellungen einen API-Schlüssel hinzu, um Moods zu starten.",
+    "keyScope": "Der API-Schlüssel darf keine Moods starten: Er braucht das Recht Moods festlegen.",
+    "keyInvalid": "Der API-Schlüssel wurde nicht akzeptiert."
+  },
   "textline": {
     "noMessage": "Keine Nachricht",
     "typeNote": "Gib deine Notiz in den Widget-Einstellungen ein.",
@@ -1389,6 +1402,7 @@
       "battery": "Die Batterie jedes Geräts in einer Kachel, die niedrigste zuerst, gelb und rot, wenn sie schwach ist.",
       "devicepanel": "Tasten und Optionen eines Geräts in einer Karte, wie auf seiner Seite in der Homey-App.",
       "calendar": "Deine iCal-Kalender als Monat, Woche, Liste oder was als Nächstes kommt.",
+      "moods": "Die Homey Moods deiner Räume als Tasten, eine Karte pro Raum.",
       "valueboard": "Jeder Wert der gewählten Geräte, nach Raum oder Gerät, als Kacheln oder kompakte Zeilen.",
       "weather": "Das Wetter Stunde für Stunde, bis zu 9 Tage voraus.",
       "pollen": "Die heutigen Pollen und die UV-Spitze, für Europa.",

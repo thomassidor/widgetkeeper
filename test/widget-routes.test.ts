@@ -86,6 +86,8 @@ const ROUTES: Route[] = [
     [['lights.set', ['l1', { dim: undefined, onoff: undefined, temperature: 0.2, hue: 0.5, saturation: 1 }]]]],
   ['lights', 'GET', '/moods', { zones: 'z1' }, {}, [['lights.getMoods', [['z1']]]]],
   ['lights', 'POST', '/mood', {}, { id: 'm1' }, [['lights.setMood', ['m1']]]],
+  ['moods', 'GET', '/state', { zones: 'z1,z2' }, {}, [['lights.moodRooms', [['z1', 'z2']]]]],
+  ['moods', 'POST', '/mood', {}, { id: 'm1' }, [['lights.setMood', ['m1']]]],
   setName('lights'),
   ['locks', 'GET', '/state', { deviceIds: 'k1', open: 'button.open' }, {}, [['locks.getState', [['k1'], 'button.open']]]],
   ['locks', 'POST', '/set', {}, { deviceId: 'k1', capabilityId: 'locked', value: true }, [['locks.set', ['k1', 'locked', true]]]],
