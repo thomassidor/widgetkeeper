@@ -19,6 +19,7 @@ window.mountDevicePanelWidget = function (Homey, { root, frame }) {
     chooseButtons: settings.chooseButtons === true,
     showPickers: settings.showPickers === true,
     showAlarms: settings.showAlarms !== false,
+    layout: settings.layout,
     columns: settings.columns,
     color: settings.color,
     colorStyle: settings.colorStyle,

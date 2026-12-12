@@ -22,6 +22,8 @@ To leave buttons or options out, turn on *Choose buttons*, save the widget and l
 <img src="../variants/devicepanel-options-light.webp" alt="Device Panel: Light · Its options, out cleaning" width="300" align="top">
 <img src="../variants/devicepanel-tv.webp" alt="Device Panel: A TV that is on, five per row" width="300" align="top">
 <img src="../variants/devicepanel-three.webp" alt="Device Panel: Three per row, no alarms" width="300" align="top">
+<img src="../variants/devicepanel-compact.webp" alt="Device Panel: Compact: one line, icon buttons" width="300" align="top">
+<img src="../variants/devicepanel-compact-light.webp" alt="Device Panel: Light · Compact with its options, out cleaning" width="300" align="top">
 <img src="../variants/devicepanel-choose.webp" alt="Device Panel: Choose buttons: a tick on each one shown" width="300" align="top">
 <img src="../variants/devicepanel-offline.webp" alt="Device Panel: The device unavailable" width="300" align="top">
 </p>

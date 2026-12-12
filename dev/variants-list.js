@@ -262,6 +262,8 @@
       v('options-light', 'Light · Its options, out cleaning', { showPickers: true, scene: 'cleaning' }, true),
       v('tv', 'A TV that is on, five per row', { scene: 'tv', columns: '5' }),
       v('three', 'Three per row, no alarms', { columns: '3', showAlarms: false }),
+      v('compact', 'Compact: one line, icon buttons', { layout: 'compact' }),
+      v('compact-light', 'Light · Compact with its options, out cleaning', { layout: 'compact', showPickers: true, scene: 'cleaning' }, true),
       v('choose', 'Choose buttons: a tick on each one shown', { chooseButtons: true, showPickers: true }),
       v('offline', 'The device unavailable', OFFLINE)],
     calendar: [

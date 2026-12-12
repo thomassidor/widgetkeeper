@@ -215,4 +215,52 @@ describe('Device Panel', () => {
     expect(widget(null, { columns: '5' }).root.dataset.columns).toBe('5');
     expect(widget(null, { columns: '7' }).root.dataset.columns).toBe('4');
   });
+
+  describe('compact', () => {
+    it('puts the alarms on at the start of the state line and as many buttons in a row as there are, up to six', () => {
+      const { root, text, btn } = widget([vacuum()], { layout: 'compact' });
+      expect(root.classList.contains('dp-compact')).toBe(true);
+      expect(text('.dp-state')).toBe('Problem · Idle · 100 %');
+      expect(text('.dp-state-alarm')).toBe('Problem');
+      expect(root.querySelector('.dp-warn')).toBeNull();
+      expect(root.querySelector<HTMLElement>('.dp-btns')!.style.getPropertyValue('--dp-n')).toBe('3');
+      expect(btn('dock').title).toBe('Docked');
+      const many = Array.from({ length: 8 }, (_, i) => ({ id: `b${i}`, title: `B${i}`, icon: null, value: false, toggle: false }));
+      const r = widget([vacuum({ actions: many })], { layout: 'compact' });
+      expect(r.root.querySelector<HTMLElement>('.dp-btns')!.style.getPropertyValue('--dp-n')).toBe('6');
+    });
+
+    it('leaves the alarms out with Show alarms off, and the card is unchanged without it', () => {
+      expect(widget([vacuum()], { layout: 'compact', showAlarms: false }).text('.dp-state')).toBe('Idle · 100 %');
+      const { root, btn } = widget([vacuum()]);
+      expect(root.classList.contains('dp-compact')).toBe(false);
+      expect(btn('dock').title).toBe('');
+      expect(root.querySelector('.dp-warn')!.textContent).toBe('Problem');
+    });
+
+    it('draws each list as a chip that opens its choices, a short one too', async () => {
+      const { root, onSet } = widget([vacuum()], { layout: 'compact', showPickers: true });
+      const chips = [...root.querySelectorAll<HTMLElement>('.dp-chip')];
+      expect(chips.map(c => [c.querySelector('.dp-chip-label')!.textContent, c.querySelector('.dp-chip-value')!.textContent]))
+        .toEqual([['Clean mode', 'Vacuum & mop'], ['Vacuum intensity', 'P104']]);
+      expect(root.querySelector('.dp-seg')).toBeNull();
+      const select = chips[0].querySelector('select')!;
+      select.value = '2';
+      select.dispatchEvent(new Event('change'));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(onSet).toHaveBeenCalledWith('vac', 'clean_mode', '2');
+      expect(root.querySelector('.dp-chip .dp-chip-value')!.textContent).toBe('Mop only');
+    });
+
+    it('shows or hides a chip with Choose buttons', async () => {
+      const onRename = vi.fn(async () => ({}));
+      const { root, onSet } = widget([vacuum()], { layout: 'compact', showPickers: true, chooseButtons: true, onRename });
+      const chip = root.querySelector<HTMLElement>('.dp-chip[data-cap="clean_mode"]')!;
+      expect(chip.querySelector('select')!.disabled).toBe(true);
+      chip.click();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(onRename).toHaveBeenCalledWith('hide:vac:clean_mode', '1');
+      expect(onSet).not.toHaveBeenCalled();
+    });
+  });
 });

@@ -377,6 +377,8 @@ const BUILD = {
       w('devicepanel', 'Show options · Vivid · purple', { showPickers: true, colorStyle: 'deep', color: 'purple' }, first),
       w('devicepanel', '3 per row · no alarms', { columns: '3', showAlarms: false }, first),
       w('devicepanel', '5 per row', { columns: '5' }, first),
+      w('devicepanel', 'Compact', { layout: 'compact' }, first),
+      w('devicepanel', 'Compact · Show options · Vivid', { layout: 'compact', showPickers: true, colorStyle: 'deep' }, first),
       ...many.slice(1).map((id, i) => w('devicepanel', `Another device with many buttons (${i + 2})`, { showPickers: true }, [id])),
       w('devicepanel', 'A light (one on/off)', {}, light),
       w('devicepanel', 'Deleted device', {}, [MISSING]),

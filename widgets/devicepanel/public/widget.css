@@ -172,6 +172,41 @@ html, body { background: transparent !important; }
 .dp-choosing .dp-seg, .dp-choosing .dp-sel { pointer-events: none; }
 
 /*
+ * Compact (`layout`): the name and state on one line, the state at the right (an alarm that's on leading it, orange);
+ * the buttons icon-only squares across the width (`--dp-n` per row, at most six), the name kept for aria and a
+ * hover; the lists chips that wrap, each opening the system's list.
+ */
+.dp-compact .dp-card { padding: 10px; }
+.dp-compact .dp-head { gap: 8px; }
+.dp-compact .dp-icon { width: 20px; height: 20px; }
+.dp-compact .dp-icon.fallback { width: 16px; height: 16px; }
+.dp-compact .dp-text { display: flex; align-items: baseline; gap: 8px; }
+.dp-compact .dp-name { flex: 0 1 auto; }
+.dp-compact .dp-state { flex: 1 1 0; min-width: 40px; text-align: right !important; font-size: 13px; }
+.dp-state-alarm { color: var(--dp-warn); }
+.dp-state-alarm::before { content: '⚠ '; }
+.dp-compact .dp-btns, .dp-compact[data-columns] .dp-btns { grid-template-columns: repeat(var(--dp-n, 6), minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+.dp-compact .dp-o, .dp-compact[data-columns="5"] .dp-o { width: 100%; height: 40px; border-radius: 10px; }
+.dp-compact .dp-glyph { width: 20px; height: 20px; }
+.dp-compact .dp-label { display: none; }
+.dp-compact .dp-btn .dp-tick, .dp-compact[data-columns="5"] .dp-btn .dp-tick { top: -5px; left: auto; right: -5px; }
+.dp-compact .dp-pickers { flex-direction: row; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding-top: 10px; }
+.dp-chip {
+  position: relative; display: flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; height: 28px; padding: 0 9px 0 7px;
+  border-radius: 8px; background: var(--dp-round); font-size: 12px; line-height: 16px; white-space: nowrap; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
+}
+.dp-chip .dp-pk-icon { width: 14px; height: 14px; }
+.dp-chip-label { color: var(--dp-muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.dp-chip-value { font-weight: var(--homey-font-weight-medium, 500); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.dp-chip::after { content: '▾'; color: var(--dp-muted); font-size: 10px; }
+.dp-chip select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; appearance: none; border: 0; }
+.dp-chip:focus-within { box-shadow: 0 0 0 2px var(--dp-accent); }
+.dp-chip .dp-tick { position: absolute; top: -6px; right: -6px; width: 16px; height: 16px; }
+.dp-chip.dp-hidden > :not(.dp-tick) { opacity: .35; }
+.dp-choosing .dp-chip select { pointer-events: none; }
+
+/*
  * Browsers without color-mix() (Safari before 16.2, so iPadOS 15; issue #31): the circles, lines, tints and fields
  * were invalid there. Plain colours of about the same weight; newer browsers never read this block.
  */

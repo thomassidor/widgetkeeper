@@ -2,7 +2,8 @@
  * Device Panel: one device as its sheet in Homey's app has it. The device's icon, name and a state line (a vacuum's
  * state, the charging state, the battery) on top; a round button for each of its settable on/off and button
  * capabilities, the quick action first; with `showPickers` its lists (a vacuum's suction power, cleaning mode) below;
- * with `showAlarms` the alarms that are on along the bottom. With `chooseButtons` every button and list is drawn and a
+ * with `showAlarms` the alarms that are on along the bottom. `layout: 'compact'`: the name and state on one line (an alarm
+ * that's on at its start), the buttons as icon-only squares across the width, up to six per row, the lists as chips. With `chooseButtons` every button and list is drawn and a
  * tap shows or hides it, kept with the tile names (`hide:<deviceId>:<capabilityId>` → `1`), so shared as they are. A button only flashes when pressed (many drivers' values
  * don't say what the device is doing); an on/off is lit while on. Plain browser JS (served as-is).
  */
@@ -13,6 +14,7 @@
   const HIDE = 'hide:'; // a hidden button's or list's tile-name key: `hide:<deviceId>:<capabilityId>`
   const FLASH_MS = 700; // how long a pressed button is lit
   const SEGMENTS_MAX = 3; // a list with up to this many choices is a segmented control; a longer one opens a list
+  const COMPACT_MAX = 6; // compact: the most buttons in a row
 
   const DEFAULT_STRINGS = {
     selectDevices: 'Select a device in the widget settings.',
@@ -40,7 +42,7 @@
   /**
    * @param {HTMLElement} root
    * @param {{ t?: (key: string, tokens?: object) => string, renameTiles?: boolean,
-   *   onRename?: (key: string, name: string) => Promise<any>, chooseButtons?: boolean, showPickers?: boolean, showAlarms?: boolean, columns?: string,
+   *   onRename?: (key: string, name: string) => Promise<any>, chooseButtons?: boolean, showPickers?: boolean, showAlarms?: boolean, layout?: string, columns?: string,
    *   color?: string, colorStyle?: string, onSet?: (deviceId: string, capabilityId: string, value: unknown) => Promise<any>,
    *   onHaptic?: () => void, onHeight?: (h: number) => void }} opts
    */
@@ -48,6 +50,7 @@
     const t = window.WidgetkeeperKit.translator('devicepanel', DEFAULT_STRINGS, opts);
     const showPickers = opts.showPickers === true;
     const showAlarms = opts.showAlarms !== false;
+    const compact = opts.layout === 'compact';
 
     let device = null; // { id, name, icon, quickAction, actions, pickers, status, alarms, offline? } | { id, missing }
     const flashing = new Map(); // capabilityId → until
@@ -75,6 +78,7 @@
     root.classList.add('dp');
     root.classList.toggle('renaming', typed.renaming);
     root.classList.toggle('dp-choosing', choosing);
+    root.classList.toggle('dp-compact', compact);
     root.dataset.columns = ['3', '5'].includes(String(opts.columns)) ? String(opts.columns) : '4';
     applyColors(root, { style: opts.colorStyle, color: opts.color, fallback: 'blue' });
     const body = el('div', { class: 'dp-body' }, root);
@@ -176,13 +180,27 @@
       const text = el('div', { class: 'dp-text' }, head);
       el('div', { class: 'dp-name', dir: 'auto', text: nameOf(d) }, text);
       const state = d.offline ? t('unavailable') : stateText(d);
-      if (state) el('div', { class: `dp-state${d.offline ? ' warn' : ''}`, dir: 'auto', text: state }, text);
+      // Compact: the alarms that are on lead the state line, in orange, instead of a line of their own.
+      const alarm = compact ? alarmText(d) : '';
+      if (state || alarm) {
+        const line = el('div', { class: `dp-state${d.offline ? ' warn' : ''}`, dir: 'auto' }, text);
+        if (alarm) el('span', { class: 'dp-state-alarm', role: 'status', text: alarm }, line);
+        if (alarm && state) line.append(' · ');
+        if (state) line.append(state);
+      }
+    }
+
+    /** The alarms that are on, joined; empty without Show alarms. */
+    function alarmText(d) {
+      if (!showAlarms) return '';
+      return d.alarms.filter(a => a.value === true).map(a => capital(alarmTitle(a.title))).join(' · ');
     }
 
     function buttons(card, d) {
       const actions = shownActions(d);
       if (!actions.length) return;
       const grid = el('div', { class: 'dp-btns' }, card);
+      if (compact) grid.style.setProperty('--dp-n', String(Math.min(actions.length, COMPACT_MAX)));
       for (const a of actions) {
         const on = a.toggle && optimistic.shown(d, a.id) === true;
         const lit = !a.toggle && (flashing.get(a.id) || 0) > Date.now();
@@ -193,6 +211,7 @@
           'aria-label': a.toggle ? `${label}: ${t(on ? 'on' : 'off')}` : label,
         }, grid);
         if (a.toggle) node.setAttribute('aria-pressed', String(on));
+        if (compact) node.title = label; // no name under the icon: a mouse's hover shows it
         if (choosing) chooseMark(node, a);
         const o = el('span', { class: 'dp-o' }, node);
         const glyph = el('span', { class: 'dp-glyph' }, o);
@@ -206,6 +225,7 @@
       const shown = shownPickers(d);
       if (!shown.length) return;
       const list = el('div', { class: 'dp-pickers' }, card);
+      if (compact) { chips(list, d, shown); return; }
       for (const p of shown) {
         const row = el('div', { class: 'dp-pk', 'data-cap': p.id }, list);
         if (choosing) {
@@ -233,23 +253,48 @@
           const chosen = p.values.find(c => c.id === current);
           const sel = el('label', { class: 'dp-sel' }, row);
           el('span', { class: 'dp-sel-text', dir: 'auto', text: chosen ? capital(chosen.title) : '–' }, sel);
-          const select = el('select', { 'aria-label': label }, sel);
-          if (!chosen) el('option', { value: '', text: '–' }, select);
-          for (const c of p.values) el('option', { value: c.id, text: capital(c.title) }, select);
-          select.value = chosen ? chosen.id : '';
-          if (choosing) select.disabled = true;
-          select.addEventListener('change', () => {
-            if (select.value && select.value !== current) { send(sel, p.id, select.value, true); render(); }
-          });
+          listSelect(sel, d, p, current);
         }
       }
     }
 
+    /** A hidden native select over `field`: a tap opens the system's own list of the choices. */
+    function listSelect(field, d, p, current) {
+      const chosen = p.values.find(c => c.id === current);
+      const select = el('select', { 'aria-label': labelOf(p) }, field);
+      if (!chosen) el('option', { value: '', text: '–' }, select);
+      for (const c of p.values) el('option', { value: c.id, text: capital(c.title) }, select);
+      select.value = chosen ? chosen.id : '';
+      if (choosing) select.disabled = true;
+      select.addEventListener('change', () => {
+        if (select.value && select.value !== current) { send(field, p.id, select.value, true); render(); }
+      });
+    }
+
+    /** Compact: each list a chip with its icon, name and choice, which opens the list (however few its choices). */
+    function chips(list, d, shown) {
+      for (const p of shown) {
+        const current = optimistic.shown(d, p.id) == null ? null : String(optimistic.shown(d, p.id));
+        const chosen = p.values.find(c => c.id === current);
+        const chip = el('label', { class: 'dp-chip', 'data-cap': p.id }, list);
+        if (choosing) {
+          chip.setAttribute('role', 'button');
+          chip.setAttribute('tabindex', '0');
+          chip.setAttribute('aria-label', capital(p.title));
+          chooseMark(chip, p);
+          onTap(chip, () => toggleHidden(p), { guard: touches });
+        }
+        const icon = el('span', { class: 'dp-pk-icon' }, chip);
+        setMask(icon, p.icon || PICKER_GLYPH, '--dp-mask');
+        el('span', { class: 'dp-chip-label', dir: 'auto', text: labelOf(p) }, chip);
+        el('span', { class: 'dp-chip-value', dir: 'auto', text: chosen ? capital(chosen.title) : '–' }, chip);
+        listSelect(chip, d, p, current);
+      }
+    }
+
     function alarms(card, d) {
-      if (!showAlarms) return;
-      const on = d.alarms.filter(a => a.value === true);
-      if (!on.length) return;
-      el('div', { class: 'dp-warn', dir: 'auto', role: 'status', text: on.map(a => capital(alarmTitle(a.title))).join(' · ') }, card);
+      const text = compact ? '' : alarmText(d);
+      if (text) el('div', { class: 'dp-warn', dir: 'auto', role: 'status', text }, card);
     }
 
     /** Rename tiles: a field for the device, each button and each list shown. */
