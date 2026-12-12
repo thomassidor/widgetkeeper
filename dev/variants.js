@@ -414,6 +414,11 @@
       createAdaptiveWidget(el, { count: s.count, ...o, now: () => s.now }).setState(s.answer(scene));
     },
     // A made-up house's batteries, as dev/battery-preview.html's: Batteries has no README screenshot.
+    // The made-up house's calendars (dev/mock-calendar.js): Calendar has no README screenshot. Month with titles needs
+    // two columns, wider than these images, so it has no Look (dev/calendar-preview.html draws it).
+    calendar: (el, o = {}) => {
+      createCalendarWidget(el, { feeds: window.mockCalendar.FEEDS, ...o }).setState(window.mockCalendar.answer());
+    },
     // A made-up robot vacuum and TV (dev/mock-devicepanel.js): Device Panel has no README screenshot.
     devicepanel: (el, { scene, ...o } = {}) => {
       const M = window.mockDevicePanel;

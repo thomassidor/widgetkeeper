@@ -42,7 +42,8 @@
     "whats-next": "node scripts/render-whats-next.mjs"
   },
   "dependencies": {
-    "homey-api": "^3.21.2"
+    "homey-api": "^3.21.2",
+    "ical.js": "2.2.1"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.8",

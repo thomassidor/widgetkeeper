@@ -25,6 +25,11 @@ Quick actions that pick themselves: the devices you use around this time of day,
 <a href="docs/widgets/battery.md"><b>Batteries</b></a><br>
 Every picked device's battery in one tile, lowest first, yellow and red when it's time for a new one<br clear="left"></p>
 
+<a name="calendar"></a>
+<p><a href="docs/widgets/calendar.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/previews/calendar-dark.png"><img src="docs/previews/calendar-light.png" alt="" width="120" align="left"></picture></a>
+<a href="docs/widgets/calendar.md"><b>Calendar</b></a><br>
+Up to five iCal calendars in their own colours, as a month, a week, a list or what's next, with Flow cards for when an event starts<br clear="left"></p>
+
 <a name="cameras"></a>
 <p><a href="docs/widgets/cameras.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/previews/cameras-dark.png"><img src="docs/previews/cameras-light.png" alt="" width="120" align="left"></picture></a>
 <a href="docs/widgets/cameras.md"><b>Cameras</b></a><br>

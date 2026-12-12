@@ -2021,7 +2021,7 @@
     varpresets: 'mountVarPresetsWidget', flows: 'mountFlowsWidget', price: 'mountPriceWidget',
     timers: 'mountTimersWidget', locks: 'mountLocksWidget', curtains: 'mountCurtainsWidget', media: 'mountMediaWidget',
     clock: 'mountClockWidget', textline: 'mountTextLineWidget', dayssince: 'mountDaysSinceWidget',
-    lightrooms: 'mountLightRoomsWidget', valueboard: 'mountValueBoardWidget', battery: 'mountBatteryWidget', devicepanel: 'mountDevicePanelWidget', adaptive: 'mountAdaptiveWidget',
+    lightrooms: 'mountLightRoomsWidget', valueboard: 'mountValueBoardWidget', battery: 'mountBatteryWidget', devicepanel: 'mountDevicePanelWidget', calendar: 'mountCalendarWidget', adaptive: 'mountAdaptiveWidget',
     keypad: 'mountKeypadWidget', webpage: 'mountWebPageWidget', shortcuts: 'mountShortcutsWidget',
   };
 

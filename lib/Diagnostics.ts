@@ -55,6 +55,7 @@ export default class Diagnostics {
       tileShadow: tileShadowOf(this.homey),
       electricity: await (this.homey.app as any)?.electricity?.describe?.().catch((err: unknown) => String(err)) ?? null,
       weather: (this.homey.app as any)?.weather?.describe?.() ?? null,
+      calendar: (this.homey.app as any)?.calendar?.describe?.() ?? null,
       pollen: (this.homey.app as any)?.pollen?.describe?.() ?? null,
       heatmap: (this.homey.app as any)?.heatmap?.describe?.() ?? null,
       adaptive: (this.homey.app as any)?.adaptive?.describe?.() ?? null,

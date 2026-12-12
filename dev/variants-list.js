@@ -264,6 +264,17 @@
       v('three', 'Three per row, no alarms', { columns: '3', showAlarms: false }),
       v('choose', 'Choose buttons: a tick on each one shown', { chooseButtons: true, showPickers: true }),
       v('offline', 'The device unavailable', OFFLINE)],
+    calendar: [
+      v('default', 'Month, today\'s events below', {}),
+      LIGHT, VIVID,
+      v('weeks', 'Week numbers', { weekNumbers: true }),
+      v('week', 'Week, the day picked below', { view: 'week' }),
+      v('list', 'List, a heading per day', { view: 'list' }),
+      v('list-date', 'Light · List, the date beside, past hidden', { view: 'list', listStyle: 'date', hidePast: true }, true),
+      v('list-short', 'List, three days ahead, no places', { view: 'list', days: '3', showLocation: false }),
+      v('next', 'Up next', { view: 'next' }),
+      v('detail', 'An event\'s details', { view: 'list' }, false, '.cl-ev.now'),
+      v('sunday', 'Week from Sunday, with its number', { view: 'week', weekStart: 'sunday', weekNumbers: true })],
     battery: [
       v('default', 'Lowest first', {}),
       LIGHT, VIVID,

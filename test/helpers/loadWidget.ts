@@ -54,7 +54,7 @@ export function loadMount(name: WidgetName): any {
   return loadScript(name, 'mount.js');
 }
 
-export type WidgetName = 'electricity' | 'thermostat' | 'quickactions' | 'adaptive' | 'groupaction' | 'sensoralarms' | 'sensordots' | 'roomhealth' | 'valuematrix' | 'valueboard' | 'battery' | 'devicepanel' | 'weather' | 'heatmap'
+export type WidgetName = 'electricity' | 'thermostat' | 'quickactions' | 'adaptive' | 'groupaction' | 'sensoralarms' | 'sensordots' | 'roomhealth' | 'valuematrix' | 'valueboard' | 'battery' | 'devicepanel' | 'calendar' | 'weather' | 'heatmap'
   | 'cameras' | 'values' | 'combined' | 'flowtiles' | 'lights' | 'lightrooms' | 'sparklines' | 'charts' | 'totals' | 'scatter' | 'typicalday' | 'dailyrange' | 'compare' | 'timeline' | 'stacked' | 'lines' | 'gauge' | 'variables' | 'varpresets' | 'flows' | 'price' | 'timers' | 'locks' | 'curtains' | 'media' | 'clock'
   | 'spacer' | 'textline' | 'dayssince' | 'stack' | 'shortcuts' | 'webpage' | 'pollen' | 'popups' | 'keypad' | 'custom';
 

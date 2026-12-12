@@ -6,7 +6,7 @@
 <title>Widget Previews</title>
 <!--
   Source for the widget preview PNGs (from the "Widget Previews" Claude Design project).
-  Without a query it shows them all on a canvas; `?p=elec-dark|elec-light|thermo-dark|thermo-light|qa-dark|qa-light|ga-dark|ga-light|dp-dark|dp-light|sa-dark|sa-light|sd-dark|sd-light|rh-dark|rh-light|weather-dark|weather-light|hm-dark|hm-light|cam-dark|cam-light|val-dark|val-light|cv-dark|cv-light|ft-dark|ft-light|lc-dark|lc-light|lr-dark|lr-light|spark-dark|spark-light|chart-dark|chart-light|var-dark|var-light|vp-dark|vp-light|sd-dark|sd-light|fb-dark|fb-light|pb-dark|pb-light|tm-dark|tm-light|lk-dark|lk-light|ct-dark|ct-light|mw-dark|mw-light|sk-dark|sk-light|ck-dark|ck-light|sp-dark|sp-light|tl-dark|tl-light|ds-dark|ds-light|sc-dark|sc-light|wp-dark|wp-light|pw-dark|pw-light|pu-dark|pu-light|kp-dark|kp-light|tt-dark|tt-light|xy-dark|xy-light|td-dark|td-light|dr-dark|dr-light|cp-dark|cp-light|tln-dark|tln-light|stk-dark|stk-light|lns-dark|lns-light|gg-dark|gg-light|wb-dark|wb-light`
+  Without a query it shows them all on a canvas; `?p=elec-dark|elec-light|thermo-dark|thermo-light|qa-dark|qa-light|ga-dark|ga-light|dp-dark|dp-light|cal-dark|cal-light|sa-dark|sa-light|sd-dark|sd-light|rh-dark|rh-light|weather-dark|weather-light|hm-dark|hm-light|cam-dark|cam-light|val-dark|val-light|cv-dark|cv-light|ft-dark|ft-light|lc-dark|lc-light|lr-dark|lr-light|spark-dark|spark-light|chart-dark|chart-light|var-dark|var-light|vp-dark|vp-light|sd-dark|sd-light|fb-dark|fb-light|pb-dark|pb-light|tm-dark|tm-light|lk-dark|lk-light|ct-dark|ct-light|mw-dark|mw-light|sk-dark|sk-light|ck-dark|ck-light|sp-dark|sp-light|tl-dark|tl-light|ds-dark|ds-light|sc-dark|sc-light|wp-dark|wp-light|pw-dark|pw-light|pu-dark|pu-light|kp-dark|kp-light|tt-dark|tt-light|xy-dark|xy-light|td-dark|td-light|dr-dark|dr-light|cp-dark|cp-light|tln-dark|tln-light|stk-dark|stk-light|lns-dark|lns-light|gg-dark|gg-light|wb-dark|wb-light`
   renders that one 1024×1024 frame alone on a transparent page, for scripts/render-previews.mjs.
 -->
 <style>
@@ -622,6 +622,34 @@ function devicePanel(t, theme) {
     <div style="margin-top:36px;padding-top:34px;border-top:3px solid ${line};display:flex;flex-direction:column;gap:26px">${row(220, 1)}${row(260, 0)}</div>
     <div style="margin-top:32px;padding-top:30px;border-top:3px solid ${line};display:flex;align-items:center;gap:20px">
       ${pill(36, 32, ORANGE, 'border-radius:6px')}${pill(260, 28, ORANGE)}</div>
+  </div>`;
+}
+
+// Calendar: one card, the month's name and arrows, a 7×5 grid of day numbers with a dot per calendar (today filled
+// blue), then the picked day's events: an all-day chip and three rows with a coloured bar, the one on now tinted.
+function calendar(t, theme) {
+  const dark = theme === 'dark';
+  const card = dark ? '#181920' : '#FFFFFF';
+  const rim = dark ? ',inset 0 3px 0 rgba(255,255,255,.05),inset 0 0 0 3px rgba(255,255,255,.03)' : '';
+  const shadow = dark ? '0 12px 40px rgba(0,0,0,.45)' : '0 12px 40px rgba(17,18,23,.12)';
+  const line = dark ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.08)';
+  const PURPLE = '#A66BFF', GREEN = '#71D51B', PINK = '#F06AB0';
+  const dots = [[BLUE], [], [ORANGE], [BLUE, PURPLE], [], [GREEN], [ORANGE, BLUE, PURPLE], [BLUE], [], [PINK], [ORANGE], [PURPLE], [GREEN, BLUE], [],
+    [BLUE], [ORANGE], [], [PURPLE, ORANGE], [BLUE], [GREEN], [], [ORANGE], [BLUE], [PINK], [], [PURPLE], [GREEN], [BLUE], [], [ORANGE], [BLUE], [], [GREEN], [PURPLE], []];
+  const day = (i) => `<div style="display:flex;flex-direction:column;align-items:center;gap:8px;height:84px">
+      <div style="width:54px;height:54px;border-radius:50%;${i === 9 ? `background:${BLUE}` : ''};display:grid;place-items:center">${pill(i === 9 ? 0 : 26, 20, t.fg, `opacity:${i % 7 > 4 ? .35 : .6}`)}</div>
+      <div style="display:flex;gap:6px">${dots[i].map(c => `<div style="width:10px;height:10px;border-radius:50%;background:${c}"></div>`).join('')}</div></div>`;
+  const row = (c, w, now) => `<div style="display:flex;gap:22px;align-items:stretch;padding:12px 14px;border-radius:16px;${now ? `background:${c}26` : ''}">
+      <div style="width:7px;border-radius:4px;background:${c}"></div>
+      <div style="display:flex;flex-direction:column;gap:10px;width:90px">${pill(80, 24, t.fg, 'opacity:.8')}${pill(60, 18, t.fg, 'opacity:.35')}</div>
+      <div style="display:flex;flex-direction:column;gap:10px">${pill(w, 24, t.fg)}${pill(w * .6, 18, now ? c : t.fg, now ? '' : 'opacity:.35')}</div></div>`;
+  return `<div style="width:880px;box-sizing:border-box;border-radius:44px;background:${card};box-shadow:${shadow}${rim};padding:40px 36px 32px">
+    <div style="display:flex;align-items:center;gap:24px;margin:0 8px 26px">${pill(230, 34, t.fg)}${pill(100, 28, t.fg, 'opacity:.4')}<div style="flex:1"></div>
+      ${pill(22, 22, t.fg, 'opacity:.4;border-radius:4px')}${pill(22, 22, t.fg, 'opacity:.4;border-radius:4px')}</div>
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);row-gap:6px">${dots.map((_, i) => day(i)).join('')}</div>
+    <div style="margin-top:20px;padding-top:26px;border-top:3px solid ${line};display:flex;flex-direction:column;gap:8px">
+      <div style="margin:0 0 6px 6px">${pill(200, 36, GREEN + '40', 'border-radius:10px')}</div>
+      ${row(PURPLE, 230)}${row(ORANGE, 300, true)}${row(BLUE, 190)}</div>
   </div>`;
 }
 
@@ -1457,6 +1485,8 @@ const PREVIEWS = [
   { id: 'ad-light',     label: '1f⁗ · Adaptive Shortcuts — preview-light.png', theme: 'light', render: adaptive },
   { id: 'dp-dark',      label: '1f⁗′ · Device Panel — preview-dark.png',  theme: 'dark',  render: devicePanel },
   { id: 'dp-light',     label: '1f⁗″ · Device Panel — preview-light.png', theme: 'light', render: devicePanel },
+  { id: 'cal-dark',     label: '1f⁗‴ · Calendar — preview-dark.png',   theme: 'dark',  render: calendar },
+  { id: 'cal-light',    label: '1f⁗⁗ · Calendar — preview-light.png',  theme: 'light', render: calendar },
   { id: 'sa-dark',      label: '1i · Sensor Alarms — preview-dark.png',          theme: 'dark',  render: sensorAlarms },
   { id: 'sa-light',     label: '1j · Sensor Alarms — preview-light.png',         theme: 'light', render: sensorAlarms },
   { id: 'sd-dark',      label: '1w · Activity Dots — preview-dark.png',            theme: 'dark',  render: sensorDots },

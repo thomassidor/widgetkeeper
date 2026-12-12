@@ -19,7 +19,7 @@
       ['groupValues', ['battery', 'combined', 'sparklines', 'valueboard', 'valuematrix', 'values']],
       ['groupCharts', ['charts', 'compare', 'dailyrange', 'gauge', 'heatmap', 'lines', 'scatter', 'stacked', 'timeline', 'totals', 'typicalday']],
       ['groupFlows', ['flows', 'flowtiles', 'popups', 'variables', 'varpresets']],
-      ['groupTime', ['clock', 'dayssince', 'textline', 'timers']],
+      ['groupTime', ['calendar', 'clock', 'dayssince', 'textline', 'timers']],
       ['groupLayout', ['shortcuts', 'spacer', 'stack', 'webpage']],
       // The Widget Builder's designs, each its own entry (`designItems()` below), not the bare widget.
       ['groupBuilder', ['custom']],

@@ -36,6 +36,7 @@ const SHOWN_SETTINGS: Record<string, string[]> = {
   adaptive: ['count', 'tileStyle', 'details', 'color'],
   battery: ['columns', 'yellowBelow', 'redBelow', 'greenWhenFine', 'fillLevel'],
   devicepanel: ['chooseButtons', 'showPickers', 'showAlarms', 'columns'],
+  calendar: ['view', 'listStyle', 'weekNumbers', 'weekStart', 'days', 'hidePast', 'showLocation'],
   cameras: ['layout', 'showNames'],
   charts: ['overlay', 'sharedScale', 'plotHeight', 'legend', 'showHeader', 'style', 'span', 'smooth'],
   clock: ['showWeather'],

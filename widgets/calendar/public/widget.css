@@ -1,0 +1,161 @@
+/*
+ * Colours map to Homey widget tokens (https://apps.developer.homey.app/the-basics/widgets/styling).
+ * The fallbacks are the dark-theme values, used outside Homey (dev/calendar-preview.html).
+ */
+.cl {
+  --cl-card: var(--homey-background-color, #FFFFFF);
+  --cl-text: var(--homey-text-color, #EDEEF0);
+  --cl-muted: var(--homey-text-color-light, #9C9DA5);
+  --cl-faint: color-mix(in srgb, var(--cl-muted) 55%, transparent);
+  --cl-accent: var(--wk-blue-bright); /* today */
+  --cl-round: color-mix(in srgb, var(--cl-text) 7%, var(--cl-card)); /* a pressed button */
+  --cl-line: color-mix(in srgb, var(--cl-text) 8%, transparent);
+  --cl-danger: var(--homey-color-orange, #C25E00);
+  --cl-fs-small: var(--homey-font-size-small, 14px);
+  --cl-medium: var(--homey-font-weight-medium, 500);
+  --cl-bold: var(--homey-font-weight-bold, 700);
+  --cl-radius: 14px;
+}
+/* Dark mode: the card as a native device tile. */
+.homey-dark-mode .cl, .cl.homey-dark-mode {
+  --cl-card: var(--wk-surface, #181920); --cl-round: #2B2C36; --cl-line: rgb(255 255 255 / .07);
+  --cl-danger: var(--homey-color-orange, #F07A1F);
+}
+
+/* On html, so a font Homey's widget stylesheet sets on body wins; this is the fallback outside Homey. */
+html { font-family: Roboto, -apple-system, system-ui, sans-serif; }
+html, body { margin: 0; }
+/* The widget is transparent: until the SDK adds .homey-dark-mode (~1 s in) Homey's light background would show. */
+html, body { background: transparent !important; }
+
+.cl { display: flex; flex-direction: column; gap: var(--homey-su-2, 8px); min-width: 0; color: var(--cl-text); font-size: var(--cl-fs-small); line-height: 18px; }
+.cl * { box-sizing: border-box; }
+.cl [dir="auto"] { text-align: left; }
+.cl button { font: inherit; color: inherit; appearance: none; border: 0; margin: 0; padding: 0; background: none; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; }
+
+.cl-card { position: relative; border-radius: var(--cl-radius); background: var(--cl-card); padding: 12px; min-width: 0; }
+/* The native tiles' 1px rim, brightest along the top. */
+.homey-dark-mode .cl-card::after, .cl.homey-dark-mode .cl-card::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .05), inset 0 0 0 1px rgb(255 255 255 / .03);
+}
+
+/* The header: the month (or week) and its year (or days), Today away from today, the arrows. */
+.cl-head { display: flex; align-items: center; gap: 2px; margin: 0 0 8px 2px; min-width: 0; }
+.cl-title { flex: 1 1 auto; min-width: 0; font-weight: var(--cl-bold); font-size: var(--homey-font-size-default, 17px); line-height: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cl-sub { font-weight: 400; color: var(--cl-muted); font-size: var(--cl-fs-small); margin-left: 6px; }
+.cl-arrow { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; color: var(--cl-muted); flex-shrink: 0; }
+.cl-arrow svg { width: 20px; height: 20px; fill: currentColor; }
+.cl-arrow:active, .cl-today:active { background: var(--cl-round); }
+.cl-today { height: 30px; padding: 0 9px !important; border-radius: 8px; font-size: 12px !important; color: var(--cl-accent) !important; font-weight: var(--cl-medium) !important; flex-shrink: 0; }
+
+/* Month: the weekday letters, then a cell per day with a dot per feed. */
+.cl-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 2px; }
+.cl-grid.weeks { grid-template-columns: 20px repeat(7, minmax(0, 1fr)); }
+.cl-dn { font-size: 12px; line-height: 16px; color: var(--cl-muted); text-align: center; padding-bottom: 4px; white-space: nowrap; overflow: hidden; }
+.cl-wn { font-size: 10px; line-height: 38px; color: var(--cl-faint); text-align: center; }
+.cl-day { height: 40px; display: flex !important; flex-direction: column; align-items: center; padding-top: 3px !important; border-radius: 10px; min-width: 0; }
+.cl-num { width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 50%; }
+.cl-day.out .cl-num { color: var(--cl-faint); }
+.cl-day.weekend .cl-num { color: var(--cl-muted); }
+.cl-day.today .cl-num { background: var(--cl-accent); color: #FFFFFF; font-weight: var(--cl-bold); }
+.cl-day.picked:not(.today) .cl-num { box-shadow: inset 0 0 0 1.5px var(--cl-accent); }
+.cl-dots { display: flex; gap: 3px; height: 5px; margin-top: 2px; }
+.cl-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--wk-c); }
+.cl-day.past .cl-dots i { opacity: .45; }
+
+/* Week: the days in a strip, each with its weekday letter. */
+.cl-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.cl-strip .cl-day { height: 58px; padding-top: 2px !important; }
+.cl-wd { font-size: 11px; line-height: 14px; color: var(--cl-muted); }
+
+/* The picked day, below the grid or the strip. */
+.cl-dayblock { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--cl-line); }
+.cl-dayhead { font-size: 12px; line-height: 16px; color: var(--cl-muted); font-weight: var(--cl-medium); margin: 0 2px 6px; text-transform: uppercase; letter-spacing: .03em; }
+.cl-none { color: var(--cl-muted); padding: 6px 2px; }
+
+/* An event: its feed's bar, the start over the end, the title over the location. */
+.cl-ev { display: flex !important; gap: 10px; align-items: stretch; padding: 5px 2px !important; min-width: 0; width: 100%; border-radius: 8px; }
+.cl-ev:active, .cl-chip:active, .cl-lead:active, .cl-w:active { filter: brightness(.92); }
+.cl-bar { width: 3px; border-radius: 2px; background: var(--wk-c); flex-shrink: 0; }
+.cl-tm { width: 44px; flex-shrink: 0; font-variant-numeric: tabular-nums; display: flex; flex-direction: column; }
+.cl-tm b { font-weight: var(--cl-medium); white-space: nowrap; }
+.cl-tm span { color: var(--cl-muted); font-size: 12px; line-height: 16px; white-space: nowrap; }
+.cl-tm.wide { width: 76px; color: var(--cl-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.cl-tx { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; }
+.cl-ti { font-weight: var(--cl-medium); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cl-lo { color: var(--cl-muted); font-size: 12px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cl-ev.done, .cl-chip.done { opacity: .5; }
+.cl-ev.now { background: color-mix(in srgb, var(--wk-c-bright) 14%, transparent); padding: 6px 8px 6px 2px !important; margin: 2px 0; }
+.cl-ev.now .cl-lo.left { color: var(--wk-c-bright); font-weight: var(--cl-medium); }
+.homey-dark-mode .cl-ev.now .cl-lo.left, .cl.homey-dark-mode .cl-ev.now .cl-lo.left { color: color-mix(in oklab, var(--wk-c-bright) 72%, #FFFFFF); }
+.cl-prog { display: block; height: 3px; border-radius: 2px; background: var(--cl-line); margin-top: 5px; overflow: hidden; }
+.cl-prog i { display: block; height: 100%; background: var(--wk-c-bright); }
+
+/* All-day events as chips: the colour mixed into the card in Muted, solid in Vivid. */
+.cl-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 4px; }
+.cl-chip { font-size: 12px !important; line-height: 16px !important; padding: 3px 8px !important; border-radius: 6px; font-weight: var(--cl-medium) !important; background: color-mix(in srgb, var(--wk-c) 22%, var(--cl-card)) !important; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wk-deep .cl-chip { background: var(--wk-c) !important; color: var(--wk-on) !important; }
+
+/* List: a group per day, with a heading or the date beside it. */
+.cl-group + .cl-group { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--cl-line); }
+.cl-gh { display: flex; align-items: baseline; gap: 6px; margin: 0 2px 4px; }
+.cl-gh span { color: var(--cl-muted); font-size: 12px; }
+.cl-group.side { display: flex; gap: 10px; }
+.cl-big { width: 42px; flex-shrink: 0; text-align: center; display: flex; flex-direction: column; padding-top: 2px; }
+.cl-big-wd { font-size: 12px; line-height: 16px; color: var(--cl-muted); text-transform: uppercase; }
+.cl-big-d { font-size: 24px; line-height: 30px; font-weight: var(--cl-bold); }
+.cl-big.today .cl-big-wd, .cl-big.today .cl-big-d { color: var(--cl-accent); }
+.cl-rest { flex: 1 1 auto; min-width: 0; }
+.cl-group.side .cl-tm { width: 40px; }
+
+/* Up next: the current or next event large, then two more. */
+.cl-lead { display: flex !important; gap: 12px; align-items: stretch; width: 100%; min-width: 0; }
+.cl-lead .cl-bar { width: 4px; }
+.cl-when { font-size: 12px; line-height: 16px; color: var(--wk-c-bright); font-weight: var(--cl-bold); text-transform: uppercase; letter-spacing: .03em; }
+.homey-dark-mode .cl-when, .cl.homey-dark-mode .cl-when { color: color-mix(in oklab, var(--wk-c-bright) 72%, #FFFFFF); }
+.cl-lead-ti { font-size: var(--homey-font-size-large, 20px); line-height: 26px; font-weight: var(--cl-medium); margin: 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cl-lead .cl-lo { font-size: var(--cl-fs-small); line-height: 18px; }
+.cl-then { margin-top: 10px; padding-top: 6px; border-top: 1px solid var(--cl-line); }
+.cl-ev.compact { align-items: center; }
+.cl-ev.compact .cl-bar { align-self: stretch; }
+
+/* Month with titles: a wall calendar, each cell its events. */
+.cl-wall { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--cl-line); }
+.cl-wall .cl-dn { padding: 4px 0; border-bottom: 1px solid var(--cl-line); }
+.cl-cell { min-height: 76px; border-bottom: 1px solid var(--cl-line); border-right: 1px solid var(--cl-line); padding: 2px 3px 4px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cl-cell:nth-child(7n) { border-right: 0; }
+.cl-cell .cl-num { width: 22px; height: 22px; line-height: 22px; font-size: 12px; margin: 1px 0 1px 1px; }
+.cl-cell.out .cl-num { color: var(--cl-faint); }
+.cl-cell.today .cl-num { background: var(--cl-accent); color: #FFFFFF; font-weight: var(--cl-bold); }
+.cl-w { display: block !important; font-size: 11px !important; line-height: 16px !important; border-radius: 4px; padding: 0 4px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: color-mix(in srgb, var(--wk-c) 25%, var(--cl-card)) !important; min-width: 0; }
+.wk-deep .cl-w:not(.timed) { background: var(--wk-c) !important; color: var(--wk-on) !important; }
+.cl-w.timed { background: none !important; padding-left: 9px !important; position: relative; }
+.cl-w.timed::before { content: ''; position: absolute; left: 1px; top: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--wk-c); }
+.cl-w.span { border-radius: 0; margin: 0 -4px; padding-left: 6px !important; }
+.cl-w.span.first { border-radius: 4px 0 0 4px; margin-left: 0; padding-left: 4px !important; }
+.cl-w.span.cont { color: transparent !important; }
+.cl-more { font-size: 11px; line-height: 14px; color: var(--cl-muted); padding-left: 3px; }
+.cl-cell.out .cl-w { opacity: .5; }
+
+/* An event's details. */
+.cl-back { color: var(--cl-accent) !important; font-weight: var(--cl-medium) !important; padding: 4px 2px !important; margin-bottom: 6px !important; }
+.cl-detail { padding: 0 2px; display: flex; flex-direction: column; gap: 6px; border-left: 3px solid var(--wk-c); padding-left: 10px; }
+.cl-d-ti { font-size: var(--homey-font-size-large, 20px); line-height: 26px; font-weight: var(--cl-medium); overflow-wrap: anywhere; }
+.cl-d-when, .cl-d-lo { color: var(--cl-muted); }
+.cl-d-cal { display: flex; align-items: center; gap: 6px; color: var(--cl-muted); font-size: 12px; }
+.cl-d-cal i { width: 8px; height: 8px; border-radius: 50%; background: var(--wk-c); flex-shrink: 0; }
+.cl-d-desc { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; line-height: 18px; max-height: 240px; overflow: auto; margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--cl-line); }
+.cl-link { color: var(--cl-accent); }
+
+.cl-message { color: var(--cl-muted); padding: 0 4px; }
+.cl-message.error { color: var(--cl-danger); }
+
+/* Safari before 16.2 (issue #31): no color-mix(), so plain colours. */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .cl { --cl-round: #EDEDF3; --cl-line: rgb(0 0 0 / .07); --cl-faint: #B4B5BD; }
+  .homey-dark-mode .cl, .cl.homey-dark-mode { --cl-round: #2B2C36; --cl-line: rgb(255 255 255 / .07); --cl-faint: #5E5F68; }
+  .cl-chip, .cl-w { background: var(--wk-c) !important; color: var(--wk-on) !important; }
+  .cl-ev.now { background: var(--cl-round); }
+  .cl-ev.now .cl-lo.left, .cl-when { color: var(--wk-c-bright); }
+}

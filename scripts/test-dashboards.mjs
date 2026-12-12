@@ -438,6 +438,28 @@ const BUILD = {
     ] };
   },
 
+  // Calendar: public feeds only (holidays; no one's own calendar), every view and setting, two at once, a feed that isn't
+  // a calendar and one that isn't an address, and none.
+  calendar: () => {
+    const DK = 'https://calendar.google.com/calendar/ical/en.danish%23holiday%40group.v.calendar.google.com/public/basic.ics';
+    const UK = 'webcal://www.gov.uk/bank-holidays/england-and-wales.ics';
+    const two = { feed1: DK, feed1Name: 'Danish holidays', feed2: UK, feed2Color: 'green' };
+    return { cols: 3, widgets: [
+      wide(w('calendar', 'Month with titles', { ...two, view: 'wall' })),
+      w('calendar', 'Defaults · Month · two feeds', two),
+      w('calendar', 'Month · week numbers · Sunday first', { ...two, weekNumbers: true, weekStart: 'sunday' }),
+      w('calendar', 'Week · Vivid', { ...two, view: 'week', colorStyle: 'deep' }),
+      w('calendar', 'List · 30 days · headings', { ...two, view: 'list', days: '30' }),
+      w('calendar', 'List · 14 days · date beside · past hidden · no place', { ...two, view: 'list', days: '14', listStyle: 'date', hidePast: true, showLocation: false }),
+      w('calendar', 'List · 1 day', { ...two, view: 'list', days: '1' }),
+      w('calendar', 'List · 3 days', { ...two, view: 'list', days: '3' }),
+      w('calendar', 'Up next · 7 days', { ...two, view: 'next' }),
+      w('calendar', 'Not a calendar · not an address', { feed1: 'https://example.com/', feed2: 'not an address', feed3: DK }),
+      w('calendar', 'Every colour', { feed1: DK, feed1Color: 'teal', feed2: UK, feed2Color: 'brown', feed3: DK, feed3Color: 'grey', feed4: UK, feed4Color: 'yellow', feed5: DK, feed5Color: 'indigo' }),
+      w('calendar', 'No feeds'),
+    ] };
+  },
+
   weather: () => ({ cols: 3, widgets: [
     wide(w('weather', 'Detailed · 2 rows', { density: 'detailed', rows: '2' })),
     w('weather', 'Defaults (compact, 1 row, 1 h)'),

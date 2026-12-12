@@ -76,6 +76,7 @@ const SETTINGS = {
   name: 'Hall',
   showWeather: true,
   url: 'https://example.com/',
+  feed1: 'https://example.com/family.ics',
   design: { id: 'design1', name: 'Living room' },
 };
 
