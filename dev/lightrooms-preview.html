@@ -100,7 +100,7 @@
       // ?palette=warm|dusk; ?level=max shows a room's brightest lit light; ?open=<zone id>,… opens rooms in every widget.
       const q = new URLSearchParams(location.search);
       const opened = q.get('open') ? q.get('open').split(',') : open;
-      w = createLightRoomsWidget(document.getElementById(id), { t: devT, onSet, onMood, palette: q.get('palette') || undefined, roomLevel: q.get('level') || undefined, open: opened, ...extra });
+      w = createLightRoomsWidget(document.getElementById(id), { t: devT, onSet, onMood, palette: q.get('palette') || undefined, roomLevel: q.get('level') || undefined, moodsClosed: q.has('moodsClosed'), open: opened, ...extra });
       w.setState(lights(), zoneIcons);
       w.setMoods(roomMoods);
     }

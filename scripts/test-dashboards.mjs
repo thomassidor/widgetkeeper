@@ -715,6 +715,7 @@ const BUILD = {
       w('lightrooms', 'Defaults · many rooms, Moods first', {}, many),
       w('lightrooms', 'Vivid · warm palette · bar stops at 1 %', { colorStyle: 'deep', palette: 'warm', barMin: '1' }, all.slice(0, 12)),
       w('lightrooms', 'Room brightness: brightest light · with on/off lights', { roomLevel: 'max' }, [...new Set([...all.slice(0, 12), ...onoffOnly])]),
+      w('lightrooms', 'Moods on closed rooms', { moodsClosed: true }, inMoodRooms.slice(0, 8)),
       w('lightrooms', 'Moods off · dusk palette', { showMoods: false, palette: 'dusk' }, inMoodRooms.slice(0, 8)),
       w('lightrooms', 'On/off only · deleted device', {}, [...onoffOnly, MISSING]),
       w('lightrooms', 'One light', {}, all.slice(0, 1)),

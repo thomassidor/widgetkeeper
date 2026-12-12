@@ -23,6 +23,7 @@ window.mountLightRoomsWidget = function (Homey, { root, frame }) {
     renameTiles: settings.renameTiles === true,
     onRename: (key, name) => tileNames.rename(key, name),
     showMoods,
+    moodsClosed: settings.moodsClosed === true,
     palette: settings.palette,
     barMin: settings.barMin,
     roomLevel: settings.roomLevel,

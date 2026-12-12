@@ -49,7 +49,7 @@
    * @param {{ colorStyle?: string, t?: (key: string, tokens?: object) => string,
    *   onSet?: (deviceId: string, change: {dim?: number, onoff?: boolean, temperature?: number,
    *     hue?: number, saturation?: number}) => Promise<any>,
-   *   onMood?: (moodId: string) => Promise<any>, showMoods?: boolean, palette?: string, barMin?: string,
+   *   onMood?: (moodId: string) => Promise<any>, showMoods?: boolean, moodsClosed?: boolean, palette?: string, barMin?: string,
    *   renameTiles?: boolean, onRename?: (key: string, name: string) => Promise<any>,
    *   roomLevel?: string, open?: string[], onHeight?: (h: number) => void }} opts `open`: rooms (zone ids) open from the start, for the
    *   dev pages and renders; on a dashboard every room starts closed. `renameTiles`: each room's and each light's name
@@ -266,7 +266,10 @@
         const sw = el('button', { type: 'button', class: 'lr-switch', role: 'switch' }, head);
         const bar = makeBar(node, 'lr-bar');
         const body = el('div', { class: 'lr-body' }, node);
-        const moodRow = el('div', { class: 'lr-moods' }, body);
+        // With `moodsClosed` the Moods sit above the body, so they show while the room is closed too.
+        const moodRow = el('div', { class: 'lr-moods' });
+        if (opts.moodsClosed) node.insertBefore(moodRow, body);
+        else body.prepend(moodRow);
         el('div', { class: 'lr-sep' }, body);
         const rowList = el('div', { class: 'lr-rows' }, body);
         card = { card: node, head, icon, name, state, sw, bar, body, moodRow, moodKey: '', rowList };
@@ -376,8 +379,8 @@
       card.sw.style.display = room.members.length ? '' : 'none';
       renderBar(card.bar, x, name);
 
-      // The room's Moods, while it's open (not while renaming).
-      const roomMoods = isOpen && !names.renaming && opts.showMoods !== false && room.zone ? moods.filter(m => m.zone === room.zone) : [];
+      // The room's Moods, while it's open, or always with `moodsClosed` (not while renaming).
+      const roomMoods = (isOpen || opts.moodsClosed) && !names.renaming && opts.showMoods !== false && room.zone ? moods.filter(m => m.zone === room.zone) : [];
       const moodKey = JSON.stringify(roomMoods.map(m => [m.id, m.name, m.colors]));
       if (moodKey !== card.moodKey) {
         card.moodKey = moodKey;

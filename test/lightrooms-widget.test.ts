@@ -243,6 +243,19 @@ describe('Moods', () => {
     expect([...room('zone:z1').querySelectorAll('.lr-mood')].map(m => m.textContent)).toEqual(['Dinner']);
   });
 
+  it('show on closed rooms too with Also on closed rooms, and stay while the room opens and closes', () => {
+    const { w, room, head } = widget(house(), { moodsClosed: true });
+    w.setMoods(moods);
+    const moodsOf = (key: string) => [...room(key).querySelectorAll('.lr-mood')].map(m => m.textContent);
+    expect(moodsOf('zone:z1')).toEqual(['Dinner']);
+    expect(moodsOf('zone:z2')).toEqual(['Party']);
+    expect(room('zone:z1').querySelector<HTMLElement>('.lr-moods')!.style.display).toBe('');
+    head('zone:z1');
+    head('zone:z1');
+    expect(moodsOf('zone:z1')).toEqual(['Dinner']);
+    expect(room('zone:z1').querySelector<HTMLElement>('.lr-body')!.style.display).toBe('none');
+  });
+
   it('a tap starts the Mood; without a usable key the room shakes and says what to do', async () => {
     const { w, root, room, head, click, onMood } = widget();
     w.setMoods(moods);

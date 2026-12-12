@@ -96,6 +96,41 @@
       }
     },
     {
+      "id": "moodsClosed",
+      "type": "checkbox",
+      "value": false,
+      "title": {
+        "en": "  – Also on closed rooms",
+        "nl": "  – Ook bij gesloten kamers",
+        "de": "  – Auch bei geschlossenen Räumen",
+        "fr": "  – Aussi sur les pièces fermées",
+        "it": "  – Anche nelle stanze chiuse",
+        "sv": "  – Även på stängda rum",
+        "no": "  – Også på lukkede rom",
+        "es": "  – También en habitaciones cerradas",
+        "da": "  – Også på lukkede rum",
+        "ru": "  – Также в закрытых комнатах",
+        "pl": "  – Także w zamkniętych pokojach",
+        "ko": "  – 닫힌 방에도",
+        "ar": "  – في الغرف المغلقة أيضًا"
+      },
+      "hint": {
+        "en": "The Moods show under every room, closed or open, so one is a tap away without opening the room.",
+        "nl": "De Moods staan onder elke kamer, gesloten of open, zodat er een met één tik start zonder de kamer te openen.",
+        "de": "Die Moods stehen unter jedem Raum, geschlossen oder offen, sodass einer mit einem Tipp startet, ohne den Raum zu öffnen.",
+        "fr": "Les Moods s'affichent sous chaque pièce, fermée ou ouverte : un seul toucher en lance un sans ouvrir la pièce.",
+        "it": "I Mood compaiono sotto ogni stanza, chiusa o aperta, così se ne avvia uno con un tocco senza aprire la stanza.",
+        "sv": "Moods visas under varje rum, stängt eller öppet, så att ett startas med ett tryck utan att öppna rummet.",
+        "no": "Moods vises under hvert rom, lukket eller åpent, så ett startes med ett trykk uten å åpne rommet.",
+        "es": "Los Moods aparecen bajo cada habitación, cerrada o abierta, para iniciar uno con un toque sin abrirla.",
+        "da": "Moods vises under hvert rum, lukket eller åbent, så ét startes med et tryk uden at åbne rummet.",
+        "ru": "Moods показываются под каждой комнатой, закрытой или открытой, и запускаются одним касанием, не открывая комнату.",
+        "pl": "Moods są widoczne pod każdym pokojem, zamkniętym lub otwartym, więc jeden uruchamia się jednym dotknięciem bez otwierania pokoju.",
+        "ko": "닫혀 있든 열려 있든 모든 방 아래에 무드가 표시되어, 방을 열지 않고 한 번 탭으로 시작할 수 있습니다.",
+        "ar": "تظهر الأجواء تحت كل غرفة، مغلقة أو مفتوحة، فيُشغَّل أحدها بلمسة دون فتح الغرفة."
+      }
+    },
+    {
       "id": "palette",
       "type": "dropdown",
       "title": {

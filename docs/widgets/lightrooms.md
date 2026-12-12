@@ -4,9 +4,9 @@
 
 <img src="../screenshots/lightrooms.png" alt="Lights by Room on a Homey dashboard: five rooms, the living room open with its Moods and three lights, the bedroom off" width="358">
 
-For many lights in many rooms. The lights you pick are grouped by their Homey room, a card each with the room's icon, how many lights are on and how bright (the dimmable lights that are on: their average, or the brightest), a switch for the whole room and a bar that dims all of it. Tap a room's name to open it: its Homey Moods as a row of buttons, then a row per light that works as in Light Controls (tap to switch, tap or drag the bar to dim, the colour button for colours and whites). Rooms start closed; open as many as you like. Starting a Mood needs an [API key](../../README.md#api-key) with **Set Moods**.
+For many lights in many rooms. The lights you pick are grouped by their Homey room, a card each with the room's icon, how many lights are on and how bright (the dimmable lights that are on: their average, or the brightest), a switch for the whole room and a bar that dims all of it. Tap a room's name to open it: its Homey Moods as a row of buttons, then a row per light that works as in Light Controls (tap to switch, tap or drag the bar to dim, the colour button for colours and whites). Rooms start closed; open as many as you like. With **Also on closed rooms** the Moods show under every room, open or closed, a tap away without opening it. Starting a Mood needs an [API key](../../README.md#api-key) with **Set Moods**.
 
-**Settings:** lights, show the room's Moods, colour palette, room brightness (average or brightest), what the bar's far left does, [colour style](../../README.md#colour-style), [rename tiles](../../README.md#tile-names) (the rooms and lights).
+**Settings:** lights, show the room's Moods (also on closed rooms), colour palette, room brightness (average or brightest), what the bar's far left does, [colour style](../../README.md#colour-style), [rename tiles](../../README.md#tile-names) (the rooms and lights).
 
 ## Looks
 
