@@ -293,8 +293,9 @@
       const card = (className) => el('section', `wd-set-card${className ? ` ${className}` : ''}`);
       const rows = (ids, label, hints = true) => ids.map(sid => settingRow(def, byId.get(sid), draft, changed, uid(), label ? label(byId.get(sid)) : undefined, hints));
 
-      if (def.devices) {
-        const picker = wd.devicePicker(def, draft, pickDevices, () => changed());
+      // Cameras' Devices is only kept for picks saved before Camera 1 … 6 (`legacy`): none, no picker, as on Homey.
+      if (def.devices && !(def.devices.legacy && !draft.deviceIds.length)) {
+        const picker = wd.devicePicker(def, draft, pickDevices && !def.devices.legacy, () => changed());
         body.append(picker);
         // A Widget Builder widget has a device only for a design that works with any device.
         if (w.type === 'custom') {
