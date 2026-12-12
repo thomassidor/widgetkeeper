@@ -151,11 +151,26 @@ html, body { background: transparent !important; }
 .cl-message { color: var(--cl-muted); padding: 0 4px; }
 .cl-message.error { color: var(--cl-danger); }
 
-/* Safari before 16.2 (issue #31): no color-mix(), so plain colours. */
+/*
+ * Without color-mix() (Safari before 16.2, issue #31; older Android WebViews, a Galaxy Tab A7's) the mixes are invalid.
+ * Muted's tints as a layer at the same strength behind the text (Locks' and Flow Buttons' fallback): solid fills here
+ * made Muted look as bright as Vivid (2026-12-12). Vivid stays solid; newer browsers never read this block.
+ */
 @supports not (color: color-mix(in srgb, red, red)) {
   .cl { --cl-round: #EDEDF3; --cl-line: rgb(0 0 0 / .07); --cl-faint: #B4B5BD; }
   .homey-dark-mode .cl, .cl.homey-dark-mode { --cl-round: #2B2C36; --cl-line: rgb(255 255 255 / .07); --cl-faint: #5E5F68; }
-  .cl-chip, .cl-w { background: var(--wk-c) !important; color: var(--wk-on) !important; }
-  .cl-ev.now { background: var(--cl-round); }
-  .cl-ev.now .cl-lo.left, .cl-when { color: var(--wk-c-bright); }
+  .cl-chip, .cl-w:not(.timed) { background: var(--cl-card) !important; }
+  .cl-chip, .cl-w:not(.timed), .cl-ev.now { position: relative; isolation: isolate; }
+  .cl-ev.now { background: none; }
+  .cl-chip::after, .cl-w:not(.timed)::after, .cl-ev.now::after {
+    content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    background: var(--wk-c); opacity: .22;
+  }
+  .cl-w:not(.timed)::after { opacity: .25; }
+  .cl-ev.now::after { background: var(--wk-c-bright); opacity: .14; }
+  .wk-deep .cl-chip, .wk-deep .cl-w:not(.timed) { background: var(--wk-c) !important; color: var(--wk-on) !important; }
+  .wk-deep .cl-chip::after, .wk-deep .cl-w:not(.timed)::after { display: none; }
+  .cl-ev.now .cl-lo.left, .cl-when,
+  .homey-dark-mode .cl-ev.now .cl-lo.left, .cl.homey-dark-mode .cl-ev.now .cl-lo.left,
+  .homey-dark-mode .cl-when, .cl.homey-dark-mode .cl-when { color: var(--wk-c-bright); }
 }
