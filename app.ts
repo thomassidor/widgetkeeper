@@ -35,6 +35,7 @@ import RoomHealthService from './lib/RoomHealthService.js';
 import ValueBoardService from './lib/ValueBoardService.js';
 import BatteryService from './lib/BatteryService.js';
 import DevicePanelService from './lib/DevicePanelService.js';
+import CalendarService, { CALENDAR_ENDS_CARD, CALENDAR_NOW_CARD, CALENDAR_STARTS_CARD, type CalendarArgs, type CalendarState } from './lib/CalendarService.js';
 import CombinedService from './lib/CombinedService.js';
 import ValueMatrixService from './lib/ValueMatrixService.js';
 import SensorAlarmService from './lib/SensorAlarmService.js';
@@ -80,6 +81,8 @@ export default class WidgetkeeperApp extends Homey.App {
   /** Combined Value: one value of several devices folded into one (Value Matrix's cells). */
   combined!: CombinedService;
   weather!: WeatherService;
+  /** Calendar: the widget's iCal feeds, read and kept for every widget and Flow. */
+  calendar!: CalendarService;
   pollen!: PollenService;
   /** Whether a Web Page widget's page refuses to be shown in a frame. */
   frameCheck!: FrameCheck;
@@ -150,6 +153,12 @@ export default class WidgetkeeperApp extends Homey.App {
     this.combined = new CombinedService(this.homey, this.valueMatrix, log, debug);
     this.weather = new WeatherService(this.homey, log, debug);
     this.weather.start();
+    this.calendar = new CalendarService(this.homey, log, debug, {
+      onStart: (tokens, state) => this.homey.flow.getTriggerCard(CALENDAR_STARTS_CARD).trigger(tokens, state),
+      onEnd: (tokens, state) => this.homey.flow.getTriggerCard(CALENDAR_ENDS_CARD).trigger(tokens, state),
+    });
+    this.calendar.start();
+    this.registerCalendarFlows();
     this.pollen = new PollenService(this.homey, log, debug);
     this.pollen.start();
     this.frameCheck = new FrameCheck(this.homey, log, debug);
@@ -268,7 +277,7 @@ export default class WidgetkeeperApp extends Homey.App {
     });
     await this.stopAll({
       thermostat: this.thermostat, quickActions: this.quickActions, sensorAlarms: this.sensorAlarms, roomHealth: this.roomHealth,
-      valueMatrix: this.valueMatrix, valueBoard: this.valueBoard, battery: this.battery, devicePanel: this.devicePanel, weather: this.weather, pollen: this.pollen, cameras: this.cameras, values: this.values,
+      valueMatrix: this.valueMatrix, valueBoard: this.valueBoard, battery: this.battery, devicePanel: this.devicePanel, weather: this.weather, calendar: this.calendar, pollen: this.pollen, cameras: this.cameras, values: this.values,
       lights: this.lights, sparklines: this.sparklines, variables: this.variables, locks: this.locks, curtains: this.curtains,
       media: this.media,
     });
@@ -288,6 +297,29 @@ export default class WidgetkeeperApp extends Homey.App {
         widget.registerSettingAutocompleteListener(setting, listener);
       }
     }
+  }
+
+  /**
+   * The Calendar's Flow cards: an event starts (or will, so many minutes ahead) or ends, and whether one is on now. The
+   * triggers' addresses come from their Flows, read again whenever a Flow using them changes.
+   */
+  private registerCalendarFlows() {
+    const starts = this.homey.flow.getTriggerCard(CALENDAR_STARTS_CARD);
+    const ends = this.homey.flow.getTriggerCard(CALENDAR_ENDS_CARD);
+    const listen = async (args: CalendarArgs, state: CalendarState) => this.calendar.matches(args, state);
+    starts.registerRunListener(listen);
+    ends.registerRunListener(listen);
+    const watch = async () => {
+      try {
+        this.calendar.watch(await starts.getArgumentValues(), await ends.getArgumentValues());
+      } catch (err) {
+        this.log('Calendar: could not read the Flows\' arguments', err);
+      }
+    };
+    starts.on('update', () => { void watch(); });
+    ends.on('update', () => { void watch(); });
+    void watch();
+    this.homey.flow.getConditionCard(CALENDAR_NOW_CARD).registerRunListener(async (args: CalendarArgs) => this.calendar.isOn(args));
   }
 
   /** The Flow card that colours the device values tiles showing one value. */

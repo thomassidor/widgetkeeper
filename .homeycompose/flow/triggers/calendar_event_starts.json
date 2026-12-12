@@ -1,0 +1,422 @@
+{
+  "id": "calendar_event_starts",
+  "title": {
+    "en": "A Calendar event starts",
+    "nl": "Een Agenda-afspraak begint",
+    "de": "Ein Kalender-Termin beginnt",
+    "fr": "Un événement du Calendrier commence",
+    "it": "Un evento del Calendario inizia",
+    "sv": "En Kalender-händelse börjar",
+    "no": "En Kalender-hendelse starter",
+    "es": "Empieza un evento del Calendario",
+    "da": "En Kalender-begivenhed starter",
+    "ru": "Начинается событие календаря",
+    "pl": "Zaczyna się wydarzenie z Kalendarza",
+    "ko": "캘린더 일정이 시작됨",
+    "ar": "يبدأ حدث في التقويم"
+  },
+  "titleFormatted": {
+    "en": "An event in [[url]] starts: [[before]], title contains [[match]]",
+    "nl": "Een afspraak in [[url]] begint: [[before]], titel bevat [[match]]",
+    "de": "Ein Termin in [[url]] beginnt: [[before]], Titel enthält [[match]]",
+    "fr": "Un événement de [[url]] commence : [[before]], titre contenant [[match]]",
+    "it": "Un evento in [[url]] inizia: [[before]], il titolo contiene [[match]]",
+    "sv": "En händelse i [[url]] börjar: [[before]], titeln innehåller [[match]]",
+    "no": "En hendelse i [[url]] starter: [[before]], tittelen inneholder [[match]]",
+    "es": "Un evento de [[url]] empieza: [[before]], el título contiene [[match]]",
+    "da": "En begivenhed i [[url]] starter: [[before]], titlen indeholder [[match]]",
+    "ru": "Событие в [[url]] начинается: [[before]], название содержит [[match]]",
+    "pl": "Wydarzenie w [[url]] zaczyna się: [[before]], tytuł zawiera [[match]]",
+    "ko": "[[url]]의 일정 시작: [[before]], 제목에 [[match]] 포함",
+    "ar": "يبدأ حدث في [[url]]‏: [[before]]، والعنوان يحتوي [[match]]"
+  },
+  "hint": {
+    "en": "An event in an iCal feed starts, or will so many minutes from now; an all-day one at midnight. Checked every minute, even with no dashboard open.",
+    "nl": "Een afspraak in een iCal-feed begint, of zo veel minuten van nu; een hele dag om middernacht. Elke minuut gecontroleerd, ook zonder open dashboard.",
+    "de": "Ein Termin in einem iCal-Feed beginnt oder in so vielen Minuten; ein ganztägiger um Mitternacht. Jede Minute geprüft, auch ohne offenes Dashboard.",
+    "fr": "Un événement d’un flux iCal commence, ou dans autant de minutes ; un événement d’une journée à minuit. Vérifié chaque minute, même sans tableau de bord ouvert.",
+    "it": "Un evento di un feed iCal inizia, o tra tot minuti; uno di tutto il giorno a mezzanotte. Controllato ogni minuto, anche senza dashboard aperta.",
+    "sv": "En händelse i ett iCal-flöde börjar, eller om så många minuter; en heldagshändelse vid midnatt. Kontrolleras varje minut, även utan öppen instrumentpanel.",
+    "no": "En hendelse i en iCal-feed starter, eller om så mange minutter; en heldagshendelse ved midnatt. Sjekket hvert minutt, også uten et åpent dashbord.",
+    "es": "Un evento de un feed iCal empieza, o lo hará dentro de esos minutos; uno de todo el día a medianoche. Se comprueba cada minuto, aunque no haya ningún panel abierto.",
+    "da": "En begivenhed i et iCal-feed starter, eller om så mange minutter; en heldagsbegivenhed ved midnat. Tjekkes hvert minut, også uden et åbent dashboard.",
+    "ru": "Событие в ленте iCal начинается или начнётся через столько минут; событие на весь день — в полночь. Проверяется каждую минуту, даже без открытой панели.",
+    "pl": "Wydarzenie z kanału iCal zaczyna się lub zacznie za tyle minut; całodniowe o północy. Sprawdzane co minutę, nawet bez otwartego pulpitu.",
+    "ko": "iCal 피드의 일정이 시작되거나 그만큼 분 뒤에 시작됩니다. 종일 일정은 자정에 시작됩니다. 대시보드가 열려 있지 않아도 매분 확인합니다.",
+    "ar": "يبدأ حدث في موجز iCal، أو سيبدأ بعد هذا العدد من الدقائق؛ والحدث طوال اليوم عند منتصف الليل. يُفحص كل دقيقة، حتى دون فتح لوحة تحكم."
+  },
+  "args": [
+    {
+      "type": "text",
+      "name": "url",
+      "title": {
+        "en": "Calendar address",
+        "nl": "Agenda-adres",
+        "de": "Kalenderadresse",
+        "fr": "Adresse de l’agenda",
+        "it": "Indirizzo del calendario",
+        "sv": "Kalenderadress",
+        "no": "Kalenderadresse",
+        "es": "Dirección del calendario",
+        "da": "Kalenderadresse",
+        "ru": "Адрес календаря",
+        "pl": "Adres kalendarza",
+        "ko": "캘린더 주소",
+        "ar": "عنوان التقويم"
+      },
+      "placeholder": {
+        "en": "webcal://…",
+        "nl": "webcal://…",
+        "de": "webcal://…",
+        "fr": "webcal://…",
+        "it": "webcal://…",
+        "sv": "webcal://…",
+        "no": "webcal://…",
+        "es": "webcal://…",
+        "da": "webcal://…",
+        "ru": "webcal://…",
+        "pl": "webcal://…",
+        "ko": "webcal://…",
+        "ar": "webcal://…"
+      }
+    },
+    {
+      "type": "dropdown",
+      "name": "before",
+      "title": {
+        "en": "When",
+        "nl": "Wanneer",
+        "de": "Wann",
+        "fr": "Quand",
+        "it": "Quando",
+        "sv": "När",
+        "no": "Når",
+        "es": "Cuándo",
+        "da": "Hvornår",
+        "ru": "Когда",
+        "pl": "Kiedy",
+        "ko": "시점",
+        "ar": "متى"
+      },
+      "values": [
+        {
+          "id": "0",
+          "label": {
+            "en": "When it starts",
+            "nl": "Bij de start",
+            "de": "Zu Beginn",
+            "fr": "Au début",
+            "it": "All’inizio",
+            "sv": "När den börjar",
+            "no": "Når den starter",
+            "es": "Al empezar",
+            "da": "Når den starter",
+            "ru": "В момент начала",
+            "pl": "W chwili rozpoczęcia",
+            "ko": "시작할 때",
+            "ar": "عند البدء"
+          }
+        },
+        {
+          "id": "5",
+          "label": {
+            "en": "5 minutes before",
+            "nl": "5 minuten ervoor",
+            "de": "5 Minuten vorher",
+            "fr": "5 minutes avant",
+            "it": "5 minuti prima",
+            "sv": "5 minuter före",
+            "no": "5 minutter før",
+            "es": "5 minutos antes",
+            "da": "5 minutter før",
+            "ru": "За 5 минут",
+            "pl": "5 minut wcześniej",
+            "ko": "5분 전",
+            "ar": "قبل 5 دقائق"
+          }
+        },
+        {
+          "id": "10",
+          "label": {
+            "en": "10 minutes before",
+            "nl": "10 minuten ervoor",
+            "de": "10 Minuten vorher",
+            "fr": "10 minutes avant",
+            "it": "10 minuti prima",
+            "sv": "10 minuter före",
+            "no": "10 minutter før",
+            "es": "10 minutos antes",
+            "da": "10 minutter før",
+            "ru": "За 10 минут",
+            "pl": "10 minut wcześniej",
+            "ko": "10분 전",
+            "ar": "قبل 10 دقائق"
+          }
+        },
+        {
+          "id": "15",
+          "label": {
+            "en": "15 minutes before",
+            "nl": "15 minuten ervoor",
+            "de": "15 Minuten vorher",
+            "fr": "15 minutes avant",
+            "it": "15 minuti prima",
+            "sv": "15 minuter före",
+            "no": "15 minutter før",
+            "es": "15 minutos antes",
+            "da": "15 minutter før",
+            "ru": "За 15 минут",
+            "pl": "15 minut wcześniej",
+            "ko": "15분 전",
+            "ar": "قبل 15 دقيقة"
+          }
+        },
+        {
+          "id": "30",
+          "label": {
+            "en": "30 minutes before",
+            "nl": "30 minuten ervoor",
+            "de": "30 Minuten vorher",
+            "fr": "30 minutes avant",
+            "it": "30 minuti prima",
+            "sv": "30 minuter före",
+            "no": "30 minutter før",
+            "es": "30 minutos antes",
+            "da": "30 minutter før",
+            "ru": "За 30 минут",
+            "pl": "30 minut wcześniej",
+            "ko": "30분 전",
+            "ar": "قبل 30 دقيقة"
+          }
+        },
+        {
+          "id": "60",
+          "label": {
+            "en": "1 hour before",
+            "nl": "1 uur ervoor",
+            "de": "1 Stunde vorher",
+            "fr": "1 heure avant",
+            "it": "1 ora prima",
+            "sv": "1 timme före",
+            "no": "1 time før",
+            "es": "1 hora antes",
+            "da": "1 time før",
+            "ru": "За 1 час",
+            "pl": "1 godzinę wcześniej",
+            "ko": "1시간 전",
+            "ar": "قبل ساعة"
+          }
+        },
+        {
+          "id": "120",
+          "label": {
+            "en": "2 hours before",
+            "nl": "2 uur ervoor",
+            "de": "2 Stunden vorher",
+            "fr": "2 heures avant",
+            "it": "2 ore prima",
+            "sv": "2 timmar före",
+            "no": "2 timer før",
+            "es": "2 horas antes",
+            "da": "2 timer før",
+            "ru": "За 2 часа",
+            "pl": "2 godziny wcześniej",
+            "ko": "2시간 전",
+            "ar": "قبل ساعتين"
+          }
+        },
+        {
+          "id": "1440",
+          "label": {
+            "en": "1 day before",
+            "nl": "1 dag ervoor",
+            "de": "1 Tag vorher",
+            "fr": "1 jour avant",
+            "it": "1 giorno prima",
+            "sv": "1 dag före",
+            "no": "1 dag før",
+            "es": "1 día antes",
+            "da": "1 dag før",
+            "ru": "За 1 день",
+            "pl": "1 dzień wcześniej",
+            "ko": "1일 전",
+            "ar": "قبل يوم واحد"
+          }
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "name": "match",
+      "required": false,
+      "title": {
+        "en": "Title contains",
+        "nl": "Titel bevat",
+        "de": "Titel enthält",
+        "fr": "Le titre contient",
+        "it": "Il titolo contiene",
+        "sv": "Titeln innehåller",
+        "no": "Tittelen inneholder",
+        "es": "El título contiene",
+        "da": "Titlen indeholder",
+        "ru": "Название содержит",
+        "pl": "Tytuł zawiera",
+        "ko": "제목에 포함",
+        "ar": "العنوان يحتوي"
+      },
+      "placeholder": {
+        "en": "Optional, e.g. dentist",
+        "nl": "Optioneel, bijv. tandarts",
+        "de": "Optional, z. B. Zahnarzt",
+        "fr": "Facultatif, p. ex. dentiste",
+        "it": "Facoltativo, es. dentista",
+        "sv": "Valfritt, t.ex. tandläkare",
+        "no": "Valgfritt, f.eks. tannlege",
+        "es": "Opcional, p. ej. dentista",
+        "da": "Valgfrit, fx tandlæge",
+        "ru": "Необязательно, напр. стоматолог",
+        "pl": "Opcjonalnie, np. dentysta",
+        "ko": "선택, 예: 치과",
+        "ar": "اختياري، مثل طبيب الأسنان"
+      }
+    }
+  ],
+  "tokens": [
+    {
+      "name": "title",
+      "type": "string",
+      "title": {
+        "en": "Title",
+        "nl": "Titel",
+        "de": "Titel",
+        "fr": "Titre",
+        "it": "Titolo",
+        "sv": "Titel",
+        "no": "Tittel",
+        "es": "Título",
+        "da": "Titel",
+        "ru": "Название",
+        "pl": "Tytuł",
+        "ko": "제목",
+        "ar": "العنوان"
+      },
+      "example": {
+        "en": "Dentist",
+        "nl": "Tandarts",
+        "de": "Zahnarzt",
+        "fr": "Dentiste",
+        "it": "Dentista",
+        "sv": "Tandläkare",
+        "no": "Tannlege",
+        "es": "Dentista",
+        "da": "Tandlæge",
+        "ru": "Стоматолог",
+        "pl": "Dentysta",
+        "ko": "치과",
+        "ar": "طبيب الأسنان"
+      }
+    },
+    {
+      "name": "location",
+      "type": "string",
+      "title": {
+        "en": "Location",
+        "nl": "Locatie",
+        "de": "Ort",
+        "fr": "Lieu",
+        "it": "Luogo",
+        "sv": "Plats",
+        "no": "Sted",
+        "es": "Ubicación",
+        "da": "Sted",
+        "ru": "Место",
+        "pl": "Miejsce",
+        "ko": "장소",
+        "ar": "الموقع"
+      },
+      "example": {
+        "en": "Main Street 4",
+        "nl": "Hoofdstraat 4",
+        "de": "Hauptstraße 4",
+        "fr": "4 rue Principale",
+        "it": "Via Roma 4",
+        "sv": "Storgatan 4",
+        "no": "Storgata 4",
+        "es": "Calle Mayor 4",
+        "da": "Hovedgaden 4",
+        "ru": "ул. Главная, 4",
+        "pl": "ul. Główna 4",
+        "ko": "중앙로 4",
+        "ar": "الشارع الرئيسي 4"
+      }
+    },
+    {
+      "name": "description",
+      "type": "string",
+      "title": {
+        "en": "Description",
+        "nl": "Beschrijving",
+        "de": "Beschreibung",
+        "fr": "Description",
+        "it": "Descrizione",
+        "sv": "Beskrivning",
+        "no": "Beskrivelse",
+        "es": "Descripción",
+        "da": "Beskrivelse",
+        "ru": "Описание",
+        "pl": "Opis",
+        "ko": "설명",
+        "ar": "الوصف"
+      },
+      "example": {
+        "en": "Bring the card",
+        "nl": "Neem de pas mee",
+        "de": "Karte mitbringen",
+        "fr": "Apporter la carte",
+        "it": "Portare la tessera",
+        "sv": "Ta med kortet",
+        "no": "Ta med kortet",
+        "es": "Llevar la tarjeta",
+        "da": "Tag kortet med",
+        "ru": "Взять карту",
+        "pl": "Zabrać kartę",
+        "ko": "카드 챙기기",
+        "ar": "إحضار البطاقة"
+      }
+    },
+    {
+      "name": "calendar",
+      "type": "string",
+      "title": {
+        "en": "Calendar",
+        "nl": "Agenda",
+        "de": "Kalender",
+        "fr": "Agenda",
+        "it": "Calendario",
+        "sv": "Kalender",
+        "no": "Kalender",
+        "es": "Calendario",
+        "da": "Kalender",
+        "ru": "Календарь",
+        "pl": "Kalendarz",
+        "ko": "캘린더",
+        "ar": "التقويم"
+      },
+      "example": {
+        "en": "Family",
+        "nl": "Gezin",
+        "de": "Familie",
+        "fr": "Famille",
+        "it": "Famiglia",
+        "sv": "Familj",
+        "no": "Familie",
+        "es": "Familia",
+        "da": "Familie",
+        "ru": "Семья",
+        "pl": "Rodzina",
+        "ko": "가족",
+        "ar": "العائلة"
+      }
+    }
+  ]
+}

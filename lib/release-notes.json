@@ -1,18 +1,18 @@
 {
   "version": "1.6.0",
   "notes": {
-    "en": "New Device Panel widget: all of a device's buttons in one card. Web dashboards: tap five times for kiosk mode.",
-    "nl": "Nieuwe widget Apparaatpaneel: alle knoppen van een apparaat in één kaart. Webdashboards: tik vijf keer voor kioskmodus.",
-    "de": "Neues Widget Gerätepanel: alle Tasten eines Geräts in einer Karte. Web-Dashboards: fünfmal tippen für den Kioskmodus.",
-    "fr": "Nouveau widget Panneau d'appareil : tous les boutons d'un appareil dans une carte. Tableaux web : cinq touches pour le kiosque.",
-    "it": "Nuovo widget Pannello dispositivo: tutti i pulsanti di un dispositivo in una scheda. Dashboard web: cinque tocchi per il kiosk.",
-    "sv": "Ny widget Enhetspanel: alla en enhets knappar i ett kort. Webbdashboards: tryck fem gånger för kioskläge.",
-    "no": "Ny widget Enhetspanel: alle knappene til en enhet i ett kort. Nettdashbord: trykk fem ganger for kioskmodus.",
-    "es": "Nuevo widget Panel de dispositivo: todos los botones de un dispositivo en una tarjeta. Paneles web: cinco toques para el quiosco.",
-    "da": "Ny widget Enhedspanel: alle en enheds knapper i ét kort. Webdashboards: tryk fem gange for kiosktilstand.",
-    "ru": "Новый виджет «Панель устройства»: все кнопки устройства в одной карточке. Веб-панели: пять касаний — режим киоска.",
-    "pl": "Nowy widżet Panel urządzenia: wszystkie przyciski urządzenia na jednej karcie. Panele webowe: pięć stuknięć — tryb kiosku.",
-    "ko": "새 위젯 기기 패널: 기기의 모든 버튼을 카드 하나에. 웹 대시보드: 다섯 번 탭하면 키오스크 모드.",
-    "ar": "أداة جديدة «لوحة الجهاز»: كل أزرار الجهاز في بطاقة واحدة. لوحات الويب: خمس نقرات لوضع الكشك."
+    "en": "New widgets: Device Panel, all of a device's buttons in one card, and Calendar, your iCal calendars as a month or a list.",
+    "nl": "Nieuwe widgets: Apparaatpaneel, alle knoppen van een apparaat in één kaart, en Agenda, je iCal-agenda's als maand of lijst.",
+    "de": "Neue Widgets: Gerätepanel, alle Tasten eines Geräts in einer Karte, und Kalender, deine iCal-Kalender als Monat oder Liste.",
+    "fr": "Nouveaux widgets : Panneau d'appareil, tous les boutons d'un appareil, et Calendrier, vos agendas iCal en mois ou en liste.",
+    "it": "Nuovi widget: Pannello dispositivo, tutti i pulsanti di un dispositivo, e Calendario, i tuoi calendari iCal come mese o elenco.",
+    "sv": "Nya widgetar: Enhetspanel, alla en enhets knappar i ett kort, och Kalender, dina iCal-kalendrar som månad eller lista.",
+    "no": "Nye widgeter: Enhetspanel, alle knappene til en enhet i ett kort, og Kalender, iCal-kalenderne dine som måned eller liste.",
+    "es": "Nuevos widgets: Panel de dispositivo, todos los botones de un dispositivo, y Calendario, tus calendarios iCal en mes o lista.",
+    "da": "Nye widgets: Enhedspanel, alle en enheds knapper i ét kort, og Kalender, dine iCal-kalendere som måned eller liste.",
+    "ru": "Новые виджеты: «Панель устройства» со всеми кнопками устройства и «Календарь» — ваши календари iCal месяцем или списком.",
+    "pl": "Nowe widżety: Panel urządzenia ze wszystkimi przyciskami urządzenia i Kalendarz, twoje kalendarze iCal jako miesiąc lub lista.",
+    "ko": "새 위젯: 기기의 모든 버튼을 카드 하나에 담은 기기 패널, iCal 캘린더를 월이나 목록으로 보여 주는 캘린더.",
+    "ar": "أدوات جديدة: «لوحة الجهاز» بكل أزرار الجهاز في بطاقة، و«التقويم» لتقويمات iCal كشهر أو قائمة."
   }
 }

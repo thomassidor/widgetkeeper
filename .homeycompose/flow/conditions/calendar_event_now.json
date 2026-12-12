@@ -1,0 +1,119 @@
+{
+  "id": "calendar_event_now",
+  "title": {
+    "en": "A Calendar event is on now",
+    "nl": "Er is nu een Agenda-afspraak",
+    "de": "Ein Kalender-Termin läuft gerade",
+    "fr": "Un événement du Calendrier est en cours",
+    "it": "Un evento del Calendario è in corso",
+    "sv": "En Kalender-händelse pågår nu",
+    "no": "En Kalender-hendelse pågår nå",
+    "es": "Hay un evento del Calendario ahora",
+    "da": "En Kalender-begivenhed er i gang",
+    "ru": "Сейчас идёт событие календаря",
+    "pl": "Trwa wydarzenie z Kalendarza",
+    "ko": "지금 캘린더 일정이 있음",
+    "ar": "يجري حدث في التقويم الآن"
+  },
+  "titleFormatted": {
+    "en": "An event in [[url]] !{{is|isn't}} on now, title contains [[match]]",
+    "nl": "Een afspraak in [[url]] !{{is|is niet}} nu bezig, titel bevat [[match]]",
+    "de": "Ein Termin in [[url]] !{{läuft|läuft nicht}} gerade, Titel enthält [[match]]",
+    "fr": "Un événement de [[url]] !{{est|n'est pas}} en cours, titre contenant [[match]]",
+    "it": "Un evento in [[url]] !{{è|non è}} in corso, il titolo contiene [[match]]",
+    "sv": "En händelse i [[url]] !{{pågår|pågår inte}} nu, titeln innehåller [[match]]",
+    "no": "En hendelse i [[url]] !{{pågår|pågår ikke}} nå, tittelen inneholder [[match]]",
+    "es": "Un evento de [[url]] !{{está|no está}} en curso, el título contiene [[match]]",
+    "da": "En begivenhed i [[url]] !{{er|er ikke}} i gang, titlen indeholder [[match]]",
+    "ru": "Событие в [[url]] !{{идёт|не идёт}} сейчас, название содержит [[match]]",
+    "pl": "Wydarzenie w [[url]] !{{trwa|nie trwa}} teraz, tytuł zawiera [[match]]",
+    "ko": "[[url]]의 일정이 지금 !{{진행 중|진행 중 아님}}, 제목에 [[match]] 포함",
+    "ar": "حدث في [[url]] !{{يجري|لا يجري}} الآن، والعنوان يحتوي [[match]]"
+  },
+  "hint": {
+    "en": "Whether an event in an iCal feed is on now; an all-day one all day.",
+    "nl": "Of er nu een afspraak in een iCal-feed bezig is; een hele dag de hele dag.",
+    "de": "Ob gerade ein Termin in einem iCal-Feed läuft; ein ganztägiger den ganzen Tag.",
+    "fr": "Si un événement d’un flux iCal est en cours ; un événement d’une journée toute la journée.",
+    "it": "Se un evento di un feed iCal è in corso; uno di tutto il giorno per tutto il giorno.",
+    "sv": "Om en händelse i ett iCal-flöde pågår nu; en heldagshändelse hela dagen.",
+    "no": "Om en hendelse i en iCal-feed pågår nå; en heldagshendelse hele dagen.",
+    "es": "Si un evento de un feed iCal está en curso; uno de todo el día durante todo el día.",
+    "da": "Om en begivenhed i et iCal-feed er i gang; en heldagsbegivenhed hele dagen.",
+    "ru": "Идёт ли сейчас событие из ленты iCal; событие на весь день — весь день.",
+    "pl": "Czy trwa teraz wydarzenie z kanału iCal; całodniowe przez cały dzień.",
+    "ko": "iCal 피드의 일정이 지금 진행 중인지 확인합니다. 종일 일정은 하루 종일입니다.",
+    "ar": "هل يجري حدث من موجز iCal الآن؛ والحدث طوال اليوم طوال اليوم."
+  },
+  "args": [
+    {
+      "type": "text",
+      "name": "url",
+      "title": {
+        "en": "Calendar address",
+        "nl": "Agenda-adres",
+        "de": "Kalenderadresse",
+        "fr": "Adresse de l’agenda",
+        "it": "Indirizzo del calendario",
+        "sv": "Kalenderadress",
+        "no": "Kalenderadresse",
+        "es": "Dirección del calendario",
+        "da": "Kalenderadresse",
+        "ru": "Адрес календаря",
+        "pl": "Adres kalendarza",
+        "ko": "캘린더 주소",
+        "ar": "عنوان التقويم"
+      },
+      "placeholder": {
+        "en": "webcal://…",
+        "nl": "webcal://…",
+        "de": "webcal://…",
+        "fr": "webcal://…",
+        "it": "webcal://…",
+        "sv": "webcal://…",
+        "no": "webcal://…",
+        "es": "webcal://…",
+        "da": "webcal://…",
+        "ru": "webcal://…",
+        "pl": "webcal://…",
+        "ko": "webcal://…",
+        "ar": "webcal://…"
+      }
+    },
+    {
+      "type": "text",
+      "name": "match",
+      "required": false,
+      "title": {
+        "en": "Title contains",
+        "nl": "Titel bevat",
+        "de": "Titel enthält",
+        "fr": "Le titre contient",
+        "it": "Il titolo contiene",
+        "sv": "Titeln innehåller",
+        "no": "Tittelen inneholder",
+        "es": "El título contiene",
+        "da": "Titlen indeholder",
+        "ru": "Название содержит",
+        "pl": "Tytuł zawiera",
+        "ko": "제목에 포함",
+        "ar": "العنوان يحتوي"
+      },
+      "placeholder": {
+        "en": "Optional, e.g. dentist",
+        "nl": "Optioneel, bijv. tandarts",
+        "de": "Optional, z. B. Zahnarzt",
+        "fr": "Facultatif, p. ex. dentiste",
+        "it": "Facoltativo, es. dentista",
+        "sv": "Valfritt, t.ex. tandläkare",
+        "no": "Valgfritt, f.eks. tannlege",
+        "es": "Opcional, p. ej. dentista",
+        "da": "Valgfrit, fx tandlæge",
+        "ru": "Необязательно, напр. стоматолог",
+        "pl": "Opcjonalnie, np. dentysta",
+        "ko": "선택, 예: 치과",
+        "ar": "اختياري، مثل طبيب الأسنان"
+      }
+    }
+  ]
+}

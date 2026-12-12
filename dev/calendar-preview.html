@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calendar widget preview</title>
+  <script src="fixed-clock.js"></script>
+  <link rel="stylesheet" href="../widgets/spacer/public/kit.css">
+  <link rel="stylesheet" href="../widgets/calendar/public/widget.css">
+  <script src="../widgets/spacer/public/kit.js"></script>
+  <script>WidgetkeeperKit.setTimeFormat('24');</script>
+  <script src="../widgets/calendar/public/widget.js"></script>
+  <script src="i18n.js"></script>
+  <script src="mock-calendar.js"></script>
+  <link rel="stylesheet" href="preview.css">
+  <style>
+    /* The widget is transparent: it sits straight on the dashboard background. */
+    .dash { padding: 0; box-sizing: border-box; }
+    .light { background: #F2F3F5; padding: 12px; border-radius: 12px; }
+  </style>
+</head>
+<body>
+  <div class="col"><span>358 px (phone) · dark · Month</span><div class="dash homey-dark-mode" style="width:358px"><div id="month"></div></div></div>
+  <div class="col"><span>358 px · light · Month · week numbers</span><div class="dash light" style="width:358px"><div id="monthLight"></div></div></div>
+  <div class="col"><span>358 px · dark · Week · Vivid</span><div class="dash homey-dark-mode" style="width:358px"><div id="week"></div></div></div>
+  <div class="col"><span>358 px · dark · List · day headings</span><div class="dash homey-dark-mode" style="width:358px"><div id="list"></div></div></div>
+  <div class="col"><span>358 px · light · List · date beside · past hidden</span><div class="dash light" style="width:358px"><div id="listDate"></div></div></div>
+  <div class="col"><span>358 px · dark · Up next</span><div class="dash homey-dark-mode" style="width:358px"><div id="next"></div></div></div>
+  <div class="col"><span>358 px · light · Up next</span><div class="dash light" style="width:358px"><div id="nextLight"></div></div></div>
+  <div class="col"><span>640 px (web, two columns) · dark · Month with titles</span><div class="dash homey-dark-mode" style="width:640px"><div id="wall"></div></div></div>
+  <div class="col"><span>358 px · dark · an event's details</span><div class="dash homey-dark-mode" style="width:358px"><div id="detail"></div></div></div>
+  <div class="col"><span>358 px · dark · one feed can't be read</span><div class="dash homey-dark-mode" style="width:358px"><div id="failed"></div></div></div>
+  <div class="col"><span>358 px · no feeds</span><div class="dash homey-dark-mode" style="width:358px"><div id="empty"></div></div></div>
+
+  <script>
+    const M = window.mockCalendar;
+    const make = (id, opts, answer = M.answer()) => {
+      const w = createCalendarWidget(document.getElementById(id), { t: devT, feeds: M.FEEDS, onOpen: url => console.log('open', url), ...opts });
+      w.setState(answer);
+      return w;
+    };
+    make('month', {});
+    make('monthLight', { weekNumbers: true });
+    make('week', { view: 'week', weekNumbers: true, colorStyle: 'deep' });
+    make('list', { view: 'list' });
+    make('listDate', { view: 'list', listStyle: 'date', hidePast: true });
+    make('next', { view: 'next' });
+    make('nextLight', { view: 'next' });
+    make('wall', { view: 'wall' });
+    const d = make('detail', { view: 'list' });
+    // Open the swimming lesson's details, as a tap would.
+    setTimeout(() => [...document.querySelectorAll('#detail .cl-ev')].find(n => /Swimming/.test(n.textContent)).click(), 0);
+    const failed = M.answer();
+    failed.feeds[1] = { name: null, ok: false, reason: 'fetch' };
+    failed.events = failed.events.filter(e => e.feed !== 1);
+    make('failed', { view: 'list', days: 3 }, failed);
+    createCalendarWidget(document.getElementById('empty'), { t: devT, feeds: [] });
+  </script>
+</body>
+</html>
