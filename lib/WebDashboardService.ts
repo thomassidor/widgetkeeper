@@ -62,10 +62,11 @@ const MAX_DEVICES = 100; // per widget
 const MAX_TEXT = 2000;
 /**
  * A Devices picker only the web editor has: Cameras' left the manifest in 1.2.1, as Homey's editor won't save a widget
- * with one and nothing picked, but a web dashboard has no such rule, and its saved picks must stay.
+ * with one and nothing picked, but a web dashboard has no such rule, and its saved picks must stay. `legacy`: only kept
+ * for those picks, so the editor shows it only on a widget that has some (a new one picks Camera 1 … 6, as on Homey).
  */
 const WEB_DEVICES: Record<string, any> = {
-  cameras: { type: 'global', singular: false, filter: { class: 'camera|doorbell' } },
+  cameras: { type: 'global', singular: false, legacy: true, filter: { class: 'camera|doorbell' } },
   // The Widget Builder's device (a design for any device) left the manifest for the same reason (1.4.0); the phone has
   // its `device` autocomplete instead, which the web editor leaves out (`PHONE_ONLY_SETTINGS`).
   custom: { type: 'global', singular: true },
@@ -186,7 +187,8 @@ export type WebWidgetType = {
   name: string,
   height: number | null,
   transparent: boolean,
-  devices: { singular: boolean } | null,
+  /** `legacy`: shown only on a widget with saved picks, never opened by itself (`WEB_DEVICES`). */
+  devices: { singular: boolean, legacy?: true } | null,
   settings: WebSettingDef[],
   /** How the editor groups the settings (`settingSections()`), in the manifest's order; every setting is in one. */
   sections: WebSettingSection[],
@@ -665,7 +667,7 @@ export default class WebDashboardService {
         name: loc(w.name, language) || type,
         height: typeof w.height === 'number' ? w.height : null,
         transparent: w.transparent === true,
-        devices: devices ? { singular: devices.singular === true } : null,
+        devices: devices ? { singular: devices.singular === true, ...(devices.legacy ? { legacy: true as const } : {}) } : null,
         settings: settings.map((s: any): WebSettingDef => ({
           id: s.id,
           type: s.type,

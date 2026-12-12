@@ -40,10 +40,11 @@ describe('a widget\'s settings', () => {
   });
   afterEach(() => { document.body.textContent = ''; vi.useRealTimers(); });
 
-  function mount(column: any[] = []) {
-    const def = { type: 'clock', name: 'Clock', settings: [{ id: 'label', type: 'text', title: 'Label', value: '' }], sections: [{ kind: 'plain', ids: ['label'] }], height: 100 };
+  const CLOCK = { type: 'clock', name: 'Clock', settings: [{ id: 'label', type: 'text', title: 'Label', value: '' }], sections: [{ kind: 'plain', ids: ['label'] }], height: 100 };
+  function mount(column: any[] = [], def: Record<string, any> = CLOCK, extra: Record<string, any> = {}) {
     const wd = base({
-      typeOf: () => def, types: new Map([['clock', def]]), foreign: new Map(), foreignState: 'ok',
+      ...extra,
+      typeOf: () => def, types: new Map([[def.type, def]]), foreign: new Map(), foreignState: 'ok',
       current: { dashboard: { columns: [column] } }, syncGrid: vi.fn(), widgetFolder: () => '',
       find: (id: string) => { const i = column.findIndex(w => w.id === id); return i < 0 ? null : { widget: column[i], c: 0, i }; },
       newId: () => 'new1',
@@ -89,6 +90,19 @@ describe('a widget\'s settings', () => {
     expect(onClose).toHaveBeenCalledWith(true);
     expect(wd.persist).not.toHaveBeenCalled();
     expect(column).toEqual([]);
+  });
+
+  it("shows Cameras' kept Devices picker only on a widget with saved picks, and never opens it on Add widget", () => {
+    const cams = { type: 'cameras', name: 'Cameras', settings: [], sections: [], height: 240, devices: { singular: false, legacy: true } };
+    const devicePicker = vi.fn(() => el('section', 'wd-set-devices'));
+    const { wd } = mount([], cams, { devicePicker });
+    wd.chooseWidget(0);
+    (document.querySelector('.wd-type') as HTMLButtonElement).click();
+    expect(wd.devicePicker).not.toHaveBeenCalled();
+    expect(open().querySelector('.wd-set-devices')).toBeNull();
+    document.body.textContent = '';
+    wd.widgetSettings({ id: 'old', type: 'cameras', settings: {}, deviceIds: ['c1'] }, { pickDevices: true });
+    expect(wd.devicePicker).toHaveBeenCalledWith(cams, expect.anything(), false, expect.any(Function));
   });
 
   it('saves a new widget only with Save', () => {
