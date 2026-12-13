@@ -82,7 +82,7 @@ const SHOWN_SETTINGS: Record<string, string[]> = {
   values: ['columns', 'tileStyle', 'percentFill', 'wideLast'],
   variables: ['columns', 'readOnly', 'color'],
   varpresets: ['layout', 'color'],
-  weather: ['theme', 'density', 'rows', 'step'],
+  weather: ['theme', 'density', 'rows', 'step', 'current'],
   webpage: ['onePage'],
 };
 

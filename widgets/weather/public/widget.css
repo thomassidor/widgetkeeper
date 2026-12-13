@@ -35,6 +35,18 @@
 @container wf (min-width: 1400px) { .wf-detailed .wf-strip { --wf-cols: 23; } .wf-compact .wf-strip { --wf-cols: 41; } }
 @container wf (min-width: 1600px) { .wf-detailed .wf-strip { --wf-cols: 26; } .wf-compact .wf-strip { --wf-cols: 47; } }
 
+/*
+ * Beside the current weather (`wf-now`) the strip is narrower: its box is the container the queries above measure,
+ * and these keep its columns as wide as on a strip of its own (~33 px compact, ~55 detailed). A widget without it is
+ * never this narrow (300 px is the narrowest phone width).
+ */
+@container wf (max-width: 279px) { .wf-now.wf-detailed .wf-strip { --wf-cols: 4; } }
+@container wf (max-width: 264px) { .wf-now.wf-compact .wf-strip { --wf-cols: 7; } }
+@container wf (max-width: 230px) { .wf-now.wf-compact .wf-strip { --wf-cols: 6; } }
+@container wf (max-width: 219px) { .wf-now.wf-detailed .wf-strip { --wf-cols: 3; } }
+@container wf (max-width: 197px) { .wf-now.wf-compact .wf-strip { --wf-cols: 5; } }
+@container wf (max-width: 164px) { .wf-now.wf-compact .wf-strip { --wf-cols: 4; } }
+
 /* On html, so a font Homey's widget stylesheet sets on body wins; this is the fallback outside Homey. */
 html { font-family: Roboto, -apple-system, system-ui, sans-serif; }
 html, body { margin: 0; }
@@ -106,6 +118,22 @@ html, body { margin: 0; }
 .wf-range { font-weight: var(--wf-medium); }
 .wf-units { flex-shrink: 0; }
 
+/* The current weather (`current`): a column on the left, a line between it and the hours, which scroll beside it. */
+.wf-main { display: flex; align-items: stretch; min-width: 0; }
+.wf-hours { flex: 1; min-width: 0; container: wf / inline-size; }
+.wf-current {
+  flex: 0 0 96px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 0 var(--homey-su-2, 8px) 0 0; margin-right: 6px; box-shadow: inset -1px 0 0 var(--wf-line); min-width: 0;
+}
+.wf-current-icon { width: 52px; height: 52px; }
+.wf-current-icon img { width: 100%; height: 100%; display: block; pointer-events: none; }
+/* Big, as the electricity widget's live power; no token this size. */
+.wf-current-temp { font-size: 34px; line-height: 38px; font-weight: var(--wf-bold); letter-spacing: -.5px; white-space: nowrap; min-height: 38px; }
+.wf-current-range { display: flex; gap: 6px; font-size: var(--wf-fs-label); line-height: var(--wf-lh-label); white-space: nowrap; }
+.wf-compact .wf-current { flex-basis: 88px; }
+.wf-compact .wf-current-icon { width: 44px; height: 44px; }
+.wf-compact .wf-current-temp { font-size: 28px; line-height: 32px; min-height: 32px; }
+
 /* Compact: smaller icons, and the temperature a step below Homey's 17 so "-12°" fits a ~34 px column. */
 .wf-compact .wf-col { padding: 0; }
 .wf-compact .wf-icon { width: 28px; height: 28px; margin: 2px 0 0; }
@@ -136,9 +164,11 @@ html, body { margin: 0; }
 /* Warm and cold (`vivid`, called Vivid until 1.0.0): every temperature in colour, the "Now" column highlighted, the day labels and lines in blue. */
 .wf-theme-vivid .cold { color: color-mix(in oklab, var(--wf-cold) calc(var(--k, 1) * 100%), var(--wf-mild)); }
 .wf-theme-vivid .warm { color: color-mix(in oklab, var(--wf-hot) calc(var(--k, 1) * 100%), var(--wf-mild)); }
-.wf-theme-vivid .wf-strip > .wf-col:first-child, .wf-theme-vivid .wf-page:first-child > .wf-col:first-child {
+.wf-theme-vivid:not(.wf-now) .wf-strip > .wf-col:first-child, .wf-theme-vivid:not(.wf-now) .wf-page:first-child > .wf-col:first-child {
   background: color-mix(in srgb, var(--wf-rain) 16%, transparent); border-radius: 8px;
 }
+/* Beside the current weather, its column is the highlighted one, with no line beside the pill. */
+.wf-theme-vivid .wf-current { background: color-mix(in srgb, var(--wf-rain) 16%, transparent); border-radius: 8px; box-shadow: none; }
 .wf-theme-vivid .wf-hour.strong { color: var(--wf-rain); }
 .wf-theme-vivid .wf-col.wf-newday { box-shadow: inset 1px 0 0 color-mix(in srgb, var(--wf-rain) 55%, transparent); }
 /*
@@ -156,8 +186,10 @@ html, body { margin: 0; }
   .wf .cold { --wf-x: var(--wf-cold); }
   .wf .warm { --wf-x: var(--wf-hot); }
   .wf-theme-vivid .cold, .wf-theme-vivid .warm { background-image: linear-gradient(to right, var(--wf-mild), var(--wf-x)); }
-  .wf-theme-vivid .wf-strip > .wf-col:first-child, .wf-theme-vivid .wf-page:first-child > .wf-col:first-child { position: relative; isolation: isolate; }
-  .wf-theme-vivid .wf-strip > .wf-col:first-child::before, .wf-theme-vivid .wf-page:first-child > .wf-col:first-child::before {
+  .wf-theme-vivid:not(.wf-now) .wf-strip > .wf-col:first-child, .wf-theme-vivid:not(.wf-now) .wf-page:first-child > .wf-col:first-child,
+  .wf-theme-vivid .wf-current { position: relative; isolation: isolate; }
+  .wf-theme-vivid:not(.wf-now) .wf-strip > .wf-col:first-child::before, .wf-theme-vivid:not(.wf-now) .wf-page:first-child > .wf-col:first-child::before,
+  .wf-theme-vivid .wf-current::before {
     content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 8px; background: var(--wf-rain); opacity: .16;
   }
   .wf-theme-vivid .wf-col.wf-newday { position: relative; box-shadow: none; }

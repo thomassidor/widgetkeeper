@@ -490,6 +490,8 @@ const BUILD = {
     w('weather', '5 days · 3 h', { span: '120', step: '3' }),
     w('weather', '7 days · detailed', { span: '168', density: 'detailed' }),
     w('weather', '9 days · 2 rows · 3 h', { span: '216', rows: '2', step: '3' }),
+    w('weather', 'Current weather', { current: true }),
+    w('weather', 'Current weather · detailed · 2 rows · warm and cold', { current: true, density: 'detailed', rows: '2', theme: 'vivid' }),
   ] }),
 
   pollen: () => ({ cols: 3, widgets: [

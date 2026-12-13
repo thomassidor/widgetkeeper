@@ -19,6 +19,7 @@ window.mountWeatherWidget = function (Homey, { root, frame }) {
     rows: settings.rows,
     step: settings.step,
     span: settings.span,
+    current: settings.current === true,
     theme: settings.theme,
     frame: frame,
     // The widget reports its own height; Homey needs the body's, which adds the widget padding.

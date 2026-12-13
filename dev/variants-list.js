@@ -330,7 +330,8 @@
       v('light-card', 'Light · Card', { theme: 'card' }, true),
       v('detailed', 'Detailed', { density: 'detailed' }),
       v('light-rows', 'Light · Two rows, every 2 hours', { rows: 2, step: 2 }, true),
-      v('step', 'Every 3 hours', { step: 3 })],
+      v('step', 'Every 3 hours', { step: 3 }),
+      v('current', 'The current weather beside the hours', { current: true })],
     webpage: [LIGHT, v('one-page', 'A single page', { onePage: true })],
   };
 })();

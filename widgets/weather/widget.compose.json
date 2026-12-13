@@ -400,6 +400,41 @@
       ]
     },
     {
+      "id": "current",
+      "type": "checkbox",
+      "title": {
+        "en": "Show the current weather",
+        "nl": "Huidig weer tonen",
+        "de": "Aktuelles Wetter anzeigen",
+        "fr": "Afficher la météo actuelle",
+        "it": "Mostra il meteo attuale",
+        "sv": "Visa vädret just nu",
+        "no": "Vis været nå",
+        "es": "Mostrar el tiempo actual",
+        "da": "Vis vejret nu",
+        "ru": "Показывать текущую погоду",
+        "pl": "Pokaż aktualną pogodę",
+        "ko": "현재 날씨 표시",
+        "ar": "عرض الطقس الحالي"
+      },
+      "hint": {
+        "en": "The weather now, big, on the left, with today's high and low. The hours start at the next one beside it.",
+        "nl": "Het weer nu, groot, links, met de hoogste en laagste temperatuur van vandaag. De uren beginnen ernaast bij het volgende uur.",
+        "de": "Das Wetter jetzt groß links, mit den heutigen Höchst- und Tiefstwerten. Daneben beginnen die Stunden mit der nächsten.",
+        "fr": "La météo actuelle en grand à gauche, avec les max. et min. du jour. Les heures commencent à côté, à la suivante.",
+        "it": "Il meteo attuale in grande a sinistra, con la massima e la minima di oggi. Accanto, le ore partono dalla prossima.",
+        "sv": "Vädret nu, stort, till vänster, med dagens högsta och lägsta temperatur. Timmarna bredvid börjar med nästa.",
+        "no": "Været nå, stort, til venstre, med dagens høyeste og laveste temperatur. Timene ved siden av starter med neste.",
+        "es": "El tiempo actual en grande a la izquierda, con la máxima y la mínima de hoy. Las horas empiezan al lado, en la siguiente.",
+        "da": "Vejret nu, stort, til venstre, med dagens højeste og laveste temperatur. Timerne ved siden af starter med den næste.",
+        "ru": "Погода сейчас крупно слева, с максимумом и минимумом сегодня. Часы рядом начинаются со следующего.",
+        "pl": "Pogoda teraz, duża, po lewej, z dzisiejszą najwyższą i najniższą temperaturą. Godziny obok zaczynają się od następnej.",
+        "ko": "현재 날씨를 왼쪽에 크게, 오늘의 최고·최저 기온과 함께 표시합니다. 옆의 시간은 다음 시간부터 시작합니다.",
+        "ar": "الطقس الآن بحجم كبير على اليسار، مع أعلى وأدنى درجة حرارة اليوم. تبدأ الساعات بجانبه من الساعة التالية."
+      },
+      "value": false
+    },
+    {
       "id": "theme",
       "type": "dropdown",
       "title": {

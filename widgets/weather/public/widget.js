@@ -74,9 +74,11 @@
    * @param {HTMLElement} root
    * @param {{ t?: (key: string, tokens?: object) => string, locale?: string, iconBase?: string,
    *   density?: 'compact' | 'detailed', rows?: number | string, step?: number | string,
-   *   span?: number | string,
+   *   span?: number | string, current?: boolean,
    *   theme?: string, frame?: HTMLElement, now?: () => number, onHeight?: (h: number) => void }} opts
    *   `frame`: the element that paints the card (the widget's body), for the `card` theme's background.
+   *   `current`: the current hour big in a column of its own on the left (icon, temperature, today's high and low),
+   *   with the strip starting at the next hour beside it.
    */
   function createWeatherWidget(root, opts = {}) {
     const t = window.WidgetkeeperKit.translator('weather', DEFAULT_STRINGS, opts);
@@ -94,6 +96,9 @@
     // How far ahead, in hours.
     const span = SPANS.includes(Number(opts.span)) ? Number(opts.span) : SHOWN_HOURS;
 
+    // The current weather big beside the strip (the `current` setting).
+    const current = opts.current === true;
+
     let hours = [];
     let icons = {}; // symbol → SVG text, sent with the forecast
     const iconUrls = {}; // symbol → data URL, kept across refreshes
@@ -109,8 +114,14 @@
     root.classList.add(`wf-theme-${theme}`);
     const frame = theme === 'card' ? opts.frame : null;
     if (frame) frame.classList.add('wf-card-frame');
+    if (current) root.classList.add('wf-now');
+    // With the current weather, it sits in a column on the left and the strip beside it, in a box of its own whose
+    // width the strip's column counts follow (the container queries).
+    const main = current ? el('div', { class: 'wf-main' }, root) : root;
+    const nowBox = current ? el('div', { class: 'wf-current' }, main) : null;
+    const hoursBox = current ? el('div', { class: 'wf-hours' }, main) : root;
     // The strip stays the same element across renders, so its scroll position survives.
-    const strip = el('div', { class: 'wf-strip' }, root);
+    const strip = el('div', { class: 'wf-strip' }, hoursBox);
     const messageEl = el('div', { class: 'wf-message', dir: 'auto' }, root);
     const footer = el('div', { class: 'wf-footer' }, root);
     // Today's (the rest of it) and tomorrow's high and low.
@@ -158,10 +169,12 @@
       render();
     }
 
-    function visibleHours() {
-      const from = Math.floor(now() / HOUR) * HOUR;
+    /** `next`: from the next hour (the strip beside the current weather), to the same end. */
+    function visibleHours(next) {
+      const hour = Math.floor(now() / HOUR) * HOUR;
+      const from = hour + (next ? HOUR : 0);
       // A 6-hour column (`h.span`, past MET's hourly ones) starting within the span is shown whole.
-      return hours.filter(h => Date.parse(h.t) >= from && Date.parse(h.t) < from + span * HOUR);
+      return hours.filter(h => Date.parse(h.t) >= from && Date.parse(h.t) < hour + span * HOUR);
     }
 
     /** Columns per screen, from the CSS (`--wf-cols`, which depends on the widget's width). */
@@ -171,7 +184,8 @@
     }
 
     function render() {
-      const list = message ? [] : group(visibleHours());
+      const list = message ? [] : group(visibleHours(current));
+      const nowHour = message ? null : visibleHours(false)[0] || null;
       // The widget refetches every 5 min, mostly getting the same forecast back.
       const key = JSON.stringify([message, hours, scale, Math.floor(now() / HOUR), rows === 2 ? columns() : 0]);
       if (key === lastKey) {
@@ -195,15 +209,17 @@
         strip.style.setProperty('--wf-count', String(Math.max(1, list.length)));
         list.forEach((h, i) => renderHour(h, i, strip, startsDay(list, i)));
       }
+      if (nowBox) renderCurrent(nowHour);
       // The current sky, for the `card` theme's background.
-      const sky = list.length ? skyOf(list[0].symbol) : '';
+      const sky = nowHour ? skyOf(nowHour.symbol) : '';
       root.setAttribute('data-sky', sky);
       if (frame) frame.setAttribute('data-sky', sky);
       strip.hidden = !list.length;
+      if (current) main.hidden = !nowHour;
       messageEl.hidden = !message;
       messageEl.textContent = message || '';
       renderSummary();
-      footer.hidden = !list.length;
+      footer.hidden = !list.length && !nowHour;
       strip.scrollLeft = scrollLeft;
       updateEdges();
       scheduleHourTick();
@@ -267,8 +283,10 @@
     function renderHour(h, i, parent, newDay) {
       const date = new Date(h.t);
       const col = el('div', { class: `wf-col${newDay && i > 0 ? ' wf-newday' : ''}`, 'data-t': h.t }, parent);
-      const label = i === 0 ? t('now') : newDay ? weekdayFmt.format(date) : hourLabel(date.getHours()); // `14`, or `2 PM` in 12 hours
-      el('div', { class: `wf-hour${i === 0 || newDay ? ' strong' : ''}`, dir: 'auto', text: label }, col);
+      // Beside the current weather, the first column is the next hour, labelled as any other.
+      const isNow = i === 0 && !current;
+      const label = isNow ? t('now') : newDay ? weekdayFmt.format(date) : hourLabel(date.getHours()); // `14`, or `2 PM` in 12 hours
+      el('div', { class: `wf-hour${isNow || newDay ? ' strong' : ''}`, dir: 'auto', text: label }, col);
       const iconBox = el('div', { class: 'wf-icon' }, col);
       if (h.symbol && /^[a-z_]+$/.test(h.symbol)) {
         const img = el('img', { src: iconSrc(h.symbol), alt: '', draggable: 'false' }, iconBox);
@@ -290,7 +308,46 @@
       }
     }
 
-    /** High and low per local day, from all the hours the app sent (today from the current hour). */
+    /** The current hour big: its icon and temperature, and today's high and low (which leave the footer). */
+    function renderCurrent(h) {
+      while (nowBox.firstChild) nowBox.removeChild(nowBox.firstChild);
+      if (!h) return;
+      nowBox.setAttribute('data-t', h.t);
+      const iconBox = el('div', { class: 'wf-current-icon' }, nowBox);
+      if (h.symbol && /^[a-z_]+$/.test(h.symbol)) {
+        const img = el('img', { src: iconSrc(h.symbol), alt: '', draggable: 'false' }, iconBox);
+        img.addEventListener('error', () => img.remove(), { once: true });
+      }
+      const temp = el('div', { class: 'wf-current-temp' }, nowBox);
+      if (h.temp != null) {
+        temp.textContent = `${intFmt.format(shownTemp(h.temp))}°`;
+        colorTemp(temp, Math.round(h.temp));
+      }
+      const range = todayTemps();
+      if (range.length) {
+        const day = el('div', { class: 'wf-current-range' }, nowBox);
+        tempRange(day, Math.max(...range), '↑');
+        tempRange(day, Math.min(...range), '↓');
+      }
+    }
+
+    /** The local day's start (`offset` days on) holding the current hour. */
+    function dayStart(offset) {
+      const d = new Date(Math.floor(now() / HOUR) * HOUR);
+      return new Date(d.getFullYear(), d.getMonth(), d.getDate() + offset).getTime();
+    }
+
+    /** Today's temperatures (°C) from the current hour on. */
+    function todayTemps() {
+      const from = Math.floor(now() / HOUR) * HOUR;
+      const end = dayStart(1);
+      return hours.filter(h => h.temp != null && Date.parse(h.t) >= from && Date.parse(h.t) < end).map(h => h.temp);
+    }
+
+    /**
+     * High and low per local day, from all the hours the app sent (today from the current hour). With the current
+     * weather shown, only tomorrow's: today's are in its column.
+     */
     function renderSummary() {
       while (summary.firstChild) summary.removeChild(summary.firstChild);
       if (message) return;
@@ -300,6 +357,7 @@
       const days = /** @type {[string, number][]} */ ([[t('today'), today.getTime()], [t('tomorrow'), new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1).getTime()]]);
       const dayAfter = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 2).getTime();
       days.forEach(([label, start], i) => {
+        if (current && i === 0) return;
         const end = i === 0 ? days[1][1] : dayAfter;
         const temps = hours
           .filter(h => h.temp != null && Date.parse(h.t) >= Math.max(from, start) && Date.parse(h.t) < end)

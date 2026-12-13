@@ -280,3 +280,52 @@ describe('themes', () => {
     expect(other.classList.contains('wf-card-frame')).toBe(false);
   });
 });
+
+describe('current weather', () => {
+  it('shows the current hour big beside a strip that starts at the next hour', () => {
+    const { root, cols } = widget(undefined, { current: true });
+    expect(root.classList.contains('wf-now')).toBe(true);
+    const now = root.querySelector<HTMLElement>('.wf-current')!;
+    expect(now.dataset.t).toBe('2026-10-03T13:00:00.000Z');
+    expect(now.querySelector('img')!.getAttribute('src')).toBe('icons/partlycloudy_day.svg');
+    expect(now.querySelector('.wf-current-temp')!.textContent).toBe('4°');
+    expect(now.querySelector('.wf-current-temp')!.classList.contains('cold')).toBe(true);
+    // Today's high and low, from the current hour on.
+    expect(now.querySelector('.wf-current-range')!.textContent).toBe('↑4°↓0°');
+    expect(cols()).toHaveLength(35);
+    expect(cols()[0].dataset.t).toBe('2026-10-03T14:00:00.000Z');
+    // Labelled as any other hour, not "Now".
+    expect(cols()[0].querySelector('.wf-hour')!.textContent).toBe('16');
+    expect(cols()[0].querySelector('.wf-hour')!.classList.contains('strong')).toBe(false);
+  });
+
+  it('leaves today out of the footer', () => {
+    const { root } = widget(undefined, { current: true });
+    expect([...root.querySelectorAll('.wf-day')].map(d => d.textContent)).toEqual(['Tomorrow↑0°↓-12°']);
+  });
+
+  it('takes the card background from the current hour', () => {
+    const frame = document.createElement('div');
+    widget({ hours: hours().map((h, i) => ({ ...h, symbol: i === 0 ? 'clearsky_day' : 'rain' })), language: 'en' }, { current: true, theme: 'card', frame });
+    expect(frame.dataset.sky).toBe('clear');
+  });
+
+  it('shows the current hour alone when no later hour is left', () => {
+    const { root, strip } = widget({ hours: hours(1), language: 'en' }, { current: true });
+    expect(root.querySelector('.wf-current-temp')!.textContent).toBe('4°');
+    expect(strip.hidden).toBe(true);
+  });
+
+  it('hides it with a message', () => {
+    const { w, root } = widget(undefined, { current: true });
+    w.setMessage('Could not load the forecast.');
+    expect(root.querySelector<HTMLElement>('.wf-main')!.hidden).toBe(true);
+    expect(root.querySelector<HTMLElement>('.wf-footer')!.hidden).toBe(true);
+  });
+
+  it('is off by default', () => {
+    const { root, cols } = widget();
+    expect(root.querySelector('.wf-current')).toBeNull();
+    expect(cols()[0].querySelector('.wf-hour')!.textContent).toBe('Now');
+  });
+});
