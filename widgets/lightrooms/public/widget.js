@@ -431,7 +431,9 @@
         card.colorRow.textContent = '';
         card.colorSwatches = [];
         for (const swatch of anyColor || anyTemp ? swatchList(palette, anyColor, anyTemp) : []) {
-          const node = el('button', { type: 'button', class: 'lr-swatch' }, card.colorRow);
+          // The first white (a temperature, or the plain white) starts the second row.
+          const first = (swatch.k != null || swatch.sat === 0) && !card.colorSwatches.some(s => s.swatch.k != null || s.swatch.sat === 0);
+          const node = el('button', { type: 'button', class: first ? 'lr-swatch lr-whites' : 'lr-swatch' }, card.colorRow);
           node.style.setProperty('--lr-swatch', swatch.k != null ? temperatureColor(swatch.k) : hueColor(swatch.hue / 360, swatch.sat));
           onTap(node, () => pick(room.key, swatch));
           card.colorSwatches.push({ node, swatch });

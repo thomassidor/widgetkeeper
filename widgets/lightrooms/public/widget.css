@@ -148,15 +148,14 @@ html, body { background: transparent !important; }
 .lr-mood-dot { flex-shrink: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--lr-swatch); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .12); }
 .lr-mood-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lr-mood.pressing { transform: scale(.95); }
-/* The room's colours and whites (the palette's swatches): one row that scrolls sideways, as the Moods. */
+/* The room's colours and whites (the palette's swatches) in the light panel's 7 columns: the colours in the first row,
+   the whites in the next (the user's pick, 2026-12-13: in one row Warm's colours faded to white and the whites began
+   again at amber, which read as random). */
 .lr-colors {
-  display: flex; gap: 8px; overflow-x: auto; overflow-y: hidden; padding: 4px 12px 8px;
-  scrollbar-width: none; -webkit-overflow-scrolling: touch;
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent);
-  mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent);
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-auto-rows: 38px;
+  align-items: center; justify-items: center; padding: 0 6px 6px;
 }
-.lr-colors::-webkit-scrollbar { display: none; }
-.lr-colors .lr-swatch { flex-shrink: 0; width: 28px; }
+.lr-colors .lr-swatch.lr-whites { grid-column-start: 1; }
 /* Its ring's gap in the card's colour, not the panel's. */
 .lr-colors .lr-swatch.current { box-shadow: 0 0 0 2px var(--lr-tile), 0 0 0 4px var(--lr-text); }
 .lr-sep { height: 1px; margin: 4px 12px 2px; background: var(--lr-track); }

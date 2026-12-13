@@ -296,6 +296,9 @@ describe("the room's colours", () => {
     head('zone:z3');
     expect(colors(room('zone:z3')).style.display).toBe('');
     expect(colors(room('zone:z3')).querySelectorAll('.lr-swatch').length).toBe(12);
+    // The whites start the second row.
+    expect([...colors(room('zone:z3')).querySelectorAll('.lr-swatch')].findIndex(n => n.classList.contains('lr-whites'))).toBe(7);
+    expect(colors(room('zone:z3')).querySelectorAll('.lr-whites').length).toBe(1);
     // Only whites in a room of temperature lights.
     head('zone:z1');
     expect(colors(room('zone:z1')).querySelectorAll('.lr-swatch').length).toBe(5);
