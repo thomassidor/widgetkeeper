@@ -47,12 +47,18 @@ export function released() {
   };
 }
 
+/** The page's address, ending in a slash. */
+const withSlash = url => (url.endsWith('/') ? url : `${url}/`);
+
 const read = file => readFile(join(repoRoot, file), 'utf8');
 
 const escape = text =>
   String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-/** Served path → [file in the repo, width to scale to (WebP), or null to copy as it is]. */
+/**
+ * Served path → [file in the repo, width to scale to, or null to copy as it is, and a height to
+ * crop to]. The served name's extension says the format: WebP, or JPEG for link previews.
+ */
 export const siteImages = {
   'images/home.webp': ['docs/showcase/home.png', 1600],
   'images/energy.webp': ['docs/showcase/energy.png', 1200],
@@ -66,7 +72,8 @@ export const siteImages = {
   'images/web-front.webp': ['docs/web/front.png', 1200],
   'images/web-popup.webp': ['docs/web/popup.png', 1200],
   'images/web-builder.webp': ['docs/web/builder.png', 1600],
-  'images/social.png': ['assets/images/xlarge.png', null],
+  // Link previews' size; the App Store picture, cropped to it.
+  'images/social.jpg': ['assets/images/xlarge.png', 1200, 630],
 };
 
 /** Files copied as they are. */
@@ -107,7 +114,7 @@ function widgetCard(w, ref) {
             <a href="${page}">
               <picture>
                 <source media="(prefers-color-scheme: dark)" srcset="images/previews/${w.id}-dark.webp">
-                <img src="images/previews/${w.id}-light.webp" width="360" height="324" alt="" loading="lazy" decoding="async">
+                <img src="images/previews/${w.id}-light.webp" width="360" height="324" alt="Preview of the ${escape(w.name)} widget" loading="lazy" decoding="async">
               </picture>
               <h4>${escape(w.name)}${note}</h4>
               <p>${escape(w.about)}</p>
@@ -133,8 +140,49 @@ export function widgetSections(widgets, groups, ref = 'main') {
 }
 
 /**
- * The page as published. Link previews want an absolute picture address, which only the
- * deployment knows, so with a base URL the social picture's address is made absolute.
+ * What search engines read as the app: a schema.org SoftwareApplication. A data block, which the
+ * browser doesn't run, so the strict CSP (`script-src 'none'`) still holds.
+ */
+export function structuredData(base, version, description) {
+  const data = {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'Widgetkeeper',
+    description,
+    applicationCategory: 'HomeApplication',
+    operatingSystem: 'Homey Pro',
+    url: base,
+    downloadUrl: 'https://homey.app/a/com.thomassidor.widgetkeeper/',
+    softwareVersion: version,
+    image: `${base}images/social.jpg`,
+    license: 'https://opensource.org/licenses/MIT',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+    author: { '@type': 'Person', name: 'Thomas René Sidor', url: 'https://thomassidor.com/' },
+  };
+  // `<` escaped, so no text in it can end the block.
+  return `<script type="application/ld+json">${JSON.stringify(data).replaceAll('<', '\\u003c')}</script>`;
+}
+
+/** robots.txt, and with the page's address the sitemap it points to. */
+export function crawlerFiles(baseUrl) {
+  if (!baseUrl) return { 'robots.txt': 'User-agent: *\nAllow: /\n' };
+  const base = withSlash(baseUrl);
+  return {
+    'robots.txt': `User-agent: *\nAllow: /\n\nSitemap: ${base}sitemap.xml\n`,
+    'sitemap.xml': `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>${escape(base)}</loc>
+  </url>
+</urlset>
+`,
+  };
+}
+
+/**
+ * The page as published. Link previews and search engines want absolute addresses, which only the
+ * deployment knows, so with a base URL the social picture's address is made absolute and the
+ * canonical link, og:url and the structured data are added.
  */
 export async function renderIndex(baseUrl) {
   const [widgets, groups, manifest] = await Promise.all([
@@ -158,11 +206,15 @@ export async function renderIndex(baseUrl) {
     .replace('<!-- test-note -->', testNote)
     .replace('<!-- widgets -->', widgetSections(widgets, groups, pagesRef()));
   if (baseUrl) {
-    const base = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
+    const base = withSlash(baseUrl);
+    const description = html.match(/<meta name="description" content="([^"]*)">/)?.[1] ?? '';
     html = html
-      .replace('content="images/social.png"', `content="${base}images/social.png"`)
+      .replace('content="images/social.jpg"', `content="${base}images/social.jpg"`)
       .replace('<meta property="og:type"', `<meta property="og:url" content="${base}">\n    <meta property="og:type"`)
-      .replace('<link rel="icon"', `<link rel="canonical" href="${base}">\n    <link rel="icon"`);
+      .replace(
+        '<link rel="icon"',
+        `<link rel="canonical" href="${base}">\n    ${structuredData(base, release.version || manifest.version, description)}\n    <link rel="icon"`,
+      );
   }
   return html;
 }
@@ -175,12 +227,17 @@ async function newer(target, source) {
   }
 }
 
-/** A picture as WebP `width` wide (never wider than it is), or copied when `width` is null. */
-async function image(source, target, width) {
+/**
+ * A picture `width` wide (never wider than it is), or cropped to `width` × `height`, as WebP or
+ * JPEG by the target's name; copied when `width` is null.
+ */
+async function image(source, target, width, height) {
   await mkdir(dirname(target), { recursive: true });
   if (width === null) return copyFile(source, target);
   const { default: sharp } = await import('sharp');
-  await sharp(source).resize({ width, withoutEnlargement: true }).webp({ quality: 82, effort: 5 }).toFile(target);
+  const picture = sharp(source).resize(height ? { width, height, fit: 'cover' } : { width, withoutEnlargement: true });
+  if (extname(target) === '.jpg') await picture.flatten({ background: '#2A1958' }).jpeg({ quality: 80, mozjpeg: true }).toFile(target);
+  else await picture.webp({ quality: 82, effort: 5 }).toFile(target);
 }
 
 export async function buildSite(outDir, baseUrl) {
@@ -193,17 +250,20 @@ export async function buildSite(outDir, baseUrl) {
     for (const mode of ['light', 'dark']) images[`images/previews/${w.id}-${mode}.webp`] = [`docs/previews/${w.id}-${mode}.png`, 360];
   }
   await mkdir(outDir, { recursive: true });
-  for (const [served, [source, width]] of Object.entries(images)) {
+  for (const [served, [source, width, height]] of Object.entries(images)) {
     const target = join(outDir, served);
     keep.add(served);
-    if (!(await newer(target, join(repoRoot, source)))) await image(join(repoRoot, source), target, width);
+    if (!(await newer(target, join(repoRoot, source)))) await image(join(repoRoot, source), target, width, height);
   }
   for (const [served, source] of Object.entries(siteFiles)) {
     await mkdir(dirname(join(outDir, served)), { recursive: true });
     await copyFile(join(repoRoot, source), join(outDir, served));
   }
   await writeFile(join(outDir, 'index.html'), await renderIndex(baseUrl));
-  return { widgets: widgets.length, files: keep.size + Object.keys(siteFiles).length + 1 };
+  const crawler = crawlerFiles(baseUrl);
+  await rm(join(outDir, 'sitemap.xml'), { force: true });
+  for (const [served, text] of Object.entries(crawler)) await writeFile(join(outDir, served), text);
+  return { widgets: widgets.length, files: keep.size + Object.keys(siteFiles).length + 1 + Object.keys(crawler).length };
 }
 
 export async function cleanSite(outDir) {
@@ -215,6 +275,9 @@ const types = {
   '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
   '.webp': 'image/webp',
 };
 
