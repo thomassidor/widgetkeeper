@@ -21,7 +21,11 @@ npm run deploy:website             # builds afresh for its address and runs your
 - It loads nothing from other sites and has no script or inline style, so the server can send a
   strict Content-Security-Policy. `test/website.test.ts` checks that, that every widget is there
   in one group, and that every picture and link resolves.
-- It describes the released app, so deploy it from `main` after a release.
+- It shows the widgets of the branch it's built from and links their pages on that branch
+  (`WK_WEBSITE_REF` overrides it). Widgets the latest release tag doesn't have are marked *New in
+  x.y.0*, and the version shown is that tag's. 1.6.0's widgets went up before its release (the
+  user's choice, 2026-12-13): deploy from the release branch, and again from `main` once it's
+  released and merged, as the release branch may be deleted.
 - `npm run deploy:website` reads two settings from the environment or `website/local.env`
   (gitignored), since the repo names no host:
 

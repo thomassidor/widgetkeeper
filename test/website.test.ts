@@ -49,7 +49,7 @@ describe('website', () => {
     const html: string = await renderIndex();
     for (const w of (await readWidgets()) as Widget[]) {
       expect(existsSync(join(repoRoot, `docs/widgets/${w.id}.md`)), w.id).toBe(true);
-      expect(html).toContain(`/blob/main/docs/widgets/${w.id}.md`);
+      expect(html).toMatch(new RegExp(`/blob/[\\w./-]+/docs/widgets/${w.id}\\.md"`));
     }
   });
 

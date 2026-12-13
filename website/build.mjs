@@ -9,6 +9,7 @@
 // from the web dashboards' Add widget (`WIDGET_GROUPS`) and their names from locales/en.json, the
 // pictures from docs/ (made smaller as WebP here). Only the page around them is in website/.
 
+import { execFileSync } from 'node:child_process';
 import { copyFile, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { dirname, extname, join, resolve } from 'node:path';
@@ -16,6 +17,35 @@ import { fileURLToPath } from 'node:url';
 
 export const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const REPO_URL = 'https://github.com/thomassidor/widgetkeeper';
+
+const git = (...args) => {
+  try {
+    return execFileSync('git', args, { cwd: repoRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch {
+    return '';
+  }
+};
+
+/**
+ * Where the widget pages are linked: the branch it's built from (a release branch has pages
+ * `main` doesn't have yet), `main` when that can't be read, or `WK_WEBSITE_REF`.
+ */
+export function pagesRef() {
+  const branch = process.env.WK_WEBSITE_REF || git('rev-parse', '--abbrev-ref', 'HEAD');
+  return /^[\w.\/-]+$/.test(branch) && branch !== 'HEAD' ? branch : 'main';
+}
+
+/** The latest released version (the highest `x.y.z` tag), and whether a widget was in it. */
+export function released() {
+  const tags = git('tag', '--list').split('\n').filter(t => /^\d+\.\d+\.\d+$/.test(t));
+  const num = t => t.split('.').map(Number);
+  const cmp = (a, b) => num(a).reduce((d, x, i) => d || x - num(b)[i], 0);
+  const version = tags.sort(cmp).at(-1) || null;
+  return {
+    version,
+    has: id => !version || git('cat-file', '-t', `${version}:widgets/${id}/widget.compose.json`) === 'blob',
+  };
+}
 
 const read = file => readFile(join(repoRoot, file), 'utf8');
 
@@ -70,9 +100,9 @@ export async function readGroups() {
   }));
 }
 
-function widgetCard(w) {
-  const page = `${REPO_URL}/blob/main/docs/widgets/${w.id}.md`;
-  const note = w.note ? ` <span class="tag">${escape(w.note)}</span>` : '';
+function widgetCard(w, ref) {
+  const page = `${REPO_URL}/blob/${ref}/docs/widgets/${w.id}.md`;
+  const note = [w.note, w.isNew].filter(Boolean).map(n => ` <span class="tag${n === w.isNew ? ' new' : ''}">${escape(n)}</span>`).join('');
   return `<li class="widget">
             <a href="${page}">
               <picture>
@@ -86,7 +116,7 @@ function widgetCard(w) {
 }
 
 /** The widget grid, a section per group, in the groups' order and the README's within them. */
-export function widgetSections(widgets, groups) {
+export function widgetSections(widgets, groups, ref = 'main') {
   const byId = new Map(widgets.map(w => [w.id, w]));
   return groups
     .map(g => {
@@ -95,7 +125,7 @@ export function widgetSections(widgets, groups) {
       return `<div class="group" id="${g.key.replace(/^group/, '').toLowerCase()}">
           <h3>${escape(g.label)} <span class="count">${list.length}</span></h3>
           <ul class="widgets">
-          ${list.map(widgetCard).join('\n          ')}
+          ${list.map(w => widgetCard(w, ref)).join('\n          ')}
           </ul>
         </div>`;
     })
@@ -112,12 +142,21 @@ export async function renderIndex(baseUrl) {
     readGroups(),
     read('.homeycompose/app.json').then(JSON.parse),
   ]);
+  // Widgets the latest release doesn't have yet are marked, as the App Store gives that release.
+  const release = released();
+  const upcoming = release.version && release.version !== manifest.version ? manifest.version : null;
+  for (const w of widgets) if (upcoming && !release.has(w.id)) w.isNew = `New in ${upcoming}`;
+  const newCount = widgets.filter(w => w.isNew).length;
+  const testNote = newCount
+    ? ` The ones marked <i>New in ${escape(upcoming)}</i> come with the next update.`
+    : '';
   let html = await read('website/index.html');
   html = html
     .replaceAll('{{count}}', String(widgets.length))
-    .replaceAll('{{version}}', escape(manifest.version))
+    .replaceAll('{{version}}', escape(release.version || manifest.version))
     .replaceAll('{{forum}}', `https://community.homey.app/t/${manifest.homeyCommunityTopicId}`)
-    .replace('<!-- widgets -->', widgetSections(widgets, groups));
+    .replace('<!-- test-note -->', testNote)
+    .replace('<!-- widgets -->', widgetSections(widgets, groups, pagesRef()));
   if (baseUrl) {
     const base = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
     html = html
