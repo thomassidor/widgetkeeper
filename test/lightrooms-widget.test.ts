@@ -318,6 +318,14 @@ describe("the room's colours", () => {
     expect(swatches[4].classList.contains('current')).toBe(false);
   });
 
+  it("rings only the nearest swatch, though the Warm palette's are closer than the tolerance", () => {
+    const red10 = { light_hue: cap(10 / 360), light_saturation: cap(1), light_mode: cap('color') };
+    const { room, head } = widget([lamp('a', hall, true, 1, red10), lamp('b', hall, true, 1, red10)], { palette: 'warm' });
+    head('zone:z3');
+    const ringed = [...colors(room('zone:z3')).querySelectorAll('.lr-swatch')].map((n, i) => (n.classList.contains('current') ? i : -1)).filter(i => i >= 0);
+    expect(ringed).toEqual([1]); // 10°, not 0° or 20°
+  });
+
   it('show on closed rooms too with Also on closed rooms; none with Show off or while renaming', () => {
     let w = widget(lit(), { colorsClosed: true });
     expect(colors(w.room('zone:z3')).style.display).toBe('');

@@ -242,8 +242,6 @@
       onTap(close, swatchPanel.close);
     }
 
-    /** Whether a swatch is the current colour or white of the tile's lead light. */
-    const isCurrent = (item, swatch) => lights.isCurrent(lead(item), swatch);
 
     /** Places the panel over the row of its tile, or hides it. */
     function renderPanel() {
@@ -255,7 +253,8 @@
         return;
       }
       buildPanel(d);
-      for (const s of swatches) s.node.classList.toggle('current', isCurrent(d, s.swatch));
+      // The nearest swatch to the tile's lead light's colour or white.
+      lights.markCurrent(swatches, swatch => lights.swatchDistance(lead(d), swatch));
       panel.style.display = '';
       panel.style.top = `${tile.tile.offsetTop}px`;
       panel.style.height = `${tile.tile.offsetHeight}px`;

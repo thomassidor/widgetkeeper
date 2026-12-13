@@ -196,14 +196,17 @@
       for (const [d, change] of changes) send(item, d, change);
     }
 
-    /** Whether a room swatch is current: every lit light it would set has it (and at least one does). */
-    function roomCurrent(room, swatch) {
+    /**
+     * How far a room swatch is from the room: the farthest of the lit lights it would set (Infinity when one doesn't
+     * have it, or none would be set).
+     */
+    function roomDistance(room, swatch) {
       const takes = room.members.filter(d => isOn(d) && (swatch.k != null
         ? settable(d, 'light_temperature') || settable(d, 'light_hue')
         : settable(d, 'light_hue')));
       // A white on a colour light without temperature is saturation 0.
       const as = d => (swatch.k != null && !settable(d, 'light_temperature') ? { hue: 0, sat: 0 } : swatch);
-      return takes.length > 0 && takes.every(d => lights.isCurrent(d, as(d)));
+      return takes.length ? Math.max(...takes.map(d => lights.swatchDistance(d, as(d)))) : Infinity;
     }
 
     /** A Mood was tapped: Homey starts it (through the API key), and the lights report their new state. */
@@ -434,7 +437,7 @@
           card.colorSwatches.push({ node, swatch });
         }
       }
-      for (const s of card.colorSwatches) s.node.classList.toggle('current', roomCurrent(room, s.swatch));
+      lights.markCurrent(card.colorSwatches, swatch => roomDistance(room, swatch));
       card.colorRow.style.display = card.colorSwatches.length ? '' : 'none';
       card.body.style.display = isOpen ? '' : 'none';
       if (!isOpen) return;
@@ -512,7 +515,7 @@
         panel.remove();
       } else {
         buildPanel(panelItem.members[0]);
-        for (const s of swatches) s.node.classList.toggle('current', lights.isCurrent(panelItem.members[0], s.swatch));
+        lights.markCurrent(swatches, swatch => lights.swatchDistance(panelItem.members[0], swatch));
       }
 
       let prev = null;

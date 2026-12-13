@@ -1561,7 +1561,7 @@
     /** The colour a light shines in, from its shown (optimistic) values. */
     const colorOf = d => lightColor(Object.fromEntries(Object.keys(d.caps).map(k => [k, { value: shown(d, k) }])));
 
-    return {
+    const api = {
       shown, withGroup, isOn, brightness, colorOf,
       settable: (d, id) => !!d.caps[id] && d.caps[id].setable !== false,
       /** The lights from `/state`: notes their brightness. */
@@ -1651,23 +1651,45 @@
         }
         return out.slice(0, MAX_LIGHT_COLORS);
       },
-      /** Whether a swatch is light `d`'s current colour or white. */
-      isCurrent(d, swatch) {
+      /**
+       * How far light `d`'s colour or white is from a swatch, Infinity when it isn't close enough to be it. The
+       * tolerance is wider than some palettes' steps (Warm's red, orange and amber are 10° apart), so a list marks
+       * only its nearest (`markCurrent()`).
+       */
+      swatchDistance(d, swatch) {
         const v = id => shown(d, id);
         const colourMode = v('light_mode') === 'color' || (!d.caps.light_mode && !d.caps.light_temperature);
         if (swatch.k != null) {
           const k = v('light_temperature');
-          return !colourMode && typeof k === 'number' && Math.abs(k - swatch.k) < 0.05;
+          const dk = typeof k === 'number' ? Math.abs(k - swatch.k) : Infinity;
+          return !colourMode && dk < 0.05 ? dk : Infinity;
         }
         const hue = v('light_hue');
-        if (!colourMode || typeof hue !== 'number') return false;
+        if (!colourMode || typeof hue !== 'number') return Infinity;
         const sat = typeof v('light_saturation') === 'number' ? v('light_saturation') : 1;
-        if (Math.abs(sat - swatch.sat) >= 0.03) return false;
-        if (swatch.sat === 0) return true;
+        const ds = Math.abs(sat - swatch.sat);
+        if (ds >= 0.03) return Infinity;
+        if (swatch.sat === 0) return ds;
         const dh = Math.abs(hue - swatch.hue / 360);
-        return Math.min(dh, 1 - dh) < 0.03;
+        const d2 = Math.min(dh, 1 - dh);
+        return d2 < 0.03 ? d2 + ds : Infinity;
+      },
+      /** Whether a swatch is light `d`'s current colour or white (close enough; see `swatchDistance()`). */
+      isCurrent(d, swatch) {
+        return api.swatchDistance(d, swatch) < Infinity;
+      },
+      /** Rings (`current`) only the nearest of `list`'s swatches (`{node, swatch}`) by `distance(swatch)`, if any is close enough. */
+      markCurrent(list, distance) {
+        let best = null;
+        let bestD = Infinity;
+        for (const s of list) {
+          const dist = distance(s.swatch);
+          if (dist < bestD) { best = s; bestD = dist; }
+        }
+        for (const s of list) s.node.classList.toggle('current', s === best);
       },
     };
+    return api;
   }
 
   // Quick Actions' glyphs (also Adaptive Shortcuts' and Group Quick Action's): Homey's standard capabilities carry no
