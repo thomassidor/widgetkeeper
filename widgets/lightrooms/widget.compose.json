@@ -131,6 +131,76 @@
       }
     },
     {
+      "id": "showColors",
+      "type": "checkbox",
+      "value": true,
+      "title": {
+        "en": "Show the room’s colours",
+        "nl": "Kleuren van de kamer tonen",
+        "de": "Farben des Raums zeigen",
+        "fr": "Afficher les couleurs de la pièce",
+        "it": "Mostra i colori della stanza",
+        "sv": "Visa rummets färger",
+        "no": "Vis rommets farger",
+        "es": "Mostrar los colores de la habitación",
+        "da": "Vis rummets farver",
+        "ru": "Показывать цвета комнаты",
+        "pl": "Pokaż kolory pokoju",
+        "ko": "방 색상 표시",
+        "ar": "إظهار ألوان الغرفة"
+      },
+      "hint": {
+        "en": "In an open room, a row of the palette's colours and whites; a tap gives every light in the room that colour (whites to the lights with colour temperature, and as white to colour lights).",
+        "nl": "In een geopende kamer een rij met de kleuren en wittinten van het palet; een tik geeft elke lamp in de kamer die kleur (wit aan lampen met kleurtemperatuur, en als wit aan kleurenlampen).",
+        "de": "In einem geöffneten Raum eine Reihe mit den Farben und Weißtönen der Palette; ein Tipp gibt jeder Lampe im Raum diese Farbe (Weiß an Lampen mit Farbtemperatur und als Weiß an Farblampen).",
+        "fr": "Dans une pièce ouverte, une rangée des couleurs et blancs de la palette ; un toucher donne cette couleur à chaque lampe de la pièce (les blancs aux lampes à température de couleur, et en blanc aux lampes couleur).",
+        "it": "In una stanza aperta, una fila dei colori e dei bianchi della tavolozza; un tocco dà quel colore a ogni luce della stanza (i bianchi alle luci con temperatura colore, e come bianco alle luci a colori).",
+        "sv": "I ett öppnat rum en rad med palettens färger och vita toner; ett tryck ger varje lampa i rummet den färgen (vitt till lampor med färgtemperatur, och som vitt till färglampor).",
+        "no": "I et åpnet rom en rad med palettens farger og hvittoner; et trykk gir hver lampe i rommet den fargen (hvitt til lamper med fargetemperatur, og som hvitt til fargelamper).",
+        "es": "En una habitación abierta, una fila con los colores y blancos de la paleta; un toque da ese color a cada luz de la habitación (los blancos a las luces con temperatura de color, y como blanco a las de color).",
+        "da": "I et åbnet rum en række med paletens farver og hvide toner; et tryk giver hver lampe i rummet den farve (hvid til lamper med farvetemperatur, og som hvid til farvelamper).",
+        "ru": "В открытой комнате — ряд цветов и оттенков белого из палитры; касание задаёт этот цвет каждой лампе в комнате (белый — лампам с цветовой температурой и как белый — цветным лампам).",
+        "pl": "W otwartym pokoju rząd kolorów i odcieni bieli z palety; dotknięcie nadaje ten kolor każdemu światłu w pokoju (biele światłom z temperaturą barwową, a jako biel światłom kolorowym).",
+        "ko": "열린 방에 팔레트의 색상과 흰색을 한 줄로 표시합니다. 탭하면 방의 모든 조명이 그 색이 됩니다(흰색은 색온도 조명에, 컬러 조명에는 흰색으로).",
+        "ar": "في الغرفة المفتوحة، صف من ألوان اللوحة ودرجات الأبيض؛ ولمسة تعطي كل مصباح في الغرفة ذلك اللون (الأبيض للمصابيح ذات حرارة اللون، وكأبيض للمصابيح الملونة)."
+      }
+    },
+    {
+      "id": "colorsClosed",
+      "type": "checkbox",
+      "value": false,
+      "title": {
+        "en": "  – Also on closed rooms",
+        "nl": "  – Ook bij gesloten kamers",
+        "de": "  – Auch bei geschlossenen Räumen",
+        "fr": "  – Aussi sur les pièces fermées",
+        "it": "  – Anche nelle stanze chiuse",
+        "sv": "  – Även på stängda rum",
+        "no": "  – Også på lukkede rom",
+        "es": "  – También en habitaciones cerradas",
+        "da": "  – Også på lukkede rum",
+        "ru": "  – Также в закрытых комнатах",
+        "pl": "  – Także w zamkniętych pokojach",
+        "ko": "  – 닫힌 방에도",
+        "ar": "  – في الغرف المغلقة أيضًا"
+      },
+      "hint": {
+        "en": "The colours show under every room, closed or open, so a room's colour is a tap away without opening it.",
+        "nl": "De kleuren staan onder elke kamer, gesloten of open, zodat een kamer met één tik een kleur krijgt zonder haar te openen.",
+        "de": "Die Farben stehen unter jedem Raum, geschlossen oder offen, sodass ein Raum mit einem Tipp eine Farbe bekommt, ohne ihn zu öffnen.",
+        "fr": "Les couleurs s'affichent sous chaque pièce, fermée ou ouverte : un seul toucher colore une pièce sans l'ouvrir.",
+        "it": "I colori compaiono sotto ogni stanza, chiusa o aperta, così si colora una stanza con un tocco senza aprirla.",
+        "sv": "Färgerna visas under varje rum, stängt eller öppet, så att ett rum får en färg med ett tryck utan att öppnas.",
+        "no": "Fargene vises under hvert rom, lukket eller åpent, så et rom får en farge med ett trykk uten å åpnes.",
+        "es": "Los colores aparecen bajo cada habitación, cerrada o abierta, para dar color a una con un toque sin abrirla.",
+        "da": "Farverne vises under hvert rum, lukket eller åbent, så et rum får en farve med ét tryk uden at åbne det.",
+        "ru": "Цвета показываются под каждой комнатой, закрытой или открытой, и задаются одним касанием, не открывая комнату.",
+        "pl": "Kolory są widoczne pod każdym pokojem, zamkniętym lub otwartym, więc pokój dostaje kolor jednym dotknięciem bez otwierania.",
+        "ko": "닫혀 있든 열려 있든 모든 방 아래에 색상이 표시되어, 방을 열지 않고 한 번 탭으로 색을 바꿀 수 있습니다.",
+        "ar": "تظهر الألوان تحت كل غرفة، مغلقة أو مفتوحة، فتُلوَّن الغرفة بلمسة دون فتحها."
+      }
+    },
+    {
       "id": "palette",
       "type": "dropdown",
       "title": {

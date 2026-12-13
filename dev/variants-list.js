@@ -94,6 +94,7 @@
     lightrooms: [LIGHT, VIVID,
       v('no-moods', 'Without Moods', { showMoods: false }),
       v('closed', 'Light · Every room closed', { open: [] }, true),
+      v('colors-closed', 'Colours on closed rooms', { open: [], colorsClosed: true }),
       v('warm', 'A light\'s colours: the Warm palette', { palette: 'warm' }, false, ['.lr-chip', 1]),
       v('default', 'Light · The Default palette', { palette: 'default' }, true, ['.lr-chip', 1]),
       v('offline', 'A room unavailable', OFFLINE)],

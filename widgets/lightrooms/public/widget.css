@@ -96,6 +96,13 @@ html, body { background: transparent !important; }
 
 /* The bar: a 28px hit area around a 6px track, with a knob at the value (Light Controls'). Its touches are the widget's. */
 .lr-bar { position: relative; height: 28px; margin: 0 12px; touch-action: none; cursor: ew-resize; }
+/* The room's bar takes touches 12px up into the header too (a 40px hit area, the track where it was), so a tap meant
+   for the bar that lands a little high sets the brightness instead of opening the room (the user's mistaps, 2026-12-13). */
+.lr-room > .lr-bar { height: 40px; margin-top: -12px; z-index: 1; }
+/* The switch's own hit area stays on top where the two meet. */
+.lr-switch { z-index: 2; }
+.lr-room > .lr-bar .lr-track { top: 23px; }
+.lr-room > .lr-bar .lr-knob { top: 19px; }
 .lr-track {
   position: absolute; left: 0; right: 0; top: 11px; height: 6px; border-radius: 3px; overflow: hidden;
   background: var(--lr-track);
@@ -109,9 +116,10 @@ html, body { background: transparent !important; }
   left: calc(var(--lr-x) * (100% - 14px)); background: #FFFFFF;
   box-shadow: 0 1px 3px rgb(0 0 0 / .35);
 }
-.lr-bar.slim { height: 24px; margin: 0; }
-.lr-bar.slim .lr-track { top: 10px; height: 4px; border-radius: 2px; }
-.lr-bar.slim .lr-knob { top: 6px; width: 12px; height: 12px; left: calc(var(--lr-x) * (100% - 12px)); }
+/* A light's bar takes the row's whole 40px height, so a tap near it never toggles the light instead. */
+.lr-bar.slim { height: 40px; margin: 0; }
+.lr-bar.slim .lr-track { top: 18px; height: 4px; border-radius: 2px; }
+.lr-bar.slim .lr-knob { top: 14px; width: 12px; height: 12px; left: calc(var(--lr-x) * (100% - 12px)); }
 .lr-room.multi > .lr-bar .lr-fill, .lr-row.multi .lr-fill { background: var(--lr-fill-bg); }
 .lr-room:not(.on) > .lr-bar .lr-fill, .lr-row:not(.on) .lr-fill { background: var(--lr-muted); }
 .lr-room:not(.on) > .lr-bar .lr-knob, .lr-row:not(.on) .lr-knob {
@@ -140,6 +148,17 @@ html, body { background: transparent !important; }
 .lr-mood-dot { flex-shrink: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--lr-swatch); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .12); }
 .lr-mood-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lr-mood.pressing { transform: scale(.95); }
+/* The room's colours and whites (the palette's swatches): one row that scrolls sideways, as the Moods. */
+.lr-colors {
+  display: flex; gap: 8px; overflow-x: auto; overflow-y: hidden; padding: 4px 12px 8px;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent);
+}
+.lr-colors::-webkit-scrollbar { display: none; }
+.lr-colors .lr-swatch { flex-shrink: 0; width: 28px; }
+/* Its ring's gap in the card's colour, not the panel's. */
+.lr-colors .lr-swatch.current { box-shadow: 0 0 0 2px var(--lr-tile), 0 0 0 4px var(--lr-text); }
 .lr-sep { height: 1px; margin: 4px 12px 2px; background: var(--lr-track); }
 
 /* A light's row: the chip, the name and a slim bar (On or Off for a light without brightness). */

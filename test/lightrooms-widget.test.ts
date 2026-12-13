@@ -277,6 +277,68 @@ describe('Moods', () => {
   });
 });
 
+describe("the room's colours", () => {
+  const hall = { id: 'z3', name: 'Hall' };
+  const hueOnly = { light_hue: cap(0), light_saturation: cap(1), light_mode: cap('color') };
+  /** The Hall: c1 colour and whites, c2 colour only, w1 whites only, s1 a switch; k1 alone in the Kitchen, whites. */
+  const lit = () => [
+    lamp('c1', hall, true, 0.5, { ...temp, ...hue }),
+    lamp('c2', hall, true, 0.5, hueOnly),
+    lamp('w1', hall, false, 0.5, temp),
+    { id: 's1', name: 'Switch', icon: null, zone: hall, caps: { onoff: cap(true) } },
+    lamp('k1', kitchen, true, 0.4, temp),
+  ];
+  const colors = (room: HTMLElement) => room.querySelector<HTMLElement>('.lr-colors')!;
+
+  it("show in an open room: the palette's colours and whites for what its lights take", () => {
+    const { room, head } = widget(lit());
+    expect(colors(room('zone:z3')).style.display).toBe('none');
+    head('zone:z3');
+    expect(colors(room('zone:z3')).style.display).toBe('');
+    expect(colors(room('zone:z3')).querySelectorAll('.lr-swatch').length).toBe(12);
+    // Only whites in a room of temperature lights.
+    head('zone:z1');
+    expect(colors(room('zone:z1')).querySelectorAll('.lr-swatch').length).toBe(5);
+    // Above the lights, under the Moods.
+    expect(colors(room('zone:z3')).parentElement!.classList.contains('lr-body')).toBe(true);
+    expect(colors(room('zone:z3')).previousElementSibling!.classList.contains('lr-moods')).toBe(true);
+  });
+
+  it('a colour sets every light with colour; a white the temperature lights, and colour lights without it as white', () => {
+    const { room, head, click, onSet } = widget(lit());
+    head('zone:z3');
+    const swatches = colors(room('zone:z3')).querySelectorAll('.lr-swatch');
+    click(swatches[4]); // the default palette's blue
+    expect(onSet.mock.calls).toEqual([['c1', { hue: 220 / 360, saturation: 1 }], ['c2', { hue: 220 / 360, saturation: 1 }]]);
+    expect(swatches[4].classList.contains('current')).toBe(true);
+    onSet.mockClear();
+    click(swatches[7]); // the first white
+    expect(onSet.mock.calls).toEqual([['c1', { temperature: 0 }], ['c2', { hue: 0, saturation: 0 }], ['w1', { temperature: 0 }]]);
+    expect(swatches[7].classList.contains('current')).toBe(true);
+    expect(swatches[4].classList.contains('current')).toBe(false);
+  });
+
+  it('show on closed rooms too with Also on closed rooms; none with Show off or while renaming', () => {
+    let w = widget(lit(), { colorsClosed: true });
+    expect(colors(w.room('zone:z3')).style.display).toBe('');
+    expect(colors(w.room('zone:z3')).parentElement!.classList.contains('lr-room')).toBe(true);
+    document.body.innerHTML = '';
+    w = widget(lit(), { showColors: false, colorsClosed: true });
+    w.head('zone:z3');
+    expect(colors(w.room('zone:z3')).style.display).toBe('none');
+    document.body.innerHTML = '';
+    w = widget(lit(), { renameTiles: true, colorsClosed: true });
+    expect(colors(w.room('zone:z3')).style.display).toBe('none');
+  });
+
+  it('none in a room without colour or temperature', () => {
+    const { room, head } = widget(house());
+    head('zone:z1');
+    head('other');
+    expect(colors(room('other')).style.display).toBe('none');
+  });
+});
+
 describe('the mount', () => {
   const homey = (settings: object, api: any) => ({
     api, on: vi.fn(), ready: vi.fn(), setHeight: vi.fn(), getSettings: () => settings, getDeviceIds: () => ['k1', 'l1'],

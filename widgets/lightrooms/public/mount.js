@@ -24,6 +24,9 @@ window.mountLightRoomsWidget = function (Homey, { root, frame }) {
     onRename: (key, name) => tileNames.rename(key, name),
     showMoods,
     moodsClosed: settings.moodsClosed === true,
+    // A widget placed before the setting existed shows the room's colours in an open room.
+    showColors: settings.showColors !== false,
+    colorsClosed: settings.colorsClosed === true,
     palette: settings.palette,
     barMin: settings.barMin,
     roomLevel: settings.roomLevel,

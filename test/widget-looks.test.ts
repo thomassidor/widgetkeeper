@@ -53,7 +53,7 @@ const SHOWN_SETTINGS: Record<string, string[]> = {
   gauge: ['layout', 'zones', 'scale', 'yellowAt', 'redAt', 'showRange', 'legend', 'color'],
   heatmap: ['color', 'showLegend', 'showScale', 'period', 'step'],
   keypad: ['keypad', 'layout', 'background'],
-  lightrooms: ['showMoods', 'palette', 'open'],
+  lightrooms: ['showMoods', 'colorsClosed', 'palette', 'open'],
   lights: ['groupByZone', 'wideLast', 'palette'],
   lines: ['style', 'plotHeight', 'legend', 'range', 'smooth', 'names'],
   locks: ['view', 'allowUnlock', 'allowOpen'],

@@ -1,8 +1,8 @@
 /*
  * Lights by Room: the picked lights grouped by their Homey room, a card per room. A closed card shows the room's
  * icon, name and state, its switch and its bar (every light in it); a tap on the header opens it, showing the room's
- * Moods and a row per light: a tap on the row toggles the light, its slim bar dims it, and the chip opens Light
- * Controls' swatches under the row. Taps only for what Android must do, as Homey's Android app takes any drag.
+ * Moods, its colours (a tap colours every light in it) and a row per light: a tap on the row toggles the light, its
+ * slim bar dims it, and the chip opens Light Controls' swatches under the row. Taps only for what Android must do, as Homey's Android app takes any drag.
  * Plain browser JS (served as-is).
  */
 (function () {
@@ -49,7 +49,8 @@
    * @param {{ colorStyle?: string, t?: (key: string, tokens?: object) => string,
    *   onSet?: (deviceId: string, change: {dim?: number, onoff?: boolean, temperature?: number,
    *     hue?: number, saturation?: number}) => Promise<any>,
-   *   onMood?: (moodId: string) => Promise<any>, showMoods?: boolean, moodsClosed?: boolean, palette?: string, barMin?: string,
+   *   onMood?: (moodId: string) => Promise<any>, showMoods?: boolean, moodsClosed?: boolean,
+   *   showColors?: boolean, colorsClosed?: boolean, palette?: string, barMin?: string,
    *   renameTiles?: boolean, onRename?: (key: string, name: string) => Promise<any>,
    *   roomLevel?: string, open?: string[], onHeight?: (h: number) => void }} opts `open`: rooms (zone ids) open from the start, for the
    *   dev pages and renders; on a dashboard every room starts closed. `renameTiles`: each room's and each light's name
@@ -170,22 +171,39 @@
     /** Whether a light has the chip (colour or colour temperature), which opens the swatches. */
     const hasChip = d => settable(d, 'light_hue') || settable(d, 'light_temperature');
 
-    /** A swatch was tapped: sets the light's colour or white (as Light Controls does for one light), and closes. */
+    /**
+     * A swatch was tapped, a light's (and the panel closes) or a room's: sets the colour or white as Light Controls
+     * does for a light or a room. In a room a colour goes to the lights with colour, a white to those with colour
+     * temperature and, as saturation 0, to colour lights without it; the rest are left alone.
+     */
     function pick(id, swatch) {
       const item = itemOf(id);
       swatchPanel.close();
       if (!item) return;
-      const d = item.members[0];
-      let change = null;
-      if (swatch.k != null && settable(d, 'light_temperature')) {
-        lights.hope(d, { light_temperature: swatch.k, light_mode: 'temperature', onoff: true });
-        change = { temperature: swatch.k };
-      } else if (settable(d, 'light_hue') && swatch.k == null) {
-        lights.hope(d, { light_hue: swatch.hue / 360, light_saturation: swatch.sat, light_mode: 'color', onoff: true });
-        change = { hue: swatch.hue / 360, saturation: swatch.sat };
+      const changes = [];
+      for (const d of item.members) {
+        if (swatch.k != null && settable(d, 'light_temperature')) {
+          lights.hope(d, { light_temperature: swatch.k, light_mode: 'temperature', onoff: true });
+          changes.push([d, { temperature: swatch.k }]);
+        } else if (settable(d, 'light_hue') && (swatch.k == null || item.members.length > 1)) {
+          const hue = swatch.k != null ? 0 : swatch.hue / 360;
+          const saturation = swatch.k != null ? 0 : swatch.sat;
+          lights.hope(d, { light_hue: hue, light_saturation: saturation, light_mode: 'color', onoff: true });
+          changes.push([d, { hue, saturation }]);
+        }
       }
       render();
-      if (change) send(item, d, change);
+      for (const [d, change] of changes) send(item, d, change);
+    }
+
+    /** Whether a room swatch is current: every lit light it would set has it (and at least one does). */
+    function roomCurrent(room, swatch) {
+      const takes = room.members.filter(d => isOn(d) && (swatch.k != null
+        ? settable(d, 'light_temperature') || settable(d, 'light_hue')
+        : settable(d, 'light_hue')));
+      // A white on a colour light without temperature is saturation 0.
+      const as = d => (swatch.k != null && !settable(d, 'light_temperature') ? { hue: 0, sat: 0 } : swatch);
+      return takes.length > 0 && takes.every(d => lights.isCurrent(d, as(d)));
     }
 
     /** A Mood was tapped: Homey starts it (through the API key), and the lights report their new state. */
@@ -268,11 +286,15 @@
         const body = el('div', { class: 'lr-body' }, node);
         // With `moodsClosed` the Moods sit above the body, so they show while the room is closed too.
         const moodRow = el('div', { class: 'lr-moods' });
+        // The room's colours and whites, under the Moods; with `colorsClosed` above the body too.
+        const colorRow = el('div', { class: 'lr-colors' });
+        const sep = el('div', { class: 'lr-sep' }, body);
         if (opts.moodsClosed) node.insertBefore(moodRow, body);
-        else body.prepend(moodRow);
-        el('div', { class: 'lr-sep' }, body);
+        else body.insertBefore(moodRow, sep);
+        if (opts.colorsClosed) node.insertBefore(colorRow, body);
+        else body.insertBefore(colorRow, sep);
         const rowList = el('div', { class: 'lr-rows' }, body);
-        card = { card: node, head, icon, name, state, sw, bar, body, moodRow, moodKey: '', rowList };
+        card = { card: node, head, icon, name, state, sw, bar, body, moodRow, moodKey: '', colorRow, colorKey: '', colorSwatches: [], rowList };
         onTap(head, () => toggleOpen(key));
         // The switch is inside the header: its own taps (and keys) must not open the room.
         onTap(sw, () => toggle(key), { stop: true });
@@ -394,6 +416,26 @@
         }
       }
       card.moodRow.style.display = roomMoods.length ? '' : 'none';
+
+      // The room's colours and whites (from the palette, for what its lights take), while it's open, or always with
+      // `colorsClosed` (not while renaming). A tap sets every light that takes it.
+      const showColors = (isOpen || opts.colorsClosed) && !names.renaming && opts.showColors !== false;
+      const anyColor = showColors && room.members.some(d => settable(d, 'light_hue'));
+      const anyTemp = showColors && room.members.some(d => settable(d, 'light_temperature'));
+      const colorKey = `${anyColor}:${anyTemp}`;
+      if (colorKey !== card.colorKey) {
+        card.colorKey = colorKey;
+        card.colorRow.textContent = '';
+        card.colorSwatches = [];
+        for (const swatch of anyColor || anyTemp ? swatchList(palette, anyColor, anyTemp) : []) {
+          const node = el('button', { type: 'button', class: 'lr-swatch' }, card.colorRow);
+          node.style.setProperty('--lr-swatch', swatch.k != null ? temperatureColor(swatch.k) : hueColor(swatch.hue / 360, swatch.sat));
+          onTap(node, () => pick(room.key, swatch));
+          card.colorSwatches.push({ node, swatch });
+        }
+      }
+      for (const s of card.colorSwatches) s.node.classList.toggle('current', roomCurrent(room, s.swatch));
+      card.colorRow.style.display = card.colorSwatches.length ? '' : 'none';
       card.body.style.display = isOpen ? '' : 'none';
       if (!isOpen) return;
 
