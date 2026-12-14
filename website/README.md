@@ -19,8 +19,15 @@ npm run deploy:website             # builds afresh for its address and runs your
   `siteImages` lists where each is served, made smaller as WebP with sharp. A rebuild into the same
   folder keeps pictures newer than their source; the deploy always starts from an empty folder.
 - It loads nothing from other sites and has no script or inline style, so the server can send a
-  strict Content-Security-Policy. `test/website.test.ts` checks that, that every widget is there
-  in one group, and that every picture and link resolves.
+  strict Content-Security-Policy. The one `<script>` is the structured data
+  (`type="application/ld+json"`, a schema.org `SoftwareApplication`), which browsers don't run.
+  `test/website.test.ts` checks that, that every widget is there in one group with a described
+  preview, that the description fits search results (155 characters), and that every picture and
+  link resolves.
+- Built for its address (`--base-url`, or the deploy), the page gets its canonical link, `og:url`,
+  absolute picture addresses and the structured data, and the folder a `sitemap.xml` that
+  `robots.txt` points to. The link preview is `images/social.jpg`, the App Store picture cropped
+  to 1200×630.
 - It shows the widgets of the branch it's built from and links their pages on that branch
   (`WK_WEBSITE_REF` overrides it). Widgets the latest release tag doesn't have are marked *New in
   x.y.0*, and the version shown is that tag's. 1.6.0's widgets went up before its release (the

@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { readGroups, readWidgets, renderIndex, repoRoot, siteFiles, siteImages } from '../website/build.mjs';
+import { crawlerFiles, readGroups, readWidgets, renderIndex, repoRoot, siteFiles, siteImages } from '../website/build.mjs';
 
 type Widget = { id: string; name: string; about: string };
 type Group = { key: string; label: string; ids: string[] };
@@ -41,6 +41,9 @@ describe('website', () => {
       expect(served.has(path), path).toBe(true);
     }
     expect(html).not.toMatch(/<script|style="|\son\w+=/);
+    // With its address, the one script element is the structured data, which browsers don't run.
+    const published: string = await renderIndex('https://example.com/');
+    expect(published.replace(/<script type="application\/ld\+json">[^<]*<\/script>/, '')).not.toMatch(/<script|style="|\son\w+=/);
     expect(html).not.toMatch(/\{\{|<!-- widgets -->/);
     for (const [, id] of html.matchAll(/href="#([\w-]+)"/g)) expect(html, id).toContain(`id="${id}"`);
   });
@@ -53,10 +56,43 @@ describe('website', () => {
     }
   });
 
-  it('makes the social picture absolute for its address', async () => {
+  it('gives every picture of a widget a description', async () => {
+    const html: string = await renderIndex();
+    const previews = [...html.matchAll(/<img src="images\/previews\/[^"]+"[^>]*>/g)].map(([tag]) => tag);
+    expect(previews).toHaveLength((await readWidgets()).length);
+    for (const tag of previews) expect(tag).toMatch(/alt="Preview of the [^"]+ widget"/);
+  });
+
+  it('keeps the description short enough for search results', async () => {
+    const description = (await renderIndex()).match(/<meta name="description" content="([^"]*)">/)?.[1] ?? '';
+    expect(description.length).toBeGreaterThan(50);
+    expect(description.length).toBeLessThanOrEqual(155);
+  });
+
+  it('makes the social picture absolute for its address, with the structured data', async () => {
     const html: string = await renderIndex('https://example.com');
-    expect(html).toContain('content="https://example.com/images/social.png"');
+    expect(html).toContain('content="https://example.com/images/social.jpg"');
     expect(html).toContain('<link rel="canonical" href="https://example.com/">');
+    const json = html.match(/<script type="application\/ld\+json">([^<]*)<\/script>/)?.[1];
+    const data = JSON.parse(json ?? 'null');
+    expect(data).toMatchObject({
+      '@type': 'SoftwareApplication',
+      name: 'Widgetkeeper',
+      applicationCategory: 'HomeApplication',
+      operatingSystem: 'Homey Pro',
+      url: 'https://example.com/',
+      offers: { price: '0' },
+      author: { '@type': 'Person', url: 'https://thomassidor.com/' },
+    });
+    expect(data.softwareVersion).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(data.description).toBe(html.match(/<meta name="description" content="([^"]*)">/)?.[1]);
     expect(readFileSync(join(repoRoot, '.homeyignore'), 'utf8').split('\n')).toContain('website');
+  });
+
+  it('points crawlers at the sitemap of its address', () => {
+    const files = crawlerFiles('https://example.com');
+    expect(files['robots.txt']).toContain('Sitemap: https://example.com/sitemap.xml');
+    expect(files['sitemap.xml']).toContain('<loc>https://example.com/</loc>');
+    expect(Object.keys(crawlerFiles())).toEqual(['robots.txt']);
   });
 });
