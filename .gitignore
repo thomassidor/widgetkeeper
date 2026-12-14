@@ -3,3 +3,5 @@
 /.homeybuild/
 /temp/
 /coverage/
+/website/_site/
+/website/local.env

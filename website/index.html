@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Widgetkeeper: dashboard widgets for Homey Pro</title>
+    <meta name="description" content="{{count}} dashboard widgets for Homey Pro: energy, climate, security, lights, charts and more, on Homey's dashboards or in any browser. Free and open source.">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#2A1958">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Widgetkeeper">
+    <meta property="og:description" content="{{count}} dashboard widgets for Homey Pro, made to sit naturally next to Homey's own. On Homey's dashboards or in any browser.">
+    <meta property="og:image" content="images/social.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Widgetkeeper's widgets around a web dashboard in a browser window">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="mark.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="site.css">
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the content</a>
+
+    <header class="top">
+      <div class="wrap top-row">
+        <a class="brandline" href="#main" aria-label="Widgetkeeper, to the top">
+          <img src="mark.svg" width="32" height="32" alt="">
+          <span>Widgetkeeper</span>
+        </a>
+        <nav class="nav" aria-label="Sections">
+          <a href="#widgets">Widgets</a>
+          <a href="#web">Web dashboards</a>
+          <a href="#examples">Examples</a>
+          <a href="#start">Get it</a>
+        </nav>
+        <a class="gh" href="https://github.com/thomassidor/widgetkeeper">
+          <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+          <span>GitHub</span>
+        </a>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero">
+        <div class="wrap">
+          <p class="eyebrow">A Homey Pro app · version {{version}} · free and open source</p>
+          <h1>Dashboard widgets that feel like part of Homey.</h1>
+          <p class="lead">
+            {{count}} widgets for energy, climate, security, lights, charts and everyday control,
+            made to sit naturally next to Homey's own, with the same look and feel. Use them on
+            Homey's dashboards, or on web dashboards in any browser.
+          </p>
+          <div class="row">
+            <a class="button primary" href="https://homey.app/a/com.thomassidor.widgetkeeper/">Get it in the Homey App Store</a>
+            <a class="button" href="#widgets">See the widgets</a>
+          </div>
+          <img class="hero-shot" src="images/home.webp" width="1600" height="1059" alt="A Homey dashboard on a tablet with Widgetkeeper widgets: the Electricity Overview, a weather forecast, light tiles, cameras, sparklines and a motion heatmap" fetchpriority="high">
+        </div>
+      </section>
+
+      <section class="facts" aria-label="At a glance">
+        <ul class="wrap">
+          <li><b>{{count}}</b> widgets</li>
+          <li><b>13</b> languages</li>
+          <li><b>Light and dark</b> like Homey</li>
+          <li><b>No account</b>: it runs on your Homey</li>
+          <li><b>MIT</b> licence</li>
+        </ul>
+      </section>
+
+      <section class="band" id="widgets">
+        <div class="wrap">
+          <div class="intro">
+            <h2>The widgets</h2>
+            <p>
+              Each one follows Homey's light and dark mode and speaks Homey's 13 languages. Many are
+              compact tiles, so more fits on a dashboard. Tap one for what it does, its Flow cards
+              and its settings.<!-- test-note -->
+            </p>
+          </div>
+        <!-- widgets -->
+        </div>
+      </section>
+
+      <section class="band alt" id="web">
+        <div class="wrap">
+          <div class="split">
+            <div>
+              <h2>Web dashboards</h2>
+              <p class="lead">
+                The same widgets in any browser: a wall tablet, an old iPad, a computer or a cast
+                screen, with the same settings and live updates as on a Homey dashboard.
+              </p>
+              <ul class="ticks">
+                <li>Kept on your Homey, so every browser shows the same dashboards.</li>
+                <li>One to six columns; drag widgets, or drag an edge to span columns.</li>
+                <li>Each screen signs in with a code of its own. A kiosk mode, dimming at set times and rotating dashboards for wall tablets.</li>
+                <li>Synced both ways with a dashboard in the Homey app, if you like.</li>
+                <li>At home on your network, or away through Homey's cloud.</li>
+              </ul>
+              <p><a href="https://github.com/thomassidor/widgetkeeper#web-dashboards">How to set them up →</a></p>
+            </div>
+            <img class="shot" src="images/web-dashboard.webp" width="1600" height="1089" alt="A web dashboard with Widgetkeeper widgets in a browser window" loading="lazy">
+          </div>
+          <div class="trio">
+            <figure>
+              <img class="shot" src="images/web-editor.webp" width="1200" height="817" alt="A web dashboard being edited" loading="lazy">
+              <figcaption><b>Build it in the browser.</b> Add widget has a search and groups; the settings are Homey's, with devices picked by room.</figcaption>
+            </figure>
+            <figure>
+              <img class="shot" src="images/web-front.webp" width="1200" height="817" alt="The front page listing seven web dashboards" loading="lazy">
+              <figcaption><b>All your dashboards.</b> In sections of your own, with a side pane to move between them.</figcaption>
+            </figure>
+            <figure>
+              <img class="shot" src="images/web-popup.webp" width="1200" height="817" alt="A popup from a Flow in front of a web dashboard" loading="lazy">
+              <figcaption><b>Popups from Flows.</b> A message or a question with your own buttons, in front of everything.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="builder">
+        <div class="wrap split reverse">
+          <img class="shot" src="images/web-builder.webp" width="1600" height="1089" alt="The Widget Builder: a widget designed from parts" loading="lazy">
+          <div>
+            <h2>Or build your own</h2>
+            <p class="lead">
+              The Widget Builder makes widgets of your own from parts: values, charts, gauges,
+              switches, sliders, buttons and texts with values, with rules that change their
+              colours.
+            </p>
+            <p>
+              Design it on the web dashboards and place it on any Homey or web dashboard. It can
+              change with what's going on, such as the TV's remote while the TV is on.
+            </p>
+            <p><a href="https://github.com/thomassidor/widgetkeeper/blob/main/docs/widgets/custom.md">About the Widget Builder →</a></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="band alt" id="examples">
+        <div class="wrap">
+          <div class="intro">
+            <h2>Dashboard examples</h2>
+            <p>A made-up house on a tablet, every widget real.</p>
+          </div>
+          <div class="gallery">
+            <figure><img src="images/energy.webp" width="1200" height="794" alt="An energy dashboard" loading="lazy"><figcaption>Energy</figcaption></figure>
+            <figure><img src="images/security.webp" width="1200" height="794" alt="A security dashboard" loading="lazy"><figcaption>Security</figcaption></figure>
+            <figure><img src="images/climate.webp" width="1200" height="794" alt="A climate dashboard" loading="lazy"><figcaption>Climate</figcaption></figure>
+            <figure><img src="images/livingroom.webp" width="1200" height="794" alt="A living room dashboard" loading="lazy"><figcaption>Living room</figcaption></figure>
+            <figure><img src="images/garden.webp" width="1200" height="794" alt="A garden dashboard in Homey's light mode" loading="lazy"><figcaption>Garden, in light mode</figcaption></figure>
+            <figure><img src="images/kitchen.webp" width="1200" height="794" alt="A kitchen dashboard" loading="lazy"><figcaption>Kitchen</figcaption></figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="fit">
+        <div class="wrap">
+          <div class="intro">
+            <h2>Made to fit in</h2>
+            <p>A few settings for the whole app, under Apps → Widgetkeeper → Configure in the Homey app.</p>
+          </div>
+          <ul class="cards">
+            <li>
+              <h3>Colour style</h3>
+              <p><i>Muted</i> for the calmer look, <i>Vivid</i> for the stronger one, on every widget with a coloured state, in twelve colours.</p>
+            </li>
+            <li>
+              <h3>Names</h3>
+              <p>If your names say more than the device, such as <i>Ceiling lamp | Kitchen</i>, show just the part that matters, or the name without its room.</p>
+            </li>
+            <li>
+              <h3>Tile names</h3>
+              <p>Call a tile <i>Sofa corner</i> instead of the device's name. The name stays with the tile when you rename or reorder devices.</p>
+            </li>
+            <li>
+              <h3>Time and temperature</h3>
+              <p>24 or 12 hours and °C or °F for every widget at once, following your phone and your Homey unless you choose.</p>
+            </li>
+            <li>
+              <h3>Flow cards</h3>
+              <p>Many widgets have Flow cards: reset a counter, colour a button, write a tile or a note, show a popup, run a thermostat preset, or start a Flow when a timer runs out.</p>
+            </li>
+            <li>
+              <h3>Diagnostics</h3>
+              <p>A report on the app's settings page with a device's full details, and no passwords, keys or camera addresses.</p>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="band start" id="start">
+        <div class="wrap split">
+          <div>
+            <h2>Get it</h2>
+            <ol class="steps">
+              <li>Install Widgetkeeper on your Homey Pro from the <a href="https://homey.app/a/com.thomassidor.widgetkeeper/">Homey App Store</a>. The <a href="https://homey.app/a/com.thomassidor.widgetkeeper/test/">test version</a> has the next version's widgets before they go live.</li>
+              <li>Edit a dashboard in the Homey app and add a widget; they're all under Widgetkeeper.</li>
+              <li>A few widgets change things Homey doesn't let apps change on their own (variables, Flows, Moods). For those, paste a <a href="https://github.com/thomassidor/widgetkeeper#api-key">personal API key</a> on the app's settings page.</li>
+            </ol>
+          </div>
+          <div class="help">
+            <h3>Questions and ideas</h3>
+            <p>Ask on the <a href="{{forum}}">Homey Community</a> topic, or <a href="https://github.com/thomassidor/widgetkeeper/issues">open an issue</a> on GitHub with the app's Diagnostics report.</p>
+            <p><a href="https://github.com/thomassidor/widgetkeeper/blob/main/CHANGELOG.md">What's new in each version →</a></p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap foot-row">
+        <div class="brandline">
+          <img src="mark.svg" width="28" height="28" alt="">
+          <span>Widgetkeeper</span>
+        </div>
+        <nav aria-label="Project">
+          <a href="https://github.com/thomassidor/widgetkeeper">Source</a>
+          <a href="https://github.com/thomassidor/widgetkeeper/blob/main/CHANGELOG.md">Changelog</a>
+          <a href="https://github.com/thomassidor/widgetkeeper/blob/main/CONTRIBUTING.md">Contributing</a>
+          <a href="https://homey.app/a/com.thomassidor.widgetkeeper/">App Store</a>
+          <a href="https://thomassidor.com/">Made by Thomas René Sidor</a>
+        </nav>
+        <p class="fine">
+          MIT licence. Weather data from MET Norway, pollen and UV from Open-Meteo (CC BY 4.0, with
+          Copernicus Atmosphere Monitoring Service information); most icons from Lucide. Not
+          affiliated with Athom; Homey is their trademark.
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>

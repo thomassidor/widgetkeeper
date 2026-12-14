@@ -39,7 +39,9 @@
     "start": "homey app run",
     "install-homey": "homey app install",
     "whats-new": "node scripts/render-whats-new.mjs",
-    "whats-next": "node scripts/render-whats-next.mjs"
+    "whats-next": "node scripts/render-whats-next.mjs",
+    "website": "node website/build.mjs --serve",
+    "deploy:website": "node website/deploy.mjs"
   },
   "dependencies": {
     "homey-api": "^3.21.2",
