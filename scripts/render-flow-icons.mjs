@@ -59,6 +59,8 @@ function lucidePath(name) {
   const body = svg.match(/<svg[^>]*>([\s\S]*)<\/svg>/)[1];
   const parts = [...body.matchAll(/<(\w+)\s([^>]*?)\/>/g)].map(([, tag, attrs]) => {
     const a = Object.fromEntries([...attrs.matchAll(/([\w-]+)="([^"]*)"/g)].map(m => [m[1], m[2]]));
+    // A filled dot (Lucide's heads, r 1) draws the same stroked: a stroke 2 wide covers a circle of r 1 whole.
+    if (tag === 'circle' && a.fill === 'currentColor' && Number(a.r) <= 1) delete a.fill;
     const extra = Object.keys(a).filter(k => !['d', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'width', 'height', 'x1', 'y1', 'x2', 'y2', 'points'].includes(k));
     if (extra.length) throw new Error(`Lucide ${name}: <${tag}> has ${extra.join(', ')}`);
     return toPath(tag, a);
