@@ -137,7 +137,7 @@ export function widgetSections(widgets, groups, ref = 'main') {
     .map(g => {
       const list = widgets.filter(w => g.ids.includes(w.id) && byId.has(w.id));
       if (!list.length) return '';
-      return `<div class="group" id="${g.key.replace(/^group/, '').toLowerCase()}">
+      return `<div class="group" id="widgets-${g.key.replace(/^group/, '').toLowerCase()}">
           <h3>${escape(g.label)} <span class="count">${list.length}</span></h3>
           <ul class="widgets">
           ${list.map(w => widgetCard(w, ref)).join('\n          ')}
