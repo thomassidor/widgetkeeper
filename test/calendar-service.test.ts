@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import CalendarService, { FEED_TTL, feedLabel, MAX_FEED_BYTES, titleMatches } from '../lib/CalendarService.js';
-import { dateStart, eventsBetween, FeedError, feedUrl, parseFeed, plainDescription, wallToEpoch } from '../lib/calendarFeed.js';
+import { dateStart, eventsBetween, FeedError, feedUrl, plainDescription, wallToEpoch } from '../lib/calendarFeed.js';
+import { parseFeed } from '../lib/calendarParse.js';
 import { fakeApi, fakeHomey } from './helpers/fakeHomey.js';
 
 const TZ = 'Europe/Copenhagen';

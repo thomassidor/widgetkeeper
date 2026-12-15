@@ -1,7 +1,8 @@
-import ICAL from 'ical.js';
+// Types only: ical.js is loaded with the parser (`calendarParse.ts`), the first time a feed is read.
+import type ICAL from 'ical.js';
 
 /**
- * The Calendar widget's iCal feeds, read and expanded: pure functions, no fetching (that's `CalendarService`). ical.js
+ * The Calendar widget's iCal feeds, read and expanded: pure functions, no fetching (that's `CalendarService`), the parsing in `calendarParse.ts`. ical.js
  * (Mozilla, MPL-2.0) parses and repeats; the times are turned into instants here, as its own conversion only knows the
  * zones a feed defines (`VTIMEZONE`): a `TZID` that's an IANA name goes through Intl, one the feed defines through
  * ical.js, and a floating time (or an unknown zone without a definition) is in the Homey's zone.
@@ -13,7 +14,7 @@ const MAX_STEPS = 25000;
 /** At most this many events in one answer. */
 export const MAX_EVENTS = 1500;
 const MAX_DESCRIPTION = 1500;
-const MAX_TEXT = 200;
+export const MAX_TEXT = 200;
 
 /** One event as the widget gets it: a timed one by instants, an all-day one by dates (`endDate` the day after its last). */
 export type CalendarEvent = {
@@ -49,44 +50,6 @@ export function feedUrl(address: unknown): string {
   try { u = new URL(fixed); } catch { throw new FeedError('address', 'Not an address'); }
   if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new FeedError('address', 'Not http(s)');
   return u.href;
-}
-
-/** Parses a feed's text; throws `FeedError('format')` for anything that isn't a calendar. */
-export function parseFeed(text: string): ParsedFeed {
-  let comp: ICAL.Component;
-  try {
-    const jcal = ICAL.parse(text);
-    comp = new ICAL.Component(Array.isArray(jcal[0]) ? jcal[0] : jcal);
-  } catch {
-    throw new FeedError('format', 'Not an iCal feed');
-  }
-  if (comp.name !== 'vcalendar') throw new FeedError('format', 'Not an iCal feed');
-  for (const tz of comp.getAllSubcomponents('vtimezone')) {
-    try { ICAL.TimezoneService.register(tz); } catch { /* an unusable zone: its times are floating */ }
-  }
-  const masters = new Map<string, ICAL.Event>();
-  const exceptions: ICAL.Component[] = [];
-  const series: ICAL.Event[] = [];
-  for (const v of comp.getAllSubcomponents('vevent')) {
-    if (v.hasProperty('recurrence-id')) { exceptions.push(v); continue; }
-    try {
-      const ev = new ICAL.Event(v, { strictExceptions: false });
-      if (!ev.startDate) continue;
-      series.push(ev);
-      if (ev.uid) masters.set(ev.uid, ev);
-    } catch { /* a broken event is left out */ }
-  }
-  for (const v of exceptions) {
-    try {
-      const ev = new ICAL.Event(v, { strictExceptions: false });
-      const master = ev.uid ? masters.get(ev.uid) : undefined;
-      // A moved occurrence of a repeating event; one whose series isn't in the feed stands alone.
-      if (master && master.isRecurring()) master.relateException(ev);
-      else if (ev.startDate) series.push(ev);
-    } catch { /* left out */ }
-  }
-  const name = comp.getFirstPropertyValue('x-wr-calname');
-  return { name: typeof name === 'string' && name.trim() ? name.trim().slice(0, MAX_TEXT) : null, series };
 }
 
 const zoneOk = new Map<string, boolean>();

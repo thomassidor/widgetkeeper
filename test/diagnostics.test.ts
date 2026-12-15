@@ -104,7 +104,7 @@ describe('diagnostics', () => {
   });
 
   it('reports the memory: V8\'s heap, homey-api\'s cached items, the tracked devices, and with gc the heap after a collection', async () => {
-    const { app } = await bootApp({ devices: [fakeDevice({ id: 'd1', name: 'Lamp', class: 'light', caps: { onoff: true } })] });
+    const { app } = await bootApp({ devices: [fakeDevice({ id: 'd1', name: 'Lamp', class: 'light', caps: { onoff: { value: true, type: 'boolean', setable: true } } })] });
     await app.lights.getState(['d1']);
     const report = await app.diagnostics.report(undefined) as any;
     expect(report.memory.heap.heapUsed).toBeGreaterThan(0);

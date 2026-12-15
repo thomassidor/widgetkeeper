@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type Homey from 'homey';
 import { matches } from './autocomplete.js';
-import { addDays, type CalendarEvent, dateStart, eventsBetween, FeedError, feedUrl, localDate, type ParsedFeed, parseFeed } from './calendarFeed.js';
+import { addDays, type CalendarEvent, dateStart, eventsBetween, FeedError, feedUrl, localDate, type ParsedFeed } from './calendarFeed.js';
 import { userAgent } from './userAgent.js';
 
 const MINUTE = 60e3;
@@ -173,6 +173,8 @@ export default class CalendarService {
     const length = Number(res.headers.get('content-length'));
     if (length > MAX_FEED_BYTES) throw new FeedError('fetch', 'Too large');
     const body = await readCapped(res, MAX_FEED_BYTES);
+    // Loaded here, so ical.js isn't in memory while no calendar is used.
+    const { parseFeed } = await import('./calendarParse.js');
     return { feed: parseFeed(body.text), bytes: body.bytes };
   }
 
