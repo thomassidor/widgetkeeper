@@ -1,4 +1,4 @@
-import { getHeapSpaceStatistics, getHeapStatistics, setFlagsFromString } from 'node:v8';
+import { getHeapCodeStatistics, getHeapSpaceStatistics, getHeapStatistics, setFlagsFromString } from 'node:v8';
 import { runInNewContext } from 'node:vm';
 import type Homey from 'homey';
 import DeviceTracker from './DeviceTracker.js';
@@ -81,6 +81,9 @@ async function readMemory(homey: AppHomey, gc: boolean) {
   const out: Record<string, unknown> = {
     heap: processMemory(),
     heapSpaces: Object.fromEntries(getHeapSpaceStatistics().map(s => [s.space_name, mb(s.space_used_size)])),
+    // The loaded scripts' source text, bytecode and compiled code (V8 keeps a script's source for lazy compiling).
+    code: (({ code_and_metadata_size: code, bytecode_and_metadata_size: bytecode, external_script_source_size: source }) =>
+      ({ code: mb(code), bytecode: mb(bytecode), externalSource: mb(source) }))(getHeapCodeStatistics()),
     apiCaches: await apiCaches(homey),
     trackers: trackers(homey.app),
   };
