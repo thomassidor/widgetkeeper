@@ -18,6 +18,8 @@ npm run deploy:website             # builds afresh for its address and runs your
 - The pictures stay in `docs/` (previews, showcase, web) and `assets/images/`; `build.mjs`'s
   `siteImages` lists where each is served, made smaller as WebP with sharp. A rebuild into the same
   folder keeps pictures newer than their source; the deploy always starts from an empty folder.
+- The thin bar at the very top (`.ts-bar`), *← More projects on thomassidor.com*, is the same on
+  each of the maker's sites; only its colours are this site's.
 - *Works well with* (`#related`) has a card for each related project (Panelkeeper, Lightkeeper,
   Affald DK), each in that project's own colours, with a picture copied from its repo into
   `docs/related/` and its mark into `website/related/`. The texts are the same on those projects'
