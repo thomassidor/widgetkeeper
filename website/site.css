@@ -83,6 +83,42 @@ img {
   border-radius: 8px;
 }
 
+/* ---- The bar back to the maker's site, at the top of each of their sites ---- */
+.ts-bar {
+  background: light-dark(var(--alt), #0e0d14);
+  border-bottom: 1px solid var(--line);
+  font: 13px/1 var(--sans);
+}
+.ts-bar a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 0;
+  color: var(--muted);
+  text-decoration: none;
+}
+.ts-bar em {
+  font-style: normal;
+}
+.ts-bar strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.ts-bar span {
+  transition: transform 0.15s ease;
+}
+.ts-bar a:hover strong {
+  color: var(--accent);
+}
+.ts-bar a:hover span {
+  transform: translateX(-2px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ts-bar span {
+    transition: none;
+  }
+}
+
 /* ---- Header ---- */
 .top {
   position: sticky;
