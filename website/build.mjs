@@ -72,6 +72,8 @@ export const siteImages = {
   'images/web-front.webp': ['docs/web/front.png', 1200],
   'images/web-popup.webp': ['docs/web/popup.png', 1200],
   'images/web-builder.webp': ['docs/web/builder.png', 1600],
+  'images/web-kiosk.webp': ['docs/web/kiosk.png', 1600],
+  'images/web-contexts.webp': ['docs/web/contexts.png', 1600],
   // Link previews' size; the App Store picture, cropped to it.
   'images/social.jpg': ['assets/images/xlarge.png', 1200, 630],
   // Works well with: the other projects' own pictures, copied from their repos.

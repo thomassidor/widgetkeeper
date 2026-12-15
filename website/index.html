@@ -4,12 +4,12 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Widgetkeeper: dashboard widgets for Homey Pro</title>
-    <meta name="description" content="{{count}} dashboard widgets for Homey Pro: energy, climate, security, lights, charts and more, on Homey's dashboards or in any browser. Free and open source.">
+    <meta name="description" content="{{count}} widgets for Homey Pro's dashboards, web dashboards for any browser, and a builder for widgets of your own. Free and open source.">
     <meta name="color-scheme" content="light dark">
     <meta name="theme-color" content="#2A1958">
     <meta property="og:type" content="website">
     <meta property="og:title" content="Widgetkeeper">
-    <meta property="og:description" content="{{count}} dashboard widgets for Homey Pro, made to sit naturally next to Homey's own. On Homey's dashboards or in any browser.">
+    <meta property="og:description" content="{{count}} widgets for Homey Pro's own dashboards, web dashboards for any browser, and a builder for widgets of your own.">
     <meta property="og:image" content="images/social.jpg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
@@ -30,6 +30,7 @@
         <nav class="nav" aria-label="Sections">
           <a href="#widgets">Widgets</a>
           <a href="#web">Web dashboards</a>
+          <a href="#builder">Widget Builder</a>
           <a href="#examples">Examples</a>
           <a href="#start">Get it</a>
         </nav>
@@ -44,17 +45,40 @@
       <section class="hero">
         <div class="wrap">
           <p class="eyebrow">A Homey Pro app · version {{version}} · free and open source</p>
-          <h1>Dashboard widgets that feel like part of Homey.</h1>
+          <h1>More from your Homey dashboards.</h1>
           <p class="lead">
-            {{count}} widgets for energy, climate, security, lights, charts and everyday control,
-            made to sit naturally next to Homey's own, with the same look and feel. Use them on
-            Homey's dashboards, or on web dashboards in any browser.
+            Widgets that sit naturally next to Homey's own, web dashboards that show them in any
+            browser, and a builder for widgets of your own. One app, all three.
           </p>
           <div class="row">
             <a class="button primary" href="https://homey.app/a/com.thomassidor.widgetkeeper/">Get it in the Homey App Store</a>
-            <a class="button" href="#widgets">See the widgets</a>
           </div>
-          <img class="hero-shot" src="images/home.webp" width="1600" height="1059" alt="A Homey dashboard on a tablet with Widgetkeeper widgets: the Electricity Overview, a weather forecast, light tiles, cameras, sparklines and a motion heatmap" fetchpriority="high">
+          <ul class="pillars">
+            <li>
+              <a href="#widgets">
+                <img class="shot" src="images/home.webp" width="1600" height="1059" alt="A Homey dashboard on a tablet with Widgetkeeper widgets: the Electricity Overview, a weather forecast, light tiles, cameras, sparklines and a motion heatmap" fetchpriority="high">
+                <h2>{{count}} widgets for Homey's dashboards</h2>
+                <p>Energy, climate, security, lights, charts and everyday control, in the Homey app with Homey's own look.</p>
+                <span class="more">See the widgets →</span>
+              </a>
+            </li>
+            <li>
+              <a href="#web">
+                <img class="shot" src="images/web-dashboard.webp" width="1600" height="1089" alt="A web dashboard with Widgetkeeper widgets in a browser window" fetchpriority="high">
+                <h2>Web dashboards in any browser</h2>
+                <p>The same widgets on a wall tablet, an old iPad, a computer or a cast screen, kept on your Homey.</p>
+                <span class="more">About web dashboards →</span>
+              </a>
+            </li>
+            <li>
+              <a href="#builder">
+                <img class="shot" src="images/web-contexts.webp" width="1600" height="1089" alt="The Widget Builder's contexts: the TV's remote while the TV is on, the garage door while it's open, and a default layout" fetchpriority="high">
+                <h2>A Widget Builder for your own</h2>
+                <p>Put values, charts, switches, sliders and buttons together, and place the widget on any dashboard.</p>
+                <span class="more">About the Widget Builder →</span>
+              </a>
+            </li>
+          </ul>
         </div>
       </section>
 
@@ -100,7 +124,7 @@
               </ul>
               <p><a href="https://github.com/thomassidor/widgetkeeper#web-dashboards">How to set them up →</a></p>
             </div>
-            <img class="shot" src="images/web-dashboard.webp" width="1600" height="1089" alt="A web dashboard with Widgetkeeper widgets in a browser window" loading="lazy">
+            <img class="shot" src="images/web-kiosk.webp" width="1600" height="1056" alt="A web dashboard in kiosk mode on a wall tablet: rooms, energy, weather, lights, cameras and a motion heatmap" loading="lazy">
           </div>
           <div class="trio">
             <figure>
@@ -123,7 +147,7 @@
         <div class="wrap split reverse">
           <img class="shot" src="images/web-builder.webp" width="1600" height="1089" alt="The Widget Builder: a widget designed from parts" loading="lazy">
           <div>
-            <h2>Or build your own</h2>
+            <h2>The Widget Builder</h2>
             <p class="lead">
               The Widget Builder makes widgets of your own from parts: values, charts, gauges,
               switches, sliders, buttons and texts with values, with rules that change their
