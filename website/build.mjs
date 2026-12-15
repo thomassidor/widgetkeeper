@@ -74,12 +74,18 @@ export const siteImages = {
   'images/web-builder.webp': ['docs/web/builder.png', 1600],
   // Link previews' size; the App Store picture, cropped to it.
   'images/social.jpg': ['assets/images/xlarge.png', 1200, 630],
+  // Works well with: the other projects' own pictures, copied from their repos.
+  'images/related/panelkeeper.webp': ['docs/related/panelkeeper.jpg', 760],
+  'images/related/lightkeeper.webp': ['docs/related/lightkeeper.jpg', 760],
+  'images/related/affalddk.webp': ['docs/related/affalddk.png', 760],
 };
 
 /** Files copied as they are. */
 export const siteFiles = {
   'site.css': 'website/site.css',
   'mark.svg': 'website/mark.svg',
+  'images/related/panelkeeper.svg': 'website/related/panelkeeper.svg',
+  'images/related/lightkeeper.svg': 'website/related/lightkeeper.svg',
 };
 
 /** The README's widget overview: `{id, name, about, note}` in its (alphabetical) order. */

@@ -18,6 +18,10 @@ npm run deploy:website             # builds afresh for its address and runs your
 - The pictures stay in `docs/` (previews, showcase, web) and `assets/images/`; `build.mjs`'s
   `siteImages` lists where each is served, made smaller as WebP with sharp. A rebuild into the same
   folder keeps pictures newer than their source; the deploy always starts from an empty folder.
+- *Works well with* (`#related`) has a card for each related project (Panelkeeper, Lightkeeper,
+  Affald DK), each in that project's own colours, with a picture copied from its repo into
+  `docs/related/` and its mark into `website/related/`. The texts are the same on those projects'
+  sites and in the README's *Related projects*: change them in all places together.
 - It loads nothing from other sites and has no script or inline style, so the server can send a
   strict Content-Security-Policy. The one `<script>` is the structured data
   (`type="application/ld+json"`, a schema.org `SoftwareApplication`), which browsers don't run.
