@@ -8,6 +8,7 @@
 //   npm run diagnostics -- --heatmap <deviceId>:<capabilityId>[:<days>]   plus the heatmap widget's history for it (JSON)
 //   npm run diagnostics -- --energy-report day:2026-10-30   plus Homey Energy's own report for that day (or week:2026-W44,
 //                                           month:2026-10, year:2026) as it comes, and the reports it has (JSON)
+//   npm run diagnostics -- --gc             the memory again after a full garbage collection
 //   npm run diagnostics -- --debug on|off   turns routine (debug) logging on or off first
 
 import { execFileSync } from 'node:child_process';
@@ -26,6 +27,7 @@ const { values: opts } = parseArgs({
     json: { type: 'boolean' },
     debug: { type: 'string' },
     heatmap: { type: 'string' },
+    gc: { type: 'boolean' },
     'energy-report': { type: 'string' },
   },
 });
@@ -57,6 +59,7 @@ if (opts.debug !== undefined) {
 const params = new URLSearchParams();
 if (opts.device) params.set('device', opts.device);
 if (opts.heatmap) params.set('heatmap', opts.heatmap);
+if (opts.gc) params.set('gc', '1');
 if (opts['energy-report']) params.set('energyReport', opts['energy-report']);
 const query = params.size ? `?${params}` : '';
 const report = homeyApi('GET', `/api/app/${APP_ID}/diagnostics${query}`);

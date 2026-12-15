@@ -147,21 +147,13 @@ export async function listCapabilitySlots(
   homey: Homey.App['homey'], query: string, capsOf: (device: any) => string[], first: (capabilityId: string) => boolean = () => false,
 ): Promise<AutocompleteItem[]> {
   const [devices, zones] = await devicesAndZones(homey);
+  const words = queryWords(query);
   const items: (AutocompleteItem & { first: boolean })[] = [];
   for (const d of devices) {
-    const zone = zones[d.zone]?.name as string | undefined;
     for (const id of capsOf(d)) {
-      const c = describeCapability(d.capabilitiesObj[id], id);
-      const name = `${d.name} · ${c.title}`;
-      if (!matches(query, name, zone, id, c.units)) continue;
-      const value = d.capabilitiesObj[id]?.value;
-      items.push({
-        name,
-        description: [zone, capabilityReading(homey, c, value) ?? c.units].filter(Boolean).join(' · ') || undefined,
-        image: valueGlyphImage(id, value),
-        id: `${d.id}:${id}`,
-        first: first(id),
-      });
+      const slot = preparedSlot(homey, d, id, zones);
+      if (!words.every(w => slot.hay.includes(w))) continue;
+      items.push({ ...slot.row, first: first(id) });
     }
   }
   // The capabilities `first` picks (a meter's for Chart · Totals) before the rest, each alphabetically.
@@ -169,4 +161,34 @@ export async function listCapabilitySlots(
   items.sort((a, b) => Number(b.first) - Number(a.first) || order(a.name, b.name));
   for (const item of items) delete (item as Partial<typeof item>).first;
   return withNone(homey.__('values.none') || 'None', query, items);
+}
+
+type PreparedSlot = { row: AutocompleteItem, hay: string };
+const prepared = new WeakMap<object, Map<string, PreparedSlot>>();
+
+/**
+ * A device value's row and the folded text a query is matched against (its name, room, id and units, as `matches()`),
+ * made once per device read: the list is asked on every keystroke, and a large Homey has thousands of values. Kept with
+ * the device object, so it goes when `devicesAndZones()` lets the read go.
+ */
+function preparedSlot(homey: Homey.App['homey'], d: any, id: string, zones: Record<string, any>): PreparedSlot {
+  let byCap = prepared.get(d);
+  if (!byCap) prepared.set(d, byCap = new Map());
+  let slot = byCap.get(id);
+  if (!slot) {
+    const zone = zones[d.zone]?.name as string | undefined;
+    const c = describeCapability(d.capabilitiesObj[id], id);
+    const name = `${d.name} · ${c.title}`;
+    const value = d.capabilitiesObj[id]?.value;
+    const row: AutocompleteItem = {
+      name,
+      description: [zone, capabilityReading(homey, c, value) ?? c.units].filter(Boolean).join(' · ') || undefined,
+      image: valueGlyphImage(id, value),
+      id: `${d.id}:${id}`,
+    };
+    // One string per text, joined by a character no query word holds (words are split on spaces).
+    const hay = [name, zone, id, c.units].filter((t): t is string => typeof t === 'string').map(folded).join(' ');
+    byCap.set(id, slot = { row, hay });
+  }
+  return slot;
 }

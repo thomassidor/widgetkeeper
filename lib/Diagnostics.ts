@@ -10,6 +10,7 @@ import { alarmCaps } from './SensorAlarmService.js';
 import { isThermostat } from './ThermostatService.js';
 import { getAppApi } from './appApi.js';
 import { describeAppLogs } from './appLogs.js';
+import { memoryReport } from './memoryReport.js';
 
 const MAX_LINES = 500;
 
@@ -37,8 +38,13 @@ export default class Diagnostics {
     if (this.lines.length > MAX_LINES) this.lines.splice(0, this.lines.length - MAX_LINES);
   }
 
-  /** App status and log; with `device` (id or part of a name), that device's full capability details. */
-  async report(device: string | undefined) {
+  /**
+   * App status and log; with `device` (id or part of a name), that device's full capability details; with `gc`, the
+   * memory again after a full garbage collection.
+   */
+  async report(device: string | undefined, { gc = false } = {}) {
+    // First, before the report's own reads add to it.
+    const memory = await memoryReport(this.homey, { gc });
     const out: Record<string, unknown> = {
       app: this.homey.manifest.id,
       version: this.homey.manifest.version,
@@ -46,6 +52,7 @@ export default class Diagnostics {
       // The Node.js the Homey runs the app on: CI's node-version should match it.
       node: process.version,
       uptimeMinutes: Math.round((Date.now() - this.startedAt) / 60e3),
+      memory,
       debugLog: this.homey.settings.get(DEBUG_LOG_SETTING) === true,
       // How the widgets show device names (the report's own names are always the full ones).
       deviceNames: nameRule(this.homey.settings.get(DEVICE_NAMES_SETTING)),

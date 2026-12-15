@@ -102,4 +102,16 @@ describe('diagnostics', () => {
     expect(report.apiError).toMatch(/Homey is busy/);
     expect(report).not.toHaveProperty('devices');
   });
+
+  it('reports the memory: V8\'s heap, homey-api\'s cached items, the tracked devices, and with gc the heap after a collection', async () => {
+    const { app } = await bootApp({ devices: [fakeDevice({ id: 'd1', name: 'Lamp', class: 'light', caps: { onoff: true } })] });
+    await app.lights.getState(['d1']);
+    const report = await app.diagnostics.report(undefined) as any;
+    expect(report.memory.heap.heapUsed).toBeGreaterThan(0);
+    expect(report.memory.heap.heapLimit).toBeGreaterThan(report.memory.heap.heapUsed);
+    expect(report.memory.trackers['lights.tracker']).toBe(1);
+    expect(report.memory.afterGc).toBeUndefined();
+    const collected = await app.diagnostics.report(undefined, { gc: true }) as any;
+    expect(collected.memory.afterGc.heapUsed).toBeGreaterThan(0);
+  });
 });

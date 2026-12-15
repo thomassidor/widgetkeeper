@@ -63,11 +63,12 @@ function signedIn(app: WidgetkeeperApp, query: Record<string, string> | undefine
 const api = {
   /**
    * Used by the app settings page: `GET /diagnostics[?device=<id or name>]`. With `heatmap=<deviceId>:<capabilityId>[:<days>]`,
-   * the report also has the heatmap widget's history for it (`npm run diagnostics -- --heatmap …`).
+   * the report also has the heatmap widget's history for it (`npm run diagnostics -- --heatmap …`). With `gc=1`, the
+   * memory again after a full garbage collection (`npm run diagnostics -- --gc`).
    */
   async getDiagnostics({ homey, query }: { homey: Homey, query: Record<string, string> }) {
     const app = homey.app as WidgetkeeperApp;
-    const report: Record<string, unknown> = await app.diagnostics.report(query.device || undefined);
+    const report: Record<string, unknown> = await app.diagnostics.report(query.device || undefined, { gc: query.gc === '1' });
     if (query.heatmap) {
       const [deviceId, capabilityId, days] = query.heatmap.split(':');
       try {

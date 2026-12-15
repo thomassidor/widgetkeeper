@@ -39,6 +39,20 @@ export function describeCapability(cap: any, id: string): CapabilityDescription 
   };
 }
 
+const formats = new Map<string, Intl.NumberFormat>();
+
+/**
+ * One `Intl.NumberFormat` per language and digits, kept: a list of every device value read thousands of readings per
+ * keystroke, and building a formatter for each took ~35x the time and native memory outside the JS heap until a
+ * collection (the 1.5.3 memory crash while editing Device Values, 2026-12-15).
+ */
+function numberFormat(language: string | undefined, digits: number): Intl.NumberFormat {
+  const key = `${language ?? ''}|${digits}`;
+  let f = formats.get(key);
+  if (!f) formats.set(key, f = new Intl.NumberFormat(language, { minimumFractionDigits: 0, maximumFractionDigits: digits }));
+  return f;
+}
+
 /**
  * A capability's value for an autocomplete row's description, as the kit's `formatValue()` shows it on a tile but in
  * Homey's language (the tiles use the device's), a temperature in the app's unit; null without a value worth showing
@@ -55,7 +69,7 @@ export function capabilityReading(homey: Homey.App['homey'], described: Capabili
     const digits = percent ? 0 : cap.decimals != null ? Math.max(0, Math.min(cap.decimals, 4)) : 1;
     let language: string | undefined;
     try { language = homey.i18n.getLanguage(); } catch { /* the default */ }
-    const text = new Intl.NumberFormat(language, { minimumFractionDigits: 0, maximumFractionDigits: digits }).format(v);
+    const text = numberFormat(language, digits).format(v);
     if (!cap.units) return text;
     return /^(°|%)/.test(cap.units) ? `${text}${cap.units}` : `${text} ${cap.units}`;
   }
