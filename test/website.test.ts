@@ -46,6 +46,9 @@ describe('website', () => {
     expect(published.replace(/<script type="application\/ld\+json">[^<]*<\/script>/, '')).not.toMatch(/<script|style="|\son\w+=/);
     expect(html).not.toMatch(/\{\{|<!-- widgets -->/);
     for (const [, id] of html.matchAll(/href="#([\w-]+)"/g)) expect(html, id).toContain(`id="${id}"`);
+    // An id twice (a widget group's and a section's) sends a link to the first one.
+    const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id);
+    expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
   });
 
   it('links each widget to its page on GitHub', async () => {

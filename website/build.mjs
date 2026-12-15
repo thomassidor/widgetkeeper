@@ -72,6 +72,8 @@ export const siteImages = {
   'images/web-front.webp': ['docs/web/front.png', 1200],
   'images/web-popup.webp': ['docs/web/popup.png', 1200],
   'images/web-builder.webp': ['docs/web/builder.png', 1600],
+  'images/web-kiosk.webp': ['docs/web/kiosk.png', 1600],
+  'images/web-contexts.webp': ['docs/web/contexts.png', 1600],
   // Link previews' size; the App Store picture, cropped to it.
   'images/social.jpg': ['assets/images/xlarge.png', 1200, 630],
   // Works well with: the other projects' own pictures, copied from their repos.
@@ -135,7 +137,7 @@ export function widgetSections(widgets, groups, ref = 'main') {
     .map(g => {
       const list = widgets.filter(w => g.ids.includes(w.id) && byId.has(w.id));
       if (!list.length) return '';
-      return `<div class="group" id="${g.key.replace(/^group/, '').toLowerCase()}">
+      return `<div class="group" id="widgets-${g.key.replace(/^group/, '').toLowerCase()}">
           <h3>${escape(g.label)} <span class="count">${list.length}</span></h3>
           <ul class="widgets">
           ${list.map(w => widgetCard(w, ref)).join('\n          ')}

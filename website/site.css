@@ -234,10 +234,62 @@ img {
 .button.primary:hover {
   background: #e9e4ff;
 }
-.hero-shot {
-  margin: 48px auto -2px;
-  width: min(1100px, 100%);
-  filter: drop-shadow(0 30px 60px rgb(0 0 0 / 0.45));
+/* The three parts of the app, side by side and of the same weight. */
+.pillars {
+  list-style: none;
+  margin: 48px 0 0;
+  padding: 0 0 64px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  text-align: left;
+}
+.pillars a {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 20px 20px 22px;
+  border-radius: var(--r-card);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  background: rgb(255 255 255 / 0.05);
+  color: var(--on-brand-muted);
+  text-decoration: none;
+  transition: background 0.15s, border-color 0.15s;
+}
+.pillars a:hover {
+  background: rgb(255 255 255 / 0.09);
+  border-color: rgb(255 255 255 / 0.28);
+}
+.pillars img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1600 / 1089;
+  object-fit: contain;
+  filter: drop-shadow(0 14px 26px rgb(0 0 0 / 0.4));
+}
+.pillars h2 {
+  margin: 18px 0 0;
+  color: var(--on-brand);
+  font-size: 20px;
+  line-height: 1.3;
+}
+.pillars p {
+  margin: 8px 0 14px;
+  font-size: 15px;
+}
+.pillars .more {
+  margin-top: auto;
+  color: var(--on-brand);
+  font-weight: 600;
+  font-size: 15px;
+}
+@media (max-width: 900px) {
+  .pillars {
+    grid-template-columns: 1fr;
+    max-width: 520px;
+    margin-inline: auto;
+  }
 }
 
 /* ---- Facts ---- */
