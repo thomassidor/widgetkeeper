@@ -441,15 +441,15 @@ More free Homey apps by the same maker, for the same home.
 <table>
 <tr>
 <td width="96"><a href="https://panelkeeper.thomassidor.com/"><img src="docs/related/panelkeeper-icon.svg" width="80" alt="Panelkeeper"></a></td>
-<td><a href="https://panelkeeper.thomassidor.com/"><b>Panelkeeper</b></a>: Self-hosted management for wall-mounted tablets: set a tablet up once, then run it from a web page and from Homey, without a cloud service.<br><i>Put your web dashboard on a wall tablet. Panelkeeper keeps it there, with a night schedule, and makes the tablet a Homey device with a motion sensor.</i></td>
+<td><b><a href="https://panelkeeper.thomassidor.com/">Panelkeeper</a></b>: Self-hosted management for wall-mounted tablets: set a tablet up once, then run it from a web page and from Homey, without a cloud service.<br><i>Put your web dashboard on a wall tablet. Panelkeeper keeps it there, with a night schedule, and makes the tablet a Homey device with a motion sensor.</i></td>
 </tr>
 <tr>
 <td width="96"><a href="https://lightkeeper.thomassidor.com/"><img src="docs/related/lightkeeper-icon.png" width="80" alt="Lightkeeper"></a></td>
-<td><a href="https://lightkeeper.thomassidor.com/"><b>Lightkeeper</b></a>: Control any lights from any remote, put them on a timer, and let them follow the colour of the day, without building a single Flow.<br><i>Lightkeeper decides how the lights behave; Widgetkeeper's light tiles and shortcuts put them on your dashboard.</i></td>
+<td><b><a href="https://lightkeeper.thomassidor.com/">Lightkeeper</a></b>: Control any lights from any remote, put them on a timer, and let them follow the colour of the day, without building a single Flow.<br><i>Lightkeeper decides how the lights behave; Widgetkeeper's light tiles and shortcuts put them on your dashboard.</i></td>
 </tr>
 <tr>
 <td width="96"><a href="https://homey.app/a/com.thomassidor.affalddk/"><img src="docs/related/affalddk-icon.png" width="80" alt="Affald DK"></a></td>
-<td><a href="https://homey.app/a/com.thomassidor.affalddk/"><b>Affald DK</b></a>: Waste pickup days for your Danish address in Homey: on your dashboard, in Flows and in Insights, for 93 municipalities.<br><i>Its bin-day widgets sit next to Widgetkeeper's on the same dashboard.</i></td>
+<td><b><a href="https://homey.app/a/com.thomassidor.affalddk/">Affald DK</a></b>: Waste pickup days for your Danish address in Homey: on your dashboard, in Flows and in Insights, for 93 municipalities.<br><i>Its bin-day widgets sit next to Widgetkeeper's on the same dashboard.</i></td>
 </tr>
 </table>
 
