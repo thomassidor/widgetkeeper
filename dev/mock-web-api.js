@@ -154,6 +154,29 @@ function mockWebApi({ lang = 'en', dashboards = [], front: frontIn = {}, zones =
   const inputList = () => inputs.map(x => ({ ...x, usedBy: usedBy(x.id) }));
 
   /** A design's preview: mock-custom.js' readings, else the made-up house's (`readings`) for a value picked here. */
+  // The Widget Builder's JSON feeds: one made-up weather station, kept for the page's life (lib/JsonFeedService.ts).
+  const FEED_DATA = {
+    mockweather: {
+      current: { temp: 8.4, humidity: 81, wind: { speed: 4.2, dir: 'SW' }, raining: false, station: 'Solbakken' },
+      forecast: [
+        { day: 'Wed', high: 11, low: 5, sky: 'Cloudy' }, { day: 'Thu', high: 9, low: 3, sky: 'Rain' },
+        { day: 'Fri', high: 12, low: 6, sky: 'Sun' }, { day: 'Sat', high: 10, low: 4, sky: 'Showers' },
+      ],
+    },
+  };
+  const feeds = [{ id: 'mockweather', name: 'Weather station', every: 15, url: 'http://192.168.1.40/weather.json', headers: [], at: Date.now() }];
+  /** A path's value in a feed, as lib/jsonFeeds.ts' valueAt() (dots and [n]); a list as its length. */
+  function feedValue(data, path) {
+    let x = data;
+    for (const m of String(path || '').matchAll(/\[(-?\d+)\]|\["([^"]*)"\]|([^.[\]]+)/g)) {
+      if (x == null || typeof x !== 'object') return undefined;
+      const k = m[1] !== undefined ? Number(m[1]) : m[2] !== undefined ? m[2] : /^\d+$/.test(m[3]) ? Number(m[3]) : m[3];
+      x = Array.isArray(x) && typeof k === 'number' && k < 0 ? x[x.length + k] : x[k];
+    }
+    return x;
+  }
+  const shown = v => (Array.isArray(v) ? v.length : v && typeof v === 'object' ? null : v === undefined ? null : v);
+
   function designPreview(saved) {
     const base = window.mockCustomState ? window.mockCustomState() : { values: {}, variables: {}, flows: {}, histories: {} };
     // The widget's device (`@:`) as the preview's device, as lib/customDesigns.ts' bindDevice().
@@ -183,6 +206,36 @@ function mockWebApi({ lang = 'en', dashboards = [], front: frontIn = {}, zones =
         eachPart(x.parts);
       }
     })(canvases);
+    // A Repeater over a feed's list: a copy per item, its `{feed: '@'}` values the item's (lib/customDesigns.ts' bindItem()).
+    (function feedEach(parts) {
+      for (const x of parts || []) {
+        if (x.kind === 'each' && x.feed) {
+          const list = feedValue(FEED_DATA[x.feed], x.path);
+          const n = Array.isArray(list) ? Math.min(list.length, x.limit || 24) : 0;
+          const ready = designs.find(d => d.id === x.ready && d.ready);
+          const part = ready && ready.parts[0] ? ready.parts[0] : null;
+          each[x.id] = { part, devices: part ? Array.from({ length: n }, (_, i) => `#${i}`) : [] };
+          if (part) for (let i = 0; i < n; i++) copies.push(JSON.parse(JSON.stringify(part), (k, v) => (v && v.feed === '@' ? { feed: x.feed, path: `${x.path}[${i}]${v.path ? (v.path[0] === '[' ? v.path : `.${v.path}`) : ''}` } : v)));
+        }
+        feedEach(x.parts);
+      }
+    })(canvases);
+    // The feed values it reads, and its feed Lists' items.
+    const feedState = {};
+    const feedItems = {};
+    const feedWalk = parts => (parts || []).forEach((x) => {
+      for (const src of [x.src, x.fillBy, ...(x.rules || []).map(r => r.of), ...(x.refs || []), ...(x.inputs || []), ...(x.rings || []).map(r => r.src), ...(x.segments || []).map(r => r.src), x.colorBy && x.colorBy.src]) {
+        if (!src || !src.feed || src.feed === '@' || !FEED_DATA[src.feed]) continue;
+        (feedState[src.feed] = feedState[src.feed] || { at: Date.now(), values: {} }).values[src.path] = shown(feedValue(FEED_DATA[src.feed], src.path));
+      }
+      if (x.kind === 'repeat' && x.feed) {
+        const list = feedValue(FEED_DATA[x.feed], x.path);
+        feedItems[x.id] = Array.isArray(list) ? list.slice(0, 48).map(it => ({ name: String(shown(feedValue(it, x.namePath)) ?? ''), value: shown(feedValue(it, x.valuePath)) })) : [];
+      }
+      feedWalk(x.parts);
+    });
+    feedWalk(canvases);
+    feedWalk(copies);
     const slots = [];
     // Every value a design reads, as lib/customDesigns.ts' designSlots(): its own, its rules' and texts' and inputs'.
     const walk = parts => (parts || []).forEach((x) => {
@@ -227,7 +280,7 @@ function mockWebApi({ lang = 'en', dashboards = [], front: frontIn = {}, zones =
     const histories = { ...base.histories };
     for (const slot of slots) if (!Object.keys(histories).some(k => k.endsWith(`\n${slot}`))) histories[`24h\n${slot}`] = base.histories['24h\nlr:measure_temperature'];
     for (const span of ['1h', '6h', '7d', '30d', 'today', 'yesterday', 'thisWeek']) for (const slot of slots) histories[`${span}\n${slot}`] = histories[`24h\n${slot}`];
-    return { design, values, repeats, each, language: 'en', timeFormat: '24', variables: base.variables, flows: { ...base.flows, 'flow:goodnight': { id: 'flow:goodnight', name: 'Good night' }, 'advanced:away': { id: 'advanced:away', name: 'Leaving home' } }, histories, inputs: previewInputs(design), ...(saved.sample ? { device: saved.sample } : {}), now: Date.now() };
+    return { design, values, repeats, each, language: 'en', timeFormat: '24', variables: base.variables, flows: { ...base.flows, 'flow:goodnight': { id: 'flow:goodnight', name: 'Good night' }, 'advanced:away': { id: 'advanced:away', name: 'Leaving home' } }, histories, inputs: previewInputs(design), feeds: feedState, feedItems, ...(saved.sample ? { device: saved.sample } : {}), now: Date.now() };
   }
 
   /** The inputs a design reads, as `/state` sends them: its type, per device or not, and the shared value. */
@@ -271,6 +324,7 @@ function mockWebApi({ lang = 'en', dashboards = [], front: frontIn = {}, zones =
         sync: syncLinks,
         designs,
         inputs: inputList(),
+        feeds,
       };
     }
     // The app's settings (lib/webAppSettings.ts), as for a key with full access: made-up answers, kept for the page's life.
@@ -377,6 +431,25 @@ function mockWebApi({ lang = 'en', dashboards = [], front: frontIn = {}, zones =
       return { design: copy, designs };
     }
     if (p === '/web/designs/preview') return designPreview(body.design);
+    if (p === '/web/feeds' && method === 'GET') return { feeds };
+    if (p === '/web/feeds' && method === 'PUT') {
+      const name = String(body.name || '').trim().slice(0, 40);
+      if (!/^https?:\/\//.test(String(body.url || ''))) return { ok: false, reason: 'address' };
+      if (feeds.some(x => x.id !== body.id && x.name.toLowerCase() === name.toLowerCase())) return { ok: false, reason: 'taken' };
+      const old = feeds.find(x => x.id === body.id);
+      const feed = { id: old ? old.id : `f${Math.random().toString(36).slice(2, 9)}`, name: name || 'JSON feed', every: body.every || 15, url: body.url, headers: Array.isArray(body.headers) ? body.headers.map(h => h.name) : old ? old.headers : [], at: old ? old.at : null };
+      if (old) feeds[feeds.indexOf(old)] = feed; else feeds.push(feed);
+      return { ok: true, feed, feeds };
+    }
+    if (/^\/web\/feeds\/[^/]+$/.test(p) && method === 'DELETE') {
+      const i = feeds.findIndex(x => x.id === p.split('/')[3]);
+      if (i >= 0) feeds.splice(i, 1);
+      return { removed: i >= 0, feeds };
+    }
+    if (/^\/web\/feeds\/[^/]+\/sample$/.test(p)) {
+      const data = FEED_DATA[p.split('/')[3]];
+      return data ? { ok: true, data, at: Date.now() } : { ok: false, reason: 'fetch' };
+    }
     if (p === '/web/inputs' && method === 'GET') return { inputs: inputList() };
     if (p === '/web/inputs' && method === 'PUT') {
       const name = String(body.name || '').trim().slice(0, 40);

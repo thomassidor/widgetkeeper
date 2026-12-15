@@ -53,6 +53,11 @@ The minutes also count while the sensor keeps reporting motion. If yours does th
 1. Add a **Button** with the action **Set a Flow input**. Make an input called *Watered* and type `now` as the value.
 2. Add a **Text**, tap **Insert value**, choose **Time**, then **Time since a Flow input was set**, and pick *Watered*. It shows *3 days ago*.
 
+### Show values from a JSON feed
+1. On the Widget Builder's page, under **JSON feeds**, tap **New JSON feed**, name it and paste the address: a weather station, departures, your own server.
+2. In a **Text**, tap **Insert value**, choose **JSON feed**, pick the feed and tap **Pick** to choose the value from the feed.
+3. For a list in the feed (a forecast, departures), add a **List** with **Items from: JSON feed**, or a **Repeater** with **JSON list** to repeat a ready-made of your own per item.
+
 ### Show the TV's controls only while it's on
 Make a [context aware widget](#context-aware-widgets).
 
@@ -255,6 +260,28 @@ While the input has no value, the setting's own shows. You can also use an input
 | **When** | *A Widget Builder button was tapped*<br>*A Widget Builder choice was made* |
 | **And** | *A Widget Builder Flow input is a value* |
 | **Then** | *Set a Widget Builder text input*, *… number input*, *… yes/no input*, *… colour input*, *… icon input*<br>*Set a Widget Builder colour input to a custom colour*<br>*Clear a Widget Builder Flow input* |
+
+## JSON feeds
+
+A JSON feed is a web address that answers in JSON. Your Homey reads it, so addresses on your home network work too, and a key in the address or a header never reaches a browser.
+
+1. Add the feed under **JSON feeds** on the Widget Builder's page: its name, address and how often it's read (1 minute to 24 hours). Add **Headers** if it needs one, such as `Authorization`: their values stay on your Homey and aren't shown again.
+2. Tap **Look inside** to see what it holds. Wherever you pick a value, choose **JSON feed**, the feed, and **Pick** the value, or type its path: `current.temp`, `items[0].name`, `[-1]` for a list's last item.
+
+| Where | What it does |
+|---|---|
+| Any value (a text, a rule, a ring …) | The value at that path. A list counts as its number of items |
+| **List**, *Items from: JSON feed* | A row or tile per item of a list in the feed (up to 48), its name and value from paths within each item |
+| **Repeater**, *JSON list* | Your ready-made once per item. In the ready-made, pick **JSON feed → Each item** for what each copy shows |
+
+When a read fails, the last values read stay. The feed's card says when it was last read, or what went wrong.
+
+**Flow cards**
+
+| | |
+|---|---|
+| **When** | *A Widget Builder JSON feed changed* (with the feed's name) |
+| **Then** | *Read a Widget Builder JSON feed again* |
 
 ## One design, many devices
 

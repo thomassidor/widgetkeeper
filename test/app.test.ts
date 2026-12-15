@@ -132,6 +132,7 @@ describe('the app: Flow cards', () => {
     ['custom_input_custom_color', 'custom', 'setInput', { input: { id: 'i1' }, color: '#F00' }, [{ id: 'i1' }, 'color', '#ff0000', undefined]],
     ['custom_input_icon', 'custom', 'setInput', { input: { id: 'i1' }, icon: { id: 'bell' } }, [{ id: 'i1' }, 'icon', 'bell', undefined]],
     ['custom_input_reset', 'custom', 'resetInput', { input: { id: 'i1' }, device: { id: '*' } }, [{ id: 'i1' }, { id: '*' }]],
+    ['custom_feed_refresh', 'feeds', 'refresh', { feed: { id: 'f1' } }, ['f1']],
   ];
 
   it.each(RUNS)('%s calls %s.%s with its arguments', async (id, service, method, args, call) => {

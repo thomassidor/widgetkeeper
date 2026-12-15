@@ -261,6 +261,7 @@ interface Window {
   /** The Widget Builder's rule check (lib/customDesigns.ts' twin), for the tests and the builder page. */
   customRuleHolds: (rule: any, value: unknown) => boolean;
   customYesNoWords: [string[], string[]];
+  customFeedItemPath: (list: string, index: number, within: string) => string;
   customFormula: (src: string) => ((inputs: Record<string, number>) => number) | null;
   customHtmlDoc: (html: string, look: { dark: boolean, ink: string, font: string }) => string;
   createPriceWidget: (root: HTMLElement, opts?: object) => any;

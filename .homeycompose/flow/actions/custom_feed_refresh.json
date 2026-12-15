@@ -1,0 +1,84 @@
+{
+  "id": "custom_feed_refresh",
+  "title": {
+    "en": "Read a Widget Builder JSON feed again",
+    "nl": "Een JSON-feed van de Widgetbouwer opnieuw lezen",
+    "de": "Einen JSON-Feed des Widget-Baukastens neu lesen",
+    "fr": "Relire un flux JSON du Créateur de widgets",
+    "it": "Rileggi un feed JSON del Costruttore di widget",
+    "sv": "Läs ett JSON-flöde i Widgetbyggaren igen",
+    "no": "Les en JSON-feed i Widgetbyggeren på nytt",
+    "es": "Volver a leer un feed JSON del Creador de widgets",
+    "da": "Læs et JSON-feed i Widgetbyggeren igen",
+    "ru": "Перечитать JSON-фид конструктора виджетов",
+    "pl": "Odczytaj ponownie kanał JSON Kreatora widżetów",
+    "ko": "위젯 빌더 JSON 피드 다시 읽기",
+    "ar": "إعادة قراءة موجز JSON في منشئ الأدوات"
+  },
+  "titleFormatted": {
+    "en": "Read [[feed]] again",
+    "nl": "Lees [[feed]] opnieuw",
+    "de": "[[feed]] neu lesen",
+    "fr": "Relire [[feed]]",
+    "it": "Rileggi [[feed]]",
+    "sv": "Läs [[feed]] igen",
+    "no": "Les [[feed]] på nytt",
+    "es": "Volver a leer [[feed]]",
+    "da": "Læs [[feed]] igen",
+    "ru": "Перечитать [[feed]]",
+    "pl": "Odczytaj ponownie [[feed]]",
+    "ko": "[[feed]] 다시 읽기",
+    "ar": "إعادة قراءة [[feed]]"
+  },
+  "hint": {
+    "en": "Reads it now, whatever its refresh interval, and updates every widget showing it.",
+    "nl": "Leest de feed nu, ongeacht de interval, en werkt elke widget bij die hem toont.",
+    "de": "Liest ihn jetzt, unabhängig vom Intervall, und aktualisiert jedes Widget, das ihn zeigt.",
+    "fr": "Le lit maintenant, quel que soit son intervalle, et met à jour chaque widget qui l'affiche.",
+    "it": "Lo legge ora, qualunque sia l'intervallo, e aggiorna ogni widget che lo mostra.",
+    "sv": "Läser det nu, oavsett intervall, och uppdaterar varje widget som visar det.",
+    "no": "Leser den nå, uansett intervall, og oppdaterer hver widget som viser den.",
+    "es": "Lo lee ahora, sea cual sea su intervalo, y actualiza cada widget que lo muestra.",
+    "da": "Læser det nu, uanset interval, og opdaterer hver widget, der viser det.",
+    "ru": "Читает его сейчас, независимо от интервала, и обновляет все виджеты, которые его показывают.",
+    "pl": "Odczytuje go teraz, niezależnie od interwału, i odświeża każdy widżet, który go pokazuje.",
+    "ko": "새로 고침 간격과 관계없이 지금 읽고, 이를 표시하는 모든 위젯을 업데이트합니다.",
+    "ar": "يقرؤه الآن مهما كانت فترة التحديث، ويحدّث كل أداة تعرضه."
+  },
+  "args": [
+    {
+      "type": "autocomplete",
+      "name": "feed",
+      "title": {
+        "en": "JSON feed",
+        "nl": "JSON-feed",
+        "de": "JSON-Feed",
+        "fr": "Flux JSON",
+        "it": "Feed JSON",
+        "sv": "JSON-flöde",
+        "no": "JSON-feed",
+        "es": "Feed JSON",
+        "da": "JSON-feed",
+        "ru": "JSON-фид",
+        "pl": "Kanał JSON",
+        "ko": "JSON 피드",
+        "ar": "موجز JSON"
+      },
+      "placeholder": {
+        "en": "Weather station",
+        "nl": "Weerstation",
+        "de": "Wetterstation",
+        "fr": "Station météo",
+        "it": "Stazione meteo",
+        "sv": "Väderstation",
+        "no": "Værstasjon",
+        "es": "Estación meteorológica",
+        "da": "Vejrstation",
+        "ru": "Метеостанция",
+        "pl": "Stacja pogodowa",
+        "ko": "기상 관측소",
+        "ar": "محطة الطقس"
+      }
+    }
+  ]
+}

@@ -1882,6 +1882,23 @@ html:not(.homey-dark-mode) .wdb-src.gone { color: #A85700; }
  * with an alpha over the same colours: the theme's text, accent and surfaces as channels (their fallbacks, close to
  * Homey's tokens), a mix into an opaque colour as a layer over it. Newer browsers never read this block.
  */
+/* The Widget Builder's JSON feeds (2026-12-15): the tree to pick a path from, a path field with Pick, a feed's headers. */
+.wdb-tree { display: flex; flex-direction: column; max-height: min(60vh, 520px); overflow: auto; margin: 4px 0 12px; font: 400 14px/20px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.wdb-tree-row { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; min-height: 32px; padding: 6px 10px; border-radius: 8px; }
+.wdb-tree-key { color: var(--wd-text); white-space: nowrap; }
+.wdb-tree-value { color: var(--wd-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.wdb-tree-row.pick { cursor: pointer; }
+.wdb-tree-row.pick:hover, .wdb-tree-row.pick:focus-visible { background: rgb(var(--wd-accent-rgb) / .1); outline: none; }
+.wdb-tree-row.pick .wdb-tree-value { color: var(--wd-accent); }
+.wdb-tree-row.on { background: rgb(var(--wd-accent-rgb) / .16); }
+.wdb-pathfield { display: flex; gap: 6px; align-items: center; min-width: 0; }
+.wdb-pathfield .wd-input { flex: 1 1 auto; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.wdb-feedsource { display: flex; flex-direction: column; gap: 6px; }
+.wdb-feed-headers { display: flex; flex-direction: column; gap: 6px; }
+.wdb-feed-header { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; align-items: center; }
+.wdb-feed-header .wd-input { min-width: 0; }
+.wdb-feed-error { color: var(--wd-red); }
+
 @supports not (color: color-mix(in srgb, red, red)) {
   :root { --wd-text-rgb: 31 32 41; --wd-accent-rgb: 0 130 250; --wd-red-rgb: 216 28 29; --wd-tile-rgb: 255 255 255; --wd-raised-rgb: 234 234 241; --wdb-ctx-rgb: 107 63 214; }
   .homey-dark-mode { --wd-text-rgb: 255 255 255; --wd-accent-rgb: 51 155 251; --wd-tile-rgb: 24 25 32; --wd-raised-rgb: 43 44 54; --wdb-ctx-rgb: 155 120 240; }

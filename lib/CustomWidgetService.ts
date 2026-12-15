@@ -4,7 +4,7 @@ import { byName, devicesAndZones, listDevicesWhere, matches, withNone, type Auto
 import { deviceImage, fetchDeviceIcon, fetchImageBase64 } from './deviceIcon.js';
 import {
   INPUT_TYPES, MAX_DESIGNS, MAX_EACH, MAX_FLOW_INPUTS, MAX_REPEAT_CANDIDATES, SERVER_ACTIONS, TAP_KINDS, DEVICE_SLOT, allParts, bindDevice, designCharts, designFlows, designInputs,
-  designDeviceIcons, designRooms, designSlots, designVariables, detachLinks, detachUses, embedOf, expandLinks, type Embed, findPart, linkedDesigns, linkedPart, inputValue, newId, partLabel, readDesign, readInputs, ruleHolds, yesNo,
+  designDeviceIcons, designFeeds, bindItem, designRooms, designSlots, designVariables, detachLinks, detachUses, embedOf, expandLinks, type Embed, findPart, linkedDesigns, linkedPart, inputValue, newId, partLabel, readDesign, readInputs, ruleHolds, yesNo,
   type Design, type Input, type InputReset, type InputType, type Part,
 } from './customDesigns.js';
 import { DebouncedSetting, isReservedKey } from './storedSetting.js';
@@ -17,6 +17,8 @@ import type SparklineService from './SparklineService.js';
 import { periodStart, type CalendarUnit } from './logPlan.js';
 import type ValueService from './ValueService.js';
 import type VariableService from './VariableService.js';
+import type JsonFeedService from './JsonFeedService.js';
+import { MAX_FEED_ITEMS, shownValue, valueAt } from './jsonFeeds.js';
 
 /** The app setting holding the designs: `Design[]`, in the library's order. */
 export const CUSTOM_DESIGNS_SETTING = 'customDesigns';
@@ -97,7 +99,7 @@ export default class CustomWidgetService {
 
   constructor(
     private homey: Homey.App['homey'],
-    private deps: { values: ValueService, variables: VariableService, flows: FlowService, sparklines: SparklineService },
+    private deps: { values: ValueService, variables: VariableService, flows: FlowService, sparklines: SparklineService, feeds?: JsonFeedService },
     private log: (...args: any[]) => void = () => {},
     private debug: (...args: any[]) => void = () => {},
     /** Fires the trigger cards: *A part was tapped*, *A choice changed*. */
@@ -463,8 +465,15 @@ export default class CustomWidgetService {
       .map(({ d }) => d.id as string);
   }
 
-    /** A Repeater's devices: those picked, or every one with its capability (in its room). */
+    /**
+   * A Repeater's devices: those picked, or every one with its capability (in its room). One over a JSON feed's list
+   * has an item for each of the list's (`#0`, `#1` …, at most its limit), whose copies read the item (`bindItem()`).
+   */
   private async eachDevices(part: Part): Promise<string[]> {
+    if (part.feed) {
+      const n = this.deps.feeds ? await this.deps.feeds.count(part.feed, part.path ?? '') : 0;
+      return Array.from({ length: Math.min(n, part.limit ?? MAX_EACH) }, (_, i) => `#${i}`);
+    }
     const ids = part.capability ? await this.devicesWith(part, MAX_EACH, part.sort) : part.devices ?? [];
     return ids.slice(0, part.limit ?? MAX_EACH);
   }
@@ -521,8 +530,11 @@ export default class CustomWidgetService {
     })] as const)));
     const reads: Design = {
       ...design,
-      parts: [...design.parts, ...Object.values(each).flatMap(e => (e.part ? e.devices.map(id => bindDevice(e.part!, id)) : []))],
+      parts: [...design.parts, ...Object.entries(each).flatMap(([id, e]) => (e.part ? e.devices.map(dev => this.copyOf(design, id, e.part!, dev)) : []))],
     };
+    // A List over a JSON feed's list: its items' names and values, read in the app (`feedItems`).
+    const feedLists = [...lists].filter(([, p]) => p.feed);
+    const feedItems = Object.fromEntries(await Promise.all(feedLists.map(async ([id, p]) => [id, await this.feedListItems(p)] as const)));
     // A value of the widget's device (`@:…`) that no device filled in is never read: there's no such device.
     const bound = (slot: string) => !DEVICE_SLOT.test(slot);
     const slots = [...new Set([...designSlots(reads), ...Object.values(repeats).flat()])].filter(bound);
@@ -537,13 +549,16 @@ export default class CustomWidgetService {
       ...designDeviceIcons(reads),
       ...[...lists].filter(([, p]) => p.deviceIcon).flatMap(([id]) => (repeats[id] ?? []).map(s => s.slice(0, s.indexOf(':')))),
     ])];
-    const [values, vars, flowList, histories, icons] = await Promise.all([
+    const wantedFeeds = designFeeds(reads);
+    const feedIds = [...new Set([...wantedFeeds.keys(), ...feedLists.map(([, p]) => p.feed!), ...eaches.filter(p => p.feed).map(p => p.feed!)])];
+    const [values, vars, flowList, histories, icons, feeds] = await Promise.all([
       slots.length ? this.deps.values.getState(slots, [], { rooms: designRooms(reads) }) : [],
       variables.length ? quiet('variables', this.deps.variables.getState(variables), []) : [],
       flows.length ? quiet('flows', this.deps.flows.getState(flows), []) : [],
       Promise.all([...bySpan].map(([span, list]) => quiet('histories', this.histories(list, span), [])
         .then(res => res.map((r: any) => [`${span}\n${r.deviceId}:${r.capabilityId}`, r.points ?? []] as const)))),
       iconIds.length ? quiet('device icons', this.deviceIcons(iconIds), {}) : {},
+      wantedFeeds.size && this.deps.feeds ? quiet('JSON feeds', this.deps.feeds.values(wantedFeeds), {}) : {},
     ]);
     return {
       design,
@@ -554,6 +569,10 @@ export default class CustomWidgetService {
       ...(iconIds.length ? { icons } : {}),
       repeats,
       each,
+      ...(wantedFeeds.size ? { feeds } : {}),
+      ...(feedLists.length ? { feedItems } : {}),
+      // Every JSON feed it reads (values, Lists, Repeaters): a change to one (`custom:feed`) reads `/state` again.
+      ...(feedIds.length ? { feedIds } : {}),
       // The Flow inputs it reads, and the widget's device, whose values a per-device input shows.
       inputs: Object.fromEntries(designInputs(reads).map(id => [id, this.inputState(id)]).filter(([, v]) => v)),
       ...(device ? { device } : {}),
@@ -562,6 +581,31 @@ export default class CustomWidgetService {
       timeFormat: timeFormatOf(this.homey),
       now: Date.now(),
     };
+  }
+
+  /**
+   * A Repeater's copy for one of its devices, or for an item of its feed's list (`#<index>`): its `@` values that
+   * device's, or its `{feed: '@'}` values the item's.
+   */
+  private copyOf(design: Design, repeaterId: string, ready: Part, dev: string): Part {
+    const rep = findPart(design, repeaterId);
+    const m = /^#(\d+)$/.exec(dev);
+    return m && rep?.feed ? bindItem(ready, rep.feed, rep.path ?? '', Number(m[1])) : bindDevice(ready, dev);
+  }
+
+  /**
+   * A List's items from a JSON feed's list: each item's name and value at its paths (`shownValue()`), at most
+   * `MAX_FEED_ITEMS`; none where the feed can't be read or the path isn't a list.
+   */
+  private async feedListItems(p: Part): Promise<{ name: string, value: string | number | boolean | null }[]> {
+    if (!this.deps.feeds || !p.feed) return [];
+    const data = await this.deps.feeds.data(p.feed).catch(() => undefined);
+    const list = valueAt(data, p.path ?? '');
+    if (!Array.isArray(list)) return [];
+    return list.slice(0, MAX_FEED_ITEMS).map((item) => {
+      const name = shownValue(valueAt(item, p.namePath ?? ''));
+      return { name: name === null ? '' : String(name), value: shownValue(valueAt(item, p.valuePath ?? '')) };
+    });
   }
 
   /**
@@ -611,10 +655,14 @@ export default class CustomWidgetService {
     if (inner !== undefined) {
       const ready = part?.kind === 'each' || part?.kind === 'use' ? this.readyPart(part) : null;
       // A Repeater's copy acts for one of its devices; a linked ready-made for the widget's, as the design's own parts.
-      if (!part || !ready || !dev || (part.kind === 'each' && !(await this.eachCandidates(part)).includes(dev))
+      // A copy of a Repeater over a JSON feed's list names its item (`#<index>`).
+      const item = part?.kind === 'each' && part.feed && dev ? /^#(\d+)$/.exec(dev) : null;
+      if (!part || !ready || !dev || (part.kind === 'each' && !item && !(await this.eachCandidates(part)).includes(dev))
+        || (item && Number(item[1]) >= (part.limit ?? MAX_EACH))
         || (part.kind === 'use' && part.device && dev !== part.device)) throw new Error('No such part');
       owner = part.ready ?? owner;
-      const copy = bindDevice({ id: '', name: '', updatedAt: 0, parts: [ready] } as Design, dev);
+      const shell = { id: '', name: '', updatedAt: 0, parts: [ready] } as Design;
+      const copy = item ? bindItem(shell, part.feed!, part.path ?? '', Number(item[1])) : bindDevice(shell, dev);
       part = findPart(copy, inner);
     }
     if (!part || !kinds.includes(part.kind)) throw new Error('No such part');

@@ -5,6 +5,7 @@
  * (`widgets/custom/public/widget.js`) draws them.
  */
 import { TILE_COLORS, type TileColor } from './tileColors.js';
+import { feedId, itemPath, pathOf } from './jsonFeeds.js';
 import { isReservedKey } from './storedSetting.js';
 import { STACK_TYPES } from './StackService.js';
 import { foreignWidget, plainSettings } from './widgetSettings.js';
@@ -138,7 +139,13 @@ export const SOURCE_KINDS: readonly PartKind[] = ['calc', 'state', 'repeat'];
  * Where a value comes from: a device value, a Homey variable, or a calculated value of the same design (`part`, only a
  * `calc`; its own inputs are never parts, so nothing loops).
  */
-export type Source = { slot: string } | { variable: string } | { part: string } | { input: string };
+export type Source = { slot: string } | { variable: string } | { part: string } | { input: string } | { feed: string, path: string };
+/**
+ * A JSON feed's value (`{feed, path}`, `lib/jsonFeeds.ts`): a feed's id and the path to the value in it. In a ready-made
+ * a Repeater repeats over a feed's list, `feed: '@'` is *the item*: each copy's path is the list's, its index, then this
+ * (`bindItem()`).
+ */
+export const FEED_ITEM = '@';
 /**
  * A text's value: a source (`show: 'name'` its name: a device's, a variable's; `show: 'room'` a device's room; `decimals` and `plain`, without its
  * units, how its number shows), the time (with seconds), date or
@@ -422,6 +429,15 @@ export type Part = {
   /** A linked ready-made's own device for its `@` values (`use`); without one, the widget's. */
   device?: string,
   devices?: string[],
+  /**
+   * A List's or Repeater's items from a JSON feed's list instead of devices (2026-12-15): the feed's id and the list's
+   * path in it. A List shows each item's `namePath` and `valuePath` (paths within the item); a Repeater's copies read
+   * the item through `{feed: '@', path}`.
+   */
+  feed?: string,
+  path?: string,
+  namePath?: string,
+  valuePath?: string,
 };
 
 /**
@@ -582,6 +598,10 @@ export function sourceOf(v: unknown, parts = true): Source | undefined {
   const variable = idOf(r.variable, 100);
   if (variable) return { variable };
   if (typeof r.input === 'string' && ID.test(r.input) && !isReservedKey(r.input)) return { input: r.input };
+  if (typeof r.feed === 'string' && (r.feed === FEED_ITEM || feedId(r.feed))) {
+    const path = pathOf(r.path ?? '');
+    if (path !== undefined) return { feed: r.feed, path };
+  }
   const part = typeof r.part === 'string' && ID.test(r.part) && !isReservedKey(r.part) ? r.part : undefined;
   return parts && part ? { part } : undefined;
 }
@@ -866,6 +886,16 @@ function checkPartSources(design: Design) {
   for (const m of design.contexts ?? []) m.conds = m.conds.filter(c => ok(c.of, ''));
 }
 
+/** A List's or Repeater's feed and list path (`r.feed`, `r.path`) onto `p`; whether it has one. */
+function feedOf(r: any, p: Part): boolean {
+  const feed = feedId(r.feed);
+  const path = pathOf(r.path ?? '');
+  if (!feed || path === undefined) return false;
+  p.feed = feed;
+  p.path = path;
+  return true;
+}
+
 /** A source the builder has started but not picked yet (`{slot: ''}` …), kept so the condition isn't lost meanwhile. */
 function emptySource(v: unknown): Source | undefined {
   if (!v || typeof v !== 'object') return undefined;
@@ -1101,6 +1131,10 @@ export function readPart(v: unknown, where: 'top' | 'grid' | 'free' = 'top'): Pa
       break;
     }
     case 'repeat': {
+      if (feedOf(r, p)) {
+        p.namePath = pathOf(r.namePath ?? '') ?? '';
+        p.valuePath = pathOf(r.valuePath ?? '') ?? '';
+      }
       const cap = typeof r.capability === 'string' && /^[A-Za-z0-9_.-]{1,80}$/.test(r.capability) ? r.capability : '';
       if (cap) p.capability = cap;
       const zone = idOf(r.zone, 100);
@@ -1189,7 +1223,7 @@ export function readPart(v: unknown, where: 'top' | 'grid' | 'free' = 'top'): Pa
       if (ready) p.ready = ready;
       const cap = typeof r.capability === 'string' && /^[A-Za-z0-9_.-]{1,80}$/.test(r.capability) ? r.capability : '';
       if (cap) p.capability = cap;
-      else {
+      else if (!feedOf(r, p)) {
         const devices = (Array.isArray(r.devices) ? r.devices : []).map((x: unknown) => idOf(x, 100)).filter((x: string | undefined): x is string => !!x && x !== '@');
         p.devices = [...new Set(devices)].slice(0, MAX_EACH) as string[];
       }
@@ -1365,6 +1399,35 @@ export function designRooms(design: Design): boolean {
 export function designDeviceIcons(design: Design): string[] {
   const ids = allParts(design).filter(p => p.deviceIcon && p.kind !== 'repeat' && p.slot).map(p => p.slot!.slice(0, p.slot!.indexOf(':')));
   return [...new Set(ids.filter(id => id && id !== '@'))];
+}
+
+/**
+ * The JSON feeds a design reads and the paths in each, `{feedId → paths}`; a copy's item (`@`) not yet filled in is left
+ * out. A List's items are read apart (`feedLists()`).
+ */
+export function designFeeds(design: Design): Map<string, Set<string>> {
+  const out = new Map<string, Set<string>>();
+  for (const s of designSources(design)) {
+    if (!('feed' in s) || s.feed === FEED_ITEM) continue;
+    if (!out.has(s.feed)) out.set(s.feed, new Set());
+    out.get(s.feed)!.add(s.path);
+  }
+  return out;
+}
+
+/**
+ * A ready-made's copy for one item of a feed's list (a Repeater's): every `{feed: '@', path}` in it becomes
+ * `{feed, path: <list>[index].<path>}`. A copy; the device values (`@:`) are left as they are.
+ */
+export function bindItem<T>(v: T, feed: string, list: string, index: number): T {
+  const walk = (x: unknown): unknown => {
+    if (Array.isArray(x)) return x.map(walk);
+    if (!x || typeof x !== 'object') return x;
+    const out = Object.fromEntries(Object.entries(x).map(([k, y]) => [k, walk(y)]));
+    if ((x as any).feed === FEED_ITEM && typeof (x as any).path === 'string') Object.assign(out, { feed, path: itemPath(list, index, (x as any).path) });
+    return out;
+  };
+  return walk(v) as T;
 }
 
 export function designVariables(design: Design): string[] {

@@ -19,6 +19,7 @@ import FlowTileService, {
   type FlowTileArg, type TapListener,
 } from './lib/FlowTileService.js';
 import FrameCheck from './lib/frameCheck.js';
+import JsonFeedService, { JSON_FEED_CHANGED_CARD, JSON_FEED_REFRESH_CARD } from './lib/JsonFeedService.js';
 import HeatmapService from './lib/HeatmapService.js';
 import KeypadService, { KEYPAD_TAPPED_CARD, KEYPAD_WRONG_CARD, type PressArg, type PressState } from './lib/KeypadService.js';
 import LightService from './lib/LightService.js';
@@ -105,6 +106,8 @@ export default class WidgetkeeperApp extends Homey.App {
   flowTiles!: FlowTileService;
   /** The Widget Builder's designs and what Flows set on their parts. */
   custom!: CustomWidgetService;
+  /** The Widget Builder's JSON feeds, read by the app for the designs' values, Lists and Repeaters. */
+  feeds!: JsonFeedService;
   /** The Days Since widget's counters, shared by name. */
   daysSince!: DaysSinceService;
   /** The names typed on the device widgets' tiles (`renameTiles`). */
@@ -202,8 +205,13 @@ export default class WidgetkeeperApp extends Homey.App {
     this.flowTiles = new FlowTileService(this.homey, log, debug,
       (tokens, state) => this.homey.flow.getTriggerCard(FLOWTILES_TAPPED_CARD).trigger(tokens, state));
     this.registerFlowTileFlows();
+    this.feeds = new JsonFeedService(this.homey, log, debug, {
+      onChange: (tokens, state) => this.homey.flow.getTriggerCard(JSON_FEED_CHANGED_CARD).trigger(tokens, state),
+    });
+    this.feeds.start();
+    this.registerFeedFlows();
     this.custom = new CustomWidgetService(this.homey,
-      { values: this.values, variables: this.variables, flows: this.flows, sparklines: this.sparklines }, log, debug,
+      { values: this.values, variables: this.variables, flows: this.flows, sparklines: this.sparklines, feeds: this.feeds }, log, debug,
       (card, tokens, state) => this.homey.flow.getTriggerCard(card).trigger(tokens, state));
     this.registerCustomFlows();
     this.custom.start();
@@ -277,7 +285,7 @@ export default class WidgetkeeperApp extends Homey.App {
     });
     await this.stopAll({
       thermostat: this.thermostat, quickActions: this.quickActions, sensorAlarms: this.sensorAlarms, roomHealth: this.roomHealth,
-      valueMatrix: this.valueMatrix, valueBoard: this.valueBoard, battery: this.battery, devicePanel: this.devicePanel, weather: this.weather, calendar: this.calendar, pollen: this.pollen, cameras: this.cameras, values: this.values,
+      valueMatrix: this.valueMatrix, valueBoard: this.valueBoard, battery: this.battery, devicePanel: this.devicePanel, weather: this.weather, calendar: this.calendar, feeds: this.feeds, pollen: this.pollen, cameras: this.cameras, values: this.values,
       lights: this.lights, sparklines: this.sparklines, variables: this.variables, locks: this.locks, curtains: this.curtains,
       media: this.media,
     });
@@ -446,6 +454,30 @@ export default class WidgetkeeperApp extends Homey.App {
         .registerArgumentAutocompleteListener('part', parts(prop))
         .registerRunListener(async (args: Tap, state: { part?: string }) => CustomWidgetService.matches(args, state));
     }
+  }
+
+  /**
+   * The Widget Builder's JSON feed cards: read a feed again now, and *… changed* (when a read finds something new; the
+   * feeds its Flows name are read on their interval whether a widget shows them or not).
+   */
+  private registerFeedFlows() {
+    type Args = { feed?: { id?: string } };
+    const feeds = async (query: string) => finishList(this.homey, query, this.feeds.listFeeds(query));
+    this.homey.flow.getActionCard(JSON_FEED_REFRESH_CARD)
+      .registerArgumentAutocompleteListener('feed', feeds)
+      .registerRunListener(async (args: Args) => this.feeds.refresh(args.feed?.id ?? ''));
+    const changed = this.homey.flow.getTriggerCard(JSON_FEED_CHANGED_CARD);
+    changed.registerArgumentAutocompleteListener('feed', feeds)
+      .registerRunListener(async (args: Args, state: { feed?: string }) => !!args.feed?.id && args.feed.id === state.feed);
+    const watch = async () => {
+      try {
+        this.feeds.watch(await changed.getArgumentValues());
+      } catch (err) {
+        this.log('Widget Builder: could not read the JSON feed Flows\' arguments', err);
+      }
+    };
+    changed.on('update', () => { void watch(); });
+    void watch();
   }
 
   /**

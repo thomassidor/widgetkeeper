@@ -54,6 +54,7 @@
      * they don't show up in the widgets' icon pickers.
      */
     const BUILDER_ICONS = {
+      braces: 'M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1M16 21h1a2 2 0 0 0 2-2v-5a2 2 0 0 1 2-2 2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1',
       code: 'M16 18l6-6-6-6M8 6l-6 6 6 6',
       slider: 'M2 12h6M16 12h6M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0z',
       ring: 'M12 2a10 10 0 1 1-10 10M12 7a5 5 0 1 1-5 5',
@@ -303,7 +304,7 @@
         wd.showNav({ inactive: true });
         return;
       }
-      page.append(inputsSection());
+      page.append(inputsSection(), feedsSection());
       // Import a shared design (its code or file).
       const imp = button('wd-btn', '', () => importDesign(), t('builderImportDesign'));
       imp.append(toolIcon('import'), el('span', 'wd-bar-label', t('builderImportDesign')));
@@ -3757,6 +3758,13 @@
         const x = src.input && inputById(src.input);
         return x ? { title: x.name, sub: `${t('builderInput')} · ${typeName(x.type)}`, value: inputValueText(x) } : { title: t('chooseValue') };
       }
+      if (kind === 'feed') {
+        const f = src.feed === '@' ? null : feedById(src.feed);
+        const read = src.feed !== '@' && b.state && b.state.feeds && b.state.feeds[src.feed];
+        const v = read && read.values ? read.values[src.path] : undefined;
+        if (src.feed !== '@' && !f) return { title: t('chooseValue') };
+        return { title: f ? f.name : t('builderFeedItem'), sub: src.path || t('builderFeedWhole'), value: v == null ? '' : String(v) };
+      }
       if (kind === 'variable') {
         const v = src.variable && b.state && b.state.variables && b.state.variables[src.variable];
         return src.variable ? { title: v ? v.name : src.variable, sub: t('builderVariable'), value: v && v.value != null ? String(v.value) : '' } : { title: t('chooseValue') };
@@ -4193,7 +4201,7 @@
     const everyPart = () => canvasesOf(b.design).flatMap(c => c.parts).flatMap(p => [p, ...(p.parts || [])]);
     /** The components another may read: calculated values, widget states and repeaters (how many they show). */
     const allCalcs = () => everyPart().filter(p => SOURCE_KINDS.includes(p.kind));
-    const sourceKind = src => (!src || 'slot' in src ? 'device' : 'time' in src || 'since' in src || 'until' in src ? 'time' : 'part' in src ? 'calc' : 'input' in src ? 'input' : 'variable');
+    const sourceKind = src => (!src || 'slot' in src ? 'device' : 'time' in src || 'since' in src || 'until' in src ? 'time' : 'part' in src ? 'calc' : 'input' in src ? 'input' : 'feed' in src ? 'feed' : 'variable');
     const TIME_REFS = ['clock', 'seconds', 'date', 'weekday', 'since', 'sinceInput', 'until'];
     /** Which of `TIME_REFS` a time ref is: `since` a device value's change, `sinceInput` a Flow input's last set. */
     const timeRef = src => ('since' in src ? (typeof src.since === 'string' ? 'since' : 'sinceInput') : 'until' in src ? 'until' : src.time);
@@ -4220,17 +4228,20 @@
       const kinds = [['device', t('builderDevice')], ['variable', t('builderVariable')]];
       if (calcs.length) kinds.push(['calc', t('builderFromComponent')]);
       if (o.inputs !== false) kinds.push(['input', t('builderInput')]);
+      kinds.push(['feed', t('builderFeed')]);
       if (o.time) kinds.push(['time', t('builderTimeNow')]);
       const kind = sourceKind(src);
       wrap.append(selectOf(kinds, kind, (v) => {
         if (v === kind) return;
-        set(v === 'device' ? { slot: '' } : v === 'variable' ? { variable: '' } : v === 'calc' ? { part: calcs[0].id } : v === 'input' ? { input: '' } : { time: 'clock' });
+        set(v === 'device' ? { slot: '' } : v === 'variable' ? { variable: '' } : v === 'calc' ? { part: calcs[0].id } : v === 'input' ? { input: '' }
+          : v === 'feed' ? { feed: itemFeed() ? '@' : (feeds()[0] || {}).id || '', path: '' } : { time: 'clock' });
       }));
       // A text's value may be the source's name instead (a device's, a variable's), or a device's room.
       const named = next => (o.time && src && (src.show === 'name' || (src.show === 'room' && 'slot' in next)) ? { ...next, show: src.show } : next);
       if (kind === 'device') wrap.append(slotButton(src && src.slot, item => set(named({ slot: item.id }))));
       else if (kind === 'variable') wrap.append(listPicker('variable', src.variable || '', item => set(named({ variable: item ? item.id : '' }))));
       else if (kind === 'input') wrap.append(inputSelect(src.input, id => set(named({ input: id }))));
+      else if (kind === 'feed') wrap.append(feedPathPicker(src, next => set(named(next))));
       else if (kind === 'time') {
         const which = timeRef(src);
         wrap.append(selectOf(TIME_REFS.map(x => [x, t(`builderRef_${x}`)]), which, v => set(v === 'since' ? { since: '' } : v === 'sinceInput' ? { since: { input: '' } } : v === 'until' ? { until: '22:00' } : { time: v })));
@@ -4522,6 +4533,16 @@
     /** A repeater: which devices (a capability, a room), which of them show, and how. */
     function repeatRows(body, p) {
       const { caps, zones } = capsAndZones();
+      // Its items: devices with a capability, or a JSON feed's list (2026-12-15).
+      body.append(row(t('builderItemsFrom'), segs([['devices', t('builderItemsFrom_devices')], ['feed', t('builderItemsFrom_feed')]], p.feed ? 'feed' : 'devices', v => change(() => {
+        if (v === 'feed') { p.feed = p.feed || (feeds()[0] || {}).id || ''; p.path = p.path || ''; p.namePath = p.namePath || ''; p.valuePath = p.valuePath || ''; delete p.capability; delete p.zone; delete p.control; }
+        else { delete p.feed; delete p.path; delete p.namePath; delete p.valuePath; }
+      }))));
+      if (p.feed !== undefined) {
+        feedListRows(body, p, true);
+        repeatLookRows(body, p);
+        return;
+      }
       body.append(row(t('builderRepeatCap'), selectOf([['', t('choose')], ...caps], p.capability || '', v => change(() => { if (v) p.capability = v; else delete p.capability; })), t('builderRepeatCapHint')));
       body.append(row(t('builderRepeatZone'), selectOf([['', t('builderEverywhere')], ...zones], p.zone || '', v => change(() => { if (v) p.zone = v; else delete p.zone; }))));
       body.append(checkRow(t('builderRepeatOnly'), !!p.test, v => change(() => { if (v) p.test = { op: 'is', value: 'on' }; else delete p.test; }, { preview: false })));
@@ -4531,13 +4552,41 @@
           ...testValues(p.test, next => change(() => { p.test = next; }, { preview: false })));
         body.append(two);
       }
-      body.append(row(t('builderRepeatSort'), segs([['name', t('builderSort_name')], ['up', t('builderSort_up')], ['down', t('builderSort_down')]], p.sort || 'name', v => change(() => { p.sort = v; }, { preview: false }))));
+      repeatLookRows(body, p);
+    }
+
+    /** A List's test, order, limit, look and empty text: the same for devices and a feed's items. */
+    function repeatLookRows(body, p) {
+      if (p.feed !== undefined) {
+        body.append(checkRow(t('builderRepeatOnly'), !!p.test, v => change(() => { if (v) p.test = { op: 'is', value: 'on' }; else delete p.test; }, { preview: false })));
+        if (p.test) {
+          const two = el('div', 'wdb-two');
+          two.append(selectOf(RULE_OPS.map(o => [o, t(`builderOp_${o}`)]), p.test.op, v => change(() => { p.test = { ...p.test, op: v }; if (v !== 'between') delete p.test.to; })),
+            ...testValues(p.test, next => change(() => { p.test = next; }, { preview: false })));
+          body.append(two);
+        }
+      }
+      body.append(row(t('builderRepeatSort'), segs([['name', t(p.feed ? 'builderSort_feed' : 'builderSort_name')], ['up', t('builderSort_up')], ['down', t('builderSort_down')]], p.sort || 'name', v => change(() => { p.sort = v; }, { preview: false }))));
       body.append(row(t('builderRepeatLimit'), textInput(p.limit, v => change(() => { const n = Math.round(Number(v)); if (String(v).trim() && Number.isFinite(n) && n >= 1) p.limit = Math.min(24, n); else delete p.limit; }, { preview: false }), { type: 'number', placeholder: t('builderAuto') })));
       body.append(row(t('builderItemStyle'), segs([['row', t('builderItem_row')], ['tile', t('builderItem_tile')]], p.itemStyle || 'row', v => change(() => { p.itemStyle = v; }, { preview: false }))));
       body.append(row(t('builderColumns'), segs([1, 2, 3, 4].map(n => [n, String(n)]), p.columns || 1, v => change(() => { p.columns = v; }, { preview: false }))));
-      body.append(checkRow(t('builderRepeatControl'), p.control, v => change(() => { if (v) p.control = true; else delete p.control; }, { preview: false }), t('builderRepeatControlHint')));
+      if (p.feed === undefined) body.append(checkRow(t('builderRepeatControl'), p.control, v => change(() => { if (v) p.control = true; else delete p.control; }, { preview: false }), t('builderRepeatControlHint')));
       body.append(row(t('builderRepeatEmpty'), textInput(p.text, v => change(() => { p.text = v.slice(0, 200); }, { preview: false }), { placeholder: t('builderRepeatEmptyHint') })));
-      body.append(el('p', 'wd-hint', t('builderRepeatHint')));
+      if (p.feed === undefined) body.append(el('p', 'wd-hint', t('builderRepeatHint')));
+    }
+
+    /**
+     * A List's or Repeater's JSON feed and the list in it (picked from the feed's tree); a List's name and value paths
+     * within each item too (`names`).
+     */
+    function feedListRows(body, p, names) {
+      if (!feeds().length) body.append(el('p', 'wd-hint wdb-note', t('builderFeedNone')));
+      body.append(row(t('builderFeed'), selectOf([['', t('choose')], ...feeds().map(f => [f.id, f.name])], p.feed || '', v => change(() => { p.feed = v; }))));
+      body.append(row(t('builderFeedList'), pathField(p.path, v => change(() => { p.path = v; }), () => p.feed && pickFeedPath(p.feed, { lists: true, current: p.path }).then((v) => { if (v !== null) change(() => { p.path = v; }); })), t('builderFeedListHint')));
+      if (!names) return;
+      const within = which => () => p.feed && pickFeedPath(p.feed, { base: p.path || '', current: p[which] }).then((v) => { if (v !== null) change(() => { p[which] = v; }); });
+      body.append(row(t('builderFeedItemName'), pathField(p.namePath, v => change(() => { p.namePath = v; }), within('namePath'))));
+      body.append(row(t('builderFeedItemValue'), pathField(p.valuePath, v => change(() => { p.valuePath = v; }), within('valuePath')), t('builderFeedItemHint')));
     }
 
     function segmentRows(body, p) {
@@ -4617,10 +4666,15 @@
       if (!ready.length) body.append(el('p', 'wd-hint wdb-note', t('builderEachNoReady')));
       body.append(row(t('builderEachReady'), selectOf([['', t('choose')], ...ready.map(d => [d.id, d.name || t('untitled')])], p.ready || '', v => change(() => { if (v) p.ready = v; else delete p.ready; })), t('builderEachReadyHint')));
       const byCap = !!p.capability;
-      body.append(row(t('builderEachDevices'), segs([['pick', t('builderEach_pick')], ['cap', t('builderEach_cap')]], byCap ? 'cap' : 'pick', v => change(() => {
-        if (v === 'cap') { delete p.devices; p.capability = p.capability || 'onoff'; } else { delete p.capability; delete p.zone; delete p.sort; p.devices = p.devices || []; }
+      const byFeed = p.feed !== undefined;
+      body.append(row(t('builderEachDevices'), segs([['pick', t('builderEach_pick')], ['cap', t('builderEach_cap')], ['feed', t('builderEach_feed')]], byFeed ? 'feed' : byCap ? 'cap' : 'pick', v => change(() => {
+        delete p.feed; delete p.path;
+        if (v === 'cap') { delete p.devices; p.capability = p.capability || 'onoff'; } else if (v === 'feed') { delete p.devices; delete p.capability; delete p.zone; delete p.sort; p.feed = (feeds()[0] || {}).id || ''; p.path = ''; } else { delete p.capability; delete p.zone; delete p.sort; p.devices = p.devices || []; }
       }))));
-      if (byCap) {
+      if (byFeed) {
+        feedListRows(body, p, false);
+        body.append(el('p', 'wd-hint', t('builderFeedEachHint')));
+      } else if (byCap) {
         const { caps, zones } = capsAndZones();
         body.append(row(t('builderRepeatCap'), selectOf([['', t('choose')], ...caps], p.capability || '', v => change(() => { if (v) p.capability = v; else delete p.capability; }))));
         body.append(row(t('builderRepeatZone'), selectOf([['', t('builderEverywhere')], ...zones], p.zone || '', v => change(() => { if (v) p.zone = v; else delete p.zone; }))));
@@ -5204,6 +5258,247 @@
       sec.append(steps, list, add);
       // Read again: a Flow may have set one since the page loaded.
       request('GET', '/web/inputs').then((res) => { if (res && Array.isArray(res.inputs)) { wd.inputs = res.inputs; draw(); } }).catch(() => {});
+      return sec;
+    }
+
+    // ------------------------------------------------------------ JSON feeds (2026-12-15)
+
+    /**
+     * The JSON feeds (`GET /web/feeds`, kept from the setup and each answer): `{id, name, every, url, headers (names),
+     * at, error}`. A header's value never comes back: one left empty keeps it.
+     */
+    const feeds = () => wd.feeds || (wd.feeds = (wd.setup && wd.setup.feeds) || []);
+    const feedById = id => feeds().find(x => x.id === id);
+    const FEED_EVERY = [1, 5, 15, 30, 60, 180, 360, 1440];
+    const everyText = n => (n >= 60 ? t('builderEveryHours', { n: n / 60 }) : t('builderEveryMin', { n }));
+
+    /**
+     * The feed a ready-made's item values come from: a Repeater over a feed's list repeating the design open now
+     * (`{feed, path}`), or null. Its `{feed: '@'}` values then pick from that list's first item.
+     */
+    function itemFeed() {
+      if (!b || !b.design || !b.design.ready) return null;
+      for (const d of designs()) {
+        const rep = (d.parts || []).flatMap(x => [x, ...(x.parts || [])]).find(x => x.kind === 'each' && x.ready === b.design.id && x.feed);
+        if (rep) return { feed: rep.feed, path: rep.path || '' };
+      }
+      return { feed: '', path: '' };
+    }
+
+    /** Adds or changes a feed (`PUT /web/feeds`); the feed as kept, or null (with the reason said). */
+    async function saveFeed(body) {
+      try {
+        const res = await request('PUT', '/web/feeds', body);
+        if (res && res.ok === false) { toast(t(res.reason === 'taken' ? 'builderFeedTaken' : res.reason === 'full' ? 'builderFeedFull' : 'builderFeedError_address')); return null; }
+        wd.feeds = res.feeds;
+        return res.feed;
+      } catch (err) { failed(err); return null; }
+    }
+
+    /** A path field with *Pick* beside it (the feed's tree). */
+    function pathField(value, set, pick) {
+      const wrap = el('div', 'wdb-pathfield');
+      const input = textInput(value, v => set(v.trim()), { placeholder: 'current.temp' });
+      input.spellcheck = false;
+      const btn = button('wd-btn small', t('builderFeedPick'), (e) => { e.preventDefault(); pick(); });
+      wrap.append(input, btn);
+      return wrap;
+    }
+
+    /** A source's feed and path: the feed (or, in a ready-made a feed Repeater repeats, *Each item*) and the path. */
+    function feedPathPicker(src, set) {
+      const wrap = el('div', 'wdb-feedsource');
+      const item = itemFeed();
+      const items = [['', t('choose')], ...(item ? [['@', t('builderFeedItem')]] : []), ...feeds().map(f => [f.id, f.name])];
+      if (!feeds().length) wrap.append(el('p', 'wd-hint', t('builderFeedNone')));
+      wrap.append(selectOf(items, src.feed || '', v => set({ feed: v, path: src.path || '' })));
+      const pick = () => {
+        if (src.feed === '@') { if (item && item.feed) pickFeedPath(item.feed, { base: item.path, current: src.path }).then((v) => { if (v !== null) set({ ...src, path: v }); }); return; }
+        if (src.feed) pickFeedPath(src.feed, { current: src.path }).then((v) => { if (v !== null) set({ ...src, path: v }); });
+      };
+      wrap.append(pathField(src.path, v => set({ ...src, path: v }), pick), el('span', 'wd-hint', t('builderFeedPathHint')));
+      return wrap;
+    }
+
+    /** A path's steps written as the app writes them (`lib/jsonFeeds.ts`' `pathText()`). */
+    function pathText(steps) {
+      let out = '';
+      for (const x of steps) {
+        if (typeof x === 'number') out += `[${x}]`;
+        else if (/^[A-Za-z_$][\w$-]*$/.test(x)) out += out ? `.${x}` : x;
+        else out += `[${JSON.stringify(x)}]`;
+      }
+      return out;
+    }
+    /** What's at a path of steps in a sample. */
+    const sampleAt = (data, steps) => steps.reduce((x, k) => (x && typeof x === 'object' ? x[k] : undefined), data);
+    /** A path's steps from its text (simple: dots, `[n]`, `["key"]`). */
+    function pathSteps(text) {
+      const out = [];
+      String(text || '').replace(/^\$\.?/, '').replace(/\[("(?:[^"\\]|\\.)*"|-?\d+)\]|([^.[\]]+)/g, (m, br, key) => {
+        if (key) out.push(/^\d+$/.test(key) ? Number(key) : key);
+        else out.push(br[0] === '"' ? JSON.parse(br) : Number(br));
+        return m;
+      });
+      return out;
+    }
+
+    /**
+     * The feed's tree in a dialog to pick a path from (`POST /web/feeds/:id/sample`): a tap on a value picks it; with
+     * `lists`, a tap on a list. With `base` (a list's path) its first item's tree, and the path within the item.
+     * Resolves the path, or null when closed.
+     */
+    function pickFeedPath(feedId, { lists = false, base = null, current = '', title = '' } = {}) {
+      return new Promise((resolve) => {
+        const { d, body } = wd.dialog(title || t(lists ? 'builderFeedPickList' : 'builderFeedPickTitle'));
+        let done = false;
+        const finish = (v) => { done = true; d.close(); resolve(v); };
+        d.addEventListener('close', () => { if (!done) resolve(null); });
+        const tree = el('div', 'wdb-tree');
+        const status = el('p', 'wd-muted', t('builderLoading'));
+        body.append(status, tree);
+        d.showModal();
+        const load = force => request('POST', `/web/feeds/${encodeURIComponent(feedId)}/sample`, { force }).then((res) => {
+          tree.textContent = '';
+          if (!res || !res.ok) { status.textContent = t(`builderFeedError_${(res && res.reason) || 'fetch'}`); return; }
+          let root = res.data;
+          const prefix = base === null ? [] : [...pathSteps(base), 0];
+          if (base !== null) root = sampleAt(res.data, prefix);
+          status.textContent = base !== null && root === undefined ? t('builderFeedNoItem') : '';
+          const want = pathText(pathSteps(current));
+          const node = (key, v, steps, depth) => {
+            const isList = Array.isArray(v);
+            const isObj = v && typeof v === 'object' && !isList && !('$more' in v && Object.keys(v).length === 1);
+            const line = el('div', 'wdb-tree-row');
+            line.style.paddingLeft = `${depth * 14}px`;
+            const path = pathText(steps);
+            const pickable = lists ? isList : !isObj;
+            const label = el('span', 'wdb-tree-key', key);
+            const shown = isList ? `[${v.filter(x => !(x && x.$more)).length + ((v.find(x => x && x.$more) || {}).$more || 0)}]` : isObj ? '{…}' : v && v.$more ? '…' : JSON.stringify(v);
+            line.append(label, el('span', 'wdb-tree-value', shown));
+            if (pickable) {
+              line.classList.add('pick');
+              if (path === want) line.classList.add('on');
+              line.tabIndex = 0;
+              line.setAttribute('role', 'button');
+              line.title = path || t('builderFeedWhole');
+              line.addEventListener('click', () => finish(path));
+              line.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); finish(path); } });
+            }
+            tree.append(line);
+            if (depth > 6) return;
+            if (isList) {
+              // A list of values: each; a list of objects: its first item opened (the rest look alike).
+              v.forEach((x, i) => {
+                if (x && x.$more) { tree.append(Object.assign(el('div', 'wdb-tree-row wd-muted', t('builderFeedMore', { n: x.$more })), { style: `padding-left:${(depth + 1) * 14}px` })); return; }
+                if (i > 0 && x && typeof x === 'object' && !lists) return;
+                node(`[${i}]`, x, [...steps, i], depth + 1);
+              });
+            } else if (isObj) {
+              for (const [k, x] of Object.entries(v)) if (k !== '$more') node(k, x, [...steps, k], depth + 1);
+            }
+          };
+          if (root !== undefined) node(base !== null ? t('builderFeedItem') : t('builderFeedWhole'), root, [], 0);
+        }).catch((err) => { status.textContent = t('builderFeedError_fetch'); failed(err); });
+        const again = button('wd-btn small quiet', t('builderFeedReadNow'), () => { status.textContent = t('builderLoading'); load(true); });
+        body.append(again);
+        load(false);
+      });
+    }
+
+    /** The builder home's *JSON feeds*: a card per feed (name, address, interval, headers, when read), and a new one. */
+    function feedsSection() {
+      const sec = el('section', 'wdb-inputs wdb-feeds');
+      sec.append(el('h2', 'wd-group-title', t('builderFeeds')), el('p', 'wd-muted wdb-home-note', t('builderFeedsHint')));
+      const list = el('div', 'wdb-input-list');
+      const add = button('wd-btn quiet wdb-input-add', '', () => newFeed());
+      add.append(icon('plus'), el('span', null, t('builderFeedNew')));
+      const status = (x) => {
+        if (x.error) return t(`builderFeedError_${x.error}`);
+        return x.at ? t('builderFeedReadAt', { time: window.WidgetkeeperKit.clockTime(x.at) }) : t('builderFeedNotRead');
+      };
+      const line = (label, control, hint) => {
+        const r = el('label', 'wdb-input-opt wdb-input-opt-wide');
+        r.append(el('span', null, label), control);
+        if (hint) r.append(el('span', 'wd-hint', hint));
+        return r;
+      };
+      /** Its headers: a name and a value each (a saved one's value left empty keeps it), sent when one changes. */
+      const headerRows = (x, put) => {
+        const box = el('div', 'wdb-feed-headers');
+        const rows = (x.headers || []).map(n => ({ name: n, value: undefined }));
+        const send = () => put(rows.filter(h => h.name.trim()).map(h => (h.value === undefined ? { name: h.name } : { name: h.name, value: h.value })));
+        const draw = () => {
+          box.textContent = '';
+          rows.forEach((h, i) => {
+            const r = el('div', 'wdb-feed-header');
+            const name = textInput(h.name, (v) => { h.name = v; send(); }, { placeholder: t('builderFeedHeaderName') });
+            const value = textInput('', (v) => { h.value = v; send(); }, { placeholder: h.value === undefined ? t('builderFeedHeaderKept') : t('builderFeedHeaderValue') });
+            value.type = 'password';
+            value.autocomplete = 'off';
+            const del = button('wd-icon small', '', () => { rows.splice(i, 1); send(); draw(); }, t('remove'));
+            del.append(icon('trash'));
+            r.append(name, value, del);
+            box.append(r);
+          });
+          const more = addButton(t('builderFeedAddHeader'), () => { rows.push({ name: '', value: '' }); draw(); });
+          more.disabled = rows.length >= 6;
+          box.append(more);
+        };
+        draw();
+        return box;
+      };
+      const draw = () => {
+        list.textContent = '';
+        list.hidden = !feeds().length;
+        for (const x of feeds()) {
+          const card = el('div', 'wdb-input');
+          const head = el('div', 'wdb-input-head');
+          const badge = el('span', 'wdb-input-badge');
+          badge.append(kitIcon('braces'));
+          const title = el('div', 'wdb-input-title');
+          const name = textInput(x.name, async (v) => { if (v.trim() && v.trim() !== x.name) await saveFeed({ ...x, name: v.trim(), headers: undefined }); draw(); });
+          name.classList.add('wdb-input-name');
+          name.setAttribute('aria-label', t('builderFeedName'));
+          title.append(name, el('span', `wdb-input-used${x.error ? ' wdb-feed-error' : ''}`, status(x)));
+          const del = confirmButton('wd-icon small', icon('trash'), async () => {
+            try { const res = await request('DELETE', `/web/feeds/${encodeURIComponent(x.id)}`); wd.feeds = res.feeds; } catch (err) { failed(err); }
+            draw();
+          }, t('tapAgain'), t('builderFeedDelete', { name: x.name }));
+          head.append(badge, title, del);
+          const opts = el('div', 'wdb-input-opts');
+          const url = textInput(x.url, async (v) => { if (v.trim() !== x.url) await saveFeed({ ...x, url: v.trim(), headers: undefined }); draw(); }, { type: 'url', placeholder: 'https://…' });
+          url.spellcheck = false;
+          const every = selectOf(FEED_EVERY.map(n => [String(n), everyText(n)]), String(x.every || 15), async (v) => { await saveFeed({ ...x, every: Number(v), headers: undefined }); draw(); });
+          opts.append(line(t('builderFeedAddress'), url, t('builderFeedAddressHint')), line(t('builderFeedEvery'), every),
+            line(t('builderFeedHeaders'), headerRows(x, async (headers) => { if (await saveFeed({ ...x, headers })) draw(); }), t('builderFeedHeadersHint')));
+          const look = button('wd-btn small', t('builderFeedLook'), () => { pickFeedPath(x.id, { title: x.name }).then(() => refresh()); });
+          opts.append(look);
+          const foot = el('div', 'wdb-input-foot');
+          foot.append(icon('bolt'), el('span', null, t('builderFeedCards')));
+          card.append(head, opts, foot);
+          list.append(card);
+        }
+      };
+      /** A new feed: its name and address first (one without an address can't be kept). */
+      function newFeed() {
+        const { d, body } = wd.dialog(t('builderFeedNew'));
+        const name = textInput('', () => {}, { placeholder: t('builderFeedName') });
+        const url = textInput('', () => {}, { type: 'url', placeholder: 'https://…' });
+        const ok = button('wd-btn primary', t('save'), async () => {
+          const taken = new Set(feeds().map(f => f.name.toLowerCase()));
+          let n = name.value.trim() || t('builderFeed');
+          for (let i = 2; taken.has(n.toLowerCase()); i++) n = `${name.value.trim() || t('builderFeed')} ${i}`;
+          if (await saveFeed({ name: n, url: url.value.trim(), every: 15 })) { d.close(); draw(); }
+        });
+        body.append(row(t('builderFeedName'), name), row(t('builderFeedAddress'), url, t('builderFeedAddressHint')), ok);
+        d.showModal();
+        name.focus();
+      }
+      const refresh = () => request('GET', '/web/feeds').then((res) => { if (res && Array.isArray(res.feeds)) { wd.feeds = res.feeds; draw(); } }).catch(() => {});
+      draw();
+      sec.append(list, add);
+      refresh();
       return sec;
     }
 

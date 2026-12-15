@@ -213,6 +213,47 @@ const api = {
     return { ...app.custom.removeInput(params?.id || ''), inputs: app.custom.inputSummary() };
   },
 
+  /**
+   * The Widget Builder's JSON feeds: each with its address (this session may change it), its headers' names (never
+   * their values), when it was last read and why it failed.
+   */
+  async getWebFeeds({ homey, query }: { homey: Homey, query?: Record<string, string> }) {
+    const app = homey.app as WidgetkeeperApp;
+    assertWebSession(app, query);
+    return { feeds: app.feeds.summary() };
+  },
+
+  /**
+   * Adds a feed (no id) or changes one (`{id?, name, url, every, headers?: [{name, value?}]}`, a header without a value
+   * keeping the one it had); `{ok: false, reason: 'address' | 'name' | 'taken' | 'full'}`.
+   */
+  async putWebFeed({ homey, query, body }: { homey: Homey, query?: Record<string, string>, body: unknown }) {
+    const app = homey.app as WidgetkeeperApp;
+    assertWebSession(app, query);
+    try {
+      const feed = app.feeds.save(body);
+      return { ok: true, feed, feeds: app.feeds.summary() };
+    } catch (err) {
+      const reason = (err as { reason?: string }).reason;
+      if (reason) return { ok: false, reason };
+      throw err;
+    }
+  },
+
+  /** Deletes a feed and its address; the values reading it show nothing. */
+  async deleteWebFeed({ homey, query, params }: { homey: Homey, query?: Record<string, string>, params: Record<string, string> }) {
+    const app = homey.app as WidgetkeeperApp;
+    assertWebSession(app, query);
+    return { removed: app.feeds.remove(params?.id || ''), feeds: app.feeds.summary() };
+  },
+
+  /** The builder's look at a feed to pick a path from (`{force}` reads it now): `{ok, data, at}` or `{ok: false, reason}`. */
+  async postWebFeedSample({ homey, query, params, body }: { homey: Homey, query?: Record<string, string>, params: Record<string, string>, body?: { force?: unknown } }) {
+    const app = homey.app as WidgetkeeperApp;
+    assertWebSession(app, query);
+    return app.feeds.sample(params?.id || '', { force: body?.force === true });
+  },
+
   /** The builder's preview of a design as it's being built (not saved): what the widget's `/state` would answer. */
   async postWebDesignPreview({ homey, query, body }: { homey: Homey, query?: Record<string, string>, body: { design?: unknown } }) {
     const app = homey.app as WidgetkeeperApp;
@@ -280,6 +321,7 @@ const api = {
       sync: app.webSync?.status() ?? {},
       designs: app.custom?.all() ?? [], // the Widget Builder's library (`lib/CustomWidgetService.ts`)
       inputs: app.custom?.inputSummary() ?? [], // its Flow inputs
+      feeds: app.feeds?.summary() ?? [], // its JSON feeds
     };
   },
 

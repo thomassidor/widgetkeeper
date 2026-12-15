@@ -240,22 +240,38 @@
     return `linear-gradient(${bg.angle}deg, ${cssColor(bg.from)}, ${cssColor(bg.to)})`;
   }
   /**
+   * A JSON feed's path to a list's item and a path within it (`list[3].name`): `lib/jsonFeeds.ts`' `itemPath()`, whose
+   * paths the app has already normalised, so joining them is enough (checked equal in the tests).
+   */
+  function feedItemPath(list, index, within) {
+    const tail = !within ? '' : within[0] === '[' ? within : `.${within}`;
+    return `${list}[${index}]${tail}`;
+  }
+  window.customFeedItemPath = feedItemPath;
+
+  /**
    * A copy of a ready-made component for one device (a Repeater's): its `@` values that device's, its ids and its
    * kids' `<repeater>/<id>` (so a request names the copy), and the device kept for its requests.
    */
-  function bindPart(part, deviceId, prefix) {
+  function bindPart(part, deviceId, prefix, feed) {
+    // An item of a JSON feed's list (`#<index>`, a Repeater over a feed): its `{feed: '@', path}` values the item's.
+    const item = feed && /^#(\d+)$/.exec(deviceId);
     // Its own components' ids: a `{part}` source or a state action naming one names this copy's (`<repeater>/<id>#<device>`,
     // `uid()`), so a calculated value, a widget state or a List inside it works per copy.
     const own = new Set();
     (function ids(p) { own.add(p.id); for (const k of p.parts || []) ids(k); })(part);
     const walk = (x, key) => {
-      if (typeof x === 'string') return /^@:/.test(x) ? `${deviceId}${x.slice(1)}` : key === 'device' && x === '@' ? deviceId : x;
+      if (typeof x === 'string') return item ? x : /^@:/.test(x) ? `${deviceId}${x.slice(1)}` : key === 'device' && x === '@' ? deviceId : x;
       if (Array.isArray(x)) return x.map(y => walk(y, ''));
       if (!x || typeof x !== 'object') return x;
       const out = Object.fromEntries(Object.entries(x).map(([k, y]) => [k, walk(y, k)]));
+      if (item && x.feed === '@' && typeof x.path === 'string') {
+        out.feed = feed.feed;
+        out.path = feedItemPath(feed.path || '', Number(item[1]), x.path);
+      }
       if (typeof x.part === 'string' && own.has(x.part)) out.part = `${prefix}/${x.part}#${deviceId}`;
       // A Flow input it reads is this device's (a per-device input's own value).
-      if (typeof x.input === 'string' && !x.device) out.device = deviceId;
+      if (typeof x.input === 'string' && !x.device && !item) out.device = deviceId;
       return out;
     };
     const copy = walk(part, '');
@@ -573,6 +589,17 @@
         const cap = e.type === 'number' ? { type: 'number', units: (v && v.units) || null, decimals: 2 } : e.type === 'yesno' ? { type: 'boolean' } : { type: 'string' };
         return { value: v ? v.value : null, cap, name: e.name, updatedAt: v ? v.at : undefined };
       }
+      if (src.feed) {
+        // A JSON feed's value: a number, text or yes/no as it is; a feed that can't be read (and never was) is missing.
+        const f = state.feeds && state.feeds[src.feed];
+        if (!f) return null;
+        const has = f.values && Object.prototype.hasOwnProperty.call(f.values, src.path);
+        if (!has && f.error) return { missing: true };
+        const value = has ? f.values[src.path] : null;
+        const cap = typeof value === 'number' ? { type: 'number', units: null, decimals: 2 } : typeof value === 'boolean' ? { type: 'boolean' } : { type: 'string' };
+        const name = String(src.path).split(/[.[\]"]+/).filter(Boolean).pop() || '';
+        return { value, cap, name, updatedAt: f.at || undefined };
+      }
       if (src.part) {
         const c = calcs.get(src.part);
         if (c) return calcValue(c);
@@ -709,6 +736,15 @@
     function repeatItems(part) {
       const slots = (state && state.repeats && state.repeats[part.id]) || [];
       let out = [];
+      // A List over a JSON feed's list: the app sends each item's name and value (`feedItems`).
+      if (part.feed) {
+        const items = (state && state.feedItems && state.feedItems[part.id]) || [];
+        items.forEach((x, i) => {
+          if (!x || (part.test && !ruleHolds(part.test, x.value))) return;
+          const cap = typeof x.value === 'number' ? { type: 'number', units: null, decimals: 2 } : typeof x.value === 'boolean' ? { type: 'boolean' } : { type: 'string' };
+          out.push({ slot: '', key: `#${i}`, value: x.value, name: x.name, cap });
+        });
+      }
       for (const slot of slots) {
         const e = sourceEntry({ slot });
         if (!e || e.missing) continue;
@@ -1417,14 +1453,21 @@
           empty.hidden = items.length > 0;
           empty.textContent = part.text || t('nothing');
           // Rebuilt only when the devices shown or their values change.
-          const key = JSON.stringify(items.map(i => [i.slot, i.value, i.name, i.offline, part.deviceIcon ? deviceIconOf(i.slot) : null]));
+          const key = JSON.stringify(items.map(i => [i.slot || i.key, i.value, i.name, i.offline, part.deviceIcon && i.slot ? deviceIconOf(i.slot) : null]));
           if (key === shown) return;
           shown = key;
           list.textContent = '';
           for (const item of items) {
-            const row = el('div', { class: 'wb-rep-item', 'data-slot': item.slot }, list);
-            const glyph = el('span', { class: 'wb-icon wb-glyph', 'aria-hidden': 'true' }, row);
-            K.setMask(glyph, (part.deviceIcon && deviceIconOf(item.slot)) || (item.cap && item.cap.icon) || K.valueGlyph(item.slot.slice(item.slot.indexOf(':') + 1), item.value), '--wb-mask');
+            const row = el('div', { class: 'wb-rep-item', 'data-slot': item.slot || item.key }, list);
+            // A feed's item has no device: the List's own icon, else none.
+            const mask = item.slot
+              ? (part.deviceIcon && deviceIconOf(item.slot)) || (item.cap && item.cap.icon) || K.valueGlyph(item.slot.slice(item.slot.indexOf(':') + 1), item.value)
+              : part.icon && K.icons[part.icon] ? null : '';
+            if (mask !== '') {
+              const glyph = el('span', { class: 'wb-icon wb-glyph', 'aria-hidden': 'true' }, row);
+              if (mask) K.setMask(glyph, mask, '--wb-mask');
+              else glyph.appendChild(icon(part.icon, 'wb-svg'));
+            }
             el('span', { class: 'wb-rep-name', dir: 'auto', text: item.name || '' }, row);
             el('span', { class: 'wb-rep-value', text: fmt(item.cap, item.value) }, row);
             row.classList.toggle('wb-on', item.value === true);
@@ -1432,7 +1475,7 @@
             const look = (part.itemRules || []).find(r => ruleHolds(r, item.value));
             if (look) { row.classList.add('wb-item-colored'); applyColor(row, look.look); }
             K.markOffline(row, item.offline, item.offline ? t('unavailable') : undefined);
-            if (part.control && typeof item.value === 'boolean') {
+            if (part.control && item.slot && typeof item.value === 'boolean') {
               row.setAttribute('role', 'switch');
               row.setAttribute('aria-checked', item.value ? 'true' : 'false');
               row.tabIndex = 0;
@@ -1840,7 +1883,7 @@
           for (const dev of devices) {
             const cell = el('div', { class: 'wb-each-item' }, list);
             const before = views.length;
-            const copy = bindPart(e.part, dev, part.id);
+            const copy = bindPart(e.part, dev, part.id, part.feed ? { feed: part.feed, path: part.path } : null);
             register(copy);
             cell.appendChild(build(copy, 'item'));
             fresh.push(...views.slice(before));
@@ -2298,6 +2341,8 @@
 
     return {
       t,
+      /** Whether its last `/state` read a JSON feed (`feedIds`): a change to it reads again. */
+      readsFeed(feed) { return !!(state && Array.isArray(state.feedIds) && state.feedIds.includes(feed)); },
       /** `/state`'s answer: a design and its values. */
       setState(next) {
         if (next && next.missing) {

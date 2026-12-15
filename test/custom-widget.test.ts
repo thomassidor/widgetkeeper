@@ -1677,3 +1677,48 @@ describe('HTML (1.5.1)', () => {
     expect(widget(state([part('e', 'html', { html: '' })]), { preview: true }).at('e').textContent).toBe('HTML');
   });
 });
+
+describe('JSON feeds (2026-12-15)', () => {
+  const feeds = (values: object, extra: object = {}) => ({ wx: { at: 1, values, ...extra } });
+
+  it("joins an item's path as lib/jsonFeeds.ts does", async () => {
+    const { itemPath } = await import('../lib/jsonFeeds.js');
+    for (const [list, i, within] of [['forecast', 2, 'high'], ['', 0, 'name'], ['a.b', 1, ''], ['x', 3, '[0].y'], ['x', 0, '["a b"]']] as const) {
+      expect(win.customFeedItemPath(list, i, within)).toBe(itemPath(list, i, within));
+    }
+  });
+
+  it("shows a feed's value in a text, a rule reads it, and one never read is missing", () => {
+    const s = state([
+      part('t', 'text', { text: 'Now {1}°', refs: [{ feed: 'wx', path: 'current.temp' }], rules: [{ op: 'above', value: '20', look: 'red', of: { feed: 'wx', path: 'current.temp' } }] }),
+      part('s', 'text', { text: '{1}', refs: [{ feed: 'wx', path: 'current.station' }] }),
+    ], [], { feeds: feeds({ 'current.temp': 21.5, 'current.station': 'Solbakken' }), feedIds: ['wx'] });
+    const { w, at } = widget(s);
+    expect(at('t').textContent).toContain('Now 21.5°');
+    expect(at('t').classList.contains('wb-colored')).toBe(true);
+    expect(at('s').textContent).toBe('Solbakken');
+    expect([w.readsFeed('wx'), w.readsFeed('other')]).toEqual([true, false]);
+    w.setState(state(s.design.parts, [], { feeds: { wx: { at: null, error: 'fetch', values: {} } } }));
+    expect(at('t').textContent).toContain('Now –°');
+  });
+
+  it("lists a feed's items with their names and values, filtered by its test, without a device's glyph", () => {
+    const s = state([part('l', 'repeat', { feed: 'wx', path: 'forecast', test: { op: 'above', value: '0' } })], [], {
+      feedItems: { l: [{ name: 'Mon', value: 1 }, { name: 'Tue', value: 2 }, { name: 'Wed', value: -1 }] },
+    });
+    const { at } = widget(s);
+    const rows = [...at('l').querySelectorAll('.wb-rep-item')];
+    expect(rows.map(r => [r.querySelector('.wb-rep-name')!.textContent, r.querySelector('.wb-rep-value')!.textContent])).toEqual([['Mon', '1'], ['Tue', '2']]);
+    expect(at('l').querySelector('.wb-glyph')).toBeNull();
+  });
+
+  it("repeats a ready-made once per item, each reading its own item's values", () => {
+    const ready = part('c', 'text', { text: '{1}: {2}', refs: [{ feed: '@', path: 'day' }, { feed: '@', path: 'high' }] });
+    const s = state([part('e', 'each', { feed: 'wx', path: 'forecast', at: { x: 0, y: 0, w: 12, h: 6 } })], [], {
+      each: { e: { part: ready, devices: ['#0', '#1'] } },
+      feeds: feeds({ 'forecast[0].day': 'Mon', 'forecast[0].high': 6, 'forecast[1].day': 'Tue', 'forecast[1].high': 8 }),
+    });
+    const { at } = widget(s);
+    expect([...at('e').querySelectorAll('.wb-each-item')].map(x => x.textContent)).toEqual(['Mon: 6', 'Tue: 8']);
+  });
+});

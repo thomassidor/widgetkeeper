@@ -175,6 +175,8 @@ window.mountCustomWidget = function (Homey, { root, frame }) {
   Homey.on('variables:state', (data) => { if (data) widget.pushVariable(data); });
   Homey.on('custom:input', (data) => { if (data) widget.pushInput(data); });
   Homey.on('custom:design', (data) => { if (data && data.id === design) load(); });
+  // A JSON feed it reads found something new (`feedIds` in its last `/state`).
+  Homey.on('custom:feed', (data) => { if (data && widget.readsFeed(data.feed)) load(); });
   // The app's time format rides along in `/state` (no route of its own); a change draws the times again.
   Homey.on('timeformat:state', (data) => {
     if (data && window.WidgetkeeperKit.setTimeFormat(data.timeFormat)) widget.update();

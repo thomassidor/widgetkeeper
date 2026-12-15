@@ -1,0 +1,120 @@
+{
+  "id": "custom_feed_changed",
+  "title": {
+    "en": "A Widget Builder JSON feed changed",
+    "nl": "Een JSON-feed van de Widgetbouwer is gewijzigd",
+    "de": "Ein JSON-Feed des Widget-Baukastens hat sich geändert",
+    "fr": "Un flux JSON du Créateur de widgets a changé",
+    "it": "Un feed JSON del Costruttore di widget è cambiato",
+    "sv": "Ett JSON-flöde i Widgetbyggaren ändrades",
+    "no": "En JSON-feed i Widgetbyggeren ble endret",
+    "es": "Un feed JSON del Creador de widgets ha cambiado",
+    "da": "Et JSON-feed i Widgetbyggeren blev ændret",
+    "ru": "JSON-фид конструктора виджетов изменился",
+    "pl": "Kanał JSON Kreatora widżetów zmienił się",
+    "ko": "위젯 빌더 JSON 피드가 변경됨",
+    "ar": "تغيّر موجز JSON في منشئ الأدوات"
+  },
+  "titleFormatted": {
+    "en": "[[feed]] changed",
+    "nl": "[[feed]] is gewijzigd",
+    "de": "[[feed]] hat sich geändert",
+    "fr": "[[feed]] a changé",
+    "it": "[[feed]] è cambiato",
+    "sv": "[[feed]] ändrades",
+    "no": "[[feed]] ble endret",
+    "es": "[[feed]] ha cambiado",
+    "da": "[[feed]] blev ændret",
+    "ru": "[[feed]] изменился",
+    "pl": "[[feed]] zmienił się",
+    "ko": "[[feed]] 변경됨",
+    "ar": "تغيّر [[feed]]"
+  },
+  "hint": {
+    "en": "When a read of the feed finds anything different from the last one. It's read on its refresh interval while a Flow uses this card.",
+    "nl": "Wanneer een lezing van de feed iets anders vindt dan de vorige. Hij wordt op zijn interval gelezen zolang een Flow deze kaart gebruikt.",
+    "de": "Wenn ein Lesen des Feeds etwas anderes findet als das letzte. Er wird in seinem Intervall gelesen, solange ein Flow diese Karte nutzt.",
+    "fr": "Quand une lecture du flux trouve quelque chose de différent de la précédente. Il est lu à son intervalle tant qu'un Flow utilise cette carte.",
+    "it": "Quando una lettura del feed trova qualcosa di diverso dalla precedente. Viene letto al suo intervallo finché un Flow usa questa scheda.",
+    "sv": "När en läsning av flödet hittar något annat än den förra. Det läses på sitt intervall så länge ett Flow använder kortet.",
+    "no": "Når en lesing av feeden finner noe annet enn forrige. Den leses på sitt intervall så lenge en Flow bruker kortet.",
+    "es": "Cuando una lectura del feed encuentra algo distinto de la anterior. Se lee en su intervalo mientras un Flow use esta tarjeta.",
+    "da": "Når en læsning af feedet finder noget andet end den forrige. Det læses på sit interval, så længe et Flow bruger kortet.",
+    "ru": "Когда чтение фида находит что-то отличное от прошлого. Пока Flow использует эту карточку, фид читается с его интервалом.",
+    "pl": "Gdy odczyt kanału znajdzie coś innego niż poprzedni. Jest odczytywany w swoim interwale, dopóki Flow używa tej karty.",
+    "ko": "피드를 읽었을 때 지난번과 다른 내용이 있으면 실행됩니다. Flow가 이 카드를 사용하는 동안 새로 고침 간격마다 읽습니다.",
+    "ar": "عندما تجد قراءة الموجز شيئًا مختلفًا عن السابقة. يُقرأ حسب فترة تحديثه ما دام Flow يستخدم هذه البطاقة."
+  },
+  "args": [
+    {
+      "type": "autocomplete",
+      "name": "feed",
+      "title": {
+        "en": "JSON feed",
+        "nl": "JSON-feed",
+        "de": "JSON-Feed",
+        "fr": "Flux JSON",
+        "it": "Feed JSON",
+        "sv": "JSON-flöde",
+        "no": "JSON-feed",
+        "es": "Feed JSON",
+        "da": "JSON-feed",
+        "ru": "JSON-фид",
+        "pl": "Kanał JSON",
+        "ko": "JSON 피드",
+        "ar": "موجز JSON"
+      },
+      "placeholder": {
+        "en": "Weather station",
+        "nl": "Weerstation",
+        "de": "Wetterstation",
+        "fr": "Station météo",
+        "it": "Stazione meteo",
+        "sv": "Väderstation",
+        "no": "Værstasjon",
+        "es": "Estación meteorológica",
+        "da": "Vejrstation",
+        "ru": "Метеостанция",
+        "pl": "Stacja pogodowa",
+        "ko": "기상 관측소",
+        "ar": "محطة الطقس"
+      }
+    }
+  ],
+  "tokens": [
+    {
+      "name": "feed",
+      "type": "string",
+      "title": {
+        "en": "JSON feed",
+        "nl": "JSON-feed",
+        "de": "JSON-Feed",
+        "fr": "Flux JSON",
+        "it": "Feed JSON",
+        "sv": "JSON-flöde",
+        "no": "JSON-feed",
+        "es": "Feed JSON",
+        "da": "JSON-feed",
+        "ru": "JSON-фид",
+        "pl": "Kanał JSON",
+        "ko": "JSON 피드",
+        "ar": "موجز JSON"
+      },
+      "example": {
+        "en": "Weather station",
+        "nl": "Weerstation",
+        "de": "Wetterstation",
+        "fr": "Station météo",
+        "it": "Stazione meteo",
+        "sv": "Väderstation",
+        "no": "Værstasjon",
+        "es": "Estación meteorológica",
+        "da": "Vejrstation",
+        "ru": "Метеостанция",
+        "pl": "Stacja pogodowa",
+        "ko": "기상 관측소",
+        "ar": "محطة الطقس"
+      }
+    }
+  ]
+}

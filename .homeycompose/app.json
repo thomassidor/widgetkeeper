@@ -152,6 +152,22 @@
       "method": "DELETE",
       "path": "/web/inputs/:id"
     },
+    "getWebFeeds": {
+      "method": "GET",
+      "path": "/web/feeds"
+    },
+    "putWebFeed": {
+      "method": "PUT",
+      "path": "/web/feeds"
+    },
+    "deleteWebFeed": {
+      "method": "DELETE",
+      "path": "/web/feeds/:id"
+    },
+    "postWebFeedSample": {
+      "method": "POST",
+      "path": "/web/feeds/:id/sample"
+    },
     "postWebDesignImage": {
       "method": "POST",
       "path": "/web/designs/image"
