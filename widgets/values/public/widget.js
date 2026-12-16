@@ -196,8 +196,11 @@
         const want = placed ? placed.nextSibling : grid.firstChild;
         if (tile.tile !== want) grid.insertBefore(tile.tile, want);
         placed = tile.tile;
-        // `wideLast`: at 2 per row, the last of an odd number of tiles spans the row.
-        tile.tile.classList.toggle('wide', !!opts.wideLast && root.dataset.columns === '2' && slots.length % 2 === 1 && i === slots.length - 1);
+        // `wideLast`: the last tile takes what's left of its row (at 3 per row one alone spans three, one after another two).
+        const cols = Number(root.dataset.columns);
+        const span = opts.wideLast && i === slots.length - 1 ? cols - (i % cols) : 1;
+        tile.tile.classList.toggle('wide', span > 1);
+        tile.tile.style.gridColumn = span > 1 ? `span ${span}` : '';
         const missing = 'missing' in s;
         tile.name.textContent = missing ? typed.name(named[i], lastName(s)) : typed.name(named[i], s.name);
         markOffline(tile.tile, missing || s.offline, t('unavailable'));

@@ -313,10 +313,16 @@ describe('render', () => {
 describe('Widen the last tile (1.3.0)', () => {
   const wideOf = (root: HTMLElement, sel: string) => [...root.querySelectorAll<HTMLElement>(sel)].map(t => t.classList.contains("wide"));
   const three = () => ['a', 'b', 'c'].map(deviceId => ({ deviceId, capabilityId: 'measure_temperature', missing: true }));
-  it('at 2 per row the last of an odd number spans the row; not at 3, off, or with an even number', () => {
+  it("the last tile spans what's left of its row; not when the row is full, or off", () => {
+    const four = () => [...three(), { deviceId: 'd', capabilityId: 'measure_temperature', missing: true }];
     const on = (list: any[], columns: string, wideLast = true) => wideOf(widget(list, columns, { wideLast }).root, '.vt-tile');
+    const spans = (list: any[], columns: string) =>
+      [...widget(list, columns, { wideLast: true }).root.querySelectorAll<HTMLElement>('.vt-tile')].map(t => t.style.gridColumn);
     expect(on(three(), '2')).toEqual([false, false, true]);
+    expect(spans(three(), '2')).toEqual(['', '', 'span 2']);
     expect(on(three(), '3')).toEqual([false, false, false]);
+    expect(spans(four(), '3')).toEqual(['', '', '', 'span 3']);
+    expect(spans(four().concat(three()[0]), '3')).toEqual(['', '', '', '', 'span 2']);
     expect(on(three(), '2', false)).toEqual([false, false, false]);
     expect(on(three().slice(0, 2), '2')).toEqual([false, false]);
   });

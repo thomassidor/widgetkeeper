@@ -46,8 +46,7 @@ html, body { background: transparent !important; }
 
 .vt-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--homey-su-3, 12px); }
 .vt[data-columns="2"] .vt-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-/* `wideLast`: the last of an odd number of tiles spans the row. */
-.vt-tile.wide { grid-column: 1 / -1; }
+/* `wideLast`: the last tile spans what's left of its row (`grid-column: span N`, set inline). */
 
 /* A compact tile (62px): the icon and value row, then the name. */
 .vt-tile {
@@ -80,9 +79,10 @@ html, body { background: transparent !important; }
 /* The name's row (in pill tiles the value's), ended by the second value: another of the device's values, small and muted
    with its 14px icon (the user's pick of three layouts, 2026-10-18). The name is cut short first; in pill tiles the second value. */
 .vt-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.vt-row .vt-name { flex: 1 1 auto; }
+/* The name from 0 and the second value shrinking: the name goes first, then the second value is cut (a long text ran off the tile). */
+.vt-row .vt-name { flex: 1 1 0; }
 .vt-second {
-  flex: 0 0 auto; display: flex; align-items: center; gap: 3px; min-width: 0; color: var(--vt-muted);
+  flex: 0 1 auto; display: flex; align-items: center; gap: 3px; min-width: 0; color: var(--vt-muted);
   font-size: var(--vt-fs-small); line-height: var(--vt-lh-small); font-weight: var(--homey-font-weight-regular, 400);
   font-variant-numeric: tabular-nums; white-space: nowrap;
 }
