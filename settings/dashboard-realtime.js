@@ -156,7 +156,12 @@
         || !!(page.fullscreenElement || page.webkitFullscreenElement);
     }
 
-    /** Reloads when the app runs another version than this page started with; while busy, a later check does. */
+    /**
+     * Reloads when the app runs another version than this page started with; while busy, a later check does. A page in
+     * its own full screen (not a widget's, whose live video a reload would end) can't reload, so its widgets' frames
+     * do instead, once per version: they load the new app's files (Homey serves them `max-age=0`), so a wall screen in
+     * full screen at least runs the new widgets, and the page itself reloads once it's out of full screen.
+     */
     async function checkVersion() {
       const started = wd.setup && wd.setup.appVersion;
       if (!started || document.hidden) return;
@@ -166,7 +171,15 @@
       } catch (err) {
         return; // the app is restarting, or the Homey can't be reached: the next check
       }
-      if (typeof version === 'string' && version && version !== started && !busyToReload()) location.reload();
+      if (typeof version !== 'string' || !version || version === started) return;
+      if (!busyToReload()) { location.reload(); return; }
+      const page = /** @type {any} */ (document);
+      const full = page.fullscreenElement || page.webkitFullscreenElement;
+      const working = !!(wd.current && wd.current.editing) || !!document.querySelector('dialog[open]') || !!(wd.nav && wd.nav.customizing);
+      if (full && full === document.documentElement && !working && wd.framesVersion !== version) {
+        wd.framesVersion = version;
+        wd.reloadFrames();
+      }
     }
 
     setInterval(checkVersion, VERSION_EVERY_MS);

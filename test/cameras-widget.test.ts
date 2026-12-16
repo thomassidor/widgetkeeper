@@ -293,12 +293,52 @@ describe('snapshots', () => {
     expect(api).toHaveBeenCalledWith('GET', '/snapshot?deviceId=b', undefined);
     expect(tile('b').querySelector('img')!.getAttribute('src')).toBe('data:image/jpeg;base64,AQID');
     expect(report).toHaveBeenCalledTimes(2);
-    // Once on the app route, a camera doesn't try its URL again.
+    // On the app route, a camera doesn't try its URL again at once.
     api.mockClear();
     loaded = [];
     await w.refresh();
     expect(loaded).toEqual(['data:image/jpeg;base64,AQID', 'data:image/jpeg;base64,AQID']);
     expect(api).toHaveBeenCalledTimes(2);
+  });
+
+  it('tries a camera\'s URL again after five minutes, and leaves the app route when it loads', async () => {
+    let t = 1000;
+    const { w, api, report } = widget([cam('a', { image: '/broken/a' })], undefined, () => t);
+    await w.refresh();
+    expect(w.routeOf('a')).toBe('app');
+    // Still failing five minutes on: one more try, no second report, and the next one waits as long again.
+    t += 5 * 60e3;
+    await w.refresh();
+    expect(w.routeOf('a')).toBe('app');
+    expect(report).toHaveBeenCalledTimes(1);
+    // The camera answers again (its URL here), but the widget only finds out at the next try.
+    w.setState([cam('a')]);
+    t += 60e3;
+    loaded = [];
+    await w.refresh();
+    expect(loaded).toEqual(['data:image/jpeg;base64,AQID']);
+    t += 4 * 60e3;
+    api.mockClear();
+    loaded = [];
+    await w.refresh();
+    expect(loaded).toEqual([`/api/image/img-a?t=${t}`]);
+    expect(w.routeOf('a')).toBe('direct');
+    expect(api).not.toHaveBeenCalled();
+    expect(report).toHaveBeenLastCalledWith('direct snapshot URL works again for Cam a');
+  });
+
+  it('keeps a tile\'s picture when the app has sent its allowance', async () => {
+    const answers: any[] = [{ type: 'image/jpeg', data: 'AQID' }, { limited: true }];
+    const api = vi.fn(async (): Promise<any> => answers.shift());
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { w, tile } = widget([cam('a', { image: '/broken/a' })], api);
+    await w.refresh();
+    await w.refresh();
+    expect(api).toHaveBeenCalledTimes(2);
+    expect(tile('a').querySelector('img')!.getAttribute('src')).toBe('data:image/jpeg;base64,AQID');
+    expect(tile('a').classList.contains('loaded')).toBe(true);
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
   });
 
   it('keeps the other cameras direct when one camera\'s URL fails', async () => {

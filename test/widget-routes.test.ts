@@ -34,7 +34,7 @@ type Route = [type: string, method: string, path: string, query: Record<string, 
  */
 const ROUTES: Route[] = [
   ['cameras', 'GET', '/state', { deviceIds: 'c1,,c2' }, {}, [['cameras.getState', [['c1', 'c2']]]]],
-  ['cameras', 'GET', '/snapshot', { deviceId: 'c1' }, {}, [['cameras.getSnapshot', ['c1']]]],
+  ['cameras', 'GET', '/snapshot', { deviceId: 'c1' }, {}, [['cameras.getWidgetSnapshot', ['c1']]]],
   ['cameras', 'GET', '/snapshot', { deviceId: 'c1', maxAge: '3600' }, {}, [['cameras.getKeptSnapshot', ['c1', 3600000, undefined]]]],
   ['cameras', 'GET', '/snapshot', { deviceId: 'c1', maxAge: 'Infinity', have: '5' }, {}, [['cameras.getKeptSnapshot', ['c1', Infinity, 5]]]],
   ['cameras', 'GET', '/snapshot', { deviceId: 'c1', saved: '1' }, {}, [['cameras.getKeptFrame', ['c1', undefined]]]],

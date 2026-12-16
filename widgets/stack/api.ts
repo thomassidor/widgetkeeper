@@ -84,6 +84,6 @@ export default {
     homey: Homey,
     body: { type?: unknown, method?: unknown, path?: unknown, query?: unknown, body?: unknown },
   }) {
-    return callWidgetRoute(homey, PAGE_APIS, String(body?.type ?? ''), String(body?.method ?? ''), String(body?.path ?? ''), body?.query, body?.body);
+    return callWidgetRoute(homey, PAGE_APIS, String(body?.type ?? ''), String(body?.method ?? ''), String(body?.path ?? ''), body?.query, body?.body, 'stack');
   },
 };

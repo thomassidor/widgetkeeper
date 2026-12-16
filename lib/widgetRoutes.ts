@@ -20,13 +20,14 @@ export function findWidgetRoute(homey: Homey, apis: WidgetApis, type: string, me
 }
 
 /** A widget's request (`Homey.api(method, path, body)` in its frame), handed to that widget's API. */
-export function callWidgetRoute(homey: Homey, apis: WidgetApis, type: string, method: string, path: string, query: unknown, body: unknown) {
+export function callWidgetRoute(homey: Homey, apis: WidgetApis, type: string, method: string, path: string, query: unknown, body: unknown, via = 'web') {
   const route = findWidgetRoute(homey, apis, type, method, path);
   if (!route) throw new Error(`Not a widget route: ${type} ${method} ${path}`);
   const q = query && typeof query === 'object' ? Object.fromEntries(
     Object.entries(query as Record<string, unknown>).map(([k, v]) => [k, String(v)]),
   ) : {};
-  return apis[type][route]({ homey, query: q, body: body ?? {}, params: {} });
+  // `via`: who passed it on (`web`, `stack`, `custom`), for a handler's debug line; Homey's own calls have none.
+  return apis[type][route]({ homey, query: q, body: body ?? {}, params: {}, via });
 }
 
 /** The personal API key use an autocomplete acts with (the app's stored key), or null: only the Smart Stack's dashboards. */

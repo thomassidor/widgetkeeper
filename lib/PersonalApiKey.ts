@@ -1,5 +1,5 @@
 import type Homey from 'homey';
-import { HomeyAPI } from 'homey-api';
+import { HomeyAPI } from './homeyApi.js';
 import { isTransientError } from './DeviceTracker.js';
 import Secrets from './secrets.js';
 

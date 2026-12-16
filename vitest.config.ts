@@ -4,6 +4,10 @@ import { defineConfig } from 'vitest/config';
 process.env.TZ = 'Europe/Copenhagen';
 
 export default defineConfig({
+  resolve: {
+    // The app loads homey-api's class by its own file (lib/homeyApi.ts); the tests mock the package (`vi.mock('homey-api')`).
+    alias: { 'homey-api/lib/HomeyAPI/HomeyAPI.js': new URL('./test/helpers/homeyApiClass.ts', import.meta.url).pathname },
+  },
   test: {
     include: ['test/**/*.test.ts'],
     setupFiles: ['test/helpers/setup.ts'],

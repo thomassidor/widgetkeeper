@@ -90,6 +90,6 @@ export default {
     const embed = await app.custom.embedFor(requireId(body?.design, 'design'), typeof body?.context === 'string' ? body.context : '');
     // Another app's widget is the web page's to call with its own key, never the app's.
     if (embed.type !== body?.type || foreignWidget(embed.type)) throw new Error('No such widget');
-    return callWidgetRoute(homey, EMBED_APIS, embed.type, String(body?.method ?? ''), String(body?.path ?? ''), body?.query, body?.body);
+    return callWidgetRoute(homey, EMBED_APIS, embed.type, String(body?.method ?? ''), String(body?.path ?? ''), body?.query, body?.body, 'custom');
   },
 };

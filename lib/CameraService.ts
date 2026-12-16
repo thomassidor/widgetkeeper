@@ -13,6 +13,16 @@ import Timings from './Timings.js';
 
 /** Several widgets (or a fast refresh) asking for the same snapshot within this share one fetch. */
 const IMAGE_REUSE = 2000;
+/**
+ * Pictures a widget gets through the app (`/snapshot`, base64) instead of loading them itself: at most this many
+ * characters at once, refilled per second (18 MB a minute). Each is up to 2 MB, built and sent as strings, and on the
+ * user's Homey two web dashboards left on that route took 72 MB a minute, until Homey restarted the app for its memory
+ * every few minutes (2026-12-16). Past the allowance a request gets `{limited: true}` and its tile keeps its picture.
+ */
+const WIDGET_ALLOWANCE = 8e6;
+const WIDGET_REFILL_PER_S = 0.3e6;
+/** How often the log says that pictures were refused. */
+const LIMITED_LOG_EVERY = 10 * 60e3;
 /** A camera no request has asked for in this long is forgotten (open widgets re-fetch every 5 min). */
 const IDLE_TIMEOUT = 10 * 60e3;
 /** After a camera didn't give a picture, it's left alone this long: every try wakes a battery camera. */
@@ -57,6 +67,8 @@ export type Snapshot = { type: string, data: string };
 export type KeptSnapshot = Snapshot & { at: number, wanted?: boolean };
 /** The answer when the widget already shows the kept picture (its `have`): a picture can be 2 MB. */
 export type SamePicture = { same: true };
+/** No picture now: the widgets' allowance through the app is used up (`getWidgetSnapshot()`). */
+export type LimitedSnapshot = { limited: true };
 
 /** Where the long refresh's pictures are kept, one per camera. */
 export type SnapshotFiles = { read(id: string): string | null, write(id: string, text: string): void, prune(olderThan: number): void };
@@ -144,6 +156,8 @@ export default class CameraService {
   /** The long refresh: pictures being fetched, so two screens wake a camera once, and when one last failed. */
   private keeping = new Map<string, Promise<KeptSnapshot>>();
   private keepFailed = new Map<string, number>();
+  /** What's left of the widgets' allowance, as of `at`, and the refusals since the log last said so. */
+  private allowance = { left: WIDGET_ALLOWANCE, at: 0, refused: 0, loggedAt: 0 };
 
   constructor(
     private homey: Homey.App['homey'],
@@ -213,6 +227,29 @@ export default class CameraService {
     }));
     this.debug(`Cameras state for ${deviceIds.length} devices: ${tm.summary()}`);
     return out;
+  }
+
+  /**
+   * A widget's snapshot through the app, within the allowance (the popups' pictures and the long refresh's kept ones
+   * don't count: they're few). Refused before the camera is asked, so a flood doesn't keep the cameras busy either.
+   */
+  async getWidgetSnapshot(deviceId: string): Promise<Snapshot | LimitedSnapshot> {
+    const now = Date.now();
+    const a = this.allowance;
+    a.left = Math.min(WIDGET_ALLOWANCE, a.left + (now - a.at) / 1000 * WIDGET_REFILL_PER_S);
+    a.at = now;
+    if (a.left <= 0) {
+      a.refused += 1;
+      if (now - a.loggedAt >= LIMITED_LOG_EVERY) {
+        this.log(`Cameras: ${a.refused} snapshot${a.refused === 1 ? '' : 's'} through the app refused, over ${WIDGET_REFILL_PER_S * 60 / 1e6} MB a minute: a screen isn't loading its pictures directly (reloading its page makes it try again)`);
+        a.loggedAt = now;
+        a.refused = 0;
+      }
+      return { limited: true };
+    }
+    const snapshot = await this.getSnapshot(deviceId);
+    a.left -= snapshot.data.length;
+    return snapshot;
   }
 
   /** The device's current snapshot, for a widget that can't load the image URL itself. */

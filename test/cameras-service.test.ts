@@ -189,6 +189,41 @@ describe('getSnapshot', () => {
   });
 });
 
+describe('getWidgetSnapshot', () => {
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+  it('refuses pictures past the allowance, before asking the camera, and gives them again as it refills', async () => {
+    vi.useFakeTimers({ now: 1_000_000 });
+    // 1.5 MB of base64 a picture: the allowance of 8 MB is used up by the sixth.
+    const fetch = vi.fn(async (_url: string) => new Response(new Uint8Array(1_125_000), { headers: { 'content-type': 'image/jpeg' } }));
+    vi.stubGlobal('fetch', fetch);
+    const log = vi.fn();
+    const { api, homey } = setup();
+    const service = new CameraService(homey, log);
+    // Six at once share one fetch (2 s), but each is sent, so each counts.
+    for (let i = 0; i < 6; i++) expect(await service.getWidgetSnapshot('kitchen')).toMatchObject({ type: 'image/jpeg' });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(await service.getWidgetSnapshot('kitchen')).toEqual({ limited: true });
+    expect(await service.getWidgetSnapshot('kitchen')).toEqual({ limited: true });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(log).toHaveBeenCalledTimes(1); // said once, not per refusal
+    expect(log.mock.calls[0][0]).toContain('1 snapshot through the app refused');
+    // 0.3 MB a second: five seconds on, the next one comes.
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(await service.getWidgetSnapshot('kitchen')).toMatchObject({ type: 'image/jpeg' });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(api.devices.getDevice).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not count the popups\' pictures', async () => {
+    const fetch = vi.fn(async (_url: string) => new Response(new Uint8Array(7_000_000), { headers: { 'content-type': 'image/jpeg' } }));
+    vi.stubGlobal('fetch', fetch);
+    const { service } = setup();
+    await service.getSnapshot('kitchen');
+    expect(await service.getWidgetSnapshot('kitchen')).toMatchObject({ type: 'image/jpeg' });
+  });
+});
+
 describe('live view', () => {
   it('passes the offer to Homey and returns its answer and stream id', async () => {
     const { service, api } = setup();

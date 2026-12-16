@@ -366,11 +366,30 @@ describe('web dashboards page: after an app update (checkVersion)', () => {
   function setup({ version = '1.3.1' as unknown, started = '1.3.0' as unknown, fails = false, busy = {} as Record<string, unknown>, open = false, hidden = false } = {}) {
     const location = { reload: vi.fn() };
     const request = vi.fn(async () => { if (fails) throw new Error('restarting'); return { version }; });
-    const wd = { setup: { appVersion: started }, current: busy.editing ? { editing: true } : null };
-    const page = { hidden, fullscreenElement: busy.fullscreen ? {} : null, querySelector: () => (open ? {} : null) };
+    const wd = { setup: { appVersion: started }, current: busy.editing ? { editing: true } : null, reloadFrames: vi.fn() };
+    const html = {};
+    const page = { hidden, documentElement: html, fullscreenElement: busy.fullscreen ? (busy.fullscreen === 'page' ? html : {}) : null, querySelector: () => (open ? {} : null) };
     const check = new Function('wd', 'request', 'location', 'document', [fn('busyToReload'), `async ${fn('checkVersion')}`, 'return checkVersion;'].join('\n'))(wd, request, location, page);
-    return { check, location, request };
+    return { check, location, request, wd };
   }
+
+  it('reloads the widgets\' frames instead, once per version, while the page is in full screen', async () => {
+    const { check, location, wd } = setup({ busy: { fullscreen: 'page' } });
+    await check();
+    await check();
+    expect(location.reload).not.toHaveBeenCalled();
+    expect(wd.reloadFrames).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['a widget is in full screen (a camera\'s live view)', { busy: { fullscreen: true } }],
+    ['a dialog is open over the full screen page', { busy: { fullscreen: 'page' }, open: true }],
+    ['the version is the same', { busy: { fullscreen: 'page' }, version: '1.3.0' }],
+  ])('leaves the frames when %s', async (_what, opts) => {
+    const { check, wd } = setup(opts);
+    await check();
+    expect(wd.reloadFrames).not.toHaveBeenCalled();
+  });
 
   it('reloads when the app runs another version', async () => {
     const { check, location } = setup();

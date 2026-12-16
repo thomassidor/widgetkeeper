@@ -27,6 +27,7 @@
   const SNAPSHOT_TIMEOUT_MS = 20e3; // a snapshot taking longer is skipped this round (they load one at a time)
   const KEPT_FROM_MS = 5 * 60e3; // a `refresh` from this up: the app keeps each picture, and a camera is only asked when one is due
   const KEPT_RETRY_MS = 5 * 60e3; // and a picture that didn't come isn't asked for again sooner
+  const DIRECT_RETRY_MS = 5 * 60e3; // a camera on the app route tries its own URL again this often
   const GRAB_WIDTH = 640; // px; a grabbed frame is scaled down to this
 
   // The web dashboards' own full screen icons (settings/dashboard.js).
@@ -142,9 +143,12 @@
     /**
      * How snapshots load, per camera: 'direct' (the image URL from the widget frame, as Homey's web server
      * serves it), or 'app' (base64 through the app's /snapshot, when the frame can't load that URL). Every
-     * camera starts direct; one whose direct load fails moves to the app, the others stay direct.
+     * camera starts direct; one whose direct load fails moves to the app, the others stay direct. Not for good:
+     * every DIRECT_RETRY_MS it tries its URL again, as one failed load (a busy camera, a restarting Homey) on a
+     * screen left open for weeks otherwise sent every later picture, up to 2 MB each, through the app, whose
+     * memory that filled (73 restarts on the user's Homey, 2026-12-16). Its value is when it moved or last tried.
      */
-    const appRoute = new Set();
+    const appRoute = new Map();
     let directReported = false;
     let refreshing = false;
     /** The tile playing live, with its connection. */
@@ -212,21 +216,27 @@
 
     async function appUrl(d) {
       const s = await withTimeout(api('GET', `/snapshot?deviceId=${encodeURIComponent(d.id)}`), SNAPSHOT_TIMEOUT_MS);
+      // The app sends only so many pictures a minute: the tile keeps its picture, which shows its time once it's old.
+      if (s && s.limited) throw Object.assign(new Error('Snapshots are limited'), { limited: true });
       return `data:${s.type};base64,${s.data}`;
     }
 
     /** A new snapshot for one camera; its first direct failure moves that camera to the app route. */
     async function loadSnapshot(d) {
-      if (!appRoute.has(d.id)) {
+      const moved = appRoute.get(d.id);
+      if (moved == null || now() - moved >= DIRECT_RETRY_MS) {
         try {
           const src = await preload(directUrl(d));
-          if (!directReported && opts.report) opts.report(`snapshots load directly (frame ${location.origin})`);
-          directReported = true;
+          if (moved != null) {
+            appRoute.delete(d.id);
+            if (opts.report) opts.report(`direct snapshot URL works again for ${d.name}`);
+          } else if (!directReported && opts.report) opts.report(`snapshots load directly (frame ${location.origin})`);
+          if (moved == null) directReported = true;
           return src;
         } catch (err) {
-          if (err && err.timeout) throw err; // slow, not unreachable: tried directly again next round
-          appRoute.add(d.id);
-          if (opts.report) opts.report(`direct snapshot URL failed for ${d.name} (frame ${location.origin}), using the app`);
+          if (err && err.timeout && moved == null) throw err; // slow, not unreachable: tried directly again next round
+          appRoute.set(d.id, now());
+          if (moved == null && opts.report) opts.report(`direct snapshot URL failed for ${d.name} (frame ${location.origin}), using the app`);
         }
       }
       return preload(await appUrl(d));
@@ -261,7 +271,7 @@
               showImage(tile, src);
             }
           } catch (err) {
-            console.error(err);
+            if (!(err && err.limited)) console.error(err);
           }
           updateBadge(d.id);
         }

@@ -5,6 +5,7 @@ paths:
   - "dev/flows-preview.html"
   - "lib/FlowService.ts"
   - "lib/flowIconImages.ts"
+  - "lib/flowIconPictures.json"
   - "scripts/render-flow-icons.mjs"
   - ".homeycompose/flow/actions/flows_*.json"
 ---
@@ -29,3 +30,4 @@ paths:
 - The list with nothing typed: the kit's 46 and a `155 more: keep typing` row (`more` in the previews; a row's image is ~2.7 KB, so all of them would be ~550 KB on every opening). A search goes through all 201, by the name in Homey's language or the English id. Ids are add-only, like every setting value. `check` is taken: Flow Buttons' done state uses the name, so Lucide's tick is `checkmark`.
 - A new id must not be one a widget treats specially, and the hint row's id is `none`: Flow Buttons and Dashboard Shortcuts, which have no None, go to their default icon on a tap of it (`iconOf()`).
 - Safari before 16.2 (iPadOS 15; issue #31, 2026-12-09) has no `color-mix()`: the grey button, a Flow colour's row tint, the second tap's red, Vivid's lighter button and the hold's fill were transparent. An `@supports not` block draws them as the text or tint colour at an opacity: the row tint as an `::after` under the content (the `::before` is the hold's fill), Vivid's button as its `::before`. Checked by rendering `dev/flows-preview.html` and `dev/schemes-preview.html` with `color-mix(` made invalid: as before.
+- **The previews are a file of their own** (2026-12-16, the memory work): `lib/flowIconImages.ts` keeps each icon's `d` and `more`, and the PNG data URLs are `lib/flowIconPictures.json` (570 KB; `npm run flow-icons` writes both), which `iconImage()` reads when an icon list is asked for and lets go 2 min later (`iconPictures()`). As part of the module they held 1.2 MB of the app's heap from its start, for a list few open. A file that can't be read gives rows without a picture.

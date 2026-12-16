@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import type Homey from 'homey';
 import { getAppApi } from './appApi.js';
 import { byName, hintRow, matches, withNone, type AutocompleteItem } from './autocomplete.js';
@@ -232,5 +233,26 @@ export const FLOW_ICONS = Object.keys(FLOW_ICON_IMAGES);
  * SVG data URL (2026-10-08).
  */
 function iconImage(id: string): string | undefined {
-  return FLOW_ICON_IMAGES[id]?.image;
+  return iconPictures()[id];
+}
+
+const ICON_PICTURES = new URL('./flowIconPictures.json', import.meta.url);
+/** The pictures stay this long after they're read: an icon list asks again on every keystroke. */
+const ICON_PICTURES_KEPT = 2 * 60e3;
+let pictures: Record<string, string> | null = null;
+
+/**
+ * Every icon's preview by id, read from its file when an icon list is first asked for and let go two minutes later:
+ * they're 570 KB of text (1.2 MB of the app's 73 MB heap as a module, 2026-12-16) that only an open icon setting needs.
+ * A file that can't be read gives rows without a picture.
+ */
+function iconPictures(): Record<string, string> {
+  if (pictures) return pictures;
+  let read: Record<string, string> = {};
+  try {
+    read = JSON.parse(readFileSync(ICON_PICTURES, 'utf8'));
+  } catch { /* rows without a picture */ }
+  pictures = read;
+  setTimeout(() => { pictures = null; }, ICON_PICTURES_KEPT).unref();
+  return read;
 }

@@ -1,7 +1,7 @@
 import type { App } from 'homey';
 import { timeFormatRoutes } from '../../lib/timeFormat.js';
 import type WidgetkeeperApp from '../../app.js';
-import type { KeptSnapshot, SamePicture, Snapshot } from '../../lib/CameraService.js';
+import type { KeptSnapshot, LimitedSnapshot, SamePicture, Snapshot } from '../../lib/CameraService.js';
 import { logged } from '../../lib/widgetApi.js';
 import { tileNameRoutes, tileStateRoute } from '../../lib/TileNameService.js';
 
@@ -14,20 +14,24 @@ export default {
   ...tileStateRoute('Cameras', (app, ids) => app.cameras.getState(ids)),
 
   /** A snapshot as base64, for a widget that can't load `/api/image/<id>` itself. */
-  async getSnapshot({ homey, query }: {
+  async getSnapshot({ homey, query, via }: {
     homey: Homey,
     query: Record<string, string>,
+    via?: string,
   }) {
     const app = homey.app as WidgetkeeperApp;
     if (!query.deviceId) throw new Error('deviceId required');
+    // Who asks (a Homey dashboard's widget, or a web dashboard, Smart Stack or Widget Builder widget passing it on):
+    // pictures through the app are heavy, and the log otherwise can't say which screen is on this route.
+    app.debug(`Camera snapshot for ${query.deviceId} asked by ${via ?? 'a Homey dashboard'}${query.maxAge ? `, maxAge ${query.maxAge}` : ''}`);
     // The long refresh: `saved` a video-only camera's kept frame, `maxAge` (seconds; Infinity for Only by Flow) a kept
     // snapshot, `have` the time of the picture the widget shows, which isn't sent again.
     const have = query.have ? Number(query.have) : undefined;
     if (query.saved) return app.cameras.getKeptFrame(query.deviceId, have);
     const maxAge = Number(query.maxAge) * 1000;
-    return logged<Snapshot | KeptSnapshot | SamePicture>(app, `Camera snapshot for ${query.deviceId} failed:`, () => (maxAge > 0
+    return logged<Snapshot | KeptSnapshot | SamePicture | LimitedSnapshot>(app, `Camera snapshot for ${query.deviceId} failed:`, () => (maxAge > 0
       ? app.cameras.getKeptSnapshot(query.deviceId, maxAge, have)
-      : app.cameras.getSnapshot(query.deviceId)));
+      : app.cameras.getWidgetSnapshot(query.deviceId)));
   },
 
   /** Keeps a frame the widget grabbed from a video-only camera, on the long refresh. */

@@ -92,6 +92,10 @@ describe('listFlows', () => {
     expect(opening.at(-1)).toMatchObject({ id: 'none', hint: true, name: `${FLOW_ICONS.length - KIT_ICON_IDS.length} more: keep typing` });
     expect(service.listIcons('moo').map(i => i.id)).toEqual(['moon', 'sunmoon']);
     expect(service.listIcons('moo')[0].image).toMatch(/^data:image\/png;base64,/);
+    // The previews are a file of their own, read for a list: one for every icon (`npm run flow-icons` writes both).
+    const pictures = JSON.parse(readFileSync('lib/flowIconPictures.json', 'utf8'));
+    expect(Object.keys(pictures)).toEqual(FLOW_ICONS);
+    expect(service.listIcons('a').every(i => i.image === pictures[i.id])).toBe(true);
     // The media widget's icons are optional: None first.
     expect(service.listIcons('', { none: true })[0]).toEqual({ name: 'None', id: 'none' });
     expect(service.listIcons('moo', { none: true }).map(i => i.id)).toEqual(['moon', 'sunmoon']);
