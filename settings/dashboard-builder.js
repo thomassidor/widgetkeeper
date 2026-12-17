@@ -1133,7 +1133,7 @@
     }
     function addCond(m) {
       const add = addButton(t('builderAddCond'), () => change(() => {
-        m.conds.push({ of: { slot: '' }, op: 'is', value: 'on' });
+        m.conds.push(freshCond());
         b.openCond = `${m.id}:${m.conds.length - 1}`;
         b.focusWant = COND_FIRST;
       }, { preview: false }));
@@ -1149,6 +1149,62 @@
     }
     /** m:ss of a stay's time left. */
     const clockLeft = ms => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+
+    /**
+     * A new condition: *is on*, until its value's kind is known. A text (a variable's, a device's) then gets an empty
+     * field and a number *is above*: *is on* stayed on a text variable's condition, which then never held, and its chip
+     * said *is on* whatever the variable (a user's report, 2026-12-17). Only this session's new ones, kept in a WeakSet
+     * (not in the design), so a typed *on* is never taken away.
+     */
+    const freshConds = new WeakSet();
+    function freshCond() {
+      const c = { of: { slot: '' }, op: 'is', value: 'on' };
+      freshConds.add(c);
+      return c;
+    }
+    /** What kind of value a source gives (`boolean`, `number`, `string`), or null while it isn't read yet. */
+    function valueType(src) {
+      if (!src || !b.state) return null;
+      if (src.slot) {
+        const key = tryKey(src);
+        const e = key && b.state.values ? b.state.values[key.slice(2)] : null;
+        return (e && e.capability && e.capability.type) || null;
+      }
+      if (src.variable) {
+        const v = b.state.variables && b.state.variables[src.variable];
+        return (v && v.type) || null;
+      }
+      if (src.input) {
+        const x = inputById(src.input);
+        return x ? (x.type === 'yesno' ? 'boolean' : x.type === 'number' ? 'number' : 'string') : null;
+      }
+      if (src.feed && src.feed !== '@') {
+        const read = b.state.feeds && b.state.feeds[src.feed];
+        const v = read && read.values ? read.values[src.path] : undefined;
+        return v == null ? null : typeof v === 'boolean' ? 'boolean' : typeof v === 'number' ? 'number' : 'string';
+      }
+      return null;
+    }
+    /** A new condition's test to its value's kind, once that's known; whether it changed. */
+    function settleCond(c) {
+      if (!freshConds.has(c)) return false;
+      const kind = valueType(c.of);
+      if (!kind) return false;
+      freshConds.delete(c);
+      if (kind === 'boolean') return false;
+      if (kind === 'number') c.op = 'above';
+      c.value = '';
+      return true;
+    }
+    /** Every new condition settled after the preview's values came in (no Undo step: nothing the user did). */
+    function settleConds() {
+      let changed = false;
+      for (const m of b.design.contexts || []) for (const c of m.conds || []) if (settleCond(c)) changed = true;
+      if (!changed) return;
+      b.rev++;
+      redrawContexts();
+      saveSoon();
+    }
 
     /** What a condition says, on its chip: the value (device · capability), then the test (Is above 24). */
     function condText(c) {
@@ -1273,15 +1329,19 @@
         const type = e && e.capability && e.capability.type;
         if (type === 'boolean' && (!['is', 'isNot'].includes(c.op) || !(YES_WORD.test(c.value) || NO_WORD.test(c.value)))) { c.op = ['is', 'isNot'].includes(c.op) ? c.op : 'is'; c.value = 'on'; delete c.to; }
         if (type === 'number' && ['is', 'isNot'].includes(c.op) && /^(on|off)$/i.test(c.value)) { c.op = 'above'; c.value = ''; }
+        settleCond(c);
       })));
       const line = el('div', 'wdb-rule');
       // A yes/no: is or is not one of its two words (it was a field to type *on* in, beside a reading that said Open).
       const words = yesNoWords(c.of);
+      // A text's field suggests what the value is now (*For example Apple TV*).
+      const reading = valueType(c.of) === 'string' ? sourceSummary(c.of).value : '';
+      const now = reading ? t('builderRuleExample', { value: String(reading).slice(0, 40) }) : '';
       const ops = words ? RULE_OPS.filter(o => o === 'is' || o === 'isNot' || o === c.op) : RULE_OPS;
       const pickWord = words && ['is', 'isNot'].includes(c.op);
-      line.append(selectOf(ops.map(o => [o, t(`builderOp_${o}`)]), c.op, v => change(() => { c.op = v; if (v === 'between') c.to = c.to || ''; else delete c.to; }, { preview: false })),
-        ...(pickWord ? [selectOf([['on', words[0]], ['off', words[1]]], NO_WORD.test(c.value) ? 'off' : 'on', v => change(() => { c.value = v; }, { preview: false }))]
-          : testValues(c, next => change(() => { c.value = next.value; if (c.op === 'between') c.to = next.to || ''; }, { preview: false }))));
+      line.append(selectOf(ops.map(o => [o, t(`builderOp_${o}`)]), c.op, v => change(() => { freshConds.delete(c); c.op = v; if (v === 'between') c.to = c.to || ''; else delete c.to; }, { preview: false })),
+        ...(pickWord ? [selectOf([['on', words[0]], ['off', words[1]]], NO_WORD.test(c.value) ? 'off' : 'on', v => change(() => { freshConds.delete(c); c.value = v; }, { preview: false }))]
+          : testValues(c, next => change(() => { freshConds.delete(c); c.value = next.value; if (c.op === 'between') c.to = next.to || ''; }, { preview: false }), now)));
       box.append(line);
       box.append(button('wd-btn quiet small wdb-item-remove', t('remove'), () => change(() => { m.conds.splice(k, 1); b.openCond = null; }, { preview: false })));
       return box;
@@ -1585,7 +1645,7 @@
       const contexts = b.design.contexts || [];
       if (contexts.length >= MAX_CONTEXTS) return;
       if (b.mode !== 'overview') setMode('overview');
-      const m = { id: partId(), name: t('builderContextN', { n: contexts.length + 1 }), match: 'any', conds: [{ of: { slot: '' }, op: 'is', value: 'on' }], stay: 60, parts: [] };
+      const m = { id: partId(), name: t('builderContextN', { n: contexts.length + 1 }), match: 'any', conds: [freshCond()], stay: 60, parts: [] };
       change(() => { b.design.contexts = [...contexts, m]; b.openCond = `${m.id}:0`; b.focusWant = COND_FIRST; }, { preview: false });
     }
 
@@ -2288,6 +2348,7 @@
           const first = !b.state;
           b.state = state;
           if (first) redrawContexts();
+          settleConds();
           showPreview();
         } catch (err) {
           console.error(err);
@@ -4720,8 +4781,8 @@
     }
 
     /** A test's or a rule's value: one field, or for `between` two (from, to). */
-    function testValues(test, put) {
-      const from = textInput(test.value, v => put({ ...test, value: v.slice(0, 60) }), { placeholder: t(test.op === 'between' ? 'builderMin' : 'builderRuleValue') });
+    function testValues(test, put, example = '') {
+      const from = textInput(test.value, v => put({ ...test, value: v.slice(0, 60) }), { placeholder: test.op === 'between' ? t('builderMin') : example || t('builderRuleValue') });
       if (test.op !== 'between') return [from];
       return [from, textInput(test.to, v => put({ ...test, to: v.slice(0, 60) }), { placeholder: t('builderMax') })];
     }

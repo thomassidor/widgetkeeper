@@ -1612,6 +1612,7 @@
     "builderOp_is": "Равно",
     "builderOp_isNot": "Не равно",
     "builderRuleValue": "Например, 25 или open",
+    "builderRuleExample": "Например, __value__",
     "builderHide": "Скрыть",
     "builderRulesLead": "Проверяет",
     "builderNoRules": "Правил пока нет.",

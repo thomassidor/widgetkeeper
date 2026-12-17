@@ -530,6 +530,7 @@
     builderOp_is: "Is",
     builderOp_isNot: "Is not",
     builderRuleValue: "For example 25 or open",
+    builderRuleExample: "For example __value__",
     builderHide: "Hide it",
     builderRulesLead: "Checks",
     builderNoRules: "No rules yet.",

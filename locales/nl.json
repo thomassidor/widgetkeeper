@@ -1612,6 +1612,7 @@
     "builderOp_is": "Is",
     "builderOp_isNot": "Is niet",
     "builderRuleValue": "Bijvoorbeeld 25 of open",
+    "builderRuleExample": "Bijvoorbeeld __value__",
     "builderHide": "Verbergen",
     "builderRulesLead": "Controleert",
     "builderNoRules": "Nog geen regels.",

@@ -1612,6 +1612,7 @@
     "builderOp_is": "Är",
     "builderOp_isNot": "Är inte",
     "builderRuleValue": "Till exempel 25 eller open",
+    "builderRuleExample": "Till exempel __value__",
     "builderHide": "Dölj den",
     "builderRulesLead": "Kontrollerar",
     "builderNoRules": "Inga regler än.",

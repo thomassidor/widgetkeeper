@@ -1612,6 +1612,7 @@
     "builderOp_is": "Jest",
     "builderOp_isNot": "Nie jest",
     "builderRuleValue": "Na przykład 25 lub open",
+    "builderRuleExample": "Na przykład __value__",
     "builderHide": "Ukryj",
     "builderRulesLead": "Sprawdza",
     "builderNoRules": "Brak reguł.",

@@ -1612,6 +1612,7 @@
     "builderOp_is": "يساوي",
     "builderOp_isNot": "لا يساوي",
     "builderRuleValue": "مثلًا 25 أو open",
+    "builderRuleExample": "مثلًا __value__",
     "builderHide": "إخفاؤه",
     "builderRulesLead": "تتحقق من",
     "builderNoRules": "لا توجد قواعد بعد.",
