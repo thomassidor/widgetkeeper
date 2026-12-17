@@ -21,8 +21,13 @@ export const MAX_FEED_ITEMS = 48;
 export type JsonFeed = { id: string, name: string, every: number };
 /** A feed's address and request headers (`[name, value]`), in the secrets file: an address may carry a key. */
 export type FeedSecret = { url: string, headers: [string, string][] };
-/** A path's steps: an object's key, or an array's index (from the end when negative). */
-export type PathStep = string | number;
+/** A path's steps: an object's key, an array's index (from the end when negative), or, last, `KEY`. */
+export type PathStep = string | number | typeof KEY;
+/**
+ * A path's last step `~` (JSONPath Plus's): not the value but its key in the object or list holding it, so a Repeater's
+ * or a List's item over an object (`{"a.com": 3, …}`) can show its name (`~` alone in a ready-made: the item's key).
+ */
+export const KEY: { readonly key: true } = Object.freeze({ key: true as const });
 
 const ID = /^[A-Za-z0-9_-]{1,24}$/;
 /** A header's name as HTTP allows it. */
@@ -87,13 +92,15 @@ export function readHeaders(v: unknown): [string, string][] {
  * A path's steps, or null for one that can't be read. `current.temp`, `items[0].name`, `items.0.name`, `list[-1]`
  * (the last), `["a key"]` for a key with dots or spaces (JSON's escapes in double quotes); a leading `$` (JSONPath's
  * root: alone or before `.` or `[`, so a key `$id` stays one) or `.` is left out. The empty path is the whole feed (or
- * a list's item itself).
+ * a list's item itself). A last `~` is the key of what's before it (`KEY`).
  */
 export function readPath(v: unknown): PathStep[] | null {
   if (typeof v !== 'string') return null;
   let s = v.trim();
   if (s.length > MAX_PATH) return null;
   if (/^\$(?=$|[.[])/.test(s)) s = s.slice(1);
+  const wantsKey = s.endsWith('~');
+  if (wantsKey) s = s.slice(0, -1).replace(/\.$/, '');
   const steps: PathStep[] = [];
   let i = 0;
   while (i < s.length) {
@@ -137,13 +144,14 @@ export function readPath(v: unknown): PathStep[] | null {
     if (key) steps.push(/^\d+$/.test(key) ? Number(key) : key);
     i = j;
   }
-  return steps;
+  return wantsKey ? [...steps, KEY] : steps;
 }
 
 /** A path written back from its steps (`items[0].name`): how the builder and a List's items name it. */
 export function pathText(steps: PathStep[]): string {
   let out = '';
   for (const s of steps) {
+    if (typeof s === 'object') { out += '~'; break; }
     if (typeof s === 'number') out += `[${s}]`;
     // Not a bare first key starting with `$`, which `readPath()` would take for the root.
     else if (/^[A-Za-z_][\w$-]*$/.test(s) || (out && /^\$[\w$-]*$/.test(s))) out += out ? `.${s}` : s;
@@ -158,24 +166,39 @@ export function pathOf(v: unknown): string | undefined {
   return steps ? pathText(steps) : undefined;
 }
 
-/** Joins a list's path, an item's index and a path within the item. */
-export function itemPath(list: string, index: number, within: string): string {
-  return pathText([...(readPath(list) ?? []), index, ...(readPath(within) ?? [])]);
+/** Joins a list's path, an item's index (or an object's key) and a path within the item. */
+export function itemPath(list: string, item: number | string, within: string): string {
+  return pathText([...(readPath(list) ?? []), item, ...(readPath(within) ?? [])]);
 }
 
-/** What's at a path, or undefined. A key is an object's own (never `__proto__` and the like). */
+/**
+ * The items a List or a Repeater repeats over: a list's indexes, or an object's own keys in its order (never
+ * `__proto__` and the like; 1.6.0, the user's ask: a feed's `{"site": visitors, …}`), at most `MAX_FEED_ITEMS`; null
+ * for anything else.
+ */
+export function itemsOf(v: unknown): (number | string)[] | null {
+  if (Array.isArray(v)) return Array.from({ length: Math.min(v.length, MAX_FEED_ITEMS) }, (_, i) => i);
+  if (v && typeof v === 'object') return Object.keys(v).filter(k => !isReservedKey(k)).slice(0, MAX_FEED_ITEMS);
+  return null;
+}
+
+/** What's at a path, or undefined. A key is an object's own (never `__proto__` and the like); `KEY` gives the last key. */
 export function valueAt(data: unknown, path: string | PathStep[]): unknown {
   const steps = typeof path === 'string' ? readPath(path) : path;
   if (!steps) return undefined;
   let x: unknown = data;
+  let last: number | string | undefined;
   for (const s of steps) {
+    if (typeof s === 'object') return last;
     if (Array.isArray(x)) {
       const i = typeof s === 'number' ? s : /^-?\d+$/.test(s) ? Number(s) : NaN;
       if (!Number.isInteger(i)) return undefined;
-      x = x[i < 0 ? x.length + i : i];
+      last = i < 0 ? x.length + i : i;
+      x = x[last];
     } else if (x && typeof x === 'object') {
       const k = String(s);
       if (isReservedKey(k) || !Object.prototype.hasOwnProperty.call(x, k)) return undefined;
+      last = k;
       x = (x as Record<string, unknown>)[k];
     } else {
       return undefined;

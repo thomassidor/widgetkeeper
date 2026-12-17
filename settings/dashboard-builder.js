@@ -4393,6 +4393,18 @@
               }));
               box.append(fmt);
             }
+            // A text without an ending it names (`.example.com`), as a feed's site names.
+            if (r && sourceKind(r) !== 'time') {
+              const strip = textInput(r.strip || '', (v) => {
+                const next = { ...r };
+                if (v) next.strip = v.slice(0, 40); else delete next.strip;
+                change(() => { p.refs[i] = next; });
+              }, { placeholder: '.example.com' });
+              strip.spellcheck = false;
+              const line = el('div', 'wdb-fmt');
+              line.append(el('span', 'wdb-label', t('builderRefStrip')), strip);
+              box.append(line);
+            }
           },
         }));
       });
@@ -5381,10 +5393,13 @@
       return wrap;
     }
 
-    /** A path's steps written as the app writes them (`lib/jsonFeeds.ts`' `pathText()`). */
+    /** A path's last step `~`: the key of what's before it (`lib/jsonFeeds.ts`' `KEY`). */
+    const KEY_STEP = Object.freeze({ key: true });
+    /** A path's steps written as the app writes them (`lib/jsonFeeds.ts`' `pathText()`; `~` stays last). */
     function pathText(steps) {
       let out = '';
       for (const x of steps) {
+        if (x === KEY_STEP) return `${out}~`;
         if (typeof x === 'number') out += `[${x}]`;
         else if (/^[A-Za-z_][\w$-]*$/.test(x) || (out && /^\$[\w$-]*$/.test(x))) out += out ? `.${x}` : x;
         else out += `[${JSON.stringify(x)}]`;
@@ -5396,11 +5411,14 @@
     /** A path's steps from its text (simple: dots, `[n]`, `["key"]`). */
     function pathSteps(text) {
       const out = [];
-      String(text || '').replace(/^\$(?=$|[.[])\.?/, '').replace(/\[("(?:[^"\\]|\\.)*"|-?\d+)\]|([^.[\]]+)/g, (m, br, key) => {
+      const whole = String(text || '').trim();
+      const wantsKey = whole.endsWith('~');
+      (wantsKey ? whole.slice(0, -1).replace(/\.$/, '') : whole).replace(/^\$(?=$|[.[])\.?/, '').replace(/\[("(?:[^"\\]|\\.)*"|-?\d+)\]|([^.[\]]+)/g, (m, br, key) => {
         if (key) out.push(/^\d+$/.test(key) ? Number(key) : key);
         else out.push(br[0] === '"' ? JSON.parse(br) : Number(br));
         return m;
       });
+      if (wantsKey) out.push(KEY_STEP);
       return out;
     }
 
@@ -5423,17 +5441,33 @@
           tree.textContent = '';
           if (!res || !res.ok) { status.textContent = t(`builderFeedError_${(res && res.reason) || 'fetch'}`); return; }
           let root = res.data;
-          const prefix = base === null ? [] : [...pathSteps(base), 0];
-          if (base !== null) root = sampleAt(res.data, prefix);
+          // An item of a list is its first; of an object (its entries repeated) its first key's value.
+          const listOf = base === null ? undefined : sampleAt(res.data, pathSteps(base));
+          const keyed = !!listOf && typeof listOf === 'object' && !Array.isArray(listOf);
+          const first = keyed ? Object.keys(listOf).find(k => k !== '$more') : 0;
+          if (base !== null) root = first === undefined ? undefined : sampleAt(res.data, [...pathSteps(base), first]);
           status.textContent = base !== null && root === undefined ? t('builderFeedNoItem') : '';
           const want = pathText(pathSteps(current));
+          if (keyed && first !== undefined) {
+            // The item's key (`~`): what an object's entries are named by.
+            const line = el('div', 'wdb-tree-row pick');
+            line.append(el('span', 'wdb-tree-key', t('builderFeedItemKey')), el('span', 'wdb-tree-value', JSON.stringify(first)));
+            if (want === '~') line.classList.add('on');
+            line.tabIndex = 0;
+            line.setAttribute('role', 'button');
+            line.title = '~';
+            line.addEventListener('click', () => finish('~'));
+            line.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); finish('~'); } });
+            tree.append(line);
+          }
           const node = (key, v, steps, depth) => {
             const isList = Array.isArray(v);
             const isObj = v && typeof v === 'object' && !isList && !('$more' in v && Object.keys(v).length === 1);
             const line = el('div', 'wdb-tree-row');
             line.style.paddingLeft = `${depth * 14}px`;
             const path = pathText(steps);
-            const pickable = lists ? isList : !isObj;
+            // A List or Repeater repeats a list, or an object's entries.
+            const pickable = lists ? isList || isObj : !isObj;
             const label = el('span', 'wdb-tree-key', key);
             const shown = isList ? `[${v.filter(x => !(x && x.$more)).length + ((v.find(x => x && x.$more) || {}).$more || 0)}]` : isObj ? '{…}' : v && v.$more ? '…' : JSON.stringify(v);
             line.append(label, el('span', 'wdb-tree-value', shown));

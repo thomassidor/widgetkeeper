@@ -3,7 +3,7 @@ import type Homey from 'homey';
 import { matches, type AutocompleteItem } from './autocomplete.js';
 import { feedLabel } from './CalendarService.js';
 import {
-  everyOf, feedAddress, feedId, MAX_FEED_BYTES, MAX_FEED_ITEMS, MAX_FEEDS, readFeeds, readHeaders, sampleOf, shownValue, valueAt,
+  everyOf, feedAddress, feedId, MAX_FEED_BYTES, MAX_FEEDS, itemsOf, readFeeds, readHeaders, sampleOf, shownValue, valueAt,
   type FeedSecret, type JsonFeed,
 } from './jsonFeeds.js';
 import Secrets from './secrets.js';
@@ -287,10 +287,17 @@ export default class JsonFeedService {
     return out;
   }
 
-  /** How many items a list in a feed has (at most `MAX_FEED_ITEMS`), 0 where it isn't a list or can't be read. */
+  /**
+   * The items of a list in a feed (`itemsOf()`: a list's indexes or an object's keys, at most `MAX_FEED_ITEMS`), none
+   * where it isn't a list or an object or can't be read.
+   */
+  async items(id: string, path: string): Promise<(number | string)[]> {
+    return itemsOf(valueAt(await this.data(id).catch(() => undefined), path)) ?? [];
+  }
+
+  /** How many items a list in a feed has (`items()`). */
   async count(id: string, path: string): Promise<number> {
-    const list = valueAt(await this.data(id).catch(() => undefined), path);
-    return Array.isArray(list) ? Math.min(list.length, MAX_FEED_ITEMS) : 0;
+    return (await this.items(id, path)).length;
   }
 
   /** The builder's look at a feed (`sampleOf()`): read now, `{ok, data, at}` or `{ok: false, reason}`. */

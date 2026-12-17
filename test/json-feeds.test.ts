@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import CustomWidgetService, { CUSTOM_DESIGNS_SETTING } from '../lib/CustomWidgetService.js';
 import { bindItem, designFeeds, readDesign, readPart } from '../lib/customDesigns.js';
 import JsonFeedService, { JSON_FEED_EVENT, JSON_FEED_SECRETS, JSON_FEEDS_SETTING } from '../lib/JsonFeedService.js';
-import { feedAddress, itemPath, MAX_FEED_BYTES, pathOf, pathText, readFeeds, readHeaders, readPath, sampleOf, shownValue, valueAt } from '../lib/jsonFeeds.js';
+import { feedAddress, itemPath, itemsOf, KEY, MAX_FEED_BYTES, pathOf, pathText, readFeeds, readHeaders, readPath, sampleOf, shownValue, valueAt } from '../lib/jsonFeeds.js';
 import Secrets from '../lib/secrets.js';
 import { fakeApi, fakeHomey } from './helpers/fakeHomey.js';
 
@@ -58,6 +58,25 @@ describe('JSON feed paths', () => {
   it("joins a list's item and a path within it", () => {
     expect(itemPath('forecast', 2, 'high')).toBe('forecast[2].high');
     expect(itemPath('', 0, 'name')).toBe('[0].name');
+    expect(itemPath('sites', 'a.example.com', '')).toBe('sites["a.example.com"]');
+    expect(itemPath('sites', 'plain', '~')).toBe('sites.plain~');
+  });
+
+  it("reads a last ~ as the key of what's before it, and an object's entries as items (1.6.0)", () => {
+    const data = { sites: { 'a.example.com': 3, b: 0, __proto__: { x: 1 } }, list: ['x', 'y'], '~': 7 };
+    expect(readPath('sites.b~')).toEqual(['sites', 'b', KEY]);
+    expect(readPath('~')).toEqual([KEY]);
+    expect(pathOf('sites["a.example.com"].~')).toBe('sites["a.example.com"]~');
+    expect(valueAt(data, 'sites["a.example.com"]~')).toBe('a.example.com');
+    expect(valueAt(data, 'list[-1]~')).toBe(1);
+    expect(valueAt(data, 'sites.nope~')).toBeUndefined();
+    // A key that is ~ itself is quoted.
+    expect(pathText(['~'])).toBe('["~"]');
+    expect(valueAt(data, '["~"]')).toBe(7);
+    expect(itemsOf(data.sites)).toEqual(['a.example.com', 'b']);
+    expect(itemsOf(data.list)).toEqual([0, 1]);
+    expect(itemsOf(5)).toBeNull();
+    expect(itemsOf(Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`k${i}`, i])))).toHaveLength(48);
   });
 
   it('shows numbers, texts and yes/no as they are, a list as its length and an object as nothing', () => {
@@ -241,6 +260,17 @@ describe("the Widget Builder's /state with JSON feeds", () => {
     expect(s.feedItems.l).toEqual([{ name: 'Mon', value: 1 }, { name: 'Tue', value: 2 }, { name: 'Wed', value: -1 }]);
     expect(s.each.e.devices).toEqual(['#0', '#1']);
     expect(s.feeds[wx.id].values).toEqual({ 'current.temp': 21.5, 'forecast[0].day': 'Mon', 'forecast[0].high': 6, 'forecast[1].day': 'Tue', 'forecast[1].high': 8 });
+  });
+
+  it("repeats and lists an object's entries by key, and a copy's tap names the item it shows (1.6.0)", async () => {
+    const { service, wx } = setup([
+      part('l', 'repeat', { feed: 'WX', path: 'current', namePath: '~', valuePath: '' }),
+      part('e', 'each', { ready: 'r1', feed: 'WX', path: 'current', limit: 2 }),
+    ]);
+    const s: any = await service.getState('d');
+    expect(s.feedItems.l).toEqual([{ name: 'temp', value: 21.5 }, { name: 'wind speed', value: 4 }, { name: 'raining', value: false }, { name: 'station', value: 'Solbakken' }]);
+    expect(s.each.e).toMatchObject({ devices: ['#0', '#1'], keys: ['temp', 'wind speed'] });
+    expect(Object.keys(s.feeds[wx.id].values)).toEqual(['current.temp.day', 'current.temp.high', 'current["wind speed"].day', 'current["wind speed"].high']);
   });
 
   it('sends nothing of feeds to a design without one', async () => {

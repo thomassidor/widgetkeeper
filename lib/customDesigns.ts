@@ -152,7 +152,7 @@ export const FEED_ITEM = '@';
  * weekday now, how long since a device value changed (`since`, its slot) or a Flow input was last set (`since: {input}`,
  * a Repeater's copy reading its device's), or until a time of day (`until`, `HH:mm`).
  */
-export type Ref = (Source & { show?: 'name' | 'room', decimals?: number, plain?: true }) | { time: 'clock' | 'seconds' | 'date' | 'weekday' } | { since: string | { input: string } } | { until: string };
+export type Ref = (Source & { show?: 'name' | 'room', decimals?: number, plain?: true, strip?: string }) | { time: 'clock' | 'seconds' | 'date' | 'weekday' } | { since: string | { input: string } } | { until: string };
 export const REF_TIMES = ['clock', 'seconds', 'date', 'weekday'] as const;
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -616,10 +616,12 @@ function refOf(v: unknown): Ref | null {
   if (typeof r.until === 'string' && HHMM.test(r.until)) return { until: r.until };
   const src = sourceOf(v);
   if (!src) return null;
-  if (r.show === 'name') return { ...src, show: 'name' };
+  // Without an ending (`strip`, 1.6.0: a feed's `art.example.com` as `art`), cut where the text ends with it.
+  const strip = typeof r.strip === 'string' && r.strip ? { strip: r.strip.slice(0, 40) } : {};
+  if (r.show === 'name') return { ...src, show: 'name', ...strip };
   // A device's room: only a device value has one.
-  if (r.show === 'room' && 'slot' in src) return { ...src, show: 'room' };
-  const out: Ref = { ...src };
+  if (r.show === 'room' && 'slot' in src) return { ...src, show: 'room', ...strip };
+  const out: Ref = { ...src, ...strip };
   const decimals = optNum(r.decimals);
   if (decimals !== undefined) out.decimals = num(decimals, 0, 3, 1);
   if (r.plain === true) out.plain = true;
@@ -1417,9 +1419,10 @@ export function designFeeds(design: Design): Map<string, Set<string>> {
 
 /**
  * A ready-made's copy for one item of a feed's list (a Repeater's): every `{feed: '@', path}` in it becomes
- * `{feed, path: <list>[index].<path>}`. A copy; the device values (`@:`) are left as they are.
+ * `{feed, path: <list>[index].<path>}` (`<list>["key"].<path>` for an object's item). A copy; the device values (`@:`)
+ * are left as they are.
  */
-export function bindItem<T>(v: T, feed: string, list: string, index: number): T {
+export function bindItem<T>(v: T, feed: string, list: string, index: number | string): T {
   const walk = (x: unknown): unknown => {
     if (Array.isArray(x)) return x.map(walk);
     if (!x || typeof x !== 'object') return x;

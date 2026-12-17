@@ -240,12 +240,15 @@
     return `linear-gradient(${bg.angle}deg, ${cssColor(bg.from)}, ${cssColor(bg.to)})`;
   }
   /**
-   * A JSON feed's path to a list's item and a path within it (`list[3].name`): `lib/jsonFeeds.ts`' `itemPath()`, whose
-   * paths the app has already normalised, so joining them is enough (checked equal in the tests).
+   * A JSON feed's path to a list's item (an index, or an object's key) and a path within it (`list[3].name`,
+   * `sites["a.com"]~`): `lib/jsonFeeds.ts`' `itemPath()`, whose paths the app has already normalised, so joining them
+   * is enough (checked equal in the tests).
    */
-  function feedItemPath(list, index, within) {
-    const tail = !within ? '' : within[0] === '[' ? within : `.${within}`;
-    return `${list}[${index}]${tail}`;
+  function feedItemPath(list, item, within) {
+    const tail = !within ? '' : within[0] === '[' || within === '~' ? within : `.${within}`;
+    if (typeof item === 'number') return `${list}[${item}]${tail}`;
+    const bare = /^[A-Za-z_][\w$-]*$/.test(item) || (list && /^\$[\w$-]*$/.test(item));
+    return `${list}${bare ? (list ? `.${item}` : item) : `[${JSON.stringify(item)}]`}${tail}`;
   }
   window.customFeedItemPath = feedItemPath;
 
@@ -254,8 +257,10 @@
    * kids' `<repeater>/<id>` (so a request names the copy), and the device kept for its requests.
    */
   function bindPart(part, deviceId, prefix, feed) {
-    // An item of a JSON feed's list (`#<index>`, a Repeater over a feed): its `{feed: '@', path}` values the item's.
+    // An item of a JSON feed's list (`#<index>`, a Repeater over a feed): its `{feed: '@', path}` values the item's; an
+    // object's item by its key (`feed.keys`, as the app sent them).
     const item = feed && /^#(\d+)$/.exec(deviceId);
+    const at = item ? (feed.keys ? feed.keys[Number(item[1])] : Number(item[1])) : null;
     // Its own components' ids: a `{part}` source or a state action naming one names this copy's (`<repeater>/<id>#<device>`,
     // `uid()`), so a calculated value, a widget state or a List inside it works per copy.
     const own = new Set();
@@ -267,7 +272,7 @@
       const out = Object.fromEntries(Object.entries(x).map(([k, y]) => [k, walk(y, k)]));
       if (item && x.feed === '@' && typeof x.path === 'string') {
         out.feed = feed.feed;
-        out.path = feedItemPath(feed.path || '', Number(item[1]), x.path);
+        out.path = at === undefined ? '' : feedItemPath(feed.path || '', at, x.path);
       }
       if (typeof x.part === 'string' && own.has(x.part)) out.part = `${prefix}/${x.part}#${deviceId}`;
       // A Flow input it reads is this device's (a per-device input's own value).
@@ -844,6 +849,11 @@
     }
     /** A text's `{n}`: its value as Device Values would show it, or the time, date or weekday; `–` when there's none. */
     function refText(ref) {
+      const text = refValueText(ref);
+      // Without an ending it names (`strip`: `.example.com`), unless that's all there is.
+      return ref && ref.strip && text.length > ref.strip.length && text.endsWith(ref.strip) ? text.slice(0, -ref.strip.length) : text;
+    }
+    function refValueText(ref) {
       if (!ref) return '–';
       if (ref.time === 'clock') return K.clockTime(Date.now());
       if (ref.time === 'seconds') return K.clockTime(Date.now(), { seconds: true });
@@ -879,7 +889,7 @@
         out.push(String(text).slice(at, i));
         at = i + m.length;
         const ref = refs[Number(n) - 1];
-        const e = big && ref && !ref.show && !ref.plain && !ref.time && !ref.since && !ref.until ? sourceEntry(ref) : null;
+        const e = big && ref && !ref.show && !ref.plain && !ref.strip && !ref.time && !ref.since && !ref.until ? sourceEntry(ref) : null;
         const units = e && !e.missing && typeof e.value === 'number' && e.cap && e.cap.units;
         if (units) {
           const cap = { ...e.cap, units: null, ...(ref.decimals != null ? { decimals: ref.decimals } : {}) };
@@ -1869,7 +1879,7 @@
           const devices = e && e.part ? e.devices || [] : [];
           empty.hidden = devices.length > 0;
           empty.textContent = e && !e.part ? t('noReady') : t('nothing');
-          const key = JSON.stringify([devices, e && e.part]);
+          const key = JSON.stringify([devices, e && e.part, e && e.keys]);
           if (key === shown) return;
           shown = key;
           // The copies' views, sources and image timers go with them.
@@ -1883,7 +1893,7 @@
           for (const dev of devices) {
             const cell = el('div', { class: 'wb-each-item' }, list);
             const before = views.length;
-            const copy = bindPart(e.part, dev, part.id, part.feed ? { feed: part.feed, path: part.path } : null);
+            const copy = bindPart(e.part, dev, part.id, part.feed ? { feed: part.feed, path: part.path, keys: e.keys } : null);
             register(copy);
             cell.appendChild(build(copy, 'item'));
             fresh.push(...views.slice(before));

@@ -412,7 +412,8 @@ html, body { background: transparent !important; }
 .wb.homey-dark-mode :is(.wb.wk-deep .wb-box-bg.wb-dim-widget, .wb-box-bg.wb-dim-widget.wb-bg-hex, .wb-box-bg.wb-dim-full) .wb-tile { --wb-tile: rgb(24 25 32 / .82); }
 .wb-inner { position: relative; height: 100%; }
 .wb-box-grid .wb-inner { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: 8px; column-gap: 6px; }
-.wb-box-free .wb-part { position: absolute; }
+/* Its own parts only: a Repeater's or a linked ready-made's copies inside it sit in their cells (they collapsed, 1.6.0). */
+.wb-box-free > .wb-inner > .wb-part { position: absolute; }
 .wb-k-container .wb-tile:not(.wb-pill) { border-radius: 8px; }
 
 /* Shape: a rectangle, an ellipse or a line, filled with its background, a rule's or Flow's colour, or its own. */

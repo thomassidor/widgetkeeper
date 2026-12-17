@@ -1683,7 +1683,9 @@ describe('JSON feeds (2026-12-15)', () => {
 
   it("joins an item's path as lib/jsonFeeds.ts does", async () => {
     const { itemPath } = await import('../lib/jsonFeeds.js');
-    for (const [list, i, within] of [['forecast', 2, 'high'], ['', 0, 'name'], ['a.b', 1, ''], ['x', 3, '[0].y'], ['x', 0, '["a b"]']] as const) {
+    for (const [list, i, within] of [['forecast', 2, 'high'], ['', 0, 'name'], ['a.b', 1, ''], ['x', 3, '[0].y'], ['x', 0, '["a b"]'],
+      // An object's item by its key, and `~` (its key) within it (1.6.0).
+      ['sites', 'a.example.com', ''], ['sites', 'a.example.com', '~'], ['sites', 'plain', 'n'], ['', 'plain', '~'], ['', 'a b', '[0]'], ['s', '$k', 'x']] as const) {
       expect(win.customFeedItemPath(list, i, within)).toBe(itemPath(list, i, within));
     }
   });
@@ -1720,5 +1722,16 @@ describe('JSON feeds (2026-12-15)', () => {
     });
     const { at } = widget(s);
     expect([...at('e').querySelectorAll('.wb-each-item')].map(x => x.textContent)).toEqual(['Mon: 6', 'Tue: 8']);
+  });
+
+  it("repeats a ready-made once per entry of an object, its key without an ending (1.6.0, the user's ask)", () => {
+    const ready = part('c', 'text', { text: '{1}: {2}', refs: [{ feed: '@', path: '~', strip: '.example.com' }, { feed: '@', path: '' }] });
+    const s = state([part('e', 'each', { feed: 'wx', path: 'sites', at: { x: 0, y: 0, w: 12, h: 6 } })], [], {
+      each: { e: { part: ready, devices: ['#0', '#1'], keys: ['art.example.com', 'example.com'] } },
+      feeds: feeds({ 'sites["art.example.com"]~': 'art.example.com', 'sites["art.example.com"]': 3, 'sites["example.com"]~': 'example.com', 'sites["example.com"]': 0 }),
+    });
+    const { at } = widget(s);
+    // An ending is cut only where there's more before it: example.com stays whole.
+    expect([...at('e').querySelectorAll('.wb-each-item')].map(x => x.textContent)).toEqual(['art: 3', 'example.com: 0']);
   });
 });

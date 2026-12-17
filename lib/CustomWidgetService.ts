@@ -18,7 +18,7 @@ import { periodStart, type CalendarUnit } from './logPlan.js';
 import type ValueService from './ValueService.js';
 import type VariableService from './VariableService.js';
 import type JsonFeedService from './JsonFeedService.js';
-import { MAX_FEED_ITEMS, shownValue, valueAt } from './jsonFeeds.js';
+import { itemPath, itemsOf, shownValue, valueAt } from './jsonFeeds.js';
 
 /** The app setting holding the designs: `Design[]`, in the library's order. */
 export const CUSTOM_DESIGNS_SETTING = 'customDesigns';
@@ -470,12 +470,18 @@ export default class CustomWidgetService {
    * has an item for each of the list's (`#0`, `#1` …, at most its limit), whose copies read the item (`bindItem()`).
    */
   private async eachDevices(part: Part): Promise<string[]> {
-    if (part.feed) {
-      const n = this.deps.feeds ? await this.deps.feeds.count(part.feed, part.path ?? '') : 0;
-      return Array.from({ length: Math.min(n, part.limit ?? MAX_EACH) }, (_, i) => `#${i}`);
-    }
+    if (part.feed) return (await this.feedItems(part)).map((_, i) => `#${i}`);
     const ids = part.capability ? await this.devicesWith(part, MAX_EACH, part.sort) : part.devices ?? [];
     return ids.slice(0, part.limit ?? MAX_EACH);
+  }
+
+  /**
+   * A Repeater's items over a JSON feed's list, at most its limit: the list's indexes, or an object's keys (`itemsOf()`),
+   * which its copies' paths name. A copy is `#<n>`, the n-th of these.
+   */
+  private async feedItems(part: Part): Promise<(number | string)[]> {
+    const items = this.deps.feeds && part.feed ? await this.deps.feeds.items(part.feed, part.path ?? '') : [];
+    return items.slice(0, part.limit ?? MAX_EACH);
   }
 
   /**
@@ -507,8 +513,14 @@ export default class CustomWidgetService {
   private async stateOf(design: Design, device?: string) {
     // A Repeater's component and devices; what each copy reads is read with the design's own.
     const eaches = allParts(design).filter(p => p.kind === 'each');
-    const each = Object.fromEntries(await Promise.all(eaches.map(async (p) => {
+    // One over a feed's object names its items by key (`keys`, in the copies' order), so the widget's copies read the same paths.
+    const each: Record<string, { part: Part | null, devices: string[], keys?: string[] }> = Object.fromEntries(await Promise.all(eaches.map(async (p) => {
       const part = this.readyPart(p);
+      if (part && p.feed) {
+        const items = await this.feedItems(p).catch((err) => { this.log('Widget Builder: a repeater\'s items failed:', err); return [] as (number | string)[]; });
+        const keys = items.some(x => typeof x === 'string') ? { keys: items.map(String) } : {};
+        return [p.id, { part, devices: items.map((_, i) => `#${i}`), ...keys }] as const;
+      }
       const devices = part ? await this.eachDevices(p).catch((err) => { this.log('Widget Builder: a repeater\'s devices failed:', err); return [] as string[]; }) : [];
       return [p.id, { part, devices }] as const;
     })));
@@ -530,7 +542,7 @@ export default class CustomWidgetService {
     })] as const)));
     const reads: Design = {
       ...design,
-      parts: [...design.parts, ...Object.entries(each).flatMap(([id, e]) => (e.part ? e.devices.map(dev => this.copyOf(design, id, e.part!, dev)) : []))],
+      parts: [...design.parts, ...Object.entries(each).flatMap(([id, e]) => (e.part ? e.devices.map(dev => this.copyOf(design, id, e.part!, dev, e.keys)) : []))],
     };
     // A List over a JSON feed's list: its items' names and values, read in the app (`feedItems`).
     const feedLists = [...lists].filter(([, p]) => p.feed);
@@ -584,27 +596,27 @@ export default class CustomWidgetService {
   }
 
   /**
-   * A Repeater's copy for one of its devices, or for an item of its feed's list (`#<index>`): its `@` values that
-   * device's, or its `{feed: '@'}` values the item's.
+   * A Repeater's copy for one of its devices, or for an item of its feed's list (`#<index>`, an object's `keys[index]`):
+   * its `@` values that device's, or its `{feed: '@'}` values the item's.
    */
-  private copyOf(design: Design, repeaterId: string, ready: Part, dev: string): Part {
+  private copyOf(design: Design, repeaterId: string, ready: Part, dev: string, keys?: string[]): Part {
     const rep = findPart(design, repeaterId);
     const m = /^#(\d+)$/.exec(dev);
-    return m && rep?.feed ? bindItem(ready, rep.feed, rep.path ?? '', Number(m[1])) : bindDevice(ready, dev);
+    return m && rep?.feed ? bindItem(ready, rep.feed, rep.path ?? '', keys ? keys[Number(m[1])] : Number(m[1])) : bindDevice(ready, dev);
   }
 
   /**
-   * A List's items from a JSON feed's list: each item's name and value at its paths (`shownValue()`), at most
-   * `MAX_FEED_ITEMS`; none where the feed can't be read or the path isn't a list.
+   * A List's items from a JSON feed's list, or an object's entries: each item's name and value at its paths
+   * (`shownValue()`; `~` an object's key), at most `MAX_FEED_ITEMS`; none where the feed can't be read or the path is
+   * neither.
    */
   private async feedListItems(p: Part): Promise<{ name: string, value: string | number | boolean | null }[]> {
     if (!this.deps.feeds || !p.feed) return [];
     const data = await this.deps.feeds.data(p.feed).catch(() => undefined);
-    const list = valueAt(data, p.path ?? '');
-    if (!Array.isArray(list)) return [];
-    return list.slice(0, MAX_FEED_ITEMS).map((item) => {
-      const name = shownValue(valueAt(item, p.namePath ?? ''));
-      return { name: name === null ? '' : String(name), value: shownValue(valueAt(item, p.valuePath ?? '')) };
+    const list = p.path ?? '';
+    return (itemsOf(valueAt(data, list)) ?? []).map((item) => {
+      const name = shownValue(valueAt(data, itemPath(list, item, p.namePath ?? '')));
+      return { name: name === null ? '' : String(name), value: shownValue(valueAt(data, itemPath(list, item, p.valuePath ?? ''))) };
     });
   }
 
@@ -662,7 +674,10 @@ export default class CustomWidgetService {
         || (part.kind === 'use' && part.device && dev !== part.device)) throw new Error('No such part');
       owner = part.ready ?? owner;
       const shell = { id: '', name: '', updatedAt: 0, parts: [ready] } as Design;
-      const copy = item ? bindItem(shell, part.feed!, part.path ?? '', Number(item[1])) : bindDevice(shell, dev);
+      // An object's item is its key now; one the feed no longer has acts on nothing.
+      const key = item ? (await this.feedItems(part))[Number(item[1])] : undefined;
+      if (item && key === undefined) throw new Error('No such part');
+      const copy = item ? bindItem(shell, part.feed!, part.path ?? '', key!) : bindDevice(shell, dev);
       part = findPart(copy, inner);
     }
     if (!part || !kinds.includes(part.kind)) throw new Error('No such part');
