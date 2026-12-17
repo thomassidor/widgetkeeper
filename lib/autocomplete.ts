@@ -78,13 +78,18 @@ const pinned = (item: { id?: unknown, capabilityId?: unknown }) => item.id === '
 
 /** Whether every word starts a word of the text. */
 function startsWords(words: string[], text: string) {
-  return words.every((w) => {
-    for (let at = text.indexOf(w); at >= 0; at = text.indexOf(w, at + 1)) {
-      if (at === 0 || !/[\p{L}\p{N}]/u.test(text[at - 1])) return true;
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    let starts = false;
+    for (let at = text.indexOf(w); at >= 0 && !starts; at = text.indexOf(w, at + 1)) {
+      starts = at === 0 || !LETTER_OR_DIGIT.test(text[at - 1]);
     }
-    return false;
-  });
+    if (!starts) return false;
+  }
+  return true;
 }
+
+const LETTER_OR_DIGIT = /[\p{L}\p{N}]/u;
 
 /**
  * The last step of every setting's list: the rows whose words start with what's typed before those that only hold it
@@ -95,14 +100,20 @@ export function finishList<T extends { name: string, description?: string, id?: 
   homey: Homey.App['homey'], query: string, items: T[], { cap = true } = {},
 ): (T | ReturnType<typeof hintRow>)[] {
   const words = queryWords(query);
-  const ranked = !words.length ? items : items
-    .map((item) => {
-      // By the name only: a description may be a live reading, which isn't searched.
-      return { item, rank: pinned(item) ? 0 : startsWords(words, folded(item.name)) ? 1 : 2 };
-    })
-    .sort((a, b) => a.rank - b.rank)
-    .map(r => r.item);
-  const rows = ranked.filter(i => !pinned(i)).length;
+  let ranked = items;
+  if (words.length) {
+    // Pinned rows, then those whose words start with the query's (by the name only: a description may be a live
+    // reading, which isn't searched), then the rest, each in the listers' order. Buckets rather than a sort of
+    // `{item, rank}` pairs: this runs over up to every device value on each keystroke.
+    const top: T[] = [], starting: T[] = [], others: T[] = [];
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      (pinned(item) ? top : startsWords(words, folded(item.name)) ? starting : others).push(item);
+    }
+    ranked = top.concat(starting, others);
+  }
+  let rows = 0;
+  for (let i = 0; i < ranked.length; i++) if (!pinned(ranked[i])) rows++;
   if (!cap || rows <= MAX_ROWS) return ranked;
   let left = MAX_ROWS;
   const kept = ranked.filter(i => pinned(i) || left-- > 0);
@@ -157,23 +168,51 @@ export async function listCapabilitySlots(
 ): Promise<AutocompleteItem[]> {
   const [devices, zones] = await devicesAndZones(homey);
   const words = queryWords(query);
-  const items: (AutocompleteItem & { first: boolean })[] = [];
-  for (const d of devices) {
-    for (const id of capsOf(d)) {
-      const slot = preparedSlot(homey, d, id, zones);
-      if (!words.every(w => slot.hay.includes(w))) continue;
-      items.push({ ...slot.row, first: first(id) });
-    }
+  // The prepared rows themselves, not copies: nothing downstream changes a row (`finishList()` makes new lists). A copy
+  // per row with a `first` flag `delete`d afterwards made every row a dictionary-mode object, and each keystroke walked
+  // every device's capabilities again: ~460 KB of garbage per keystroke on a Homey with 700 values (Docker, 2026-12-17).
+  const firsts: AutocompleteItem[] = [];
+  const rest: AutocompleteItem[] = [];
+  // Indexed loops: unoptimized code allocates a result object per step of a `for…of` (~120 bytes per row with the
+  // words' loop, measured), and this one runs over every value on every keystroke.
+  const slots = preparedSlots(homey, devices, zones, capsOf);
+  for (let i = 0; i < slots.length; i++) {
+    const slot = slots[i];
+    if (!holdsAll(slot.hay, words)) continue;
+    (first(slot.capabilityId) ? firsts : rest).push(slot.row);
   }
   // The capabilities `first` picks (a meter's for Chart · Totals) before the rest, each alphabetically.
-  const order = nameOrder(homey);
-  items.sort((a, b) => Number(b.first) - Number(a.first) || order(a.name, b.name));
-  for (const item of items) delete (item as Partial<typeof item>).first;
-  return withNone(homey.__('values.none') || 'None', query, items);
+  const order = byName(homey);
+  firsts.sort(order);
+  rest.sort(order);
+  return withNone(homey.__('values.none') || 'None', query, firsts.length ? firsts.concat(rest) : rest);
 }
 
-type PreparedSlot = { row: AutocompleteItem, hay: string };
+type PreparedSlot = { row: AutocompleteItem, hay: string, capabilityId: string };
 const prepared = new WeakMap<object, Map<string, PreparedSlot>>();
+const preparedLists = new WeakMap<object, Map<(device: any) => string[], PreparedSlot[]>>();
+
+/** Whether the text holds every word. */
+function holdsAll(text: string, words: string[]) {
+  for (let i = 0; i < words.length; i++) if (!text.includes(words[i])) return false;
+  return true;
+}
+
+/**
+ * Every row `capsOf` gives for one device read (`devices` is the same array for the whole read), made once: the
+ * listers are module functions, so each keeps one list per read, which goes with the read.
+ */
+function preparedSlots(homey: Homey.App['homey'], devices: any[], zones: Record<string, any>, capsOf: (device: any) => string[]): PreparedSlot[] {
+  let byLister = preparedLists.get(devices);
+  if (!byLister) preparedLists.set(devices, byLister = new Map());
+  let list = byLister.get(capsOf);
+  if (!list) {
+    list = [];
+    for (const d of devices) for (const id of capsOf(d)) list.push(preparedSlot(homey, d, id, zones));
+    byLister.set(capsOf, list);
+  }
+  return list;
+}
 
 /**
  * A device value's row and the folded text a query is matched against (its name, room, id and units, as `matches()`),
@@ -197,7 +236,7 @@ function preparedSlot(homey: Homey.App['homey'], d: any, id: string, zones: Reco
     };
     // One string per text, joined by a character no query word holds (words are split on spaces).
     const hay = [name, zone, id, c.units].filter((t): t is string => typeof t === 'string').map(folded).join(' ');
-    byCap.set(id, slot = { row, hay });
+    byCap.set(id, slot = { row, hay, capabilityId: id });
   }
   return slot;
 }
