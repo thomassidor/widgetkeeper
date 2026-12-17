@@ -314,6 +314,22 @@ describe("web dashboards page: a screen's code (takeCode, useCode)", () => {
   });
 });
 
+describe('web dashboards page: a key Homey turns down (rejected)', () => {
+  // Homey answers the app's own API only for a key with Control Apps: a Devices key got `403 Missing Scopes` (a 1.4.3
+  // user's report, checked on the Homey 2026-12-17), so the sign-in screen names what's missing.
+  const rejected = new Function('t', `${fn('rejected')}\nreturn rejected;`)((k: string) => k);
+
+  it('names Control Apps for a missing scope, else says the key was refused', () => {
+    expect(rejected({ unauthorized: true, missingScopes: true })).toBe('keyNoApps');
+    expect(rejected({ unauthorized: true, missingScopes: false })).toBe('keyRejected');
+    expect(rejected(undefined)).toBe('keyRejected');
+  });
+
+  it("marks only the app's own 403 Missing Scopes so", () => {
+    expect(fn('fetchJson')).toMatch(/missingScopes = ours && res\.status === 403 && \/missing scopes\/i\.test/);
+  });
+});
+
 describe('web dashboards page: Undo in the editor (withUndo)', () => {
   function setup() {
     const wd: any = { current: { editing: true, dashboard: { id: 'd', columns: [[{ id: 'a' }, { id: 'b' }], []] } }, syncGrid: vi.fn() };

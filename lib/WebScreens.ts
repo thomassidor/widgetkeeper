@@ -42,7 +42,7 @@ export type RedeemResult = { ok: true, key: string, session?: string, dashboard?
 const DASHBOARD_ID = /^[\w-]{1,64}$/;
 export type AddResult =
   | { ok: true, id: string, code: string, devices: boolean, screens: ScreenItem[] }
-  | { ok: false, reason: 'name' | 'keyInvalid' | 'full' } | Refused;
+  | { ok: false, reason: 'name' | 'keyInvalid' | 'keyApps' | 'full' } | Refused;
 
 const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 /** By bytes: `timingSafeEqual` throws on a different length, and a token from a request can have non-ASCII characters. */
@@ -131,6 +131,8 @@ export default class WebScreens {
     // A passing failure (Homey busy) throws, so a good key isn't called invalid.
     const scopes = token && token.length <= 500 ? await this.apiKey.scopesOf(token) : null;
     if (!scopes) return { ok: false, reason: 'keyInvalid' };
+    // Homey wouldn't let the page use it: the code would sign in to `Missing Scopes` (a 1.4.3 user's report).
+    if (!scopesAllow(scopes, 'app')) return { ok: false, reason: 'keyApps' };
     const checked = await this.password.confirm(current);
     if (!checked.ok) return checked;
     const screens = this.screens;
@@ -165,6 +167,8 @@ export default class WebScreens {
     const token = typeof key === 'string' ? key.trim() : '';
     const scopes = token && token.length <= 500 ? await this.apiKey.scopesOf(token) : null;
     if (!scopes) return { ok: false, reason: 'keyInvalid' };
+    // Homey wouldn't let the page use it: the code would sign in to `Missing Scopes` (a 1.4.3 user's report).
+    if (!scopesAllow(scopes, 'app')) return { ok: false, reason: 'keyApps' };
     const checked: Checked = await this.password.confirm(current);
     if (!checked.ok) return checked;
     const screens = this.screens;

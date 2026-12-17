@@ -172,7 +172,7 @@
         } catch (err) {
           wd.key = null;
           go.disabled = false;
-          error.textContent = err.unauthorized ? t('keyRejected') : t('loadFailed');
+          error.textContent = err.unauthorized ? wd.rejected(err) : t('loadFailed');
         }
       });
       input.addEventListener('keydown', (e) => { if (e.key === 'Enter') go.click(); });

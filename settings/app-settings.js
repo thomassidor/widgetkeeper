@@ -198,10 +198,11 @@
           <ul class="kp-codes scr-list" id="scrList"></ul>
           <div id="scrForm" hidden>
             <p class="kp-changing" id="scrRenewing" hidden></p>
-            <!-- Making the key, step by step: the screen's key needs Devices, which the API key card's list doesn't. -->
+            <!-- Making the key, step by step: the screen's key needs Devices, which the API key card's list doesn't, and
+                 Control Apps, without which Homey won't let a key call the app's API at all. -->
             <ol class="steps">
               <li data-i18n="webScreenStep1"></li>
-              <li><span data-i18n="webScreenStep2"></span> <strong class="tick" data-i18n="webScreenTickDevices"></strong><span class="help" data-i18n="webScreenStep2More"></span></li>
+              <li><span data-i18n="webScreenStep2"></span> <strong class="tick" data-i18n="webScreenTickDevices"></strong> <span data-i18n="webScreenStep2And"></span> <strong class="tick" data-i18n="webScreenTickApps"></strong><span class="help" data-i18n="webScreenAppsWhy"></span><span class="help" data-i18n="webScreenStep2More"></span></li>
               <li data-i18n="webScreenStep3"></li>
             </ol>
             ${grouped('scrNameGroup', 'scrName', 'text', 'webScreenName', ' maxlength="40" autocomplete="off"')}
@@ -1120,6 +1121,7 @@
       switch (res && res.reason) {
         case 'name': return t('webScreenNeedName', { max: 40 });
         case 'keyInvalid': return t('webScreenKeyInvalid');
+        case 'keyApps': return t('webScreenKeyApps');
         case 'full': return t('webScreenFull', { max: 20 });
         case 'missing': return t('webScreenGone');
         default: return passwordRefused(res);

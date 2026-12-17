@@ -45,6 +45,25 @@ describe('web dashboards: screens without a keyboard', () => {
     await expect(screens.add('Hall', KEY)).resolves.toMatchObject({ ok: true, devices: false });
   });
 
+  // Homey answers the app's own API only for a key with Control Apps (checked on the Homey, 2026-12-17): a Devices
+  // key's code signed in to `403 Missing Scopes` (a 1.4.3 user's report), so such a key isn't taken.
+  it('refuses a key without Control Apps, adding and renewing alike', async () => {
+    for (const scopes of [['homey.device'], ['homey.device', 'homey.app.readonly']]) {
+      const { screens } = setup(scopes);
+      await expect(screens.add('Hall', KEY)).resolves.toEqual({ ok: false, reason: 'keyApps' });
+      expect(screens.list()).toEqual([]);
+    }
+    for (const scopes of [['homey.device', 'homey.app.control'], ['homey.app'], ['homey']]) {
+      const { screens } = setup(scopes);
+      await expect(screens.add('Hall', KEY)).resolves.toMatchObject({ ok: true });
+    }
+    const { screens } = setup(['homey']);
+    const { id } = await screens.add('Hall', KEY) as any;
+    const weak = 'weak-key:cccc:dddd';
+    keyApis.set(weak, { sessions: { getSessionMe: async () => ({ scopes: ['homey.device'] }) } });
+    await expect(screens.renew(id, weak)).resolves.toEqual({ ok: false, reason: 'keyApps' });
+  });
+
   it('swaps a code for the key, typed in any case, with or without its dash', async () => {
     const { screens, tick } = setup();
     const { code } = await screens.add('Kitchen', KEY) as any;

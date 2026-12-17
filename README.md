@@ -321,7 +321,7 @@ The front page lists the dashboards; the pen reorders, duplicates and deletes th
 Each browser signs in with a code of its own, backed by its own Homey API key:
 
 1. Under **Configure → Web dashboards → Screens and browsers**, tap **Add a screen or browser**.
-2. In the Homey web app (**Settings → API Keys**), make a key with **Devices** and what the [API key](#api-key) table lists for your widgets, and paste it.
+2. In the Homey web app (**Settings → API Keys**), make a key with **Devices**, **Control Apps** (under **Apps**) and what the [API key](#api-key) table lists for your widgets, and paste it. Homey lets a key open an app's pages only with **Control Apps**: without it the page says Homey turned the key down.
 3. Type the code you get, such as `K7QM-3XPA`, on the page, or open its address or QR code on the screen (handy for one you can't type on, such as a cast Nest Hub).
 
 **Opens on** sends a screen straight to one dashboard. **Remove** stops a code; for a lost device, also delete its key in the Homey web app. You can also paste an API key on the page instead of using a code.
@@ -349,6 +349,7 @@ In the side pane's **Web dashboard settings**, **Download backup** and **Restore
 *Add widget* also lists your other apps' widgets. They need a key with the **Homey** permission and run sealed off from the page; *Trust this widget* runs one as on Homey, and *Size as on Homey* scales one made for a phone's width.
 
 ### Web dashboards' key
+- Every browser's key needs **Control Apps** (under **Apps**): Homey doesn't let a key reach an app's own pages without it. It also lets the key change other apps' settings, so keep the key to that screen.
 - A widget that changes something needs that permission in the browser's key too (see [API key](#api-key)), and switching devices needs **Devices**. Reading needs nothing extra.
 - The Smart Stack and widgets from other apps need **Homey**.
 - The home address is plain HTTP, so the key crosses your network unencrypted. On a network you don't fully trust, use the [away from home](#away-from-home) address. Give each screen its own key, so a lost one can be revoked alone.

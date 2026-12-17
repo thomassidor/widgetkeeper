@@ -26,6 +26,12 @@ const USES = {
    * token (`pageKeyUse()`), as Homey's `setCapabilityValue` needs `homey.device.control` of a key itself.
    */
   devices: ['homey.device.control', 'homey.device', 'homey'],
+  /**
+   * Not the stored key's: a web dashboards page's own key at all. Homey answers an app's own API (`/api/app/<id>/…`) only
+   * for a key with Control Apps (checked on the Homey, 2026-12-17: Devices, and Devices with View Apps, got
+   * `403 Missing Scopes`; `homey.app.control` alone got 200), so a screen's key without it can never open the page.
+   */
+  app: ['homey.app.control', 'homey.app', 'homey'],
 } as const;
 
 export type KeyUse = keyof typeof USES;

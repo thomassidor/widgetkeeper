@@ -37,13 +37,14 @@
   const DEFAULT_STRINGS = {
     title: 'Web Dashboards',
     keyText: 'Enter this screen\'s sign-in code. Make one in the Widgetkeeper app settings under Web dashboards → Screens and browsers.',
-    keyModeText: 'Paste a personal API key from the Homey web app (Settings → API Keys) with the Devices permission. It stays in this browser.',
+    keyModeText: 'Paste a personal API key from the Homey web app (Settings → API Keys) with the Devices and Control Apps permissions. It stays in this browser.',
     keyPlain: 'This address isn\'t encrypted: anything watching your home network could read the key. The Remote access address is encrypted.',
     keyPlaceholder: 'API key',
     keyUse: 'Use an API key instead',
     codeUse: 'Use a sign-in code instead',
     signInCode: 'Sign-in code',
     keyRejected: 'Homey didn\'t accept this key.',
+    keyNoApps: 'Homey turned this key down: it lacks Control Apps, which the web dashboards need. Make a key with Devices and Control Apps.',
     screenCodeWrong: 'That sign-in code doesn\'t work. It may have been removed or replaced in the Widgetkeeper app settings.',
     screenCodeLocked: 'Too many wrong codes. Try again in __seconds__ s.',
     forgetKey: 'Sign out',
@@ -1555,7 +1556,9 @@
       let data = null;
       try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
       if (res.status === 401 || (ours && res.status === 403)) {
-        throw Object.assign(new Error((data && data.error) || `HTTP ${res.status}`), { unauthorized: true });
+        // A 403 `Missing Scopes` on the app's own API: Homey wants Control Apps of a key before it may call an app at all.
+        const missingScopes = ours && res.status === 403 && /missing scopes/i.test(String(data && data.error));
+        throw Object.assign(new Error((data && data.error) || `HTTP ${res.status}`), { unauthorized: true, missingScopes });
       }
       if (res.status === 403) throw Object.assign(new Error((data && data.error) || `HTTP ${res.status}`), { scope: true });
       if (!res.ok) {
@@ -1844,10 +1847,15 @@
       wd.setLive(false);
     }
 
+    /** What the sign-in screen says about a key Homey refused: a missing Control Apps is named, as that's the fix. */
+    function rejected(err) {
+      return t(err && err.missingScopes ? 'keyNoApps' : 'keyRejected');
+    }
+
     function failed(err, message) {
       console.error(err);
       if (err && err.handled) return; // the password screen is up
-      if (err && err.unauthorized) { if (wd.key) { forgetKey(); wd.renderKey(t('keyRejected')); } return; } // once for several frames
+      if (err && err.unauthorized) { if (wd.key) { forgetKey(); wd.renderKey(rejected(err)); } return; } // once for several frames
       if (err && /turned off/.test(String(err.message))) { start(); return; } // turned off meanwhile
       toast(message || t('loadFailed'));
     }
@@ -1862,7 +1870,7 @@
     }
 
     // ---- The parts (settings/dashboard-<part>.js), each run once with `wd` ------------------------------------------
-    Object.assign(wd, { APP_ID, AWAY, RESTORE_MS, SANDBOX, leaveEditor, applyDim, appWidget, AWAKE_STORAGE, BACKGROUNDS, CUSTOM_BACKGROUND, hardToRead, surfaceColours, bracketQuery, button, clone, CONFIRM_MS,
+    Object.assign(wd, { rejected, APP_ID, AWAY, RESTORE_MS, SANDBOX, leaveEditor, applyDim, appWidget, AWAKE_STORAGE, BACKGROUNDS, CUSTOM_BACKGROUND, hardToRead, surfaceColours, bracketQuery, button, clone, CONFIRM_MS,
       confirmButton, darkQuery, DEFAULT_STRINGS, deleted, DIM_CHANGED_STORAGE, dimChoices, dimFlowHolds, DIM_SCHEDULE_STORAGE, DIM_STORAGE, dimLevel, dimScheduleOf, dimWanted, DRAG_SLOP, EDGE_PX, el, failed,
       frames, HOMEY_WIDTH, homeyRequest, icon, isScreenCode, keepAwake, KEY_STORAGE, LAYOUT, listeners, loadAll, loadSetup, MAX_DIM,
       newId, opts, persist, request, root, route, SESSION_STORAGE, start, STAY_STORAGE, storageGet, storageSet,
@@ -1945,7 +1953,7 @@
       } catch (err) {
         if (err.unauthorized) {
           forgetKey();
-          wd.renderKey(t('keyRejected'));
+          wd.renderKey(rejected(err));
         } else {
           wd.renderFailed();
         }
