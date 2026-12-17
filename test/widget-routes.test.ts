@@ -201,7 +201,7 @@ const ROUTES: Route[] = [
   timeFormat('totals'),
   timeFormat('typicalday'),
   timeFormat('weather'),
-  ['calendar', 'POST', '/events', {}, { feeds: ['https://a.example/x'], from: '2026-12-11', to: '2026-12-17' }, [['calendar.getEvents', [['https://a.example/x'], '2026-12-11', '2026-12-17']]]],
+  ['calendar', 'POST', '/events', {}, { feeds: ['https://a.example/x'], from: '2026-12-11', to: '2026-12-17', timeZone: 'America/New_York' }, [['calendar.getEvents', [['https://a.example/x'], '2026-12-11', '2026-12-17', 'America/New_York']]]],
   timeFormat('calendar'),
   ['webpage', 'GET', '/check', { url: 'https://x.example/?a=1' }, {}, [['frameCheck.check', ['https://x.example/?a=1']]]],
 ];

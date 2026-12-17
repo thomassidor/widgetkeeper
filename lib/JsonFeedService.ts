@@ -193,7 +193,8 @@ export default class JsonFeedService {
       const changed = !!entry.at && hash !== entry.hash;
       Object.assign(entry, { data, bytes, hash, at: Date.now(), freshUntil: Date.now() + feed.every * MINUTE, error: null });
       this.debug(`Widget Builder: read the JSON feed ${feed.name}, ${Math.round(bytes / 1024)} kB${changed ? ', changed' : ''}`);
-      if (changed) this.changed(feed);
+      // Not for a read the feed outlived: removed, or its address or headers changed while it was on its way.
+      if (changed && this.entries.get(id) === entry && this.get(id)) this.changed(feed);
       return data;
     }, (err) => {
       const error = err instanceof JsonFeedError ? err : new JsonFeedError('fetch', 'Could not connect');

@@ -5325,7 +5325,7 @@
       let out = '';
       for (const x of steps) {
         if (typeof x === 'number') out += `[${x}]`;
-        else if (/^[A-Za-z_$][\w$-]*$/.test(x)) out += out ? `.${x}` : x;
+        else if (/^[A-Za-z_][\w$-]*$/.test(x) || (out && /^\$[\w$-]*$/.test(x))) out += out ? `.${x}` : x;
         else out += `[${JSON.stringify(x)}]`;
       }
       return out;
@@ -5335,7 +5335,7 @@
     /** A path's steps from its text (simple: dots, `[n]`, `["key"]`). */
     function pathSteps(text) {
       const out = [];
-      String(text || '').replace(/^\$\.?/, '').replace(/\[("(?:[^"\\]|\\.)*"|-?\d+)\]|([^.[\]]+)/g, (m, br, key) => {
+      String(text || '').replace(/^\$(?=$|[.[])\.?/, '').replace(/\[("(?:[^"\\]|\\.)*"|-?\d+)\]|([^.[\]]+)/g, (m, br, key) => {
         if (key) out.push(/^\d+$/.test(key) ? Number(key) : key);
         else out.push(br[0] === '"' ? JSON.parse(br) : Number(br));
         return m;

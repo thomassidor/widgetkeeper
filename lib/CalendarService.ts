@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type Homey from 'homey';
 import { matches } from './autocomplete.js';
-import { addDays, type CalendarEvent, dateStart, eventsBetween, FeedError, feedUrl, localDate, type ParsedFeed } from './calendarFeed.js';
+import { addDays, type CalendarEvent, dateStart, eventsBetween, FeedError, feedUrl, knownZone, localDate, type ParsedFeed } from './calendarFeed.js';
 import { userAgent } from './userAgent.js';
 
 const MINUTE = 60e3;
@@ -16,8 +16,11 @@ const RETRY_FIRST_ERROR = MINUTE;
 /** A feed no widget or Flow asked for this long is let go. */
 const IDLE_DROP = 30 * MINUTE;
 const FETCH_TIMEOUT = 20e3;
-/** A feed larger than this isn't read (a whole company's calendar for years can be a few MB). */
-export const MAX_FEED_BYTES = 15 * 1024 * 1024;
+/**
+ * A feed larger than this isn't read: reading one holds its bytes, their text and the parser's copies at once, and a
+ * 710-event feed (~1 MB) already grew the process by 30 MB, near Homey's memory limit for the app (CLAUDE.md's *Memory*).
+ */
+export const MAX_FEED_BYTES = 3 * 1024 * 1024;
 /** At most this many feeds per widget. */
 export const MAX_FEEDS = 5;
 /** The longest range a widget asks for: a month's grid is 42 days, the list 30. */
@@ -180,17 +183,18 @@ export default class CalendarService {
   }
 
   /**
-   * The events of `addresses` (a widget's feeds, at most 5) from `from` through `to` (`YYYY-MM-DD`, days in the
-   * Homey's zone). A feed that can't be read says why and the others still come.
+   * The events of `addresses` (a widget's feeds, at most 5) from `from` through `to` (`YYYY-MM-DD`, days in `zone`:
+   * the widget's own, which draws its days in it, else the Homey's). A feed that can't be read says why and the others
+   * still come.
    */
-  async getEvents(addresses: unknown, from: unknown, to: unknown): Promise<EventsAnswer> {
+  async getEvents(addresses: unknown, from: unknown, to: unknown, zone?: unknown): Promise<EventsAnswer> {
     const list = (Array.isArray(addresses) ? addresses : []).slice(0, MAX_FEEDS);
     const first = isoDate(from);
     let last = isoDate(to);
     if (!first || !last) throw new Error('Missing from or to');
     if (last < first) last = first;
     if (last > addDays(first, MAX_RANGE_DAYS)) last = addDays(first, MAX_RANGE_DAYS);
-    const tz = this.timeZone();
+    const tz = typeof zone === 'string' && zone.length <= 64 && knownZone(zone) ? zone : this.timeZone();
     const start = dateStart(first, tz), end = dateStart(addDays(last, 1), tz);
     const feeds: FeedAnswer[] = [];
     const events: EventsAnswer['events'] = [];

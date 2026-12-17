@@ -30,6 +30,29 @@ function parseEvent(block: string): any[] | null {
   }
 }
 
+/**
+ * Runs `fn` with the feed's own zones (`VTIMEZONE`s, by `TZID`) in ical.js' global `TimezoneService`, which ical.js
+ * reads as it makes each time: put there for the call and taken out after (another feed's zone of the same name back),
+ * so one feed's definition never changes another feed's times and none stays registered. Everything inside is
+ * synchronous, so no other feed's parsing comes in between.
+ */
+function withZones<T>(zones: ICAL.Timezone[], fn: () => T): T {
+  const before = zones.map(z => [z.tzid, ICAL.TimezoneService.has(z.tzid) ? ICAL.TimezoneService.get(z.tzid) : null] as const);
+  for (const z of zones) ICAL.TimezoneService.register(z, z.tzid);
+  try {
+    return fn();
+  } finally {
+    for (const [tzid, was] of before.reverse()) {
+      if (was) ICAL.TimezoneService.register(was, tzid);
+      else ICAL.TimezoneService.remove(tzid);
+    }
+  }
+}
+
+const WEEK = 7 * DAY;
+/** The repeating events' occurrences are expanded for whole weeks around what's asked, and the last few windows kept. */
+const KEPT_WINDOWS = 4;
+
 /** A series' occurrences overlapping `[from, to)`, cancelled ones left out. */
 function occurrences(series: Series, from: number, to: number, homeyTz: string, out: CalendarEvent[]) {
   try {
@@ -64,8 +87,12 @@ export function parseFeed(text: string, homeyTz: string): ParsedFeed {
     throw new FeedError('format', 'Not an iCal feed');
   }
   if (comp.name !== 'vcalendar') throw new FeedError('format', 'Not an iCal feed');
+  const zones: ICAL.Timezone[] = [];
   for (const tz of comp.getAllSubcomponents('vtimezone')) {
-    try { ICAL.TimezoneService.register(tz); } catch { /* an unusable zone: its times are floating */ }
+    try {
+      const zone = new ICAL.Timezone(tz);
+      if (zone.tzid) zones.push(zone);
+    } catch { /* an unusable zone: its times are floating */ }
   }
   const once: CalendarEvent[] = [];
   const masters = new Map<string, Series>();
@@ -77,42 +104,56 @@ export function parseFeed(text: string, homeyTz: string): ParsedFeed {
     const o = occurrence(ev, ev.startDate, ev.endDate, homeyTz);
     if (o) once.push(o);
   };
-  for (const [block] of text.matchAll(EVENT)) {
-    const jcal = parseEvent(block);
-    if (!jcal) continue;
-    try {
-      const ev = eventOf(jcal);
-      if (ev.component.hasProperty('recurrence-id')) { exceptions.push(jcal); continue; }
-      if (!ev.startDate) continue;
-      count += 1;
-      if (ev.isRecurring()) {
-        const series = { master: jcal, exceptions: [] };
-        repeating.push(series);
-        if (ev.uid) masters.set(ev.uid, series);
-      } else {
-        single(ev);
-      }
-    } catch { /* a broken event is left out */ }
-  }
-  for (const jcal of exceptions) {
-    try {
-      const ev = eventOf(jcal);
-      const series = ev.uid ? masters.get(ev.uid) : undefined;
-      // A moved occurrence of a repeating event; one whose series isn't in the feed stands alone.
-      if (series) series.exceptions.push(jcal);
-      else if (ev.startDate) { count += 1; single(ev); }
-    } catch { /* left out */ }
-  }
+  withZones(zones, () => {
+    for (const [block] of text.matchAll(EVENT)) {
+      const jcal = parseEvent(block);
+      if (!jcal) continue;
+      try {
+        const ev = eventOf(jcal);
+        if (ev.component.hasProperty('recurrence-id')) { exceptions.push(jcal); continue; }
+        if (!ev.startDate) continue;
+        count += 1;
+        if (ev.isRecurring()) {
+          const series = { master: jcal, exceptions: [] };
+          repeating.push(series);
+          if (ev.uid) masters.set(ev.uid, series);
+        } else {
+          single(ev);
+        }
+      } catch { /* a broken event is left out */ }
+    }
+    for (const jcal of exceptions) {
+      try {
+        const ev = eventOf(jcal);
+        const series = ev.uid ? masters.get(ev.uid) : undefined;
+        // A moved occurrence of a repeating event; one whose series isn't in the feed stands alone.
+        if (series) series.exceptions.push(jcal);
+        else if (ev.startDate) { count += 1; single(ev); }
+      } catch { /* left out */ }
+    }
+  });
   const name = comp.getFirstPropertyValue('x-wr-calname');
+  const windows: { tz: string, start: number, end: number, list: CalendarEvent[] }[] = [];
   return {
     name: typeof name === 'string' && name.trim() ? name.trim().slice(0, MAX_TEXT) : null,
     count,
     tz: homeyTz,
     once,
+    // Stepping every series from its first occurrence is costly (the minute's Flow check asks each time), so the
+    // occurrences are expanded for whole weeks around the range and kept for the next ask in the same weeks.
     repeating: (from, to, tz) => {
-      const out: CalendarEvent[] = [];
-      for (const series of repeating) occurrences(series, from, to, tz, out);
-      return out;
+      if (!repeating.length) return [];
+      const start = Math.floor(from / WEEK) * WEEK - WEEK;
+      const end = Math.ceil(to / WEEK) * WEEK + WEEK;
+      let list = windows.find(w => w.tz === tz && w.start <= from && w.end >= to)?.list;
+      if (!list) {
+        const out: CalendarEvent[] = [];
+        withZones(zones, () => { for (const series of repeating) occurrences(series, start, end, tz, out); });
+        list = out;
+        windows.unshift({ tz, start, end, list });
+        windows.length = Math.min(windows.length, KEPT_WINDOWS);
+      }
+      return list.filter(e => overlaps(e, from, to));
     },
   };
 }

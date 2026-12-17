@@ -99,7 +99,8 @@
       const x = all.find(c => c.id === capabilityId);
       if (!x) return;
       x.value = value;
-      optimistic.confirm(deviceId, capabilityId, value);
+      // A list's choice is hoped for by its id as text (`values`' ids), which a device may report as a number.
+      optimistic.confirm(deviceId, capabilityId, device.pickers.includes(x) && value != null ? String(value) : value);
       render();
     }
 

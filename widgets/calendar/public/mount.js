@@ -31,10 +31,13 @@ window.mountCalendarWidget = function (Homey, { root, frame }) {
     onHeight: link.setHeight,
   });
 
-  // The feeds' addresses go in the body, never in a request's address. A failed refresh keeps what's shown.
+  // The feeds' addresses go in the body, never in a request's address. A failed refresh keeps what's shown. The days
+  // are this screen's (the widget draws them in its own zone), so the app reads them in that zone too.
+  let timeZone;
+  try { timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { /* the Homey's */ }
   const reading = wireLoad(() => {
     const { from, to } = widget.range();
-    return Homey.api('POST', `/events${link.perfParam('?')}`, { feeds: feeds.map(f => f.url), from, to });
+    return Homey.api('POST', `/events${link.perfParam('?')}`, { feeds: feeds.map(f => f.url), from, to, timeZone });
   }, { widget, show: (data) => { widget.setState(data); }, ready: () => link.ready(), every: REFRESH_MS, empty: () => (feeds.length ? null : 'noFeeds') });
   const { load } = reading;
 

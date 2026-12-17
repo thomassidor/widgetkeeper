@@ -68,12 +68,15 @@ export function feedAddress(v: unknown): string | null {
   }
 }
 
-/** Request headers as kept: valid names, values without line breaks, at most `MAX_FEED_HEADERS`. */
+/**
+ * Request headers as kept: valid names, values of tabs and printable ISO-8859-1 only (fetch refuses any other
+ * character, which would fail every read as if the address couldn't be reached), at most `MAX_FEED_HEADERS`.
+ */
 export function readHeaders(v: unknown): [string, string][] {
   const out: [string, string][] = [];
   for (const x of Array.isArray(v) ? v : []) {
     const [name, value] = Array.isArray(x) ? x : [x?.name, x?.value];
-    if (typeof name !== 'string' || !HEADER_NAME.test(name.trim()) || typeof value !== 'string' || /[\r\n\0]/.test(value)) continue;
+    if (typeof name !== 'string' || !HEADER_NAME.test(name.trim()) || typeof value !== 'string' || /[^\t\x20-\x7e\x80-\xff]/.test(value)) continue;
     out.push([name.trim(), value.slice(0, 2000)]);
     if (out.length >= MAX_FEED_HEADERS) break;
   }
@@ -82,14 +85,15 @@ export function readHeaders(v: unknown): [string, string][] {
 
 /**
  * A path's steps, or null for one that can't be read. `current.temp`, `items[0].name`, `items.0.name`, `list[-1]`
- * (the last), `["a key"]` for a key with dots or spaces; a leading `$` or `.` is left out. The empty path is the
- * whole feed (or a list's item itself).
+ * (the last), `["a key"]` for a key with dots or spaces (JSON's escapes in double quotes); a leading `$` (JSONPath's
+ * root: alone or before `.` or `[`, so a key `$id` stays one) or `.` is left out. The empty path is the whole feed (or
+ * a list's item itself).
  */
 export function readPath(v: unknown): PathStep[] | null {
   if (typeof v !== 'string') return null;
   let s = v.trim();
   if (s.length > MAX_PATH) return null;
-  if (s.startsWith('$')) s = s.slice(1);
+  if (/^\$(?=$|[.[])/.test(s)) s = s.slice(1);
   const steps: PathStep[] = [];
   let i = 0;
   while (i < s.length) {
@@ -99,12 +103,30 @@ export function readPath(v: unknown): PathStep[] | null {
       continue;
     }
     if (c === '[') {
+      let j = i + 1;
+      while (s[j] === ' ') j++;
+      const q = s[j];
+      if (q === '"' || q === "'") {
+        // A quoted key, read to its closing quote (a `]` or an escaped quote inside is part of it).
+        let k = j + 1;
+        while (k < s.length && s[k] !== q) k += s[k] === '\\' ? 2 : 1;
+        if (k >= s.length) return null;
+        const raw = s.slice(j + 1, k);
+        let key: string;
+        if (q === '"') {
+          try { key = JSON.parse(`"${raw}"`); } catch { return null; }
+        } else key = raw.replace(/\\(.)/g, '$1');
+        k++;
+        while (s[k] === ' ') k++;
+        if (s[k] !== ']') return null;
+        steps.push(key);
+        i = k + 1;
+        continue;
+      }
       const close = s.indexOf(']', i);
       if (close < 0) return null;
       const inner = s.slice(i + 1, close).trim();
-      const quoted = /^(["'])(.*)\1$/.exec(inner);
-      if (quoted) steps.push(quoted[2]);
-      else if (/^-?\d+$/.test(inner)) steps.push(Number(inner));
+      if (/^-?\d+$/.test(inner)) steps.push(Number(inner));
       else return null;
       i = close + 1;
       continue;
@@ -123,7 +145,8 @@ export function pathText(steps: PathStep[]): string {
   let out = '';
   for (const s of steps) {
     if (typeof s === 'number') out += `[${s}]`;
-    else if (/^[A-Za-z_$][\w$-]*$/.test(s)) out += out ? `.${s}` : s;
+    // Not a bare first key starting with `$`, which `readPath()` would take for the root.
+    else if (/^[A-Za-z_][\w$-]*$/.test(s) || (out && /^\$[\w$-]*$/.test(s))) out += out ? `.${s}` : s;
     else out += `[${JSON.stringify(s)}]`;
   }
   return out;

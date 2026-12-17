@@ -320,8 +320,8 @@ export default class LightService {
   }
 
   /**
-   * The Moods widget's rooms: those picked (zone ids, in that order; a room without Moods or no longer there is left
-   * out), or with none picked every room with Moods, by name. Each room's Moods by name.
+   * The Moods widget's rooms: those picked (zone ids, in that order; a room without Moods, or one the zones read doesn't
+   * have, is left out), or with none picked every room with Moods, by name. Each room's Moods by name.
    */
   async moodRooms(zoneIds: string[]): Promise<MoodRoom[]> {
     const tm = new Timings();
@@ -340,7 +340,9 @@ export default class LightService {
     for (const id of picked.length ? picked : [...byZone.keys()]) {
       const moods = byZone.get(id);
       if (!moods?.length) continue;
-      const zone = zoneRef(zones, id, room) ?? { id, name: '' };
+      // A room the zones don't have (gone, or not read yet) has no name to show.
+      const zone = zoneRef(zones, id, room);
+      if (!zone) continue;
       rooms.push({ zone, moods: [...moods].sort(order) });
     }
     if (!picked.length) rooms.sort((a, b) => order(a.zone, b.zone));

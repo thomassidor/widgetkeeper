@@ -64,7 +64,7 @@ export function feedUrl(address: unknown): string {
 
 const zoneOk = new Map<string, boolean>();
 /** Whether Intl knows `tz` as a time zone. */
-function knownZone(tz: string): boolean {
+export function knownZone(tz: string): boolean {
   if (!zoneOk.has(tz)) {
     let ok = false;
     try { new Intl.DateTimeFormat('en', { timeZone: tz }); ok = true; } catch { /* not one */ }

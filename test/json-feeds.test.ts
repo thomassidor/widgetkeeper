@@ -30,6 +30,17 @@ describe('JSON feed paths', () => {
     expect(readPath('x'.repeat(201))).toBeNull();
   });
 
+  it('writes back keys starting with $, with quotes or a ] as paths that read the same keys', () => {
+    const data = { $id: 5, id: 1, 'say "hi"': 2, 'a]b': 3, list: [{ $type: 'x' }] };
+    for (const key of ['$id', 'say "hi"', 'a]b']) expect(valueAt(data, pathText([key]))).toBe(data[key as keyof typeof data]);
+    expect(pathText(['$id'])).toBe('["$id"]');
+    expect(readPath('$id')).toEqual(['$id']);
+    expect(readPath('$')).toEqual([]);
+    expect(valueAt(data, pathText(['list', 0, '$type']))).toBe('x');
+    expect(readPath("a['it\\'s']")).toEqual(['a', "it's"]);
+    expect(readPath('a["x"')).toBeNull();
+  });
+
   it('writes a path back the same way, and finds what is there', () => {
     expect(pathOf('$.forecast.0.high')).toBe('forecast[0].high');
     expect(pathOf('current["wind speed"]')).toBe('current["wind speed"]');
@@ -61,7 +72,7 @@ describe('JSON feed paths', () => {
     expect(feedAddress('file:///etc/passwd')).toBeNull();
     expect(feedAddress('javascript:alert(1)')).toBeNull();
     expect(feedAddress('not an address')).toBeNull();
-    expect(readHeaders([['Authorization', 'Bearer x'], { name: 'X-Key', value: 'k' }, ['Bad Name', 'v'], ['X-Split', 'a\r\nb']]))
+    expect(readHeaders([['Authorization', 'Bearer x'], { name: 'X-Key', value: 'k' }, ['Bad Name', 'v'], ['X-Split', 'a\r\nb'], ['X-Quote', 'Bearer …']]))
       .toEqual([['Authorization', 'Bearer x'], ['X-Key', 'k']]);
     expect(readFeeds([{ id: 'a', name: 'Weather', every: 5 }, { id: 'b', name: 'weather', every: 7 }, { id: 'a', name: 'Dup' }, { id: '__proto__' }]))
       .toEqual([{ id: 'a', name: 'Weather', every: 5 }, { id: 'b', name: 'b', every: 15 }]);

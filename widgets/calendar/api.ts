@@ -9,12 +9,12 @@ export default {
   ...timeFormatRoutes,
 
   /**
-   * `{feeds, from, to}`: the events of the widget's feeds (their addresses, at most 5) from `from` through `to`
-   * (`YYYY-MM-DD`). A POST, so a calendar's secret address is never in a request's address. A feed that can't be read
+   * `{feeds, from, to, timeZone}`: the events of the widget's feeds (their addresses, at most 5) from `from` through `to`
+   * (`YYYY-MM-DD`, days in `timeZone`, the zone the widget draws its days in; the Homey's without one). A POST, so a calendar's secret address is never in a request's address. A feed that can't be read
    * says why in `feeds`; the failure log never holds the addresses.
    */
-  async getEvents({ homey, body }: { homey: Homey, body: { feeds?: unknown, from?: unknown, to?: unknown } }) {
+  async getEvents({ homey, body }: { homey: Homey, body: { feeds?: unknown, from?: unknown, to?: unknown, timeZone?: unknown } }) {
     const app = homey.app as WidgetkeeperApp;
-    return logged(app, `Calendar events failed (${body?.from}–${body?.to}):`, () => app.calendar.getEvents(body?.feeds, body?.from, body?.to));
+    return logged(app, `Calendar events failed (${body?.from}–${body?.to}):`, () => app.calendar.getEvents(body?.feeds, body?.from, body?.to, body?.timeZone));
   },
 };
