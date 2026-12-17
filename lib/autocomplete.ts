@@ -121,11 +121,16 @@ export function finishList<T extends { name: string, description?: string, id?: 
   return [...kept, hintRow(homey.__('autocomplete.more', { count: more }) || `${more} more: keep typing`)];
 }
 
+/** How long one read of every device serves the lists; also how long it's kept. */
+const DEVICES_SHARED = 30e3;
 const deviceReads = new WeakMap<object, ReturnType<typeof sharedCache<[any[], Record<string, any>]>>>();
 
 /**
  * Every device and the zones, for the lists below, the web editor's pickers and Media's speaker list: one read shared
- * for 5 s, as an autocomplete asks on every keystroke. A failed zone read only loses the rooms.
+ * for 30 s, as an autocomplete asks on every keystroke. 5 s until 2026-12-17 (the user's choice then): each read builds
+ * every device (~4.5 MB on a Homey with 133), and one every 5 s of typing grew the process by 12-17 MB, which near the
+ * memory limit restarted the app (the 1.5.3 report, reproduced under Docker). So a list's readings, and a device just
+ * added or renamed, can be up to 30 s old. A failed zone read only loses the rooms.
  */
 export function devicesAndZones(homey: Homey.App['homey']): Promise<[any[], Record<string, any>]> {
   let cache = deviceReads.get(homey);
@@ -138,9 +143,9 @@ export function devicesAndZones(homey: Homey.App['homey']): Promise<[any[], Reco
         api.zones.getZones().catch(() => ({})),
       ]);
       return [Object.values(devices) as any[], zones as Record<string, any>];
-    }, { keepFor: 30e3 }));
+    }, { keepFor: DEVICES_SHARED }));
   }
-  return cache.get(5e3);
+  return cache.get(DEVICES_SHARED);
 }
 
 /**

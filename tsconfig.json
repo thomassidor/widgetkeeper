@@ -4,6 +4,7 @@
     "allowJs": true,
     "outDir": "./.homeybuild",
     "sourceMap": true,
+    "removeComments": true,
     "skipLibCheck": true
   },
   "include": ["app.ts", "api.ts", "lib/**/*.ts", "widgets/*/api.ts"]

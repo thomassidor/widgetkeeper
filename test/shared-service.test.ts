@@ -249,18 +249,16 @@ describe('autocomplete', () => {
     ]);
   });
 
-  it('shares every device for 5 s and lets go of them 30 s after the read', async () => {
+  it('shares every device for 30 s, and lets go of them then', async () => {
     const api = fakeApi({ devices: [fakeDevice({ id: 'p', name: 'Plug', caps: {} })] });
     const homey = fakeHomey(api);
     await devicesAndZones(homey);
-    await devicesAndZones(homey);
-    expect(api.devices.getDevices).toHaveBeenCalledTimes(1);
-    vi.advanceTimersByTime(5001);
-    await devicesAndZones(homey); // a new read, kept 30 s from now
-    expect(api.devices.getDevices).toHaveBeenCalledTimes(2);
     vi.advanceTimersByTime(29e3);
+    await devicesAndZones(homey); // someone still typing: the same read
+    expect(api.devices.getDevices).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(1001);
     await devicesAndZones(homey);
-    expect(api.devices.getDevices).toHaveBeenCalledTimes(3); // older than 5 s
+    expect(api.devices.getDevices).toHaveBeenCalledTimes(2);
   });
 });
 

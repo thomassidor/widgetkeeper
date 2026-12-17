@@ -1,0 +1,8 @@
+{
+  "name": "whatwg-url",
+  "version": "5.0.0-widgetkeeper",
+  "description": "Node's own URL in place of whatwg-url 5, which node-fetch 2 (homey-api's) loads but only uses where Node has no URL.",
+  "main": "index.js",
+  "license": "MIT",
+  "private": true
+}

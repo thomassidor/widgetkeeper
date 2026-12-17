@@ -22,6 +22,39 @@ function processMemory() {
 }
 
 /**
+ * What the process runs on, for the memory outside the JS heap: under Docker on a PC (musl, ICU in the binary) the
+ * same app had ~8 MB of its own there, on the Homey ~40 MB (2026-12-17), and the C library's allocator or ICU's data
+ * loaded from a file are the usual reasons. Each part by itself, as `process.memoryUsage()` throws on the Homey.
+ */
+function runtime(): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  const part = (name: string, read: () => unknown) => {
+    try { out[name] = read(); } catch (err) { out[name] = String(err); }
+  };
+  part('arch', () => `${process.platform} ${process.arch}`);
+  part('versions', () => (({ node, v8, icu, unicode, uv, openssl }) => ({ node, v8, icu, unicode, uv, openssl }))(process.versions as Record<string, string>));
+  part('icu', () => (({ icu_small, icu_data_in, icu_path, node_shared }) => ({ icu_small, icu_data_in, icu_path, node_shared }))((process.config?.variables ?? {}) as Record<string, unknown>));
+  part('execArgv', () => process.execArgv);
+  part('nodeOptions', () => process.env.NODE_OPTIONS ?? null);
+  part('mallocEnv', () => Object.fromEntries(Object.entries(process.env).filter(([k]) => /^(MALLOC_|LD_PRELOAD|UV_THREADPOOL)/.test(k))));
+  part('report', () => {
+    const r = (process.report as any).getReport();
+    const h = r.header ?? {};
+    return {
+      glibc: h.glibcVersionRuntime ?? null,
+      osRelease: h.osRelease ?? null,
+      cpus: Array.isArray(h.cpus) ? h.cpus.length : null,
+      threads: h.threadId ?? null,
+      resourceUsage: r.resourceUsage ?? null,
+      heap: r.javascriptHeap ? { totalMemory: r.javascriptHeap.totalMemory, committed: r.javascriptHeap.totalCommittedMemory, used: r.javascriptHeap.usedMemory } : null,
+      libuvHandles: Array.isArray(r.libuv) ? r.libuv.length : null,
+      sharedObjects: r.sharedObjects ?? null,
+    };
+  });
+  return out;
+}
+
+/**
  * A full garbage collection, for the report's `afterGc`: what's still held, not garbage V8 hasn't collected yet.
  * Node runs without `--expose-gc`, so the flag is set now and `gc` taken from a fresh context.
  */
@@ -87,6 +120,7 @@ async function readMemory(homey: AppHomey, gc: boolean) {
       ({ code: mb(code), bytecode: mb(bytecode), externalSource: mb(source) }))(getHeapCodeStatistics()),
     apiCaches: await apiCaches(homey),
     trackers: trackers(homey.app),
+    runtime: runtime(),
   };
   if (gc) out.afterGc = collect() ? processMemory() : 'gc not available';
   // After the collection, so only what's still held counts. Where the heap came from (lib/heapSampling.ts).
