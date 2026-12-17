@@ -136,13 +136,14 @@ export default class CalendarService {
       this.entries.set(url, e);
     }
     e.usedAt = now;
-    if (e.feed && now < e.freshUntil) return Promise.resolve(e.feed);
+    // Its one-off events are in the zone the Homey had when it was read: after a change of zone it's read again.
+    if (e.feed && now < e.freshUntil && e.feed.tz === this.timeZone()) return Promise.resolve(e.feed);
     if (e.inflight) return e.inflight;
     if (!e.feed && e.error && now - e.failedAt < RETRY_FIRST_ERROR) return Promise.reject(e.error);
     const entry = e;
     const promise = this.fetchFeed(url).then(({ feed, bytes }) => {
       Object.assign(entry, { feed, bytes, fetchedAt: Date.now(), freshUntil: Date.now() + FEED_TTL, error: null });
-      this.debug(`Calendar: read ${feedLabel(url)}, ${feed.series.length} events, ${Math.round(bytes / 1024)} kB`);
+      this.debug(`Calendar: read ${feedLabel(url)}, ${feed.count} events, ${Math.round(bytes / 1024)} kB`);
       return feed;
     }, (err) => {
       const error = err instanceof FeedError ? err : new FeedError('fetch', err instanceof Error ? err.message : String(err));
@@ -175,7 +176,7 @@ export default class CalendarService {
     const body = await readCapped(res, MAX_FEED_BYTES);
     // Loaded here, so ical.js isn't in memory while no calendar is used.
     const { parseFeed } = await import('./calendarParse.js');
-    return { feed: parseFeed(body.text), bytes: body.bytes };
+    return { feed: parseFeed(body.text, this.timeZone()), bytes: body.bytes };
   }
 
   /**
@@ -280,7 +281,7 @@ export default class CalendarService {
     return {
       feeds: [...this.entries].map(([url, e]) => ({
         feed: feedLabel(url),
-        events: e.feed?.series.length ?? null,
+        events: e.feed?.count ?? null,
         kB: e.bytes ? Math.round(e.bytes / 1024) : null,
         readMinAgo: e.fetchedAt ? Math.round((now - e.fetchedAt) / MINUTE) : null,
         error: e.error ? `${e.error.reason}: ${e.error.message}` : null,

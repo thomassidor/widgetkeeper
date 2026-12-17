@@ -3,6 +3,7 @@ import { runInNewContext } from 'node:vm';
 import type Homey from 'homey';
 import DeviceTracker from './DeviceTracker.js';
 import { getAppApi } from './appApi.js';
+import { heapSample } from './heapSampling.js';
 
 type AppHomey = Homey.App['homey'];
 
@@ -88,5 +89,7 @@ async function readMemory(homey: AppHomey, gc: boolean) {
     trackers: trackers(homey.app),
   };
   if (gc) out.afterGc = collect() ? processMemory() : 'gc not available';
+  // After the collection, so only what's still held counts. Where the heap came from (lib/heapSampling.ts).
+  out.sampling = await heapSample();
   return out;
 }

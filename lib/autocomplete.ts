@@ -34,12 +34,21 @@ export function filterItems<T extends { name: string, description?: string }>(qu
 export function nameOrder(homey: Homey.App['homey']): (a: string, b: string) => number {
   let language: string | undefined;
   try { language = homey.i18n.getLanguage(); } catch { /* the default */ }
-  try {
-    return new Intl.Collator(language, { numeric: true }).compare;
-  } catch {
-    return new Intl.Collator(undefined, { numeric: true }).compare;
+  const key = language ?? '';
+  let compare = collators.get(key);
+  if (!compare) {
+    try {
+      compare = new Intl.Collator(language, { numeric: true }).compare;
+    } catch {
+      compare = new Intl.Collator(undefined, { numeric: true }).compare;
+    }
+    collators.set(key, compare);
   }
+  return compare;
 }
+
+/** One collator per language, kept: every list and many a `/state` sorts by name, and building one each time costs time and native memory. */
+const collators = new Map<string, (a: string, b: string) => number>();
 
 /** `nameOrder()` for items with a `name`. */
 export function byName(homey: Homey.App['homey']): (a: { name: string }, b: { name: string }) => number {

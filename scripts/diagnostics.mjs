@@ -9,6 +9,8 @@
 //   npm run diagnostics -- --energy-report day:2026-10-30   plus Homey Energy's own report for that day (or week:2026-W44,
 //                                           month:2026-10, year:2026) as it comes, and the reports it has (JSON)
 //   npm run diagnostics -- --gc             the memory again after a full garbage collection
+//   npm run diagnostics -- --memory         only the memory (the full report reads every device)
+//   npm run diagnostics -- --heap-sampling on|off   where the heap comes from (memory.sampling), from the app's next start
 //   npm run diagnostics -- --debug on|off   turns routine (debug) logging on or off first
 
 import { execFileSync } from 'node:child_process';
@@ -28,6 +30,8 @@ const { values: opts } = parseArgs({
     debug: { type: 'string' },
     heatmap: { type: 'string' },
     gc: { type: 'boolean' },
+    memory: { type: 'boolean' },
+    'heap-sampling': { type: 'string' },
     'energy-report': { type: 'string' },
   },
 });
@@ -56,7 +60,14 @@ if (opts.debug !== undefined) {
   homeyApi('PUT', `/api/manager/apps/app/${APP_ID}/setting/debugLog`, { value: opts.debug === 'on' });
 }
 
+if (opts['heap-sampling'] !== undefined) {
+  if (!['on', 'off'].includes(opts['heap-sampling'])) throw new Error('--heap-sampling takes on or off');
+  homeyApi('PUT', `/api/manager/apps/app/${APP_ID}/setting/heapSampling`, { value: opts['heap-sampling'] === 'on' });
+  console.log(`Heap sampling ${opts['heap-sampling']}: from the app's next start.`);
+}
+
 const params = new URLSearchParams();
+if (opts.memory) params.set('memory', '1');
 if (opts.device) params.set('device', opts.device);
 if (opts.heatmap) params.set('heatmap', opts.heatmap);
 if (opts.gc) params.set('gc', '1');

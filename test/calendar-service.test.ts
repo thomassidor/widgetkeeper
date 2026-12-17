@@ -92,7 +92,7 @@ END:VCALENDAR
 `;
 
 describe('calendar feeds', () => {
-  const feed = parseFeed(FEED);
+  const feed = parseFeed(FEED, TZ);
   const dec = (from: number, to: number) => eventsBetween(feed, cph(2026, 12, from), cph(2026, 12, to), TZ);
 
   it('reads the feed\'s own name', () => {
@@ -138,8 +138,8 @@ describe('calendar feeds', () => {
   });
 
   it('refuses what isn\'t a calendar', () => {
-    expect(() => parseFeed('<html>Sign in</html>')).toThrow(FeedError);
-    expect(() => parseFeed('BEGIN:VCARD\nVERSION:3.0\nEND:VCARD')).toThrow(/iCal/);
+    expect(() => parseFeed('<html>Sign in</html>', TZ)).toThrow(FeedError);
+    expect(() => parseFeed('BEGIN:VCARD\nVERSION:3.0\nEND:VCARD', TZ)).toThrow(/iCal/);
   });
 
   it('reads webcal:// as https and refuses other schemes', () => {
@@ -154,8 +154,25 @@ describe('calendar feeds', () => {
     expect(plainDescription('  ')).toBeNull();
   });
 
+  it('keeps a feed small: plain events for those that happen once, nothing of ical.js\' on them', () => {
+    const crlf = FEED.replace(/\r?\n/g, '\r\n');
+    const small = parseFeed(crlf, TZ);
+    expect(small.count).toBe(feed.count);
+    expect(small.tz).toBe(TZ);
+    expect(eventsBetween(small, cph(2026, 12, 1), cph(2027, 1, 1), TZ)).toEqual(eventsBetween(feed, cph(2026, 12, 1), cph(2027, 1, 1), TZ));
+    for (const e of small.once) expect(Object.getPrototypeOf(e)).toBe(Object.prototype);
+    expect(Object.keys(small).sort()).toEqual(['count', 'name', 'once', 'repeating', 'tz']);
+  });
+
+  it('leaves out an event ical.js can\'t read, and keeps the rest', () => {
+    const text = 'BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:bad\nDTSTART:not a time\nSUMMARY:Broken\nEND:VEVENT\n'
+      + 'BEGIN:VEVENT\nUID:ok\nDTSTART:20261205T100000Z\nDTEND:20261205T110000Z\nSUMMARY:Fine\nEND:VEVENT\nEND:VCALENDAR';
+    const list = eventsBetween(parseFeed(text, TZ), cph(2026, 12, 1), cph(2027, 1, 1), TZ);
+    expect(list.map(e => e.title)).toEqual(['Fine']);
+  });
+
   it('stops a series without an end at the range', () => {
-    const daily = parseFeed(`BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:d\nDTSTART:20000101T080000Z\nDTEND:20000101T081500Z\nRRULE:FREQ=DAILY\nSUMMARY:Pills\nEND:VEVENT\nEND:VCALENDAR`);
+    const daily = parseFeed(`BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:d\nDTSTART:20000101T080000Z\nDTEND:20000101T081500Z\nRRULE:FREQ=DAILY\nSUMMARY:Pills\nEND:VEVENT\nEND:VCALENDAR`, TZ);
     const list = eventsBetween(daily, cph(2026, 12, 1), cph(2026, 12, 8), TZ);
     expect(list).toHaveLength(7);
   });

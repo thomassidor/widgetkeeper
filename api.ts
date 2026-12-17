@@ -68,7 +68,8 @@ const api = {
    */
   async getDiagnostics({ homey, query }: { homey: Homey, query: Record<string, string> }) {
     const app = homey.app as WidgetkeeperApp;
-    const report: Record<string, unknown> = await app.diagnostics.report(query.device || undefined, { gc: query.gc === '1' });
+    const report: Record<string, unknown> = await app.diagnostics.report(query.device || undefined, { gc: query.gc === '1', memoryOnly: query.memory === '1' });
+    if (query.memory === '1') return report;
     if (query.heatmap) {
       const [deviceId, capabilityId, days] = query.heatmap.split(':');
       try {

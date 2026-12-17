@@ -8,9 +8,9 @@ import type ICAL from 'ical.js';
  * ical.js, and a floating time (or an unknown zone without a definition) is in the Homey's zone.
  */
 
-const DAY = 864e5;
+export const DAY = 864e5;
 /** At most this many occurrences of one repeating event are stepped through (a daily one since 1970 is ~20 000). */
-const MAX_STEPS = 25000;
+export const MAX_STEPS = 25000;
 /** At most this many events in one answer. */
 export const MAX_EVENTS = 1500;
 const MAX_DESCRIPTION = 1500;
@@ -33,8 +33,18 @@ export type CalendarEvent = {
   endDate?: string,
 };
 
-/** A feed read: its own name (`X-WR-CALNAME`) and its events, each a series with its moved or changed occurrences. */
-export type ParsedFeed = { name: string | null, series: ICAL.Event[] };
+/**
+ * A feed read (`parseFeed()` in `calendarParse.ts`, which says why it's this small): its own name (`X-WR-CALNAME`),
+ * how many events it has, those that happen once as the widget gets them (in the zone `tz`, the Homey's when it was
+ * read), and the repeating ones' occurrences in a range.
+ */
+export type ParsedFeed = {
+  name: string | null,
+  count: number,
+  tz: string,
+  once: CalendarEvent[],
+  repeating(from: number, to: number, homeyTz: string): CalendarEvent[],
+};
 
 /** Why a feed can't be shown: no address, not http(s), the server's answer, or not a calendar. */
 export class FeedError extends Error {
@@ -63,11 +73,30 @@ function knownZone(tz: string): boolean {
   return zoneOk.get(tz)!;
 }
 
+/**
+ * One formatter per zone, kept: every time of every occurrence goes through one, and building it anew each time was
+ * 6.6 of the 7.5 s a month of a 710-event feed took (and native memory per formatter, as CLAUDE.md's *Memory* found for
+ * numbers; measured 2026-12-16). A feed names a handful of zones.
+ */
+const partsFormats = new Map<string, Intl.DateTimeFormat>();
+const dateFormats = new Map<string, Intl.DateTimeFormat>();
+function zoneFormat(cache: Map<string, Intl.DateTimeFormat>, tz: string, make: () => Intl.DateTimeFormat): Intl.DateTimeFormat {
+  let f = cache.get(tz);
+  if (!f) {
+    f = make();
+    if (cache.size >= 50) cache.clear(); // a feed can't fill the memory with made-up zones
+    cache.set(tz, f);
+  }
+  return f;
+}
+
 /** The offset of `tz` from UTC at the instant `t`, in ms. */
 function zoneOffset(t: number, tz: string): number {
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
+  const format = zoneFormat(partsFormats, tz, () => new Intl.DateTimeFormat('en-GB', {
     timeZone: tz, year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23',
-  }).formatToParts(t).map(x => [x.type, Number(x.value)]));
+  }));
+  const p: Record<string, number> = {};
+  for (const x of format.formatToParts(t)) p[x.type] = Number(x.value);
   return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(t / 1000) * 1000;
 }
 
@@ -81,7 +110,7 @@ export function wallToEpoch(y: number, m: number, d: number, h: number, mi: numb
 
 /** `YYYY-MM-DD` of an instant in `tz`. */
 export function localDate(t: number, tz: string): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(t);
+  return zoneFormat(dateFormats, tz, () => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' })).format(t);
 }
 
 /** Midnight at the start of `YYYY-MM-DD` in `tz`. */
@@ -131,7 +160,7 @@ export function plainDescription(v: unknown): string | null {
 }
 
 /** One occurrence as the widget gets it, or null when it's cancelled. */
-function occurrence(item: ICAL.Event, start: ICAL.Time, end: ICAL.Time | null, homeyTz: string): CalendarEvent | null {
+export function occurrence(item: ICAL.Event, start: ICAL.Time, end: ICAL.Time | null, homeyTz: string): CalendarEvent | null {
   const status = item.component.getFirstPropertyValue('status');
   if (typeof status === 'string' && status.toUpperCase() === 'CANCELLED') return null;
   const base = {
@@ -152,30 +181,11 @@ function occurrence(item: ICAL.Event, start: ICAL.Time, end: ICAL.Time | null, h
 }
 
 /** Whether an occurrence is shown in `[from, to)`: it overlaps it, or it's an instant inside it. */
-const overlaps = (e: CalendarEvent, from: number, to: number) => (e.end > e.start ? e.start < to && e.end > from : e.start >= from && e.start < to);
+export const overlaps = (e: CalendarEvent, from: number, to: number) => (e.end > e.start ? e.start < to && e.end > from : e.start >= from && e.start < to);
 
 /** Every occurrence of the feed's events overlapping `[from, to)` (ms), by start, cancelled ones left out. */
 export function eventsBetween(feed: ParsedFeed, from: number, to: number, homeyTz: string, max = MAX_EVENTS): CalendarEvent[] {
-  const out: CalendarEvent[] = [];
-  for (const ev of feed.series) {
-    try {
-      if (!ev.isRecurring()) {
-        const o = occurrence(ev, ev.startDate, ev.endDate, homeyTz);
-        if (o && overlaps(o, from, to)) out.push(o);
-        continue;
-      }
-      // A day's slack on each side: an all-day event's dates are compared by the Homey's midnights.
-      const it = ev.iterator();
-      let next: ICAL.Time | null;
-      for (let steps = 0; (next = it.next()) && steps < MAX_STEPS; steps++) {
-        const d = ev.getOccurrenceDetails(next);
-        const o = occurrence(d.item, d.startDate, d.endDate, homeyTz);
-        // A moved occurrence may start after a later one: the loop stops on the series' own time.
-        if (instant(next, homeyTz) >= to + DAY && (!o || o.start >= to)) break;
-        if (o && overlaps(o, from, to)) out.push(o);
-      }
-    } catch { /* a series ical.js can't step through is left out */ }
-  }
+  const out = feed.once.filter(e => overlaps(e, from, to)).concat(feed.repeating(from, to, homeyTz));
   out.sort((a, b) => a.start - b.start || Number(b.allDay) - Number(a.allDay) || a.end - b.end || a.title.localeCompare(b.title));
   return out.slice(0, max);
 }

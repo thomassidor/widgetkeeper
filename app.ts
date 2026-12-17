@@ -1,4 +1,5 @@
 import Homey from 'homey';
+import { HEAP_SAMPLING_SETTING, startHeapSampling } from './lib/heapSampling.js';
 import Diagnostics, { DEBUG_LOG_SETTING } from './lib/Diagnostics.js';
 import { getAppApi } from './lib/appApi.js';
 import { finishList } from './lib/autocomplete.js';
@@ -124,6 +125,8 @@ export default class WidgetkeeperApp extends Homey.App {
   apiKey!: PersonalApiKey;
 
   async onInit() {
+    // First, so the profile has everything the app allocates (Diagnostics' `memory.sampling`).
+    if (this.homey.settings.get(HEAP_SAMPLING_SETTING) === true) startHeapSampling();
     this.diagnostics = new Diagnostics(this.homey);
     const log = this.log.bind(this);
     // Read before any service writes a setting or the secrets file, so a fresh install isn't taken for an update.

@@ -42,9 +42,11 @@ export default class Diagnostics {
    * App status and log; with `device` (id or part of a name), that device's full capability details; with `gc`, the
    * memory again after a full garbage collection.
    */
-  async report(device: string | undefined, { gc = false } = {}) {
+  async report(device: string | undefined, { gc = false, memoryOnly = false } = {}): Promise<Record<string, any>> {
     // First, before the report's own reads add to it.
     const memory = await memoryReport(this.homey, { gc });
+    // Only that (`npm run diagnostics -- --memory`): the full report reads every device, which itself takes memory.
+    if (memoryOnly) return { app: this.homey.manifest.id, version: this.homey.manifest.version, uptimeMinutes: Math.round((Date.now() - this.startedAt) / 60e3), memory };
     const out: Record<string, unknown> = {
       app: this.homey.manifest.id,
       version: this.homey.manifest.version,
