@@ -10,7 +10,7 @@ Turn on *Show options* for the device's lists below the buttons, such as a vacuu
 
 To leave buttons or options out, turn on *Choose buttons*, save the widget and leave the dashboard's edit mode: every button and option shows with a tick, and a tap hides it (or shows it again). Turn the setting off when done; the choice is kept for that widget on every screen.
 
-**Settings:** [rename tiles](../../README.md#tile-names) (the device and each button), choose buttons, show options, show alarms, buttons per row (3, 4 or 5), colour, [colour style](../../README.md#colour-style).
+**Settings:** [rename tiles](../../README.md#tile-names) (the device and each button), choose buttons, show options, show alarms, layout (Standard, or Compact: the name and state on one line, the buttons as icons), buttons per row (3, 4 or 5), colour, [colour style](../../README.md#colour-style).
 
 ## Looks
 

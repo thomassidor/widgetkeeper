@@ -2,6 +2,49 @@
 
 All notable changes to Widgetkeeper. The version numbers match the Homey app version.
 
+## 1.6.0
+
+### New widget: Device Panel
+- **Every button of one device in a card,** as on its page in the Homey app: a robot vacuum's *Clean all rooms*, *Pause* and *Dock*, a TV's power, mute and volume, with the device's own quick action first. A tap presses a button and it lights up for a moment; an on/off button stays lit while the device is on.
+- Under the name, the device's state (*Docked*, *Charging*) and its battery. **Show options** adds the device's lists, such as a vacuum's cleaning mode or suction power, and the alarms that are on (*Water tank empty*) show along the bottom.
+- **Choose buttons:** turn it on and tap the buttons and options to leave out. The choice is kept for that widget on every screen.
+- **Layout:** Standard, or Compact with the name and state on one line and the buttons as icons. 3, 4 or 5 buttons per row, colour, colour style and Rename tiles. [How it works](docs/widgets/devicepanel.md).
+
+### New widget: Calendar
+- **Up to five iCal calendars in one widget,** each in its own colour: a Google or iCloud calendar's secret address, Outlook's published calendar, the school's or the bin collection's `webcal://` link. The app reads them every 15 minutes, so the addresses stay on your Homey.
+- **Five views:** Month (a dot per calendar on each day; tap a day for its events), Week, List (the coming days, with day headings or the date beside), Up next (what's on now with the time left, then two more) and Month with titles, a wall calendar for a wide web dashboard.
+- Tap an event for its time, place and description, whose meeting links open in the Homey app's browser. Repeating, moved and cancelled events and other time zones follow the calendar. Hide past events, show location, week start and week numbers.
+- **Flow cards:** *A Calendar event starts* (at its start or up to a day before), *A Calendar event ends* and *A Calendar event is on now*, each by calendar and words in the title, such as `bins`. [How it works](docs/widgets/calendar.md).
+
+### New widget: Moods
+- **Your rooms' Homey Moods as buttons,** as the favourite Moods on Homey's own dashboards: a card per room, or a compact row per room whose Moods scroll sideways. One tap starts a Mood. Pick up to four rooms, or none for every room with Moods. Starting a Mood needs an [API key](README.md#api-key) with **Set Moods**. [How it works](docs/widgets/moods.md).
+
+### Widget Builder
+- **JSON feeds:** values from any JSON address, such as a weather station, departures or your own server, read by your Homey and shared by every widget. Pick a value from the feed's tree, show a list from it in a **List**, or repeat a ready-made of your own per item with a **Repeater**. Headers such as an API key are kept as secrets, and Flow cards read a feed again and start when one changes. [How it works](docs/widgets/custom.md#show-values-from-a-json-feed).
+- **How a context comes in:** Fade, Slide up, Zoom, Ripple or At once, then a highlight if you like (Pulse, Ripple or Flash) in one of the palette's colours, or *Keep glowing* for as long as it shows. *Play* in the Overview and over a context's canvas shows it.
+- **Fixed:** a tall design ran under a context aware card's names in the Overview, and a second *Play* did nothing.
+
+### Weather Forecast
+- **Show the current weather:** the current hour's icon and temperature big on the left, with today's high and low, and the coming hours beside it.
+
+### Lights by Room
+- **The room's colours:** a row of colours and a row of whites that colour every light in the room at once (*Show the room's colours*, on).
+- **Also on closed rooms:** the Moods, and the room's colours, can show under every room, a tap away without opening it.
+- A tap a little above a room's bar now dims the room instead of opening it, and a light's bar fills its whole row.
+- **Fixed:** with the Warm palette, one light could ring three colours at once, here and in Light Controls; only the nearest is ringed now.
+
+### Device Values
+- **Widen the last tile** works at 3 per row too, and a long second value is cut short instead of running off the tile.
+
+### Web dashboards
+- **Kiosk mode by tapping:** tap an empty spot five times quickly to go into kiosk mode, and again to leave it. `?softkiosk=1` starts in kiosk mode; `?kiosk=1` still can't be left.
+- **Fixed:** a key made as the screen steps said signed in to *Homey didn't accept this key*: Homey wants **Control Apps** too, besides Devices. The steps say so, and a key without it is refused with that reason.
+- **Fixed:** *Add widget* with Cameras opened a device picker at once; Camera 1 to 6 are picked as on Homey.
+- A page in full screen reloads its widgets after an app update, as it can't reload itself without leaving full screen.
+
+### Memory
+- **Fixed:** Homey could stop the app (*Memory Warning Limit Reached*) while a Device Values setting was being typed in, and when web dashboards with cameras were left open. The app uses less memory throughout, a large calendar much less, and camera pictures sent through the app are limited, with each camera tried directly again every 5 minutes.
+
 ## 1.5.3
 
 ### Weather Forecast

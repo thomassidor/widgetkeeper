@@ -37,7 +37,7 @@ Hi all,
 
 > :white_check_mark: **Live version (1.4.3):** https://homey.app/a/com.thomassidor.widgetkeeper/
 >
-> :test_tube: **Test version (1.5.3):** https://homey.app/a/com.thomassidor.widgetkeeper/test/
+> :test_tube: **Test version (1.6.0):** https://homey.app/a/com.thomassidor.widgetkeeper/test/
 
 ## The widgets
 
@@ -49,7 +49,7 @@ Tap a widget for what it does and its settings. Every widget follows Homey's lig
 
 ### :test_tube: Test version only
 
-[![Adaptive Shortcuts|120x105](https://raw.githubusercontent.com/thomassidor/widgetkeeper/main/docs/previews/adaptive-dark.png)](https://github.com/thomassidor/widgetkeeper/blob/main/docs/widgets/adaptive.md)
+[![Adaptive Shortcuts|120x105](https://raw.githubusercontent.com/thomassidor/widgetkeeper/main/docs/previews/adaptive-dark.png)](https://github.com/thomassidor/widgetkeeper/blob/main/docs/widgets/adaptive.md) [![Calendar|120x105](https://raw.githubusercontent.com/thomassidor/widgetkeeper/main/docs/previews/calendar-dark.png)](https://github.com/thomassidor/widgetkeeper/blob/main/docs/widgets/calendar.md) [![Device Panel|120x105](https://raw.githubusercontent.com/thomassidor/widgetkeeper/main/docs/previews/devicepanel-dark.png)](https://github.com/thomassidor/widgetkeeper/blob/main/docs/widgets/devicepanel.md) [![Moods|120x105](https://raw.githubusercontent.com/thomassidor/widgetkeeper/main/docs/previews/moods-dark.png)](https://github.com/thomassidor/widgetkeeper/blob/main/docs/widgets/moods.md)
 
 ## :hammer_and_wrench: Widget Builder
 
@@ -62,6 +62,7 @@ Make a widget that shows exactly what you want, and put it on your Homey dashboa
 * **Let your Flows fill it in:** a message, a number, a colour or an icon, set from a Flow card.
 * **One design for many devices:** pick the device where you place the widget. Change a design once, and every dashboard that has it follows.
 * **Context aware widgets (test version):** one widget that changes with what's going on, such as the TV's remote while the TV is on.
+* **JSON feeds (test version):** values and lists from any JSON address, such as a weather station or the next departures.
 
 How it works: https://github.com/thomassidor/widgetkeeper/blob/main/docs/widgets/custom.md
 
