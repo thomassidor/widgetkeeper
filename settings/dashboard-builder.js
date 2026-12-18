@@ -1053,10 +1053,8 @@
       if (m.conds.length > 1) line.append(matchPick(m));
       m.conds.forEach((c, k) => { const chip = condChip(m, c, k); b.whenChips.push(chip); line.append(chip); });
       if (!m.conds.length) line.append(el('span', 'wd-muted', t('builderNoConds')));
-      const shows = el('span', 'wdb-cxwhen-stay');
-      shows.append(el('span', 'wd-muted', t('builderShows')), showsPick(m));
-      const stays = el('span', 'wdb-cxwhen-stay');
-      stays.append(el('span', 'wd-muted', t('builderStays')), stayPick(m), el('span', 'wd-muted', t('builderStaysHint')));
+      const shows = labelled(t('builderShows'), showsPick(m));
+      const stays = labelled(t('builderStays'), stayPick(m), el('span', 'wd-muted', t('builderStaysHint')));
       line.append(addCond(m), shows, ...(m.showFor ? [] : [stays]), motionLine(m, m.id), ...trying(), contextTools(m, at, false));
       const open = m.conds.findIndex((c, k) => b.openCond === `${m.id}:${k}`);
       if (open >= 0) box.append(condEditor(m, m.conds[open], open));
@@ -1064,10 +1062,16 @@
       if (issue === 'trigger' || issue === 'empty') box.append(el('p', 'wd-hint wdb-cx-issue', t(issue === 'trigger' ? 'builderContextNoTrigger' : 'builderContextEmpty')));
     }
 
+    /** A setting's word and its controls on one line, kept together where the line wraps. */
+    function labelled(text, ...controls) {
+      const box = el('span', 'wdb-cxwhen-stay');
+      box.append(el('span', 'wd-muted', text), ...controls);
+      return box;
+    }
     /** How the canvas comes on, in the trigger line over it (as the Overview's row has it). */
     function motionLine(m, id) {
       const box = el('span', 'wdb-cxwhen-stay wdb-cxwhen-motion');
-      box.append(...motionPicks(m, id, true));
+      box.append(...motionPicks(m, id));
       return box;
     }
     /** A trigger's controls, the same in the Overview's card and over the canvas. */
@@ -1089,7 +1093,7 @@
      * How a canvas comes on and what it does to be seen (`m` a context, or the design for Default), each change played
      * on the Overview's preview, with Play to see it again.
      */
-    function motionPicks(m, id, inline = false) {
+    function motionPicks(m, id) {
       const words = {
         fade: 'builderEnterFade', slide: 'builderEnterSlide', zoom: 'builderEnterZoom', ripple: 'builderMotionRipple', none: 'builderEnterNone',
       };
@@ -1109,8 +1113,7 @@
       const colour = m.highlight ? selectOf(window.WidgetkeeperKit.COLORS.map(c => [c, colourName(c)]), m.highlightColor || 'blue', v => set('highlightColor', v, 'blue')) : null;
       if (colour) colour.setAttribute('aria-label', `${t('builderHighlight')}: ${t('builderColour')}`);
       const play = button('wd-btn small wdb-cx-play', t('builderPlay'), () => playCanvas(id));
-      const label = (text, ...controls) => (inline ? [el('span', 'wd-muted', text), ...controls] : [el('span', 'wdb-label', text), ...controls]);
-      return [...label(t('builderEnter'), enter), ...label(t('builderHighlight'), light), ...(colour ? [colour] : []), play];
+      return [labelled(t('builderEnter'), enter), labelled(t('builderHighlight'), light, ...(colour ? [colour] : [])), play];
     }
     /**
      * Plays a canvas's way in, each time it's asked (the user, 2026-12-11: a second Play did nothing): in the Overview on
@@ -1327,9 +1330,8 @@
       const issue = contextIssue(m);
       if (issue === 'trigger' || issue === 'empty') r.card.append(el('p', 'wd-hint wdb-cx-issue', t(issue === 'trigger' ? 'builderContextNoTrigger' : 'builderContextEmpty')));
       setShotOpen(r, m.id);
-      // As long as its trigger holds and its stay after, or for a set time.
-      r.stay.append(el('span', 'wdb-label', t('builderShows')), showsPick(m),
-        ...(m.showFor ? [el('span', 'wd-hint', t('builderShowsHint'))] : [el('span', 'wdb-label', t('builderStays')), stayPick(m), el('span', 'wd-hint', t('builderStaysHint'))]),
+      // Along the card's foot: as long as its trigger holds and its stay after, or for a set time; then how it comes on.
+      r.stay.append(labelled(t('builderShows'), showsPick(m)), ...(m.showFor ? [] : [labelled(t('builderThenStays'), stayPick(m))]),
         ...motionPicks(m, m.id));
     }
 

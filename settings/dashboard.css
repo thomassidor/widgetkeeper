@@ -1628,11 +1628,15 @@ label.wdb-input-opt { cursor: pointer; }
 /* When several are met: three choices, a line of their own across the card. */
 .wdb-cx-opts .wdb-row:first-child .wd-seg { flex: 1 1 100%; }
 .wdb-cx-opts .wdb-row:first-child .wd-seg-option { flex: 1 1 auto; padding-inline: 8px; }
-.wdb-cx-rows { display: flex; flex-direction: column; gap: 14px; max-width: 980px; }
-.wdb-cx-row { display: grid; grid-template-columns: 26px minmax(220px, 340px) 40px minmax(160px, 260px) 136px; align-items: center; gap: 10px; }
+.wdb-cx-rows { display: flex; flex-direction: column; gap: 14px; max-width: 860px; }
+/* A context is one card, its timing and looks along the foot: in a column beside it they ran into the next one's (the user, 2026-12-18). */
+.wdb-cx-row {
+  display: grid; grid-template-columns: 26px minmax(220px, 1fr) 40px minmax(160px, 300px); align-items: center; gap: 12px 10px;
+  padding: 12px 14px; border: 1px solid var(--wd-line); border-radius: 16px; background: var(--wd-tile);
+}
+.wdb-cx-row.other { border-style: dashed; background: transparent; }
 .wdb-cx-n { width: 24px; height: 24px; border-radius: 50%; background: var(--wd-raised); color: var(--wd-muted); display: grid; place-items: center; font-size: 12px; font-weight: 700; }
-.wdb-cx-card { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 10px 12px; border-radius: 12px; background: var(--wd-tile); border: 1px solid var(--wd-line); min-width: 0; }
-.wdb-cx-row.other .wdb-cx-card { border-style: dashed; background: transparent; }
+.wdb-cx-card { display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-width: 0; }
 /* The tools go under the name where the card is narrow (at 1024 px the name had no room left at all). */
 .wdb-cx-cardhead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
 /* A field's line always: without one the name read as a heading, and a touch screen has no hover to say otherwise. */
@@ -1686,13 +1690,14 @@ html.homey-dark-mode .wdb-cx-issue { color: var(--homey-color-orange, #FF8400); 
   .wdb-cx-open { opacity: 0; transition: opacity .15s; }
   .wdb-cx-shot:hover .wdb-cx-open, .wdb-cx-open:focus-visible { opacity: 1; }
 }
-.wdb-cx-stay { display: grid; gap: 4px; align-content: center; }
-.wdb-cx-stay .wd-input { min-height: 32px; padding: 5px 8px; font-size: 14px; }
-/* How the canvas comes on (1.6.0): under the stay, a little apart; Play replays it on the preview. */
-.wdb-cx-stay .wd-hint + .wdb-label { margin-top: 6px; }
-.wdb-cx-play { justify-self: start; margin-top: 2px; }
-.wdb-cx-add { align-self: flex-start; margin-left: 36px; }
-.wdb-cx-intro { margin: -6px 0 0 36px; max-width: 560px; }
+.wdb-cx-stay { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding-top: 10px; border-top: 1px solid var(--wd-line); font-size: 13px; line-height: 18px; }
+/* A phone: a setting a line, their controls lined up. */
+@media (max-width: 520px) {
+  .wdb-cx-stay > .wdb-cxwhen-stay { flex: 1 1 100%; }
+  .wdb-cx-stay > .wdb-cxwhen-stay > .wd-muted { flex: 0 0 100px; white-space: normal; }
+}
+.wdb-cx-add { align-self: flex-start; }
+.wdb-cx-intro { margin: -6px 0 0 12px; max-width: 560px; }
 .wdb-cx-try { margin-top: 18px; }
 .wdb-cx-try:empty { display: none; }
 .wdb-try-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; margin-bottom: 4px; }
@@ -1863,17 +1868,12 @@ html:not(.homey-dark-mode) .wdb-src.gone { color: #A85700; }
 @media (min-width: 961px) {
   .wd > .wdb.wdb-cx > .wdb-cx-main, .wd > .wdb.wdb-cx > .wdb-cx-side { overflow: auto; }
 }
-/* A tablet on its side: the stay under the canvas, so the cards keep their width beside the preview. */
-@media (min-width: 961px) and (max-width: 1100px) {
-  .wdb-cx-row { grid-template-columns: 26px minmax(220px, 1fr) 40px minmax(160px, 1fr); }
-  .wdb-cx-stay { grid-column: 4; }
-}
 @media (max-width: 960px) {
   .wdb.wdb-cx { grid-template-columns: minmax(0, 1fr); }
   .wdb-cx-side { width: auto; border-left: 0; border-top: 1px solid var(--wd-line); order: -1; }
   .wdb-cx-row { grid-template-columns: 26px minmax(0, 1fr); }
   .wdb-cx-arrow { display: none; }
-  .wdb-cx-shot, .wdb-cx-stay { grid-column: 2; }
+  .wdb-cx-shot { grid-column: 2; }
 }
 
 /*
