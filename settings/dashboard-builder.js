@@ -727,6 +727,8 @@
 
     /** How long a context may stay, in seconds (lib/customDesigns.ts' `CONTEXT_STAYS`, `MAX_CONTEXTS`, `MAX_CONDS`; a test checks). */
     const CONTEXT_STAYS = [0, 30, 60, 120, 300, 900];
+    /** How long one may show from when its trigger starts (`showFor`), in seconds (lib/customDesigns.ts' own, the same test). */
+    const CONTEXT_SHOWS = [5, 10, 30, 60, 120, 300];
     /** How a canvas comes on (1.6.0; lib/customDesigns.ts' own, a test checks): the first of each is the default, not stored. */
     const CONTEXT_ENTERS = ['fade', 'slide', 'zoom', 'ripple', 'none'];
     const CONTEXT_HIGHLIGHTS = ['none', 'pulse', 'ripple', 'flash', 'glow'];
@@ -1051,9 +1053,11 @@
       if (m.conds.length > 1) line.append(matchPick(m));
       m.conds.forEach((c, k) => { const chip = condChip(m, c, k); b.whenChips.push(chip); line.append(chip); });
       if (!m.conds.length) line.append(el('span', 'wd-muted', t('builderNoConds')));
+      const shows = el('span', 'wdb-cxwhen-stay');
+      shows.append(el('span', 'wd-muted', t('builderShows')), showsPick(m));
       const stays = el('span', 'wdb-cxwhen-stay');
       stays.append(el('span', 'wd-muted', t('builderStays')), stayPick(m), el('span', 'wd-muted', t('builderStaysHint')));
-      line.append(addCond(m), stays, motionLine(m, m.id), ...trying(), contextTools(m, at, false));
+      line.append(addCond(m), shows, ...(m.showFor ? [] : [stays]), motionLine(m, m.id), ...trying(), contextTools(m, at, false));
       const open = m.conds.findIndex((c, k) => b.openCond === `${m.id}:${k}`);
       if (open >= 0) box.append(condEditor(m, m.conds[open], open));
       const issue = contextIssue(m);
@@ -1068,6 +1072,14 @@
     }
     /** A trigger's controls, the same in the Overview's card and over the canvas. */
     const matchPick = m => segs([['any', t('builderMatchAny')], ['all', t('builderMatchAll')]], m.match, v => change(() => { m.match = v; }, { preview: false }));
+    /** While its trigger holds, or for a set time from when it starts (its stay is then left out, but kept). */
+    const showsPick = (m) => {
+      const times = m.showFor && !CONTEXT_SHOWS.includes(m.showFor) ? [...CONTEXT_SHOWS, m.showFor] : CONTEXT_SHOWS;
+      const pick = selectOf([['0', t('builderShowsHolds')], ...times.map(s => [String(s), t('builderShowsFor', { time: stayName(s) })])], String(m.showFor || 0),
+        v => change(() => { if (Number(v)) m.showFor = Number(v); else delete m.showFor; }, { preview: false }));
+      pick.setAttribute('aria-label', t('builderShows'));
+      return pick;
+    };
     const stayPick = (m) => {
       const pick = selectOf(CONTEXT_STAYS.map(s => [String(s), s ? stayName(s) : t('builderStayNone')]), String(m.stay), v => change(() => { m.stay = Number(v); }, { preview: false }));
       pick.setAttribute('aria-label', t('builderStays'));
@@ -1315,8 +1327,10 @@
       const issue = contextIssue(m);
       if (issue === 'trigger' || issue === 'empty') r.card.append(el('p', 'wd-hint wdb-cx-issue', t(issue === 'trigger' ? 'builderContextNoTrigger' : 'builderContextEmpty')));
       setShotOpen(r, m.id);
-      // How long it stays after its trigger stops.
-      r.stay.append(el('span', 'wdb-label', t('builderStays')), stayPick(m), el('span', 'wd-hint', t('builderStaysHint')), ...motionPicks(m, m.id));
+      // As long as its trigger holds and its stay after, or for a set time.
+      r.stay.append(el('span', 'wdb-label', t('builderShows')), showsPick(m),
+        ...(m.showFor ? [el('span', 'wd-hint', t('builderShowsHint'))] : [el('span', 'wdb-label', t('builderStays')), stayPick(m), el('span', 'wd-hint', t('builderStaysHint'))]),
+        ...motionPicks(m, m.id));
     }
 
     /** One condition opened: what it reads (any source but the time) and its test, and Remove. */
@@ -1510,7 +1524,7 @@
         const staying = !!(at >= 0 && m && m.left > 0);
         let text = '';
         let cls = '';
-        if (at >= 0) { text = staying ? t('builderStaysLeft', { time: clockLeft(m.left) }) : t(!at ? 'builderShowing' : b.design.several === 'side' ? 'builderBeside' : 'builderStacked'); cls = staying ? 'stay' : 'on'; }
+        if (at >= 0) { text = staying ? t('builderStaysLeft', { time: clockLeft(m.left) }) : t(!at ? 'builderShowing' : b.design.several === 'side' ? 'builderBeside' : 'builderStacked'); cls = staying && !m.timed ? 'stay' : 'on'; }
         else if (m && m.on) { text = t('builderMatches'); cls = 'also'; }
         // The bar is narrow: Now, or the time left.
         if (r.pick) text = staying ? clockLeft(m.left) : at >= 0 ? t('builderNow') : '';
@@ -1521,7 +1535,7 @@
         r.tag.hidden = !text;
         r.tag.className = `wdb-cx-tag ${cls}`;
         r.node.classList.toggle('shown', at >= 0);
-        r.node.classList.toggle('staying', staying);
+        r.node.classList.toggle('staying', staying && !m.timed);
         (r.chips || []).forEach((chip, k) => chip.classList.toggle('holds', !!(m && m.conds && m.conds[k])));
       }
       // Try it's switches follow what's met.
@@ -1534,10 +1548,12 @@
       const name = id => { const m = contexts.find(x => x.id === id); return m ? m.name : ''; };
       const shown = now.shown.filter(Boolean);
       if (!contexts.length) return t('builderWhyNone');
-      if (!shown.length) return t('builderWhyDefault');
+      // Its trigger still holds, but its set time is up.
+      const over = now.list.find(x => x.timed && x.holds && !x.on);
+      if (!shown.length) return over ? t('builderWhyTimeUp', { name: over.name }) : t('builderWhyDefault');
       const first = now.list.find(x => x.id === shown[0]);
       const lead = shown.length > 1 ? t(b.design.several === 'side' ? 'builderWhyBeside' : 'builderWhyStacked', { first: name(shown[0]), second: name(shown[1]) }) : t('builderWhyShowing', { name: name(shown[0]) });
-      return first && first.left > 0 ? `${lead} ${t('builderWhyStays', { time: clockLeft(first.left) })}` : lead;
+      return first && first.left > 0 ? `${lead} ${t(first.timed ? 'builderWhyTimed' : 'builderWhyStays', { time: clockLeft(first.left) })}` : lead;
     }
 
     /** Whether the preview shows anything but the real values: a value tried, or a context switched by hand. */

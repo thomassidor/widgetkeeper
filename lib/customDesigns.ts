@@ -36,6 +36,8 @@ export const MAX_CONDS = 6;
 /** How long a context stays after its trigger stops, in seconds (the builder offers `CONTEXT_STAYS`). */
 export const MAX_STAY = 3600;
 export const CONTEXT_STAYS = [0, 30, 60, 120, 300, 900] as const;
+/** How long a context may show from when its trigger starts (`showFor`, at most `MAX_STAY`), in seconds: the builder's choices. */
+export const CONTEXT_SHOWS = [5, 10, 30, 60, 120, 300] as const;
 /**
  * How a canvas comes on when the widget changes to it (1.6.0, the user's ask, 2026-12-11: both to make the change smooth
  * and to point it out), per context and for Default: `enter` how it appears (`fade` when missing), `highlight` what it
@@ -499,12 +501,14 @@ export const embedOf = (s: Shows | undefined): Embed | undefined => (s && 'widge
 export type Cond = { of: Source, op: RuleOp, value: string, to?: string };
 /**
  * A Context: a canvas of its own (`parts`, on the top grid as the design's) shown while its trigger holds (`any` or
- * `all` of `conds`) and `stay` seconds after. Design-wide: `several: 'stack'` shows the two highest that hold above
+ * `all` of `conds`) and `stay` seconds after; with `showFor` (1.6.0, a forum user's ask: like a notification) instead for
+ * that many seconds from when its trigger starts, whether it still holds or not, and again once it has stopped and
+ * started. Design-wide: `several: 'stack'` shows the two highest that hold above
  * each other, `'side'` beside each other at half the width (else only the highest), `height: 'fit'` lets the widget's height follow what shows, down to nothing for
  * an empty Default (else it keeps the tallest canvas's, so the dashboard doesn't move).
  */
 export type Context = {
-  id: string, name: string, match: 'any' | 'all', conds: Cond[], stay: number, parts: Part[], show?: Shows,
+  id: string, name: string, match: 'any' | 'all', conds: Cond[], stay: number, showFor?: number, parts: Part[], show?: Shows,
   enter?: ContextEnter, highlight?: ContextHighlight, highlightColor?: TileColor,
 };
 
@@ -838,6 +842,7 @@ export function readDesign(v: unknown, fallbackId = newId()): Design | null {
         match: m.match === 'all' ? 'all' : 'any',
         conds: condsOf(m.conds),
         stay: num(m.stay, 0, MAX_STAY, 60),
+        ...(num(m.showFor, 0, MAX_STAY, 0) ? { showFor: num(m.showFor, 0, MAX_STAY, 0) } : {}),
         parts: show ? [] : partsOf(m.parts, 'top'),
         ...(show ? { show } : {}),
         ...motionOf(m),

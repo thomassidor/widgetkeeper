@@ -164,6 +164,9 @@ describe('readDesign: Contexts (1.5.0)', () => {
     expect(tv.conds.map(c => c.of)).toEqual([{ slot: 'tv:onoff' }, { slot: '' }, { part: 'calc' }]);
     expect(second.id).not.toBe('tv');
     expect(second).toMatchObject({ name: 'Context 2', match: 'any', stay: 60, conds: [], parts: [] });
+    expect('showFor' in tv || 'showFor' in second).toBe(false);
+    const shows = (showFor: unknown) => readDesign({ id: 'd', name: 'x', parts: [], contexts: [{ id: 'a', conds: [], parts: [], showFor }] })!.contexts![0].showFor;
+    expect([10, '30', 99999, 0, -5, 'x', null].map(shows)).toEqual([10, 30, MAX_STAY, undefined, undefined, undefined, undefined]);
     expect(new Set(allParts(d).map(p => p.id)).size).toBe(allParts(d).length);
     expect(allParts(d)).toHaveLength(4);
     // The trigger's device is one the widget reads; the unpicked one isn't.

@@ -58,12 +58,13 @@ describe('web dashboards: the Widget Builder', () => {
   });
 
   it("the page's Contexts limits and stay times are the app's", async () => {
-    const { MAX_CONTEXTS, MAX_CONDS, CONTEXT_STAYS } = await import('../lib/customDesigns.js');
+    const { MAX_CONTEXTS, MAX_CONDS, CONTEXT_STAYS, CONTEXT_SHOWS } = await import('../lib/customDesigns.js');
     const { readFileSync } = await import('node:fs');
     const page = readFileSync('settings/dashboard-builder.js', 'utf8');
     expect(page).toContain(`const MAX_CONTEXTS = ${MAX_CONTEXTS};`);
     expect(page).toContain(`const MAX_CONDS = ${MAX_CONDS};`);
     expect(page).toContain(`const CONTEXT_STAYS = [${CONTEXT_STAYS.join(', ')}];`);
+    expect(page).toContain(`const CONTEXT_SHOWS = [${CONTEXT_SHOWS.join(', ')}];`);
   });
 
   it("every constant the page shares a name with lib/customDesigns.ts is the app's", async () => {

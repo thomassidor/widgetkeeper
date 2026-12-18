@@ -495,10 +495,12 @@
     const grid = el('div', { class: 'wb-grid', 'data-canvas': '' }, canvasBox);
     /** context id → its canvas. */
     let contextGrids = new Map();
-    /** When each context's trigger last held (ms), for its stay. */
+    /** When each context's trigger last held (ms), for its stay; with a `showFor`, when it started (0: too long ago, or not known). */
     const heldAt = new Map();
     /** The contexts whose trigger held when last looked at: one that doesn't any more stopped now. */
     const holding = new Set();
+    /** The contexts whose trigger has been seen, met or not: only then is one that holds known to have just started. */
+    const seen = new Set();
     /** The builder's *Try it*: contexts switched on or off by hand (`{[id]: boolean}`), over their triggers. */
     let triedContexts = {};
     /** The canvases shown now ('' for Default), kept while a touch holds them (`holdUntil`). */
@@ -2132,10 +2134,53 @@
       if (!conds.length) return false;
       return m.match === 'all' ? conds.every(condHolds) : conds.some(condHolds);
     }
+    /** Whether a trigger that doesn't hold may only seem so: a value it turns on can't be read now (an unavailable device). */
+    function triggerUnknown(m) {
+      const unread = (c) => { const e = c && c.of ? sourceEntry(c.of) : null; return !e || !!e.missing || !!e.offline || e.value === null || e.value === undefined; };
+      const conds = m.conds || [];
+      return m.match === 'all' ? conds.every(c => unread(c) || condHolds(c)) && conds.some(unread) : conds.some(unread);
+    }
     /**
-     * Each context as things are now: `holds` (its trigger), `on` (it holds, or held less than its stay ago), `left`
-     * (ms of its stay left after its trigger stopped), `at` (when it last held, if it has) and `conds` (whether each
-     * condition holds).
+     * When a trigger that holds started, by when its values last changed (ms), or null where that can't be told. `first`:
+     * it already held when first looked at, so only a value reported as it changes counts (not a number, reported again
+     * and again while it holds, nor a feed's, whose time is when it was read). Else it was seen to start, and the time
+     * only says how long ago (a page that was hidden hears of it late).
+     */
+    function startedAt(m, first) {
+      const times = (m.conds || []).filter(condHolds).map((c) => {
+        const e = sourceEntry(c.of);
+        return first && (typeof e.value === 'number' || c.of.feed) ? null : e.updatedAt || null;
+      });
+      const known = times.filter(x => x !== null);
+      // All: the last of them began it, at the known ones' latest or after. Any: the first did, so each must be known.
+      if (!known.length || (known.length < times.length && !(first && m.match === 'all'))) return null;
+      return m.match === 'all' ? Math.max(...known) : Math.min(...known);
+    }
+    /**
+     * Follows a context with a `showFor`: when its trigger started, in `heldAt`. One that held already when first seen
+     * (a dashboard opened later) started when its values say, else too long ago to show. An unavailable device neither
+     * stops nor starts it, so one that comes back as it was doesn't show it again.
+     */
+    function trackStart(m, holds, now) {
+      if (!holds) {
+        if (triggerUnknown(m)) return;
+        holding.delete(m.id);
+        seen.add(m.id);
+        return;
+      }
+      if (holding.has(m.id)) return;
+      const first = !seen.has(m.id);
+      holding.add(m.id);
+      seen.add(m.id);
+      if (first && heldAt.has(m.id)) return; // the builder's, from the preview before (`holdContexts()`)
+      // In the builder a value tried starts it now, whenever the real one changed.
+      const at = !first && opts.preview ? null : startedAt(m, first);
+      heldAt.set(m.id, at === null ? (first ? 0 : now) : Math.min(now, at));
+    }
+    /**
+     * Each context as things are now: `holds` (its trigger), `on` (it holds, or held less than its stay ago; with a
+     * `showFor`, `timed`: it started less than that ago), `left` (ms of its stay left after its trigger stopped, or of
+     * its `showFor`), `at` (when it last held, or started, if it has) and `conds` (whether each condition holds).
      */
     function contextsNow(now = Date.now()) {
       const design = builtFor || (state && state.design);
@@ -2144,6 +2189,14 @@
         const tried = triedContexts[m.id];
         if (typeof tried === 'boolean') return { id: m.id, name: m.name, holds: tried, on: tried, left: 0, at: heldAt.get(m.id), conds: (m.conds || []).map(condHolds) };
         const holds = triggerHolds(m);
+        const showFor = Number(m.showFor) || 0;
+        if (showFor) {
+          trackStart(m, holds, now);
+          const started = heldAt.get(m.id);
+          const rest = started === undefined ? 0 : Math.max(0, started + showFor * 1000 - now);
+          return { id: m.id, name: m.name, holds, on: rest > 0, left: rest, at: started, timed: true, conds: (m.conds || []).map(condHolds) };
+        }
+        seen.add(m.id);
         // Its stay counts from when it stops: nothing may have been drawn (or looked at) for minutes while it held.
         if (holds || holding.has(m.id)) heldAt.set(m.id, now);
         if (holds) holding.add(m.id); else holding.delete(m.id);
@@ -2426,7 +2479,7 @@
         update();
       },
       /**
-       * The builder: when each context's trigger last held (`{[id]: ms}`, a `contexts()` list's `at`), from the preview
+       * The builder: when each context's trigger last held, or with a `showFor` started (`{[id]: ms}`, a `contexts()` list's `at`), from the preview
        * it showed before this one, so a stay that was running goes on rather than starting over as never held.
        */
       holdContexts(times) {

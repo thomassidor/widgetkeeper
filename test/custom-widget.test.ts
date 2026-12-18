@@ -1523,6 +1523,123 @@ describe('Contexts (1.5.0)', () => {
     expect(shown(root)).toEqual(['tv']);
   });
 
+  describe('shows for a set time from when its trigger starts (showFor, 1.6.0)', () => {
+    const ms = (o: object = {}) => [context('win', [on('win:alarm_contact')], { showFor: 10, stay: 60, ...o })];
+    const push = (w: any, value: boolean, deviceId = 'win') => w.pushValue({ deviceId, capabilityId: 'alarm_contact', value });
+    const held = (contexts: object[], vals: Record<string, boolean>, ago: Record<string, number> = {}, offline: string[] = []) => {
+      const s = cxState(contexts, vals);
+      for (const [k, ms] of Object.entries(ago)) s.values[k].updatedAt = Date.now() - ms;
+      for (const k of offline) s.values[k].offline = true;
+      return s;
+    };
+    const W = 'win:alarm_contact';
+
+    it('gives way after it while the trigger still holds, and shows again only when it starts again', () => {
+      vi.useFakeTimers();
+      const { w, root } = widget(cxState(ms(), { [W]: false }));
+      expect(shown(root)).toEqual(['']);
+      push(w, true);
+      expect(shown(root)).toEqual(['win']);
+      expect(w.contexts().list[0]).toMatchObject({ holds: true, on: true, timed: true, left: 10e3 });
+      vi.advanceTimersByTime(9e3);
+      push(w, true);
+      expect(shown(root)).toEqual(['win']);
+      vi.advanceTimersByTime(1100);
+      expect(shown(root)).toEqual(['']);
+      expect(w.contexts().list[0]).toMatchObject({ holds: true, on: false, left: 0 });
+      vi.advanceTimersByTime(60e3);
+      push(w, false);
+      expect(shown(root)).toEqual(['']); // no stay of its own
+      push(w, true);
+      expect(shown(root)).toEqual(['win']);
+    });
+
+    it('shows the whole time when the trigger stops sooner', () => {
+      vi.useFakeTimers();
+      const { w, root } = widget(cxState(ms(), { [W]: false }));
+      push(w, true);
+      vi.advanceTimersByTime(1e3);
+      push(w, false);
+      vi.advanceTimersByTime(8e3);
+      expect(shown(root)).toEqual(['win']);
+      vi.advanceTimersByTime(1100);
+      expect(shown(root)).toEqual(['']);
+    });
+
+    it('opened later, shows only the rest of its time', () => {
+      vi.useFakeTimers();
+      expect(shown(widget(held(ms(), { [W]: true }, { [W]: 3600e3 })).root)).toEqual(['']);
+      expect(shown(widget(held(ms(), { [W]: true })).root)).toEqual(['']); // no time known
+      const { root } = widget(held(ms(), { [W]: true }, { [W]: 4e3 }));
+      expect(shown(root)).toEqual(['win']);
+      vi.advanceTimersByTime(6100);
+      expect(shown(root)).toEqual(['']);
+      // A number is reported again and again while it's above: its time says nothing.
+      const s = cxState([context('hot', [{ of: { slot: 't:measure_temperature' }, op: 'above', value: '20' }], { showFor: 10 })], {});
+      s.values['t:measure_temperature'] = { ...value('t:measure_temperature', 25), updatedAt: Date.now() - 1e3 };
+      expect(shown(widget(s).root)).toEqual(['']);
+    });
+
+    it('heard of late (a page that was hidden), counts from when it changed', () => {
+      vi.useFakeTimers();
+      const { w, root } = widget(cxState(ms(), { [W]: false }));
+      w.setState(held(ms(), { [W]: true }, { [W]: 120e3 }));
+      expect(shown(root)).toEqual(['']);
+      w.setState(cxState(ms(), { [W]: false }));
+      w.setState(held(ms(), { [W]: true }, { [W]: 3e3 }));
+      expect(shown(root)).toEqual(['win']);
+    });
+
+    it("isn't set off by a device that was unavailable and comes back as it was", () => {
+      vi.useFakeTimers();
+      const { w, root } = widget(cxState(ms(), { [W]: false }));
+      push(w, true);
+      vi.advanceTimersByTime(11e3);
+      w.setState(held(ms(), { [W]: true }, {}, [W]));
+      w.setState(held(ms(), { [W]: true }, { [W]: 1e3 }));
+      expect(shown(root)).toEqual(['']);
+      push(w, false);
+      push(w, true);
+      expect(shown(root)).toEqual(['win']);
+    });
+
+    it('with all of several conditions, starts with the last of them', () => {
+      vi.useFakeTimers();
+      const both = [context('win', [on(W), on('door:alarm_contact')], { showFor: 10, match: 'all' })];
+      const { w, root } = widget(held(both, { [W]: true, 'door:alarm_contact': false }, { [W]: 3600e3 }));
+      expect(shown(root)).toEqual(['']);
+      push(w, true, 'door');
+      expect(shown(root)).toEqual(['win']);
+    });
+
+    it("gives way to the next context that's met, and a touch keeps it", () => {
+      vi.useFakeTimers();
+      const two = [...ms(), context('tv', [on('tv:onoff')])];
+      const { w, root } = widget(cxState(two, { [W]: false, 'tv:onoff': true }));
+      push(w, true);
+      expect(shown(root)).toEqual(['win']);
+      vi.advanceTimersByTime(8e3);
+      root.dispatchEvent(new Event('pointerdown'));
+      vi.advanceTimersByTime(8e3);
+      expect(shown(root)).toEqual(['win']);
+      vi.advanceTimersByTime(2100);
+      expect(shown(root)).toEqual(['tv']);
+    });
+
+    it("in the builder, a value tried starts it now, and the next preview's widget goes on with it", () => {
+      vi.useFakeTimers();
+      const open = held(ms(), { [W]: true }, { [W]: 3600e3 });
+      const first = widget(held(ms(), { [W]: false }, { [W]: 3600e3 }), { preview: true });
+      first.w.setState(open);
+      expect(shown(first.root)).toEqual(['win']);
+      vi.advanceTimersByTime(4e3);
+      const { w, root } = widget(open, { preview: true });
+      w.holdContexts({ win: first.w.contexts().list[0].at });
+      expect(shown(root)).toEqual(['win']);
+      expect(w.contexts().list[0].left).toBe(6e3);
+    });
+  });
+
   it('keeps what shows for 10 s after a touch', () => {
     vi.useFakeTimers();
     const ms = [context('tv', [on('tv:onoff')])];
