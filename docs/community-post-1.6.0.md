@@ -17,7 +17,7 @@ Everything from 1.5.3, and three new widgets: https://homey.app/a/com.thomassido
   * How it works: https://github.com/thomassidor/widgetkeeper/blob/main/docs/widgets/calendar.md
 * **New widget, Moods:** your rooms' Homey Moods as buttons, a card or a row per room. Needs an API key with *Set Moods*.
   * How it works: https://github.com/thomassidor/widgetkeeper/blob/main/docs/widgets/moods.md
-* **Widget Builder: JSON feeds.** Values and lists from any JSON address in widgets of your own: a weather station, the next departures, your own server. Contexts can also fade, slide or zoom in, and glow.
+* **Widget Builder: JSON feeds.** Values and lists from any JSON address in widgets of your own: a weather station, the next departures, your own server. A List or Repeater repeats a list's items or an object's entries. Contexts can also fade, slide or zoom in, and glow, or show for a set time when their trigger starts, like a notification.
 * **Weather Forecast:** the current weather big beside the hours.
 * **Lights by Room:** a row of colours that colours the whole room, and the Moods and colours can show on closed rooms.
 * **Web dashboards:** five taps on an empty spot go into kiosk mode and out again. The screen steps now ask for **Control Apps** on the key, which Homey needs: a key with only Devices was refused.

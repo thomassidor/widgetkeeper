@@ -20,8 +20,9 @@ All notable changes to Widgetkeeper. The version numbers match the Homey app ver
 - **Your rooms' Homey Moods as buttons,** as the favourite Moods on Homey's own dashboards: a card per room, or a compact row per room whose Moods scroll sideways. One tap starts a Mood. Pick up to four rooms, or none for every room with Moods. Starting a Mood needs an [API key](README.md#api-key) with **Set Moods**. [How it works](docs/widgets/moods.md).
 
 ### Widget Builder
-- **JSON feeds:** values from any JSON address, such as a weather station, departures or your own server, read by your Homey and shared by every widget. Pick a value from the feed's tree, show a list from it in a **List**, or repeat a ready-made of your own per item with a **Repeater**. Headers such as an API key are kept as secrets, and Flow cards read a feed again and start when one changes. [How it works](docs/widgets/custom.md#show-values-from-a-json-feed).
+- **JSON feeds:** values from any JSON address, such as a weather station, departures or your own server, read by your Homey and shared by every widget. Pick a value from the feed's tree, show a list from it in a **List**, or repeat a ready-made of your own per item with a **Repeater**, over a list's items or an object's entries. Headers such as an API key are kept as secrets, and Flow cards read a feed again and start when one changes. [How it works](docs/widgets/custom.md#show-values-from-a-json-feed).
 - **How a context comes in:** Fade, Slide up, Zoom, Ripple or At once, then a highlight if you like (Pulse, Ripple or Flash) in one of the palette's colours, or *Keep glowing* for as long as it shows. *Play* in the Overview and over a context's canvas shows it.
+- **A context for a set time:** *Shows* can be 5 seconds to 5 minutes from when its trigger starts, like a notification, then the widget goes back even if the trigger still holds. In the Overview each context is now one card, its settings along the foot.
 - **Fixed:** a tall design ran under a context aware card's names in the Overview, and a second *Play* did nothing.
 
 ### Weather Forecast
