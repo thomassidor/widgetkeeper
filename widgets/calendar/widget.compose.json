@@ -64,7 +64,7 @@
       "values": [
         {
           "id": "month",
-          "label": {
+          "title": {
             "en": "Month",
             "nl": "Maand",
             "de": "Monat",
@@ -82,7 +82,7 @@
         },
         {
           "id": "week",
-          "label": {
+          "title": {
             "en": "Week",
             "nl": "Week",
             "de": "Woche",
@@ -100,7 +100,7 @@
         },
         {
           "id": "list",
-          "label": {
+          "title": {
             "en": "List",
             "nl": "Lijst",
             "de": "Liste",
@@ -118,7 +118,7 @@
         },
         {
           "id": "next",
-          "label": {
+          "title": {
             "en": "Up next",
             "nl": "Hierna",
             "de": "Als Nächstes",
@@ -136,7 +136,7 @@
         },
         {
           "id": "wall",
-          "label": {
+          "title": {
             "en": "Month with titles (wide)",
             "nl": "Maand met titels (breed)",
             "de": "Monat mit Titeln (breit)",
@@ -191,7 +191,7 @@
       "values": [
         {
           "id": "1",
-          "label": {
+          "title": {
             "en": "1 day",
             "nl": "1 dag",
             "de": "1 Tag",
@@ -209,7 +209,7 @@
         },
         {
           "id": "3",
-          "label": {
+          "title": {
             "en": "3 days",
             "nl": "3 dagen",
             "de": "3 Tage",
@@ -227,7 +227,7 @@
         },
         {
           "id": "7",
-          "label": {
+          "title": {
             "en": "7 days",
             "nl": "7 dagen",
             "de": "7 Tage",
@@ -245,7 +245,7 @@
         },
         {
           "id": "14",
-          "label": {
+          "title": {
             "en": "14 days",
             "nl": "14 dagen",
             "de": "14 Tage",
@@ -263,7 +263,7 @@
         },
         {
           "id": "30",
-          "label": {
+          "title": {
             "en": "30 days",
             "nl": "30 dagen",
             "de": "30 Tage",
@@ -358,7 +358,7 @@
       "values": [
         {
           "id": "headings",
-          "label": {
+          "title": {
             "en": "Day headings",
             "nl": "Dagkoppen",
             "de": "Tagesüberschriften",
@@ -376,7 +376,7 @@
         },
         {
           "id": "date",
-          "label": {
+          "title": {
             "en": "Date beside",
             "nl": "Datum ernaast",
             "de": "Datum daneben",
@@ -416,7 +416,7 @@
       "values": [
         {
           "id": "monday",
-          "label": {
+          "title": {
             "en": "Monday",
             "nl": "Maandag",
             "de": "Montag",
@@ -434,7 +434,7 @@
         },
         {
           "id": "sunday",
-          "label": {
+          "title": {
             "en": "Sunday",
             "nl": "Zondag",
             "de": "Sonntag",

@@ -101,7 +101,7 @@
       "values": [
         {
           "id": "0",
-          "label": {
+          "title": {
             "en": "When it starts",
             "nl": "Bij de start",
             "de": "Zu Beginn",
@@ -119,7 +119,7 @@
         },
         {
           "id": "5",
-          "label": {
+          "title": {
             "en": "5 minutes before",
             "nl": "5 minuten ervoor",
             "de": "5 Minuten vorher",
@@ -137,7 +137,7 @@
         },
         {
           "id": "10",
-          "label": {
+          "title": {
             "en": "10 minutes before",
             "nl": "10 minuten ervoor",
             "de": "10 Minuten vorher",
@@ -155,7 +155,7 @@
         },
         {
           "id": "15",
-          "label": {
+          "title": {
             "en": "15 minutes before",
             "nl": "15 minuten ervoor",
             "de": "15 Minuten vorher",
@@ -173,7 +173,7 @@
         },
         {
           "id": "30",
-          "label": {
+          "title": {
             "en": "30 minutes before",
             "nl": "30 minuten ervoor",
             "de": "30 Minuten vorher",
@@ -191,7 +191,7 @@
         },
         {
           "id": "60",
-          "label": {
+          "title": {
             "en": "1 hour before",
             "nl": "1 uur ervoor",
             "de": "1 Stunde vorher",
@@ -209,7 +209,7 @@
         },
         {
           "id": "120",
-          "label": {
+          "title": {
             "en": "2 hours before",
             "nl": "2 uur ervoor",
             "de": "2 Stunden vorher",
@@ -227,7 +227,7 @@
         },
         {
           "id": "1440",
-          "label": {
+          "title": {
             "en": "1 day before",
             "nl": "1 dag ervoor",
             "de": "1 Tag vorher",

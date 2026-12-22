@@ -61,6 +61,16 @@ describe('locales', () => {
 
   // Widget settings have no headings (see CLAUDE.md, Widget settings): a button's first row is flush left, the rest
   // are indented with two em spaces under it, and the number keeps a non-breaking space so iOS doesn't drop it.
+  // Homey and the web editor read only a choice's `title`; one written as anything else shows its bare id.
+  it('names every choice of every dropdown, in the widgets\' settings and the Flow cards, in every language', () => {
+    const choices = COMPOSE.flatMap((file) => {
+      const { settings = [], args = [] } = readJson(file);
+      return [...settings, ...args].flatMap((s: any) => (s.values ?? []).map((v: any) => ({ at: `${file} ${s.id ?? s.name} ${v.id}`, title: v.title })));
+    });
+    expect(choices.length).toBeGreaterThan(500);
+    expect(choices.filter(c => !LANGS.every(lang => c.title?.[lang])).map(c => c.at)).toEqual([]);
+  });
+
   it("groups Thermostat Presets' settings per button", () => {
     const settings: { id: string, title: Record<string, string> }[] = readJson('widgets/thermostat/widget.compose.json').settings;
     for (const n of [1, 2, 3]) {
