@@ -73,9 +73,35 @@ describe('the rows', () => {
 
   it("names one device's values by their capability, and a gone one Unavailable, last", () => {
     const one = [room('d', 'Sensor', 1, 2, 1.5), { ...room('d', 'Sensor', 40, 60, 50), capabilityId: 'measure_humidity', capability: { ...cap, title: 'Humidity', units: '%' } }];
-    expect(widget({}, one).names()).toEqual(['Humidity', 'Temperature']);
+    expect(widget({}, one).names()).toEqual(['Temperature', 'Humidity']); // other units than the first's: after it
     const gone = widget({}, [{ deviceId: 'x', capabilityId: 'measure_temperature', missing: true }, ...rooms()]);
     expect(gone.names()).toEqual(['Bathroom', 'Kitchen', 'Hall', 'Unavailable']);
+  });
+});
+
+describe('units', () => {
+  const power = (name: string, value: number, units: string) => ({ ...room(name, name, value, value, value), capabilityId: 'measure_power', capability: { ...cap, title: 'Power', units } });
+  const x = (e: HTMLElement) => Number(e.getAttribute('cx'));
+
+  it('ranks kW and W together, each value written in its own', () => {
+    const r = widget({}, [power('Lamp', 300, 'W'), power('Heat pump', 1.2, 'kW'), power('Fridge', 80, 'W')]);
+    expect(r.names()).toEqual(['Heat pump', 'Lamp', 'Fridge']);
+    expect(r.nums()).toEqual([`${num(1.2)} kW`, '300 W', '80 W']);
+    expect(r.header()).toEqual([`${num(1.2)}kW | Highest · Heat pump`, '80W | Lowest · Fridge']);
+    const [pump, lamp, fridge] = r.all('circle.cp-dot').map(x);
+    expect(pump).toBeGreaterThan(lamp);
+    expect((pump - fridge) / (lamp - fridge)).toBeCloseTo((1200 - 80) / (300 - 80), 1);
+  });
+
+  it('gives a value in other units its row and reading, but no place on the scale', () => {
+    const r = widget({}, [...rooms(), { ...room('w', 'Water', 40, 60, 55), capability: { ...cap, title: 'Humidity', units: '%' } }]);
+    expect(r.names()).toEqual(['Bathroom', 'Kitchen', 'Hall', 'Water']);
+    expect(r.nums().at(-1)).toBe('55%');
+    expect(r.all('circle.cp-dot')).toHaveLength(3);
+    expect(r.all('rect.cp-range')).toHaveLength(3);
+    expect(r.header()[0]).toBe(`${num(23.5)}°C | Highest · Bathroom`);
+    r.tap(3);
+    expect(r.header()[0]).toBe('55% | Water');
   });
 });
 

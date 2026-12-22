@@ -61,13 +61,20 @@
     const ok = s => !!s && !('missing' in s);
     const num = v => typeof v === 'number' && isFinite(v);
 
-    /** Each value's row: its name, the value now and its lowest and highest over the span (with the value now), sorted. */
+    /** The value whose units the scale has: the first with a reading. */
+    const firstEntry = () => state.entries.find(s => ok(s) && num(s.value)) || state.entries.find(ok);
+
+    /**
+     * Each value's row: its name, the value now and its lowest and highest over the span (with the value now), sorted; `f`
+     * is its factor to the scale's units, null for a value in others (no place on the scale, after the ones that have).
+     */
     function rowsAt(at) {
       const win = timeSpan(span, at);
       const live = win.end === at;
       const devices = new Set(state.entries.filter(ok).map(s => s.deviceId));
       const named = new Map();
       for (const s of state.entries.filter(ok)) named.set(s.name, (named.get(s.name) || 0) + 1);
+      const first = firstEntry();
       const rows = state.entries.map((s, i) => {
         if (!ok(s)) return { i, name: t('unavailable'), missing: true };
         // A typed name (`nameN`) first; one device: its values by capability; the same name twice: both parts.
@@ -75,9 +82,9 @@
           : named.get(s.name) > 1 ? `${s.name} · ${s.capability.title}` : s.name);
         const vs = (s.points || []).filter(p => p[0] >= win.from && p[0] <= win.end && num(p[1])).map(p => p[1]);
         if (live && num(s.value)) vs.push(s.value);
-        return { i, s, name, value: num(s.value) ? s.value : null, min: vs.length ? Math.min(...vs) : null, max: vs.length ? Math.max(...vs) : null };
+        return { i, s, name, f: C.unitFactor(s, first.capability.units), value: num(s.value) ? s.value : null, min: vs.length ? Math.min(...vs) : null, max: vs.length ? Math.max(...vs) : null };
       });
-      const by = r => (r.missing || r.value == null ? null : scaled(r.s.capability, r.value));
+      const by = r => (r.missing || r.value == null || r.f == null ? null : onScale(r, r.value));
       if (sort !== 'listed') {
         rows.sort((a, b) => {
           const va = by(a), vb = by(b);
@@ -88,9 +95,12 @@
       return rows;
     }
 
+    /** A row's value in the scale's units: `1.2` kW as `1200` beside values in W. */
+    const onScale = (r, v) => scaled(r.s.capability, v) * r.f;
+
     /** The first value's name for the chip (or the title), with its units. */
     function chipText() {
-      const first = state.entries.find(ok);
+      const first = firstEntry();
       if (title) return { label: title, units: first && first.capability.units };
       return first ? { label: first.capability.title, units: first.capability.units } : { label: t('unavailable'), units: null };
     }
@@ -122,7 +132,7 @@
         column({ value: range, units: range ? units(tapped) : '', tightUnits: units(tapped), sub: t('range'), colCls: ' low' });
         return;
       }
-      const ranked = [...known].sort((a, b) => scaled(b.s.capability, b.value) - scaled(a.s.capability, a.value));
+      const ranked = known.filter(r => r.f != null).sort((a, b) => onScale(b, b.value) - onScale(a, a.value));
       const hi = ranked[0], lo = ranked[ranked.length - 1];
       column({ value: formatNumber(hi.s.capability, hi.value), units: units(hi), sub: `${t('highest')} · ${hi.name}` });
       if (ranked.length > 1) column({ value: formatNumber(lo.s.capability, lo.value), units: units(lo), sub: `${t('lowest')} · ${lo.name}`, colCls: ' low' });
@@ -131,7 +141,7 @@
     function renderChart() {
       const w = frame.width;
       const rows = rowsAt(now());
-      const known = rows.filter(r => !r.missing && (r.value != null || r.min != null));
+      const known = rows.filter(r => !r.missing && r.f != null && (r.value != null || r.min != null));
 
       clear(chips);
       const { label, units } = chipText();
@@ -151,7 +161,7 @@
       const top = legend.top, base = top + rows.length * ROW + 2;
       const H = base + X_LABEL_GAP + X_LABEL_H;
       kit.prepareSvg(svg, w, H);
-      const vals = known.flatMap(r => [r.value, ...(showRange ? [r.min, r.max] : [])].filter(num).map(v => scaled(r.s.capability, v)));
+      const vals = known.flatMap(r => [r.value, ...(showRange ? [r.min, r.max] : [])].filter(num).map(v => onScale(r, v)));
       const sc = kit.xValueScale(svg, { min: Math.min(...vals), max: Math.max(...vals), pw, top: top + 6, base, format: (v, step) => C.axisLabel(nf, v, step), left, edge: true });
       // Names, as much as fits.
       const fit = text => (text.length * 6.6 > labelW ? `${text.slice(0, Math.max(1, Math.floor(labelW / 6.6) - 1))}…` : text);
@@ -159,13 +169,13 @@
         const cy = top + k * ROW + ROW / 2;
         kit.text(svg, 0, cy, fit(r.name), 'start', 'central').setAttribute('class', r.missing ? 'cp-name missing' : 'cp-name');
         if (r.missing) return { ...r, cy };
-        const x = v => sc.x(scaled(r.s.capability, v));
-        if (showRange && r.min != null) {
+        const x = v => sc.x(onScale(r, v));
+        if (showRange && r.f != null && r.min != null) {
           C.el('svg:rect', { class: 'cp-range', x: f1(x(r.min) - 4), y: f1(cy - 4), width: f1(Math.max(8, x(r.max) - x(r.min) + 8)), height: 8, rx: 4 }, svg);
         }
         if (r.value != null) {
-          if (state.sel === r.i) kit.dot(svg, x(r.value), cy, 'series');
-          else C.el('svg:circle', { class: 'cp-dot', cx: f1(x(r.value)), cy: f1(cy), r: 4.5 }, svg);
+          if (r.f != null && state.sel === r.i) kit.dot(svg, x(r.value), cy, 'series');
+          else if (r.f != null) C.el('svg:circle', { class: 'cp-dot', cx: f1(x(r.value)), cy: f1(cy), r: 4.5 }, svg);
           kit.text(svg, w, cy, valueText(r), 'end', 'central').setAttribute('class', 'cp-num');
         }
         return { ...r, cy };
