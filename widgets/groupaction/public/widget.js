@@ -119,8 +119,8 @@
 
     /**
      * The group as it stands: the kind of quick action (the first device's that can be set), the devices with it
-     * (`members`; the others are left out), how many of those that can be read are active (on, unlocked, open, playing),
-     * and how many are unavailable (offline or gone).
+     * (`members`; the others are left out), how many of those that can be read (`readable`: available, with a value) are
+     * active (on, unlocked, open, playing), and how many are unavailable (offline or gone).
      */
     function group() {
       const first = devices.find(d => !('missing' in d) && d.quickAction && d.quickAction.actionable);
@@ -129,11 +129,12 @@
       const leftOut = kind ? devices.filter(d => !('missing' in d) && !members.includes(d)) : [];
       const rest = REST_TRUE.includes(kind);
       const momentary = !!first && first.quickAction.momentary;
-      const readable = members.filter(d => !d.offline);
+      const available = members.filter(d => !d.offline);
+      const readable = available.filter(d => typeof shownValue(d) === 'boolean'); // not one that never reported
       const values = readable.map(shownValue);
       const active = values.filter(v => v !== rest).length;
       const on = values.filter(v => v === true).length; // the switch and the tint follow `true`, as Quick Actions' tile
-      const unavailable = devices.filter(d => 'missing' in d).length + (members.length - readable.length);
+      const unavailable = devices.filter(d => 'missing' in d).length + (members.length - available.length);
       return { kind, members, leftOut, rest, momentary, readable, active, on, unavailable,
         key: values.map(v => (v ? 1 : 0)).join('') }; // what a first tap saw (`press: double`)
     }
@@ -163,7 +164,7 @@
 
     /**
      * Any device active (on, unlocked): all to rest (off, locked). None: all active. Each device that isn't there
-     * already gets its own trigger, at once; an unavailable one still gets it. A momentary button presses every one.
+     * already gets its own trigger, at once; an unavailable one, or one that never reported, still gets it. A momentary button presses every one.
      * Returns whether it sent anything.
      */
     function press() {
@@ -176,7 +177,9 @@
         pressedUntil = Date.now() + PRESS_MS;
         setTimeout(render, PRESS_MS + 20);
       } else {
-        const target = g.active > 0 ? g.rest : !g.rest;
+        // Locks and doors that never reported aren't unlocked or opened blindly: they go to rest first.
+        const unknown = !g.readable.length && SECURE.includes(g.kind) && g.members.some(d => !d.offline);
+        const target = g.active > 0 || unknown ? g.rest : !g.rest;
         // An unavailable device's last value may be stale, so it's sent to whatever it last said.
         sends = g.members.filter(d => d.offline || shownValue(d) !== target).map(d => [d, target]);
         for (const [d, value] of sends) optimistic.set(d.id, QA, value);
@@ -259,7 +262,7 @@
       tile.classList.toggle('confirm', confirm);
       tile.dataset.capability = g.kind || '';
       tile.disabled = !g.members.length;
-      markOffline(tile, has && !g.readable.length && g.members.length > 0, t('unavailable'));
+      markOffline(tile, has && g.members.length > 0 && g.members.every(d => d.offline), t('unavailable'));
       tile.setAttribute('aria-label', [nameEl.textContent, state].filter(Boolean).join(', '));
 
       const note = g.leftOut.length ? t('leftOut', { names: g.leftOut.map(d => d.name).join(', ') }) : '';

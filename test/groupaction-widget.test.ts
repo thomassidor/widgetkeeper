@@ -129,6 +129,21 @@ describe('a tap', () => {
     expect(onTrigger.mock.calls).toEqual([['a', true], ['b', true]]);
   });
 
+  it("doesn't count a value never reported, and still sends to that device", async () => {
+    const fresh = (d: any) => ({ ...d, quickAction: { ...d.quickAction, value: null } });
+    const { tile, onTrigger, text } = widget([fresh(light('a', false)), light('b', false)]);
+    expect(text('ga-state')).toBe('All off');
+    expect(tile.classList.contains('wk-offline')).toBe(false);
+    tile.click();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(onTrigger.mock.calls).toEqual([['a', true], ['b', true]]);
+    // Nothing known of any lock: the tap locks, never unlocks.
+    const locks = widget([fresh(lock('a', false)), fresh(lock('b', false))]);
+    locks.tile.click();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(locks.onTrigger.mock.calls).toEqual([['a', true], ['b', true]]);
+  });
+
   it('presses every button of a momentary group', async () => {
     const button = (id: string) => ({ id, name: id, icon: null, zone: null, quickAction: qa('button', false, { momentary: true }) });
     const { tile, onTrigger, text, root: r } = widget([button('x'), button('y')]);
