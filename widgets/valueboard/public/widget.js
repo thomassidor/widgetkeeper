@@ -42,13 +42,16 @@
     return 5;
   }
 
+  /** Alarms that say someone's there, not that something's wrong: all shown as motion (the app's `STATE_ALARMS` but the contact). */
+  const MOTION = ['alarm_motion', 'alarm_presence', 'alarm_person', 'alarm_vehicle', 'alarm_pet'];
+
   /** The kit's `okLevel()` in this widget's words: air quality above its limit a warning, from 1.5 × it an alert. */
   const AIR_LEVELS = { good: 'fine', out: 'warn', far: 'alert' };
 
   /**
    * How a value stands, for the few that have a sense of their own: `alert`, `warn` or `fine`; null for the rest
    * (a temperature could be a fridge's or the garden's, so it isn't judged). A battery under 10 % is an alert, under 20 % a
-   * warning (Device Values' defaults); an alarm on is an alert, an open contact a warning, motion nothing; air quality
+   * warning (Device Values' defaults); an alarm on is an alert, an open contact a warning, `MOTION` nothing; air quality
    * above its limit a warning, from 1.5 × it an alert.
    * @param {{capabilityId: string, type?: string, units?: string|null, value: unknown}} v
    */
@@ -56,7 +59,7 @@
     if (!v || typeof v.capabilityId !== 'string') return null;
     const base = v.capabilityId.split('.')[0];
     const { value } = v;
-    if (base === 'alarm_motion') return null;
+    if (MOTION.includes(base)) return null;
     if (base.startsWith('alarm_')) {
       if (typeof value !== 'boolean') return null;
       if (!value) return 'fine';
@@ -159,7 +162,7 @@
       if (typeof v.value === 'boolean') {
         const base = v.capabilityId.split('.')[0];
         if (base === 'alarm_contact') return t(v.value ? 'open' : 'closed');
-        if (base === 'alarm_motion') return t(v.value ? 'motion' : 'noMotion');
+        if (MOTION.includes(base)) return t(v.value ? 'motion' : 'noMotion');
         if (base.startsWith('alarm_')) return t(v.value ? 'alarm' : 'ok');
       }
       return formatValue(v, v.value, t);

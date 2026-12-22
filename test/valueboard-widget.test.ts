@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { STATE_ALARMS } from '../lib/SensorAlarmService.js';
 import { loadWidget } from './helpers/loadWidget.js';
 
 let win: any;
@@ -44,7 +45,10 @@ describe('valueBoardLevel', () => {
     expect(win.valueBoardLevel(v('alarm_water', false))).toBe('fine');
     expect(win.valueBoardLevel(v('alarm_contact', true))).toBe('warn');
     expect(win.valueBoardLevel(v('alarm_contact', false))).toBe('fine');
-    expect(win.valueBoardLevel(v('alarm_motion', true))).toBeNull();
+    // Presence and a camera's detections are motion too, as in Sensor Alarms.
+    for (const id of [...STATE_ALARMS.filter(a => a !== 'alarm_contact'), 'alarm_vehicle.2']) {
+      expect([win.valueBoardLevel(v(id, true)), win.valueBoardLevel(v(id, false))]).toEqual([null, null]);
+    }
     expect(win.valueBoardLevel(v('alarm_smoke', null))).toBeNull();
   });
 
@@ -163,10 +167,10 @@ describe('createValueBoardWidget', () => {
   });
 
   it('reads booleans in their own words', () => {
-    const list = [{ id: 'd', name: 'D', zone: null, values: [v('alarm_motion', false), v('alarm_smoke', true), v('onoff', true)] }];
+    const list = [{ id: 'd', name: 'D', zone: null, values: [v('alarm_motion', false), v('alarm_presence', true), v('alarm_smoke', true), v('onoff', true)] }];
     const t = (key: string) => ({ 'valueboard.on': 'Tændt' } as Record<string, string>)[key] ?? key;
     const { cells } = widget(list, { t });
-    expect(cells().map(x => x.querySelector('.vb-num')!.textContent)).toEqual(['No motion', 'Alarm', 'Tændt']);
+    expect(cells().map(x => x.querySelector('.vb-num')!.textContent)).toEqual(['No motion', 'Motion', 'Alarm', 'Tændt']);
   });
 });
 
