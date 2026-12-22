@@ -135,7 +135,7 @@
       return events().filter(e => isOn(e, k))
         .sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.start - b.start || a.feed - b.feed);
     }
-    const ended = e => e.end <= now() && e.end > e.start;
+    const ended = e => e.end <= now();
     const running = e => !e.allDay && e.start <= now() && e.end > now();
 
     /** The first day the widget needs and the last: the month's grid, the week, or the coming days. */
@@ -366,7 +366,7 @@
         el('span', { class: 'cl-bar' }, r);
         const k = keyOf(new Date(e.start));
         const mins = Math.round((e.start - now()) / 60e3);
-        const rel = k === today ? (mins < 60 ? t('inMin', { min: Math.max(1, mins) }) : time(e.start))
+        const rel = running(e) ? t('now') : k === today ? (mins < 60 ? t('inMin', { min: Math.max(1, mins) }) : time(e.start))
           : `${k === addDays(today, 1) ? t('tomorrow') : fmt({ weekday: 'short' }).format(dateOf(k))} ${time(e.start)}`;
         el('span', { class: 'cl-tm wide', dir: 'auto', text: rel }, r);
         const tx2 = el('span', { class: 'cl-tx' }, r);

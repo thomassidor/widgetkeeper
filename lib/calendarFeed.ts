@@ -91,7 +91,7 @@ function zoneFormat(cache: Map<string, Intl.DateTimeFormat>, tz: string, make: (
 }
 
 /** The offset of `tz` from UTC at the instant `t`, in ms. */
-function zoneOffset(t: number, tz: string): number {
+export function zoneOffset(t: number, tz: string): number {
   const format = zoneFormat(partsFormats, tz, () => new Intl.DateTimeFormat('en-GB', {
     timeZone: tz, year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23',
   }));
@@ -103,9 +103,10 @@ function zoneOffset(t: number, tz: string): number {
 /** The instant a wall-clock time in `tz` is (a time a DST change skips comes an hour later). */
 export function wallToEpoch(y: number, m: number, d: number, h: number, mi: number, s: number, tz: string): number {
   const wall = Date.UTC(y, m - 1, d, h, mi, s);
-  let at = wall - zoneOffset(wall, tz);
-  at = wall - zoneOffset(at, tz);
-  return at;
+  const first = wall - zoneOffset(wall, tz);
+  const at = wall - zoneOffset(first, tz);
+  // Around a change the two may differ. A time it skips is neither of them: the later one is an hour after it.
+  return at === first || at + zoneOffset(at, tz) === wall ? at : Math.max(first, at);
 }
 
 /** `YYYY-MM-DD` of an instant in `tz`. */

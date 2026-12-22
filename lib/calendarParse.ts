@@ -1,5 +1,5 @@
 import ICAL from 'ical.js';
-import { type CalendarEvent, DAY, FeedError, instant, MAX_STEPS, MAX_TEXT, occurrence, overlaps, type ParsedFeed } from './calendarFeed.js';
+import { type CalendarEvent, DAY, FeedError, instant, knownZone, MAX_STEPS, MAX_TEXT, occurrence, overlaps, type ParsedFeed, zoneOffset } from './calendarFeed.js';
 
 /*
  * The one part of the Calendar that needs ical.js at hand, so `CalendarService` loads it (and ical.js, ~0.5 MB of
@@ -49,25 +49,84 @@ function withZones<T>(zones: ICAL.Timezone[], fn: () => T): T {
   }
 }
 
+/** A jCal property: name, parameters, type, then its values. */
+type Prop = [string, Record<string, any>, string, ...any[]];
+const propsOf = (jcal: any[], name: string): Prop[] => jcal[1].filter((p: Prop) => p[0] === name);
+
+/**
+ * The zone a repeating event is stepped in by its wall times alone: one Intl knows and the feed doesn't define, whose
+ * times ical.js reads as floating. Null when ical.js steps it right itself.
+ */
+function wallZone(jcal: any[], zones: ICAL.Timezone[]): string | null {
+  const tzid = propsOf(jcal, 'dtstart')[0]?.[1].tzid;
+  return typeof tzid === 'string' && knownZone(tzid) && !zones.some(z => z.tzid === tzid) ? tzid : null;
+}
+
+/** A jCal time in UTC as `tz`'s wall time, so ical.js compares it with the series' own; any other as it is. */
+function wallTime(v: any, tz: string): any {
+  if (typeof v !== 'string' || !/T.*Z$/.test(v)) return v;
+  const t = Date.parse(v);
+  return Number.isNaN(t) ? v : new Date(t + zoneOffset(t, tz)).toISOString().slice(0, 19);
+}
+
+/** Every value of the properties `names` in UTC as `tz`'s wall time. */
+function toWall(jcal: any[], names: string[], tz: string) {
+  for (const p of names.flatMap(n => propsOf(jcal, n))) {
+    for (let i = 3; i < p.length; i++) p[i] = wallTime(p[i], tz);
+  }
+}
+
+/** Makes a repeating event's jCal into one ical.js steps as iCal means it. */
+function prepareSeries(jcal: any[], tz: string | null) {
+  // An added date given as a period: its start (ical.js can't step periods, and the whole event was lost).
+  for (const p of propsOf(jcal, 'rdate')) {
+    if (p[2] !== 'period') continue;
+    p[2] = 'date-time';
+    for (let i = 3; i < p.length; i++) if (Array.isArray(p[i])) p[i] = p[i][0];
+  }
+  if (tz) {
+    toWall(jcal, ['exdate', 'rdate'], tz);
+    for (const p of propsOf(jcal, 'rrule')) if (p[3]?.until) p[3].until = wallTime(p[3].until, tz);
+  }
+  // Without a rule, ical.js steps the added dates only; the event's own start is the first one.
+  if (!propsOf(jcal, 'rrule').length) {
+    const { component, startDate } = eventOf(jcal);
+    const dates = component.getAllProperties('rdate').flatMap(p => p.getValues() as ICAL.Time[]);
+    const [, params, type, value] = propsOf(jcal, 'dtstart')[0];
+    if (!dates.some(d => d.compare(startDate) === 0)) jcal[1].push(['rdate', params, type, value]);
+  }
+}
+
 const WEEK = 7 * DAY;
 /** The repeating events' occurrences are expanded for whole weeks around what's asked, and the last few windows kept. */
 const KEPT_WINDOWS = 4;
 
-/** A series' occurrences overlapping `[from, to)`, cancelled ones left out. */
-function occurrences(series: Series, from: number, to: number, homeyTz: string, out: CalendarEvent[]) {
+/**
+ * A series' occurrences overlapping `[from, to)`, cancelled ones left out: a time without a zone in the Homey's, an
+ * all-day one's midnights in `dayTz` (the asker's).
+ */
+function occurrences(series: Series, from: number, to: number, homeyTz: string, dayTz: string, out: CalendarEvent[]) {
   try {
     const ev = eventOf(series.master);
+    const tzOf = (t: ICAL.Time) => (t.isDate ? dayTz : homeyTz);
+    let last = -Infinity; // the latest occurrence that was moved into the range, maybe from long after it
     for (const x of series.exceptions) {
-      try { ev.relateException(eventOf(x)); } catch { /* left out */ }
+      try {
+        const moved = eventOf(x);
+        ev.relateException(moved);
+        const o = occurrence(moved, moved.startDate, moved.endDate, tzOf(moved.startDate));
+        if (o && overlaps(o, from, to)) last = Math.max(last, instant(moved.recurrenceId, tzOf(moved.recurrenceId)));
+      } catch { /* left out */ }
     }
     const it = ev.iterator();
     let next: ICAL.Time | null;
     for (let steps = 0; (next = it.next()) && steps < MAX_STEPS; steps++) {
       const d = ev.getOccurrenceDetails(next);
-      const o = occurrence(d.item, d.startDate, d.endDate, homeyTz);
+      const o = occurrence(d.item, d.startDate, d.endDate, tzOf(d.startDate));
+      const at = instant(next, tzOf(next));
       // A day's slack: an all-day event's dates are compared by the Homey's midnights. A moved occurrence may start
       // after a later one, so the loop stops on the series' own time.
-      if (instant(next, homeyTz) >= to + DAY && (!o || o.start >= to)) break;
+      if (at >= to + DAY && at > last && (!o || o.start >= to)) break;
       if (o && overlaps(o, from, to)) out.push(o);
     }
   } catch { /* a series ical.js can't step through is left out */ }
@@ -95,7 +154,7 @@ export function parseFeed(text: string, homeyTz: string): ParsedFeed {
     } catch { /* an unusable zone: its times are floating */ }
   }
   const once: CalendarEvent[] = [];
-  const masters = new Map<string, Series>();
+  const masters = new Map<string, Series & { tz: string | null }>();
   const repeating: Series[] = [];
   const exceptions: any[][] = [];
   let count = 0;
@@ -114,7 +173,9 @@ export function parseFeed(text: string, homeyTz: string): ParsedFeed {
         if (!ev.startDate) continue;
         count += 1;
         if (ev.isRecurring()) {
-          const series = { master: jcal, exceptions: [] };
+          const tz = wallZone(jcal, zones);
+          prepareSeries(jcal, tz);
+          const series = { master: jcal, exceptions: [], tz };
           repeating.push(series);
           if (ev.uid) masters.set(ev.uid, series);
         } else {
@@ -127,8 +188,10 @@ export function parseFeed(text: string, homeyTz: string): ParsedFeed {
         const ev = eventOf(jcal);
         const series = ev.uid ? masters.get(ev.uid) : undefined;
         // A moved occurrence of a repeating event; one whose series isn't in the feed stands alone.
-        if (series) series.exceptions.push(jcal);
-        else if (ev.startDate) { count += 1; single(ev); }
+        if (series) {
+          if (series.tz) toWall(jcal, ['recurrence-id'], series.tz);
+          series.exceptions.push(jcal);
+        } else if (ev.startDate) { count += 1; single(ev); }
       } catch { /* left out */ }
     }
   });
@@ -148,7 +211,7 @@ export function parseFeed(text: string, homeyTz: string): ParsedFeed {
       let list = windows.find(w => w.tz === tz && w.start <= from && w.end >= to)?.list;
       if (!list) {
         const out: CalendarEvent[] = [];
-        withZones(zones, () => { for (const series of repeating) occurrences(series, start, end, tz, out); });
+        withZones(zones, () => { for (const series of repeating) occurrences(series, start, end, homeyTz, tz, out); });
         list = out;
         windows.unshift({ tz, start, end, list });
         windows.length = Math.min(windows.length, KEPT_WINDOWS);

@@ -12,7 +12,7 @@ const FEEDS = [{ n: 1, name: 'Family', color: 'blue' }, { n: 2, name: '', color:
 const timed = (title: string, d: number, h: number, hEnd: number, feed = 0, more: object = {}) =>
   ({ uid: title, title, location: null, description: null, allDay: false, start: at(d, h), end: at(d, hEnd), feed, ...more });
 const allDay = (title: string, from: string, to: string, feed = 0) =>
-  ({ uid: title, title, location: null, description: null, allDay: true, start: 0, end: 0, startDate: from, endDate: to, feed });
+  ({ uid: title, title, location: null, description: null, allDay: true, start: new Date(`${from}T00:00`).getTime(), end: new Date(`${to}T00:00`).getTime(), startDate: from, endDate: to, feed });
 const ANSWER = () => ({
   language: 'en',
   feeds: [{ name: 'Family cal', ok: true }, { name: 'Work', ok: true }],
@@ -72,6 +72,13 @@ describe('Calendar', () => {
     expect(hidden.titles()).toEqual(['Swimming', 'Pizza']);
   });
 
+  it('dims or hides a reminder, which has no length, once its time has passed', () => {
+    const reminders = { ...ANSWER(), events: [timed('Medicine', 11, 8, 8), timed('Water the plants', 11, 20, 20)] };
+    const { all } = widget({}, reminders);
+    expect(all('.cl-ev').map(r => r.classList.contains('done'))).toEqual([true, false]);
+    expect(widget({ view: 'list', hidePast: true }, reminders).titles()).toEqual(['Water the plants']);
+  });
+
   it('picks a day with a tap, and goes a month on and back to today', () => {
     const { root, titles, all } = widget();
     root.querySelector<HTMLElement>('[data-day="2026-12-12"]')!.click();
@@ -114,6 +121,12 @@ describe('Calendar', () => {
     expect(root.querySelector('.cl-lead-ti')!.textContent).toBe('Swimming');
     expect(titles()).toEqual(['Pizza', 'Market']);
     expect(root.querySelector('.cl-tm.wide')!.textContent).toBe('18:00');
+  });
+
+  it('says Now for a second event that\'s on as well in Up next', () => {
+    const { root, all } = widget({ view: 'next' }, { ...ANSWER(), events: [timed('Workshop', 11, 13, 16), timed('Call', 11, 14, 15), timed('Tea', 11, 15, 16)] });
+    expect(root.querySelector('.cl-lead-ti')!.textContent).toBe('Workshop');
+    expect(all('.cl-then .cl-ev').map(r => r.textContent)).toEqual(['NowCall', 'in 25 minTea']);
   });
 
   it('draws Month with titles as Month when narrow', () => {

@@ -34,9 +34,6 @@ export const CALENDAR_STARTS_CARD = 'calendar_event_starts';
 export const CALENDAR_ENDS_CARD = 'calendar_event_ends';
 export const CALENDAR_NOW_CARD = 'calendar_event_now';
 
-/** How long before an event's start *starts* fires, the trigger's dropdown's values (minutes). */
-export const BEFORE_CHOICES = ['0', '5', '10', '15', '30', '60', '120', '1440'] as const;
-
 export type FeedAnswer = { name: string | null, ok: true } | { name: null, ok: false, reason: FeedError['reason'] };
 export type EventsAnswer = {
   language: string,
@@ -99,8 +96,10 @@ export default class CalendarService {
   /** The triggers' arguments, from their Flows (`watch()`). */
   private starts: { url: string, before: number }[] = [];
   private ends: string[] = [];
-  /** The last tick's time: events whose start (or end) falls after it and up to now fire. */
+  /** The last tick's time. */
   private checkedAt = 0;
+  /** Up to when each watched feed was checked: events whose start (or end) falls after it and up to now fire. */
+  private checked = new Map<string, number>();
   private checking = false;
 
   constructor(
@@ -243,15 +242,18 @@ export default class CalendarService {
       if (!e.inflight && now - e.usedAt > IDLE_DROP) this.entries.delete(url);
     }
     if (this.checking) return;
-    const since = Math.max(this.checkedAt, now - MAX_CATCH_UP);
+    const urls = new Set([...this.starts.map(s => s.url), ...this.ends]);
+    for (const url of this.checked.keys()) if (!urls.has(url)) this.checked.delete(url);
+    for (const url of urls) if (!this.checked.has(url)) this.checked.set(url, this.checkedAt);
     this.checkedAt = now;
-    if (!this.starts.length && !this.ends.length) return;
+    if (!urls.size) return;
     this.checking = true;
     try {
-      const urls = new Set([...this.starts.map(s => s.url), ...this.ends]);
       for (const url of urls) {
         let feed: ParsedFeed;
-        try { feed = await this.feed(url); } catch { continue; } // logged where it failed
+        try { feed = await this.feed(url); } catch { continue; } // logged where it failed; looked back on once it's read
+        const since = Math.max(this.checked.get(url) ?? now, now - MAX_CATCH_UP);
+        this.checked.set(url, now);
         const befores = this.starts.filter(s => s.url === url).map(s => s.before);
         const reach = Math.max(0, ...befores) * MINUTE;
         const events = eventsBetween(feed, since - DAY, now + reach + DAY, this.timeZone());

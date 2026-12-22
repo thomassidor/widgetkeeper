@@ -176,6 +176,65 @@ describe('calendar feeds', () => {
     const list = eventsBetween(daily, cph(2026, 12, 1), cph(2026, 12, 8), TZ);
     expect(list).toHaveLength(7);
   });
+
+  /** A feed of `events` (each a `BEGIN:VEVENT` block's lines), `zone` its definition of Europe/Copenhagen. */
+  const feedOf = (events: string[], zone = '') => parseFeed(`BEGIN:VCALENDAR\n${zone}${events.map(e => `BEGIN:VEVENT\n${e}\nEND:VEVENT\n`).join('')}END:VCALENDAR`, TZ);
+  const DEFINED = FEED.slice(FEED.indexOf('BEGIN:VTIMEZONE'), FEED.indexOf('BEGIN:VEVENT')).replace('Romance Standard Time', TZ);
+  const list = (f: ReturnType<typeof parseFeed>, from = cph(2026, 12, 1), to = cph(2027, 1, 10), tz = TZ) => eventsBetween(f, from, to, tz).map(e => [e.title, e.start]);
+  const MEETING = 'UID:m\nDTSTART;TZID=Europe/Copenhagen:20261207T080000\nDTEND;TZID=Europe/Copenhagen:20261207T090000\nSUMMARY:Meeting\n';
+
+  it.each([['defines', DEFINED], ['only names', '']])('takes a series\' end, excluded and moved dates in UTC where the feed %s its zone', (_, zone) => {
+    const f = feedOf([
+      `${MEETING}RRULE:FREQ=WEEKLY;UNTIL=20261228T070000Z\nEXDATE:20261214T070000Z`,
+      'UID:m\nRECURRENCE-ID:20261221T070000Z\nDTSTART;TZID=Europe/Copenhagen:20261221T100000\nDTEND;TZID=Europe/Copenhagen:20261221T110000\nSUMMARY:Moved',
+    ], zone);
+    expect(list(f)).toEqual([['Meeting', cph(2026, 12, 7, 8)], ['Moved', cph(2026, 12, 21, 10)], ['Meeting', cph(2026, 12, 28, 8)]]);
+  });
+
+  it.each([['defines', DEFINED], ['only names', '']])('has an event\'s own start among its added dates, also those given as periods, where the feed %s its zone', (_, zone) => {
+    const days = (extra: string) => list(feedOf([MEETING + extra], zone)).map(([, start]) => (Number(start) - cph(2026, 12, 7, 8)) / 864e5);
+    expect(days('RDATE;TZID=Europe/Copenhagen:20261209T080000,20261211T080000')).toEqual([0, 2, 4]);
+    expect(days('RDATE;TZID=Europe/Copenhagen:20261207T080000,20261209T080000')).toEqual([0, 2]);
+    expect(days('RDATE:20261207T070000Z,20261209T070000Z')).toEqual([0, 2]);
+    expect(days('RDATE;VALUE=PERIOD:20261209T070000Z/PT1H')).toEqual([0, 2]);
+    expect(days('RDATE;TZID=Europe/Copenhagen:20261209T080000\nEXDATE;TZID=Europe/Copenhagen:20261207T080000')).toEqual([2]);
+    // With a rule, its first occurrence is the start already.
+    expect(days('RRULE:FREQ=DAILY;COUNT=2\nRDATE;TZID=Europe/Copenhagen:20261211T080000')).toEqual([0, 1, 4]);
+  });
+
+  it('shows an occurrence moved weeks earlier, once', () => {
+    const moved = (id: string, extra = '') => `UID:m\nRECURRENCE-ID;TZID=Europe/Copenhagen:${id}T080000\nDTSTART;TZID=Europe/Copenhagen:20261216T100000\nDTEND;TZID=Europe/Copenhagen:20261216T110000\nSUMMARY:Moved${extra}`;
+    const week = (f: ReturnType<typeof parseFeed>) => list(f, cph(2026, 12, 14), cph(2026, 12, 21));
+    const series = `${MEETING}RRULE:FREQ=WEEKLY`;
+    expect(week(feedOf([series, moved('20270301')]))).toEqual([['Meeting', cph(2026, 12, 14, 8)], ['Moved', cph(2026, 12, 16, 10)]]);
+    expect(week(feedOf([series, moved('20261221')]))).toEqual([['Meeting', cph(2026, 12, 14, 8)], ['Moved', cph(2026, 12, 16, 10)]]);
+    expect(week(feedOf([series, moved('20270301', '\nSTATUS:CANCELLED')]))).toEqual([['Meeting', cph(2026, 12, 14, 8)]]);
+    // One left behind by a series that ends before it isn't an occurrence any more.
+    expect(week(feedOf([`${series};COUNT=4`, moved('20270301')]))).toEqual([['Meeting', cph(2026, 12, 14, 8)]]);
+  });
+
+  it('keeps a repeating time without a zone in the Homey\'s, whatever zone the screen asks in', () => {
+    const at = (uid: string, extra = '') => `UID:${uid}\nDTSTART:20261214T090000\nDTEND:20261214T100000\nSUMMARY:${uid}${extra}`;
+    const f = feedOf([at('once'), at('weekly', '\nRRULE:FREQ=WEEKLY;COUNT=2'), 'UID:day\nDTSTART;VALUE=DATE:20261215\nRRULE:FREQ=WEEKLY;COUNT=1\nSUMMARY:day']);
+    const from = dateStart('2026-12-13', 'America/New_York');
+    expect(list(f, from, from + 4 * 864e5, 'America/New_York')).toEqual([
+      ['once', cph(2026, 12, 14, 9)], ['weekly', cph(2026, 12, 14, 9)],
+      // An all-day one is the screen's day.
+      ['day', dateStart('2026-12-15', 'America/New_York')],
+    ]);
+  });
+
+  it('brings a time that a change to summer time skips an hour later, on either side of UTC', () => {
+    const at = (...a: [number, number, number, number, number, string]) => new Date(wallToEpoch(a[0], a[1], a[2], a[3], a[4], 0, a[5])).toISOString();
+    expect(at(2026, 3, 29, 2, 30, TZ)).toBe('2026-03-29T01:30:00.000Z'); // 03:30
+    expect(at(2026, 3, 8, 2, 30, 'America/New_York')).toBe('2026-03-08T07:30:00.000Z'); // 03:30
+    expect(new Date(dateStart('2026-09-06', 'America/Santiago')).toISOString()).toBe('2026-09-06T04:00:00.000Z'); // 01:00, midnight is skipped
+    // The hours around it, and autumn's, are as they were.
+    expect(at(2026, 3, 8, 1, 59, 'America/New_York')).toBe('2026-03-08T06:59:00.000Z');
+    expect(at(2026, 3, 8, 3, 0, 'America/New_York')).toBe('2026-03-08T07:00:00.000Z');
+    expect(at(2026, 11, 1, 3, 0, 'America/New_York')).toBe('2026-11-01T08:00:00.000Z');
+    expect(at(2026, 10, 25, 3, 0, TZ)).toBe('2026-10-25T02:00:00.000Z');
+  });
 });
 
 describe('CalendarService', () => {
@@ -268,6 +327,29 @@ describe('CalendarService', () => {
     // 30 minutes before the Parents' evening (19:00).
     await svc.tick(cph(2026, 12, 14, 18, 30));
     expect(onStart).toHaveBeenLastCalledWith(expect.objectContaining({ title: "Parents' evening" }), expect.objectContaining({ before: 30 }));
+  });
+
+  it('fires for what started while a feed couldn\'t be read, once it can, at most 10 min back', async () => {
+    const onStart = vi.fn();
+    const down = new Set(['a.example', 'b.example']);
+    svc = new CalendarService(homey, vi.fn(), vi.fn(), {
+      fetch: vi.fn(async (url: string) => { if (down.has(new URL(url).host)) throw new Error('offline'); return ok(); }) as any, onStart,
+    });
+    const run = async (h: number, mi: number) => { vi.setSystemTime(cph(2026, 12, 13, h, mi)); await svc.tick(); };
+    vi.setSystemTime(cph(2026, 12, 13, 15, 59));
+    svc.start();
+    svc.watch([{ url: 'https://a.example/x', before: '0' }, { url: 'https://b.example/x', before: '0' }, { url: 'https://c.example/x', before: '0' }], []);
+    const fired = () => onStart.mock.calls.map(([tokens, state]) => [tokens.title, new URL(state.url).host]);
+    await run(16, 0); // the concert starts
+    expect(fired()).toEqual([['Lucia concert', 'c.example']]);
+    await run(16, 2);
+    down.delete('a.example');
+    await run(16, 4);
+    await run(16, 5);
+    expect(fired()).toEqual([['Lucia concert', 'c.example'], ['Lucia concert', 'a.example']]);
+    down.clear();
+    await run(16, 11);
+    expect(fired()).toHaveLength(2);
   });
 
   it('matches a trigger by its address, its minutes and the title\'s words', () => {
