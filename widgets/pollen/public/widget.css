@@ -13,11 +13,11 @@
    * small and solid, so Muted draws them in Homey's darker shades and Vivid in the bright colours (as Heatmap and
    * Activity Dots), each with the text that goes on it.
    */
-  --pw-l1: var(--wk-green-shade); --pw-on-l1: var(--wk-on-green-shade);
-  --pw-l2: var(--wk-yellow-shade); --pw-on-l2: var(--wk-on-yellow-shade);
-  --pw-l3: var(--wk-orange-shade); --pw-on-l3: var(--wk-on-orange-shade);
-  --pw-l4: var(--wk-red-shade); --pw-on-l4: var(--wk-on-red-shade);
-  --pw-l5: var(--wk-purple-shade); --pw-on-l5: var(--wk-on-purple-shade);
+  --pw-l1: var(--wk-green-shade);
+  --pw-l2: var(--wk-yellow-shade);
+  --pw-l3: var(--wk-orange-shade);
+  --pw-l4: var(--wk-red-shade);
+  --pw-l5: var(--wk-purple-shade);
   /* Homey's type scale: only these size/line-height pairs, and the weights noted, are used natively. */
   --pw-fs-small: var(--homey-font-size-small, 14px); --pw-lh-small: var(--homey-line-height-small, 20px);
   --pw-fs-default: var(--homey-font-size-default, 17px); --pw-lh-default: var(--homey-line-height-default, 24px);
@@ -29,17 +29,17 @@
   container: pw / inline-size;
 }
 .pw.wk-deep {
-  --pw-l1: var(--wk-green-bright); --pw-on-l1: var(--wk-on-green-bright);
-  --pw-l2: var(--wk-yellow-bright); --pw-on-l2: var(--wk-on-yellow-bright);
-  --pw-l3: var(--wk-orange-bright); --pw-on-l3: var(--wk-on-orange-bright);
-  --pw-l4: var(--wk-red-bright); --pw-on-l4: var(--wk-on-red-bright);
-  --pw-l5: var(--wk-purple-bright); --pw-on-l5: var(--wk-on-purple-bright);
+  --pw-l1: var(--wk-green-bright);
+  --pw-l2: var(--wk-yellow-bright);
+  --pw-l3: var(--wk-orange-bright);
+  --pw-l4: var(--wk-red-bright);
+  --pw-l5: var(--wk-purple-bright);
 }
-.pw [data-level="1"] { --pw-c: var(--pw-l1); --pw-on: var(--pw-on-l1); }
-.pw [data-level="2"] { --pw-c: var(--pw-l2); --pw-on: var(--pw-on-l2); }
-.pw [data-level="3"] { --pw-c: var(--pw-l3); --pw-on: var(--pw-on-l3); }
-.pw [data-level="4"] { --pw-c: var(--pw-l4); --pw-on: var(--pw-on-l4); }
-.pw [data-level="5"] { --pw-c: var(--pw-l5); --pw-on: var(--pw-on-l5); }
+.pw [data-level="1"] { --pw-c: var(--pw-l1); }
+.pw [data-level="2"] { --pw-c: var(--pw-l2); }
+.pw [data-level="3"] { --pw-c: var(--pw-l3); }
+.pw [data-level="4"] { --pw-c: var(--pw-l4); }
+.pw [data-level="5"] { --pw-c: var(--pw-l5); }
 
 /* On html, so a font Homey's widget stylesheet sets on body wins; this is the fallback outside Homey. */
 html { font-family: Roboto, -apple-system, system-ui, sans-serif; }

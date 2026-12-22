@@ -6,7 +6,6 @@
   --pp-text: #1F2029;
   --pp-muted: #6B6C75;
   --pp-accent: #0082FA;
-  --pp-red: #D81C1D;
 }
 @media (prefers-color-scheme: dark) {
   .pp {

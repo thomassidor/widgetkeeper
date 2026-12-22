@@ -9,18 +9,18 @@ import Timings from './Timings.js';
 export const PANEL_STATE_EVENT = 'devicepanel:state';
 
 /** The standard capabilities the state line reads, in its order (a vacuum's state, the charging state, the battery). */
-export const STATUS_CAPS = ['vacuumcleaner_state', 'battery_charging_state', 'measure_battery'];
+const STATUS_CAPS = ['vacuumcleaner_state', 'battery_charging_state', 'measure_battery'];
 
 type Choice = { id: string, title: string };
 
 /** A button: a settable boolean the device's sheet shows. `toggle` (`onoff`) is lit while on; any other only flashes. */
-export type PanelAction = { id: string, title: string, icon: string | null, value: unknown, toggle: boolean };
+type PanelAction = { id: string, title: string, icon: string | null, value: unknown, toggle: boolean };
 /** A picker: a settable list (enum) the device's sheet shows, with at least two choices. */
-export type PanelPicker = { id: string, title: string, icon: string | null, value: unknown, values: Choice[] };
+type PanelPicker = { id: string, title: string, icon: string | null, value: unknown, values: Choice[] };
 /** A value of the state line (`STATUS_CAPS`); `values` for a list's titles. */
-export type PanelStatus = { id: string, value: unknown, units: string | null, values?: Choice[] };
+type PanelStatus = { id: string, value: unknown, units: string | null, values?: Choice[] };
 /** An alarm (`alarm_*`), sent whether on or not, so a realtime change can turn it on. */
-export type PanelAlarm = { id: string, title: string, value: unknown };
+type PanelAlarm = { id: string, title: string, value: unknown };
 
 export type PanelDevice =
   | {

@@ -3,7 +3,7 @@
 // made up here so the README's screenshots keep their readings.
 (function () {
   const withOpts = (w, o) => ({ ...w, opts: { ...w.opts, ...o } });
-  const MIN = 6e4, HOUR = 36e5, DAY = 864e5;
+  const MIN = 6e4, HOUR = 36e5;
 
   // ---- Made-up readings for the scenes (never a real home's): a value's capability, a value, a series on the fixed clock.
   const cap = (title, units = null, decimals = 0, type = 'number') => ({ title, type, units, decimals, min: null, max: null, values: null, icon: null });

@@ -12,7 +12,7 @@ export const DAY = 864e5;
 /** At most this many occurrences of one repeating event are stepped through (a daily one since 1970 is ~20 000). */
 export const MAX_STEPS = 25000;
 /** At most this many events in one answer. */
-export const MAX_EVENTS = 1500;
+const MAX_EVENTS = 1500;
 const MAX_DESCRIPTION = 1500;
 export const MAX_TEXT = 200;
 

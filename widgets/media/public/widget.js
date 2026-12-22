@@ -965,7 +965,7 @@
       reportHeight();
     }
 
-    return { setState, setSwitching, pushChange, pushArt, setMessage, render, t, setPanel, setSpeakers, setLayout, setVisible };
+    return { setState, setSwitching, pushChange, pushArt, setMessage, render, t, setPanel, setSpeakers, setVisible };
   }
 
   window.createMediaWidget = createMediaWidget;

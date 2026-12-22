@@ -15,7 +15,6 @@
   --lk-green-text: #237A08; /* a secure row's state on a light tile: 4.5:1 as text */
   /* Homey's type scale: only these size/line-height pairs are used natively. */
   --lk-fs-small: var(--homey-font-size-small, 14px); --lk-lh-small: var(--homey-line-height-small, 20px);
-  --lk-regular: var(--homey-font-weight-regular, 400);
   --lk-bold: var(--homey-font-weight-bold, 700);
   --lk-radius: 10px; /* Homey's native device tiles, measured from a phone screenshot */
 }

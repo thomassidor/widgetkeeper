@@ -24,7 +24,7 @@ export const homeyApiMock = {
 /** Personal API keys a test accepts: token → the API made with it (`HomeyAPI.createLocalAPI`). */
 export const keyApis = new Map<string, any>();
 
-export type FakeCap = {
+type FakeCap = {
   value?: unknown,
   type?: string,
   setable?: boolean,
@@ -113,7 +113,7 @@ export type FakeApiOptions = {
 export type FakeVariable = { id: string, name: string, type: string, value: unknown };
 
 /** Homey's Logic manager: variables, a connection and the `variable.*` events. */
-export function fakeLogic(variables: FakeVariable[] = []) {
+function fakeLogic(variables: FakeVariable[] = []) {
   const vars = new Map(variables.map(v => [v.id, { ...v }]));
   const listeners = new Map<string, ((data: any) => void)[]>();
   const logic = {

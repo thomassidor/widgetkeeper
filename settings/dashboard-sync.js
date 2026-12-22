@@ -223,7 +223,7 @@
           line.dataset.syncLine = id;
           line.textContent = stateText(link);
           card.append(row(t('syncWith', { name: name || t('untitled') }), null, line));
-          card.append(row(t('syncPrefer'), t('syncPreferText'), wd.choiceGroup(null, sides(), link.prefer, async (prefer) => {
+          card.append(row(t('syncPrefer'), t('syncPreferText'), wd.choiceGroup(sides(), link.prefer, async (prefer) => {
             try {
               const res = await request('PUT', `/web/dashboards/${encodeURIComponent(id)}/sync`, { prefer });
               if (res && res.link) wd.syncLinks[id] = res.link;
@@ -261,14 +261,14 @@
         }
         let start = 'homey';
         let prefer = 'homey';
-        const startRow = row(t('syncStart'), null, wd.choiceGroup(null, [
+        const startRow = row(t('syncStart'), null, wd.choiceGroup([
           { id: 'homey', title: t('syncFromHomey') }, { id: 'web', title: t('syncFromWeb') },
         ], start, (v) => { start = v; }, false));
         const showStart = () => { startRow.hidden = pick.value === 'new'; };
         pick.addEventListener('change', showStart);
         showStart();
         card.append(row(t('syncPick'), null, pick), startRow,
-          row(t('syncPrefer'), t('syncPreferText'), wd.choiceGroup(null, sides(), prefer, (v) => { prefer = v; }, false)));
+          row(t('syncPrefer'), t('syncPreferText'), wd.choiceGroup(sides(), prefer, (v) => { prefer = v; }, false)));
         const go = button('wd-btn primary', t('syncLink'), async () => {
           go.disabled = true;
           status.textContent = t('syncing');

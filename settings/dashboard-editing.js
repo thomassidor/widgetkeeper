@@ -592,7 +592,7 @@
         if (n < 2) return;
         const values = Array.from({ length: n }, (_, i) => ({ id: String(i), title: String(i + 1) }));
         columnRow.append(el('span', 'wd-copy-column-name', t('copyColumn')),
-          wd.choiceGroup({ id: 'column' }, values, String(column), (v) => { column = Number(v); }));
+          wd.choiceGroup(values, String(column), (v) => { column = Number(v); }));
       }
       drawColumn();
       const actions = el('div', 'wd-actions');

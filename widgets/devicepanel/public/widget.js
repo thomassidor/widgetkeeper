@@ -254,13 +254,13 @@
           const chosen = p.values.find(c => c.id === current);
           const sel = el('label', { class: 'dp-sel' }, row);
           el('span', { class: 'dp-sel-text', dir: 'auto', text: chosen ? capital(chosen.title) : '–' }, sel);
-          listSelect(sel, d, p, current);
+          listSelect(sel, p, current);
         }
       }
     }
 
     /** A hidden native select over `field`: a tap opens the system's own list of the choices. */
-    function listSelect(field, d, p, current) {
+    function listSelect(field, p, current) {
       const chosen = p.values.find(c => c.id === current);
       const select = el('select', { 'aria-label': labelOf(p) }, field);
       if (!chosen) el('option', { value: '', text: '–' }, select);
@@ -289,7 +289,7 @@
         setMask(icon, p.icon || PICKER_GLYPH, '--dp-mask');
         el('span', { class: 'dp-chip-label', dir: 'auto', text: labelOf(p) }, chip);
         el('span', { class: 'dp-chip-value', dir: 'auto', text: chosen ? capital(chosen.title) : '–' }, chip);
-        listSelect(chip, d, p, current);
+        listSelect(chip, p, current);
       }
     }
 

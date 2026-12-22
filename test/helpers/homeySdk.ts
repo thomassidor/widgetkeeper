@@ -3,7 +3,7 @@
  * (`vi.mock('homey', () => import('./helpers/homeySdk.js').then(m => m.homeyMock))`; a factory can't use an import that
  * itself loads the app).
  */
-export class FakeHomeyApp {
+class FakeHomeyApp {
   homey: any;
   /** What reached the SDK's own `log()`/`error()`. */
   sdkLog: unknown[][] = [];

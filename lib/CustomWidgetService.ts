@@ -50,7 +50,7 @@ export type InputEntry = { all?: InputValue, devices?: Record<string, InputValue
 /** A card's input argument (`{id}`) and device argument (`{id}`, `*` for every device). */
 export type CardArg = { id?: string, name?: string } | undefined;
 /** The device argument's *Every device*. */
-export const EVERY_DEVICE = '*';
+const EVERY_DEVICE = '*';
 
 /** The device a linked ready-made's `@` values take: the widget's, or `@` (left as they are) without one. */
 function usable(device: string | undefined): string {

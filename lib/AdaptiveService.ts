@@ -18,17 +18,17 @@ const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
 /** How far back changes are learnt (the heatmap's recordings keep 15 days). */
-export const LEARN_SPAN = 14 * DAY;
+const LEARN_SPAN = 14 * DAY;
 /** At most this many devices are ranked (and recorded), the most recently changed first. */
-export const MAX_CANDIDATES = 60;
+const MAX_CANDIDATES = 60;
 /** A change counts half after this long. */
-export const HALF_LIFE = 7 * DAY;
+const HALF_LIFE = 7 * DAY;
 /** Changes of this many devices or more within `BURST_MS` of each other are a Flow or a scene: not learnt. */
-export const BURST_DEVICES = 3;
-export const BURST_MS = 2000;
+const BURST_DEVICES = 3;
+const BURST_MS = 2000;
 /** Enough to rank by time of day: this many learnt changes over at least this long; before that, the most recent first. */
-export const ENOUGH_EVENTS = 20;
-export const ENOUGH_SPAN = 3 * DAY;
+const ENOUGH_EVENTS = 20;
+const ENOUGH_SPAN = 3 * DAY;
 /** How long one ranking serves every widget. */
 const RANKING_AGE = 10 * MINUTE;
 /** While a new ranking is made, the last one still serves if it's at most this old (older: another time of day). */
@@ -55,7 +55,7 @@ export type AdaptiveCandidate = {
 export type AdaptiveEvent = { id: string, t: number };
 
 /** Why a device is shown: used around this time of day, used a lot, or only recently. */
-export type AdaptiveWhy = 'now' | 'often' | 'recent';
+type AdaptiveWhy = 'now' | 'often' | 'recent';
 
 export type AdaptiveRank = { id: string, why: AdaptiveWhy, last: number | null, score: number };
 

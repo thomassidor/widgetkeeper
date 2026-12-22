@@ -684,7 +684,7 @@
         bgButton.replaceChildren(wd.swatch(shown, 'small'), el('span', 'wd-bar-label', t('background')));
         // Each swatch shows both its shades (the dark tints alone look alike): the theme picks one.
         const colours = Object.fromEntries(backgrounds.map(b => [b.id, `linear-gradient(135deg, ${BACKGROUNDS[b.id][0]} 50%, ${BACKGROUNDS[b.id][1]} 50%)`]));
-        presets.replaceChildren(wd.choiceGroup(null, backgrounds, current, (id) => {
+        presets.replaceChildren(wd.choiceGroup(backgrounds, current, (id) => {
           wd.current.dashboard.background = id;
           applyTheme(wd.current.dashboard.theme, id, wd.current.dashboard.surface);
           persist();
@@ -882,7 +882,7 @@
       });
     }
 
-    Object.assign(wd, { about, applyTheme, askCode, bar, brand, brandChanged, brandName, clearRoot, editable, liveNote, lockOf, preview,
+    Object.assign(wd, { about, applyTheme, askCode, bar, brand, brandChanged, clearRoot, editable, liveNote, lockOf, preview,
       renderDashboard, renderFailed, renderKey, renderMissing, renderOff, renderPassword, signOut, stored, syncGrid, takeSaved, unsaved, updateDashboard,
       widgetFolder });
   });

@@ -64,7 +64,7 @@ export function temperatureScaleOf(units: unknown): TemperatureScale | null {
 }
 
 /** The units the widgets write for a scale. */
-export const SCALE_UNITS: Record<TemperatureScale, string> = { c: '°C', f: '°F' };
+const SCALE_UNITS: Record<TemperatureScale, string> = { c: '°C', f: '°F' };
 
 /** A temperature from one scale in another. */
 export function convertTemperature(value: number, from: TemperatureScale, to: TemperatureScale): number {

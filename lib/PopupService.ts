@@ -18,7 +18,7 @@ export const POPUP_SHOW_IMAGE_CARD = 'popup_show_image';
 export const POPUP_ASK_IMAGE_CARD = 'popup_ask_image';
 export const POPUP_CLOSE_CARD = 'popup_close';
 /** The screen name a Popups widget answers to unless its `name` setting says another. */
-export const DEFAULT_SCREEN = 'Screen';
+const DEFAULT_SCREEN = 'Screen';
 /**
  * The longest a question waits. Homey ends an app's action card after 90 s (its error output then runs; measured in
  * an Advanced Flow on the Homey, 2026-10-22), so a question closes as unanswered a little before that.

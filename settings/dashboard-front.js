@@ -325,7 +325,7 @@
       // Dark or light: this browser's own mode for every dashboard, or each one's theme (Automatic). The front page
       // behind redraws in it (the dialog is on body, so it stays).
       const modes = [['auto', 'themeAuto'], ['dark', 'themeDark'], ['light', 'themeLight']].map(([id, key]) => ({ id, title: t(key) }));
-      const mode = wd.choiceGroup(null, modes, wd.ownTheme() || 'auto', (id) => {
+      const mode = wd.choiceGroup(modes, wd.ownTheme() || 'auto', (id) => {
         storageSet(THEME_STORAGE, id === 'auto' ? null : id);
         route();
       }, false);

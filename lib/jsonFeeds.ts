@@ -6,10 +6,10 @@
 import { isReservedKey } from './storedSetting.js';
 
 /** How often a feed is read again, in minutes (the builder's choices). */
-export const FEED_EVERY = [1, 5, 15, 30, 60, 180, 360, 1440] as const;
-export const DEFAULT_FEED_EVERY = 15;
+const FEED_EVERY = [1, 5, 15, 30, 60, 180, 360, 1440] as const;
+const DEFAULT_FEED_EVERY = 15;
 export const MAX_FEEDS = 20;
-export const MAX_FEED_HEADERS = 6;
+const MAX_FEED_HEADERS = 6;
 const MAX_NAME = 40;
 const MAX_URL = 1000;
 const MAX_PATH = 200;

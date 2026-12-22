@@ -258,6 +258,6 @@
       listeners.get(k).add(dashboardsChanged);
     }
 
-    Object.assign(wd, { checkVersion, dashboardsChanged, connectSocket, listenerKey, listenToApp, setLive, stopSocket });
+    Object.assign(wd, { connectSocket, listenerKey, listenToApp, setLive, stopSocket });
   });
 })();

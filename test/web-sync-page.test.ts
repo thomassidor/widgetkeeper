@@ -105,7 +105,7 @@ describe("the editor's Sync dialog", () => {
     const { page } = mount({
       el, button, confirmButton: (c: string, text: string, act: () => void) => button(c, text, act), icon: () => el('i'), request: vi.fn(request), key: 'page-key',
       dialog: () => ({ d: el('dialog'), body }), current: { dashboard: { id: 'web9' }, editing: true },
-      choiceGroup: (_label: unknown, _options: unknown, now: string, pick: (id: string) => unknown) => { choices.push({ now, pick }); return el('div'); },
+      choiceGroup: (_options: unknown, now: string, pick: (id: string) => unknown) => { choices.push({ now, pick }); return el('div'); },
     });
     (page as any).syncLinks = link ? { web9: link } : {};
     (page as any).syncPill({ id: 'web9' }).click();
