@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { OWN_APP_ID } from '../lib/widgetSettings.js';
 import { fakeApi, fakeDevice, fakeHomey, homeyApiMock } from './helpers/fakeHomey.js';
-import { EMBED_TYPES, MAX_CONDS, MAX_DESIGNS, MAX_HTML, MAX_INPUTS, MAX_CONTEXTS, MAX_PARTS, MAX_STAY, allParts, isEmptyDesign, bindDevice, designCharts, designInputs, designRooms, detachUses, inputValue, readInputs, renewIds, designFlows as designFlowsOf, designSlots, designVariables, readDesign, readPart, ruleHolds, usesDevice } from '../lib/customDesigns.js';
+import { EMBED_TYPES, MAX_CONDS, MAX_DESIGNS, MAX_HTML, MAX_INPUTS, MAX_CONTEXTS, MAX_PARTS, MAX_STAY, allParts, isEmptyDesign, bindDevice, designCharts, designInputs, designRooms, detachUses, inputValue, percentCap, readInputs, renewIds, designFlows as designFlowsOf, designSlots, designVariables, readDesign, readPart, ruleHolds, typedFractions, typedStep, usesDevice } from '../lib/customDesigns.js';
 import CustomWidgetService, {
   CUSTOM_CHOICE_CARD, CUSTOM_DESIGN_EVENT, CUSTOM_DESIGNS_SETTING, CUSTOM_INPUT_EVENT, CUSTOM_INPUT_VALUES_SETTING, CUSTOM_INPUTS_SETTING, CUSTOM_TAPPED_CARD, spanWindow,
 } from '../lib/CustomWidgetService.js';
@@ -151,7 +151,7 @@ describe('readDesign: Contexts (1.5.0)', () => {
   const cond = (of: unknown, o: object = {}) => ({ of, op: 'is', value: 'on', ...o });
   it('keeps each Context as a canvas of its own with its trigger and stay, ids unique across the design', () => {
     const d = readDesign({ grid: 12, several: 'stack', height: 'fit', parts: [part('a', 'text'), part('calc', 'calc', { op: 'count', inputs: [] })], contexts: [
-      { id: 'tv', name: '  TV ', match: 'all', stay: 99999, conds: [cond({ slot: 'tv:onoff' }), cond({ slot: '' }), cond({ part: 'calc' }), cond({ part: 'nope' }), cond({ slot: 'x:y' }, { op: 'sideways' }), cond(null)],
+      { id: 'tv', name: '  TV ', match: 'all', stay: 99999, conds: [cond({ slot: 'tv:onoff' }), cond({ slot: '' }), cond({ part: '' }), cond({ feed: '', path: 'a.b' }), cond({ part: 'calc' }), cond({ part: 'nope' }), cond({ slot: 'x:y' }, { op: 'sideways' }), cond(null)],
         parts: [part('a', 'text'), part('b', 'switch', { slot: 'tv:onoff' })] },
       { id: 'tv', match: 'odd', stay: 'x', conds: 'no', parts: [] },
       'junk',
@@ -161,7 +161,7 @@ describe('readDesign: Contexts (1.5.0)', () => {
     const [tv, second] = d.contexts!;
     expect(tv).toMatchObject({ id: 'tv', name: 'TV', match: 'all', stay: MAX_STAY });
     // An unpicked source is kept for the builder; a calculated value of the design counts, an unknown part doesn't.
-    expect(tv.conds.map(c => c.of)).toEqual([{ slot: 'tv:onoff' }, { slot: '' }, { part: 'calc' }]);
+    expect(tv.conds.map(c => c.of)).toEqual([{ slot: 'tv:onoff' }, { slot: '' }, { part: '' }, { feed: '', path: 'a.b' }, { part: 'calc' }]);
     expect(second.id).not.toBe('tv');
     expect(second).toMatchObject({ name: 'Context 2', match: 'any', stay: 60, conds: [], parts: [] });
     expect('showFor' in tv || 'showFor' in second).toBe(false);
@@ -276,6 +276,27 @@ describe('ruleHolds', () => {
     expect(ruleHolds(between('25', '20,5'), 21)).toBe(true);
     expect([ruleHolds(between('', '10'), -40), ruleHolds(between('10', ''), 1e6), ruleHolds(between('10', ''), 9)]).toEqual([true, true, false]);
     expect([ruleHolds(between('0', '1'), true), ruleHolds(between('0', '1'), 'open'), ruleHolds(between('a', '1'), 0)]).toEqual([true, false, false]);
+  });
+
+  it("compares a value Homey keeps as 0–1 with units % in per cent, one typed as a fraction before still as one (1.6.1's review)", () => {
+    const dim = { units: '%', min: 0, max: 1 };
+    const holds = (op: 'above' | 'below' | 'is' | 'between', value: string, v: number, to?: string) => ruleHolds({ op, value, look: 'red', ...(to ? { to } : {}) }, v, dim);
+    expect([holds('above', '50', 0.6), holds('above', '50', 0.4), holds('above', '0.5', 0.6), holds('above', '0,5', 0.4)]).toEqual([true, false, true, false]);
+    expect([holds('is', '29', 0.29), holds('is', '1', 1), holds('is', '100', 1), holds('above', '0', 0.01)]).toEqual([true, true, true, true]);
+    // Both ends are read together: 0 to 1 is all of it, 1 to 50 is per cent.
+    expect([holds('between', '0', 0.6, '1'), holds('between', '1', 0.6, '50'), holds('between', '1', 0.3, '50')]).toEqual([true, false, true]);
+    expect(ruleHolds({ op: 'above', value: '50', look: 'red' }, 0.6, { units: '%', min: 0, max: 100 })).toBe(false);
+  });
+});
+
+describe("numbers typed for a per cent Homey keeps as 0–1 (1.6.1's review)", () => {
+  it('knows such a value, reads per cents once any is above 1, and steps in per cent from 1', () => {
+    expect([percentCap({ units: '%', min: 0, max: 1 }), percentCap({ units: '%', max: 1 }), percentCap({ units: '%', min: 0, max: 100 }), percentCap({ units: null, min: 0, max: 1 }), percentCap(null)])
+      .toEqual([true, true, false, false, false]);
+    expect(typedFractions([10, 80])).toEqual([0.1, 0.8]);
+    expect(typedFractions([0, 0.5, 1])).toEqual([0, 0.5, 1]);
+    expect(typedFractions([1, 50, undefined])).toEqual([0.01, 0.5, undefined]);
+    expect([typedStep(5), typedStep(1), typedStep(0.1), typedStep(0.5, [0, 100])]).toEqual([0.05, 0.01, 0.1, 0.005]);
   });
 });
 
@@ -458,6 +479,37 @@ describe('CustomWidgetService: the widget', () => {
     await service.setValue('bed', 'set', 68);
     await service.setValue('bed', 'set', 90);
     expect(device.sent).toEqual(['target_temperature=20', 'target_temperature=25']);
+  });
+
+  it("reads what's typed for a value Homey keeps as 0–1 with units % as per cent (1.6.1's review)", async () => {
+    const dimmer = () => fakeDevice({ id: 'x', name: 'x', caps: { dim: { type: 'number', value: 0.4, units: '%', min: 0, max: 1 } } });
+    const parts = [
+      part('s', 'slider', { slot: 'x:dim', min: 10, max: 80 }),
+      part('old', 'slider', { slot: 'x:dim', min: 0.1, max: 0.8 }),
+      part('c', 'choice', { slot: 'x:dim', choices: [{ value: '1' }, { value: '20' }, { value: '100' }] }),
+      part('f', 'choice', { slot: 'x:dim', choices: [{ value: '0.5' }, { value: '1' }] }),
+      part('b', 'button', { actions: [{ do: 'set', slot: 'x:dim', value: '20' }, { do: 'set', slot: 'x:dim', value: '0.3' }] }),
+    ];
+    const device = dimmer();
+    const { service } = setup([{ id: 'd', name: 'D', grid: 12, parts }], [device]);
+    for (const id of ['s', 'old']) for (const v of [0.05, 0.5, 0.95]) await service.setValue('d', id, v);
+    for (const [id, v] of [['c', '1'], ['c', '20'], ['f', '0.5'], ['f', '1']]) await service.setValue('d', id, v);
+    await service.runAction('d', 'b', 0, 'set');
+    await service.runAction('d', 'b', 1, 'set');
+    expect((device as any).sent).toEqual([0.1, 0.5, 0.8, 0.1, 0.5, 0.8, 0.01, 0.2, 0.5, 1, 0.2, 0.3].map(n => `dim=${n}`));
+  });
+
+  it("reads a yes/no choice's words, and refuses another instead of switching off (1.6.1's review)", async () => {
+    const choices = [{ value: 'on' }, { value: 'No' }, { value: 'maybe' }];
+    const { service, device, deps } = setup([{ id: 'd', name: 'D', grid: 12, parts: [part('c', 'choice', { slot: 'heat:onoff', choices }), part('v', 'choice', { variable: 'v1', choices })] }]);
+    deps.variables.getState.mockImplementation(async (ids: string[]) => ids.map(id => ({ id, name: 'V', type: 'boolean', value: false })) as any);
+    await service.setValue('d', 'c', 'on');
+    await service.setValue('d', 'c', 'No');
+    await expect(service.setValue('d', 'c', 'maybe')).rejects.toThrow('Not a yes/no: maybe');
+    expect((device as any).sent).toEqual(['onoff=true', 'onoff=false']);
+    await service.setVariable('d', 'v', 'on');
+    await expect(service.setVariable('d', 'v', 'maybe')).rejects.toThrow('Not a yes/no: maybe');
+    expect(deps.variables.set.mock.calls).toEqual([['v1', true]]);
   });
 
   it('fires the choice trigger after a choice is set', async () => {
@@ -1075,7 +1127,7 @@ describe('linked ready-mades (2026-11-24, the user: delete your own, and detach 
   it('keeps a ready-made a Repeater repeats, naming the designs (1.4.x review)', () => {
     const REP = { id: 'rep', name: 'Doors', parts: [part('r', 'each', { ready: 'tile', devices: ['l1'] })] };
     const { service } = setup([READY, HOST, REP]);
-    expect(service.remove('tile')).toEqual({ removed: false, reason: 'repeated', designs: ['Doors'] });
+    expect(service.remove('tile')).toEqual({ removed: false, reason: 'repeated', repeatedIn: ['Doors'] });
     expect(service.get('tile')).toBeDefined();
     expect(service.get('host')!.parts[0].kind).toBe('use');
     // A design that isn't a ready-made goes, whatever names it.
@@ -1093,6 +1145,34 @@ describe('linked ready-mades (2026-11-24, the user: delete your own, and detach 
     expect(host.parts[1].parts).toEqual([]);
     const d = readDesign(HOST)!;
     expect(detachUses(d, 'other', readDesign({ parts: [TILE] })!.parts[0])).toBe(false);
+  });
+
+  it("keeps an instance's own device in the copy a deleted ready-made leaves, and tells open pages (1.6.1's review)", async () => {
+    const devices = [lamp('l1', 'Lamp', true), lamp('l2', 'Other', true)];
+    const own = { id: 'own', name: 'Own', updatedAt: 5, parts: [part('u', 'use', { ready: 'tile', device: 'l2' })] };
+    const { service } = setup([READY, own], devices);
+    service.remove('tile');
+    const [box] = service.get('own')!.parts;
+    expect(box.parts![1].slot).toBe('l2:onoff');
+    expect(service.get('own')!.updatedAt).toBeGreaterThan(5);
+    await service.setValue('own', box.parts![1].id, false, undefined, 'l1');
+    expect(devices.map(d => (d as any).sent)).toEqual([[], ['onoff=false']]);
+  });
+
+  it("copies a ready-made linked inside another, as they don't nest: on saving, restoring and the next start (1.6.1's review)", async () => {
+    const SWITCH = { id: 'switch', name: 'S', ready: true, parts: [part('sw', 'switch', { slot: '@:onoff' })] };
+    const outer = { id: 'outer', name: 'O', ready: true, parts: [part('box', 'container', { mode: 'grid', parts: [part('in', 'use', { ready: 'switch', device: 'l2' }), part('in2', 'use', { ready: 'switch' })] })] };
+    const host = { id: 'h', name: 'H', parts: [part('u', 'use', { ready: 'outer' })] };
+    const { service, homey } = setup([SWITCH, outer, host], [lamp('l1', 'Lamp', true), lamp('l2', 'Other', true)]);
+    const kids = () => service.get('outer')!.parts[0].parts!.map(p => [p.kind, p.slot]);
+    const copied = [['switch', 'l2:onoff'], ['switch', '@:onoff']];
+    expect(kids()).toEqual(copied);
+    expect((homey.settings.get(CUSTOM_DESIGNS_SETTING) as any[])[1].parts[0].parts[0].kind).toBe('switch');
+    expect(Object.keys((await service.getState('h', 'l1') as any).values).sort()).toEqual(['l1:onoff', 'l2:onoff']);
+    service.save(outer);
+    expect(kids()).toEqual(copied);
+    // A design's own instances stay linked.
+    expect(service.get('h')!.parts[0].kind).toBe('use');
   });
 });
 
@@ -1284,6 +1364,15 @@ describe('a canvas showing another design, linked (1.5.2)', () => {
       expect(state.design.parts).toEqual([]);
       expect(state.design.contexts[0].parts).toEqual([]);
     }
+  });
+
+  it("answers a linked design's change as the design's own, which an open widget draws again by (1.6.1's review)", async () => {
+    const { service } = setup([{ ...GARAGE, updatedAt: 900 }, { ...AWARE, updatedAt: 100 }], []);
+    const at = async () => (await service.getState('aware') as any).design.updatedAt;
+    expect(await at()).toBe(900);
+    service.save({ ...service.get('garage')!, name: 'Garage 2' });
+    expect(await at()).toBe(service.get('garage')!.updatedAt);
+    expect(service.get('aware')!.updatedAt).toBe(100);
   });
 
   it('tells the designs linking a changed design to read again, and makes copies where a deleted one was linked', () => {

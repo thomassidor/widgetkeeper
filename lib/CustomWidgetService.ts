@@ -4,7 +4,7 @@ import { byName, devicesAndZones, listDevicesWhere, matches, withNone, type Auto
 import { deviceImage, fetchDeviceIcon, fetchImageBase64 } from './deviceIcon.js';
 import {
   INPUT_TYPES, MAX_DESIGNS, MAX_EACH, MAX_FLOW_INPUTS, MAX_REPEAT_CANDIDATES, SERVER_ACTIONS, TAP_KINDS, DEVICE_SLOT, allParts, bindDevice, designCharts, designFlows, designInputs,
-  designDeviceIcons, designFeeds, bindItem, designRooms, designSlots, designVariables, detachLinks, detachUses, embedOf, expandLinks, type Embed, findPart, linkedDesigns, linkedPart, inputValue, newId, partLabel, readDesign, readInputs, ruleHolds, yesNo,
+  designDeviceIcons, designFeeds, bindItem, designRooms, designSlots, designVariables, detachLinks, detachUses, embedOf, expandLinks, flattenUses, type Embed, findPart, linkedDesigns, linkedPart, inputValue, newId, partLabel, readDesign, percentCap, readInputs, ruleHolds, typedFractions, yesNo,
   type Design, type Input, type InputReset, type InputType, type Part,
 } from './customDesigns.js';
 import { DebouncedSetting, isReservedKey } from './storedSetting.js';
@@ -107,6 +107,8 @@ export default class CustomWidgetService {
   ) {
     const raw = homey.settings.get(CUSTOM_DESIGNS_SETTING);
     this.designs = (Array.isArray(raw) ? raw : []).map(d => readDesign(d)).filter((d): d is Design => !!d).slice(0, MAX_DESIGNS);
+    // Ready-mades kept with linked ones in them before 1.6.1, which showed nothing there.
+    if (this.designs.filter(d => flattenUses(d, x => this.get(x))).length) this.write();
     this.inputList = readInputs(homey.settings.get(CUSTOM_INPUTS_SETTING));
     this.inputValues = CustomWidgetService.readValues(homey.settings.get(CUSTOM_INPUT_VALUES_SETTING), this.inputList);
     this.savedValues = new DebouncedSetting({
@@ -181,13 +183,24 @@ export default class CustomWidgetService {
     return this.designs;
   }
 
+  /** Whether a design is another than when `updatedAt` was read, or gone: saved (or deleted) in another browser. */
+  changedSince(id: unknown, updatedAt: number): boolean {
+    return this.get(String(id ?? ''))?.updatedAt !== updatedAt;
+  }
+
+  /** The time of a change to a design: now, but always later than its last, so an open widget and `changedSince()` see it. */
+  private static later(was: number): number {
+    return Math.max(Date.now(), was + 1);
+  }
+
   /** Saves a design (a new one gets an id, and goes last); answers it as kept. */
   save(body: unknown): Design {
     const design = readDesign(body);
     if (!design) throw new Error('Not a design');
+    flattenUses(design, x => this.get(x));
     const i = this.designs.findIndex(d => d.id === design.id);
     if (i < 0 && this.designs.length >= MAX_DESIGNS) throw new Error(`At most ${MAX_DESIGNS} designs`);
-    design.updatedAt = Date.now();
+    design.updatedAt = CustomWidgetService.later(this.designs[i]?.updatedAt ?? 0);
     if (i < 0) this.designs.push(design);
     else this.designs[i] = design;
     this.write();
@@ -246,7 +259,8 @@ export default class CustomWidgetService {
       }
       for (const design of bundle) {
         const i = this.designs.findIndex(d => d.id === design.id);
-        design.updatedAt = Date.now();
+        design.updatedAt = CustomWidgetService.later(this.designs[i]?.updatedAt ?? 0);
+        flattenUses(design, x => bundle.find(d => d.id === x) ?? this.get(x));
         if (i < 0) this.designs.push(design);
         else this.designs[i] = design;
         kept.push(design);
@@ -266,21 +280,22 @@ export default class CustomWidgetService {
   }
 
   /**
-   * Deletes a design. A ready-made a Repeater repeats is kept (`reason: 'repeated'`, with those designs' names): a
+   * Deletes a design. A ready-made a Repeater repeats is kept (`reason: 'repeated'`, those designs' names in `repeatedIn`): a
    * Repeater can't become a copy, so deleting it would leave the Repeater empty without a word.
    */
-  remove(id: string): { removed: boolean, reason?: 'repeated', designs?: string[] } {
+  remove(id: string): { removed: boolean, reason?: 'repeated', repeatedIn?: string[] } {
     const i = this.designs.findIndex(d => d.id === id);
     if (i < 0) return { removed: false };
     if (this.designs[i].ready) {
       const repeating = this.designs.filter(d => d.id !== id && allParts(d).some(p => p.kind === 'each' && p.ready === id));
-      if (repeating.length) return { removed: false, reason: 'repeated', designs: repeating.map(d => d.name) };
+      if (repeating.length) return { removed: false, reason: 'repeated', repeatedIn: repeating.map(d => d.name) };
     }
     const [gone] = this.designs.splice(i, 1);
     // A ready-made's linked instances become copies of it, so no design loses them.
     // A design linked from canvases becomes copies of its parts there.
     const source = gone.ready ? gone.parts[0] : undefined;
     const detached = source ? this.designs.filter(d => detachUses(d, id, source)) : this.designs.filter(d => detachLinks(d, id, gone));
+    for (const d of detached) d.updatedAt = CustomWidgetService.later(d.updatedAt);
     this.write();
     this.homey.api.realtime(CUSTOM_DESIGN_EVENT, { id });
     for (const d of detached) this.homey.api.realtime(CUSTOM_DESIGN_EVENT, { id: d.id });
@@ -591,6 +606,8 @@ export default class CustomWidgetService {
       // For its Time components and texts with the time: the weekday's and date's language, and the app's time format.
       language: this.homey.i18n.getLanguage(),
       timeFormat: timeFormatOf(this.homey),
+      // For the builder's ready-mades, whose temperatures are typed in the unit shown.
+      temperatureUnit: shownTemperatureScale(this.homey),
       now: Date.now(),
     };
   }
@@ -612,7 +629,7 @@ export default class CustomWidgetService {
    */
   private async feedListItems(p: Part): Promise<{ name: string, value: string | number | boolean | null }[]> {
     if (!this.deps.feeds || !p.feed) return [];
-    const data = await this.deps.feeds.data(p.feed).catch(() => undefined);
+    const data = await this.deps.feeds.soon(p.feed).catch(() => undefined);
     const list = p.path ?? '';
     return (itemsOf(valueAt(data, list)) ?? []).map((item) => {
       const name = shownValue(valueAt(data, itemPath(list, item, p.namePath ?? '')));
@@ -712,7 +729,7 @@ export default class CustomWidgetService {
     if (part.kind === 'choice') {
       const choice = part.choices?.find(c => c.value === String(value));
       if (!choice) throw new Error('Not one of the choices');
-      v = cap.type === 'number' ? Number(choice.value) : cap.type === 'boolean' ? choice.value === 'true' : choice.value;
+      v = CustomWidgetService.choiceValue(cap.type, part, choice.value, percentCap(cap));
     }
     if (cap.type === 'boolean') {
       if (typeof v !== 'boolean') throw new Error(`Invalid value ${JSON.stringify(value)}`);
@@ -724,8 +741,9 @@ export default class CustomWidgetService {
       const shown = shownTemperatureScale(this.homey);
       const own = (x: number) => (scale ? convertTemperature(x, shown, scale) : x);
       n = own(n);
-      const lo = Math.max(cap.min ?? -Infinity, part.kind === 'choice' || part.min === undefined ? -Infinity : own(part.min));
-      const hi = Math.min(cap.max ?? Infinity, part.kind === 'choice' || part.max === undefined ? Infinity : own(part.max));
+      const [min, max] = part.kind === 'choice' ? [] : percentCap(cap) ? typedFractions([part.min, part.max]) : [part.min, part.max];
+      const lo = Math.max(cap.min ?? -Infinity, min === undefined ? -Infinity : own(min));
+      const hi = Math.min(cap.max ?? Infinity, max === undefined ? Infinity : own(max));
       v = Math.min(hi, Math.max(lo, scale ? Math.round(n * 100) / 100 : n));
     } else if (cap.type === 'enum') {
       if (!(cap.values ?? []).some((e: any) => e.id === v)) throw new Error(`Invalid value ${JSON.stringify(value)}`);
@@ -736,6 +754,22 @@ export default class CustomWidgetService {
     this.debug(`Widget Builder: ${device.name} ${capabilityId}=${JSON.stringify(v)}`);
     if (part.kind === 'choice') void this.fireChoice(designId, part, String(value));
     return { ok: true as const };
+  }
+
+  /**
+   * A choice's typed value as its capability's or variable's type: a yes/no from a word for one (else refused, not sent
+   * as off), a number, with `percent` (`percentCap()`) read together with the others'.
+   */
+  private static choiceValue(type: string, part: Part, text: string, percent = false): unknown {
+    if (type === 'boolean') {
+      const b = yesNo(text);
+      if (b === undefined) throw new Error(`Not a yes/no: ${text}`);
+      return b;
+    }
+    if (type !== 'number') return text;
+    const numbers = (part.choices ?? []).map(c => ({ text: c.value, n: Number(c.value) }));
+    const typed = numbers.map(x => (Number.isFinite(x.n) ? x.n : undefined));
+    return (percent ? typedFractions(typed) : typed)[numbers.findIndex(x => x.text === text)] ?? Number.NaN;
   }
 
   /**
@@ -797,7 +831,8 @@ export default class CustomWidgetService {
       const device = await api.devices.getDevice({ id: action.slot.slice(0, i) });
       const cap = device.capabilitiesObj?.[action.slot.slice(i + 1)];
       if (!cap) throw new Error(`${device.name} has no ${action.slot.slice(i + 1)}`);
-      const typed = CustomWidgetService.typedValue(cap.type, action.value, cap.value, cap.values);
+      let typed = CustomWidgetService.typedValue(cap.type, action.value, cap.value, cap.values);
+      if (typeof typed === 'number' && percentCap(cap)) [typed] = typedFractions([typed]);
       await this.writeCapability(design.id, { ...part, kind: 'slider', min: undefined, max: undefined }, action.slot, typed);
     }
     return { ok: true as const };
@@ -844,7 +879,7 @@ export default class CustomWidgetService {
       const choice = part.choices?.find(c => c.value === String(value));
       if (!choice) throw new Error('Not one of the choices');
       const current = (await this.deps.variables.getState([part.variable]))[0] as any;
-      v = current?.type === 'number' ? Number(choice.value) : current?.type === 'boolean' ? choice.value === 'true' : choice.value;
+      v = CustomWidgetService.choiceValue(current?.type, part, choice.value);
     } else if (typeof v === 'number') {
       v = Math.min(part.max ?? Infinity, Math.max(part.min ?? -Infinity, v));
     }

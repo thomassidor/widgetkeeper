@@ -273,6 +273,26 @@ describe("the Widget Builder's /state with JSON feeds", () => {
     expect(Object.keys(s.feeds[wx.id].values)).toEqual(['current.temp.day', 'current.temp.high', 'current["wind speed"].day', 'current["wind speed"].high']);
   });
 
+  it("doesn't wait for a feed that doesn't answer, and tells the widgets once it does (1.6.1's review)", async () => {
+    vi.useFakeTimers();
+    const homey = fakeHomey(fakeApi());
+    let answer!: (r: Response) => void;
+    const feeds = new JsonFeedService(homey, vi.fn(), () => {}, { fetch: (() => new Promise((r) => { answer = r; })) as any, secrets: Secrets.for(homey) });
+    const wx = feeds.save({ name: 'W', url: 'https://x.test', every: 5 });
+    homey.settings.set(CUSTOM_DESIGNS_SETTING, [{ id: 'd', name: 'D', grid: 12, parts: [part('t', 'text', { text: '{1}{2}', refs: [{ feed: wx.id, path: 'a' }, { slot: 'x:onoff' }] })] }]);
+    const service = new CustomWidgetService(homey as any, { feeds, values: { getState: async () => [] }, variables: {}, flows: {}, sparklines: {} } as any, vi.fn());
+    const first = service.getState('d');
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(await first).toMatchObject({ feeds: { [wx.id]: { values: { a: null } } } });
+    // The next one doesn't wait at all while that read is still on its way.
+    await service.getState('d');
+    expect(homey.api.realtime).not.toHaveBeenCalledWith(JSON_FEED_EVENT, expect.anything());
+    answer(new Response('{"a":1}'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(homey.api.realtime).toHaveBeenCalledWith(JSON_FEED_EVENT, { feed: wx.id });
+    expect(await service.getState('d')).toMatchObject({ feeds: { [wx.id]: { values: { a: 1 } } } });
+  });
+
   it('sends nothing of feeds to a design without one', async () => {
     const { service } = setup([part('t', 'text', { text: 'Hi' })]);
     const s: any = await service.getState('d');

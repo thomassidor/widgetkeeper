@@ -20,6 +20,8 @@ export const JSON_FEED_REFRESH_CARD = 'custom_feed_refresh';
 
 const MINUTE = 60e3;
 const FETCH_TIMEOUT = 20e3;
+/** A widget waits this long for a feed, then gets what's kept of it: its device values mustn't wait for a slow server. */
+const WIDGET_WAIT = 2e3;
 /** A failed read is tried again after this, while the last good one is shown. */
 const RETRY_AFTER_ERROR = 5 * MINUTE;
 /** A feed no widget asked for (and no Flow watches) in this long isn't read on the minute's tick, and its data is let go. */
@@ -59,6 +61,8 @@ export default class JsonFeedService {
   /** The feeds the trigger's Flows name, read on the minute's tick whether a widget shows them or not. */
   private watched = new Set<string>();
   private secrets: Secrets;
+  /** The feeds widgets were answered without: they're told once the read is done. */
+  private late = new Set<string>();
 
   constructor(
     private homey: Homey.App['homey'],
@@ -207,6 +211,33 @@ export default class JsonFeedService {
     return promise;
   }
 
+  /**
+   * `data()` for a widget's `/state`: within `WIDGET_WAIT`, else what's kept (nothing before a first read), and
+   * `custom:feed` once the read is done, so the widgets read again.
+   */
+  async soon(id: string): Promise<unknown> {
+    const read = this.data(id);
+    const kept = () => this.entries.get(id)?.data;
+    if (this.late.has(id)) { read.catch(() => {}); return kept(); }
+    let timer: NodeJS.Timeout | undefined;
+    const wait = new Promise((resolve) => {
+      timer = this.homey.setTimeout(() => {
+        const old = kept();
+        this.late.add(id);
+        read.then((data) => {
+          this.late.delete(id);
+          if (data !== old && this.get(id)) this.homey.api.realtime(JSON_FEED_EVENT, { feed: id });
+        }, () => { this.late.delete(id); });
+        resolve(old);
+      }, WIDGET_WAIT);
+    });
+    try {
+      return await Promise.race([read, wait]);
+    } finally {
+      this.homey.clearTimeout(timer!);
+    }
+  }
+
   private changed(feed: JsonFeed) {
     this.homey.api.realtime(JSON_FEED_EVENT, { feed: feed.id });
     Promise.resolve(this.hooks.onChange?.({ feed: feed.name }, { feed: feed.id })).catch(err => this.log('Widget Builder: the JSON feed trigger failed:', err));
@@ -272,7 +303,7 @@ export default class JsonFeedService {
       let data: unknown;
       let error: FeedReason | undefined;
       try {
-        data = await this.data(id);
+        data = await this.soon(id);
       } catch (err) {
         error = err instanceof JsonFeedError ? err.reason : 'fetch';
       }
@@ -292,7 +323,7 @@ export default class JsonFeedService {
    * where it isn't a list or an object or can't be read.
    */
   async items(id: string, path: string): Promise<(number | string)[]> {
-    return itemsOf(valueAt(await this.data(id).catch(() => undefined), path)) ?? [];
+    return itemsOf(valueAt(await this.soon(id).catch(() => undefined), path)) ?? [];
   }
 
   /** How many items a list in a feed has (`items()`). */

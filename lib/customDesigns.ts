@@ -890,7 +890,7 @@ function checkPartSources(design: Design) {
     if (p.actions) p.actions = p.actions.filter(a => a.do !== 'state' || kindOf.get(a.part) === 'state');
   }
   // A condition may read a calculated value, widget state or List of any canvas.
-  for (const m of design.contexts ?? []) m.conds = m.conds.filter(c => ok(c.of, ''));
+  for (const m of design.contexts ?? []) m.conds = m.conds.filter(c => ('part' in c.of && !c.of.part) || ok(c.of, ''));
 }
 
 /** A List's or Repeater's feed and list path (`r.feed`, `r.path`) onto `p`; whether it has one. */
@@ -907,8 +907,9 @@ function feedOf(r: any, p: Part): boolean {
 function emptySource(v: unknown): Source | undefined {
   if (!v || typeof v !== 'object') return undefined;
   const r = v as Record<string, unknown>;
-  for (const key of ['slot', 'variable', 'input'] as const) if (r[key] === '') return { [key]: '' } as Source;
-  return undefined;
+  for (const key of ['slot', 'variable', 'input', 'part'] as const) if (r[key] === '') return { [key]: '' } as Source;
+  // A feed not picked yet, with the path already typed.
+  return r.feed === '' ? { feed: '', path: pathOf(r.path ?? '') ?? '' } : undefined;
 }
 
 /** A trigger's conditions: each a source and a test; one without a source is kept (the builder's, not picked yet). */
@@ -1316,21 +1317,22 @@ function renamedParts(parts: Part[], rename: (id: string) => string): Part[] {
  * A design with each linked canvas's design (`Shows`) in its place, for the widget and its requests: the linked
  * design's parts, its `@` values its `device`'s where it has one, ids `@<context>~<id>` (`@~<id>` on Default), so they
  * can't meet the design's own. A link that can't be followed (`linkable()`) is an empty canvas. A copy where anything
- * is linked, else the same object.
+ * is linked, else the same object; changed when the design or one it links last was, as an open widget only draws a
+ * design again when its `updatedAt` is another.
  */
 export function expandLinks(design: Design, get: (id: string) => Design | undefined): Design {
   if (!isLinked(design.show) && !(design.contexts ?? []).some(m => isLinked(m.show))) return design;
+  let updatedAt = design.updatedAt;
   const partsOf = (show: Shows | undefined, canvas: string, own: Part[]): Part[] => {
     if (!isLinked(show)) return own;
     const linked = get(show.design);
     if (!linkable(linked)) return [];
+    updatedAt = Math.max(updatedAt, linked.updatedAt);
     return renamedParts(bindDevice(linked.parts, show.device), id => `${linkPrefix(canvas)}${id}`);
   };
-  return {
-    ...design,
-    parts: partsOf(design.show, '', design.parts),
-    ...(design.contexts ? { contexts: design.contexts.map(m => ({ ...m, parts: partsOf(m.show, m.id, m.parts) })) } : {}),
-  };
+  const parts = partsOf(design.show, '', design.parts);
+  const contexts = design.contexts?.map(m => ({ ...m, parts: partsOf(m.show, m.id, m.parts) }));
+  return { ...design, parts, ...(contexts ? { contexts } : {}), updatedAt };
 }
 
 /**
@@ -1415,7 +1417,7 @@ export function designDeviceIcons(design: Design): string[] {
 export function designFeeds(design: Design): Map<string, Set<string>> {
   const out = new Map<string, Set<string>>();
   for (const s of designSources(design)) {
-    if (!('feed' in s) || s.feed === FEED_ITEM) continue;
+    if (!('feed' in s) || !s.feed || s.feed === FEED_ITEM) continue;
     if (!out.has(s.feed)) out.set(s.feed, new Set());
     out.get(s.feed)!.add(s.path);
   }
@@ -1502,7 +1504,7 @@ export function renewIds(part: Part): Part {
 
 /**
  * Turns a design's linked instances of a ready-made (`use` parts naming `readyId`) into copies of `source`, each in its
- * instance's box. A container can't go inside another, so such an instance is left out. Whether anything changed.
+ * instance's box and with its instance's own device filled in. A container can't go inside another, so such an instance is left out. Whether anything changed.
  */
 export function detachUses(design: Design, readyId: string, source: Part): boolean {
   let changed = false;
@@ -1511,7 +1513,7 @@ export function detachUses(design: Design, readyId: string, source: Part): boole
     if (p.kind !== 'use' || p.ready !== readyId) return [p];
     changed = true;
     if (inside && source.kind === 'container') return [];
-    const copy = renewIds(source);
+    const copy = renewIds(bindDevice(source, p.device));
     copy.at = { ...p.at };
     if (p.page !== undefined) copy.page = p.page;
     else delete copy.page;
@@ -1522,16 +1524,55 @@ export function detachUses(design: Design, readyId: string, source: Part): boole
   return changed;
 }
 
+/**
+ * Turns the linked ready-mades inside a ready-made into copies: they don't nest (`/state` fills a design's own instances
+ * only), so one saved from a container that holds some would show nothing there. `get`: a design by id. Whether anything
+ * changed.
+ */
+export function flattenUses(design: Design, get: (id: string) => Design | undefined): boolean {
+  if (!design.ready) return false;
+  let changed = false;
+  // A copy may bring a linked one of its own: at most a few times, whatever links what.
+  for (let i = 0; i < 4; i++) {
+    const linked = new Set(allParts(design).filter(p => p.kind === 'use').map(p => p.ready ?? ''));
+    const swapped = [...linked].filter((id) => {
+      const source = id && id !== design.id ? get(id) : undefined;
+      return !!source?.ready && !!source.parts[0] && detachUses(design, id, source.parts[0]);
+    });
+    if (!swapped.length) break;
+    changed = true;
+  }
+  return changed;
+}
+
+/**
+ * Whether a capability is a per cent Homey keeps as 0–1 (`dim`, `volume_set`, `windowcoverings_set`): the kit's
+ * `scaled()` shows those as 0–100, so what's typed for one is read in per cent (`typedFractions()`).
+ */
+export function percentCap(cap: { units?: string | null, min?: number | null, max?: number | null } | null | undefined): boolean {
+  return !!cap && cap.units === '%' && cap.max === 1 && (cap.min == null || cap.min === 0);
+}
+
+/**
+ * Numbers typed together for such a value (a range, a choice's values, a rule's two ends), as the 0–1 Homey keeps:
+ * per cent where any of them is above 1, else the fractions they were before 1.6.1 (1 is 100 %). The widget's copies
+ * of these are `window.customPercent` (a test checks they agree).
+ */
+export function typedFractions<T extends number | undefined>(typed: T[]): T[] {
+  const percent = typed.some(n => n !== undefined && Math.abs(n) > 1);
+  return percent ? typed.map(n => (n === undefined ? n : n / 100) as T) : typed;
+}
+
+/** A typed step for such a value: as its range is typed, else per cent from 1 (1 is 1 %), and a fraction below that. */
+export function typedStep(step: number, range: (number | undefined)[] = []): number {
+  return step >= 1 || range.some(n => n !== undefined && Math.abs(n) > 1) ? step / 100 : step;
+}
+
 /** A part's name in the trigger cards' lists: `Design · Part`, the part's kind where it has no name. */
 export function partLabel(design: Design, part: Part): string {
   return `${design.name} · ${part.name || part.text?.slice(0, 30) || part.kind}`;
 }
 
-/**
- * Whether a rule holds for a value (the widget's copy, `ruleHolds()`, is checked equal in the tests): `above`/`below`
- * compare numbers (a boolean as 1/0), `between` too (from `value` to `to`, both included), `is`/`isNot` compare as text, case and spaces aside, with `on`/`yes`/`true`
- * and `off`/`no`/`false` meaning a boolean's.
- */
 /**
  * The words read as a yes or a no, in any case: a rule's *is*, a Flow input's yes/no, a typed action value and a widget
  * state's. The widget's copy is `window.customYesNoWords` (a test checks they agree).
@@ -1547,9 +1588,22 @@ export function yesNo(text: unknown): boolean | undefined {
   return undefined;
 }
 
-export function ruleHolds(rule: Rule | Test, value: unknown): boolean {
+/**
+ * Whether a rule holds for a value (the widget's copy, `ruleHolds()`, is checked equal in the tests): `above`/`below`
+ * compare numbers (a boolean as 1/0), `between` too (from `value` to `to`, both included), `is`/`isNot` compare as text, case and spaces aside, with `on`/`yes`/`true`
+ * and `off`/`no`/`false` meaning a boolean's. `cap`: what the value is of; a per cent kept as 0–1 (`percentCap()`) is
+ * compared in per cent.
+ */
+export function ruleHolds(rule: Rule | Test, value: unknown, cap?: Parameters<typeof percentCap>[0]): boolean {
   if (value === null || value === undefined) return false;
   const n = (x: unknown) => Number(String(x ?? '').replace(',', '.'));
+  if (typeof value === 'number' && percentCap(cap)) {
+    const typed = (x: unknown) => { const v = n(x); return String(x ?? '').trim() && Number.isFinite(v) ? v : undefined; };
+    const [a, b] = typedFractions([typed(rule.value), rule.op === 'between' ? typed(rule.to) : undefined]);
+    // In whole hundredths of a per cent, as 0.29 × 100 isn't 29.
+    const pc = (x: number) => Math.round(x * 1e4) / 100;
+    return ruleHolds({ ...rule, value: a === undefined ? rule.value : String(pc(a)), ...(b === undefined ? {} : { to: String(pc(b)) }) }, pc(value));
+  }
   if (rule.op === 'between') {
     // From one end to the other, both included, whichever is typed first; an empty end is open.
     const v = Number(value);

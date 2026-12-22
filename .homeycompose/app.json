@@ -116,6 +116,10 @@
       "method": "GET",
       "path": "/web/icons"
     },
+    "getWebDesigns": {
+      "method": "GET",
+      "path": "/web/designs"
+    },
     "putWebDesign": {
       "method": "PUT",
       "path": "/web/designs"

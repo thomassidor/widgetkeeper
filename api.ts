@@ -158,10 +158,23 @@ const api = {
     return { version: homey.manifest.version };
   },
 
-  /** The Widget Builder's page: saves a design (a new one gets an id); answers it as kept and the library. */
+  /** The Widget Builder's designs, read again as its page opens: another browser may have changed them. */
+  async getWebDesigns({ homey, query }: { homey: Homey, query?: Record<string, string> }) {
+    const app = homey.app as WidgetkeeperApp;
+    assertWebSession(app, query);
+    return { designs: app.custom.all() };
+  },
+
+  /**
+   * The Widget Builder's page: saves a design (a new one gets an id); answers it as kept and the library. `base`: the
+   * `updatedAt` the page's copy started from; a design saved or deleted elsewhere since isn't written over
+   * (`{ok: false, reason: 'changed', designs}`).
+   */
   async putWebDesign({ homey, query, body }: { homey: Homey, query?: Record<string, string>, body: unknown }) {
     const app = homey.app as WidgetkeeperApp;
     assertWebSession(app, query);
+    const { id, base } = (body ?? {}) as { id?: unknown, base?: unknown };
+    if (typeof base === 'number' && app.custom.changedSince(id, base)) return { ok: false, reason: 'changed', designs: app.custom.all() };
     const design = app.custom.save(body);
     return { design, designs: app.custom.all() };
   },

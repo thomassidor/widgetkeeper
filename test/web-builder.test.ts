@@ -36,6 +36,32 @@ describe('web dashboards: the Widget Builder', () => {
     expect(gone.designs.map(d => d.name)).toEqual(['Hall (copy)']);
   });
 
+  it('refuses a save based on an older copy than the stored one, or on one deleted since, answering the library (1.6.1)', async () => {
+    const { homey, custom } = setup();
+    const { design } = await api.putWebDesign({ homey, body: { name: 'Hall', parts: [] } }) as any;
+    // Another browser saves it.
+    const other = (await api.putWebDesign({ homey, body: { ...design, name: 'Hall B', base: design.updatedAt } }) as any).design;
+    expect(other.updatedAt).toBeGreaterThan(design.updatedAt);
+    expect(other).not.toHaveProperty('base');
+    const res = await api.putWebDesign({ homey, body: { ...design, name: 'Hall A', base: design.updatedAt } }) as any;
+    expect(res).toMatchObject({ ok: false, reason: 'changed' });
+    expect(res.designs.map((d: any) => d.name)).toEqual(['Hall B']);
+    expect((await api.getWebDesigns({ homey })).designs[0].name).toBe('Hall B');
+    // A page open since before 1.6.1 sends no base, and saves as it did.
+    expect((await api.putWebDesign({ homey, body: { ...design, name: 'Hall A' } }) as any).design.name).toBe('Hall A');
+    custom.remove(design.id);
+    expect(await api.putWebDesign({ homey, body: { ...design, base: design.updatedAt } })).toMatchObject({ ok: false, reason: 'changed', designs: [] });
+  });
+
+  it("names the designs repeating a ready-made it keeps, apart from the library (1.6.1's review)", async () => {
+    const { homey, custom } = setup();
+    const tile = custom.save({ name: 'Tile', ready: true, parts: [{ kind: 'switch', id: 's', slot: '@:onoff', at: { x: 0, y: 0, w: 4, h: 1 } }] });
+    custom.save({ name: 'Doors', parts: [{ kind: 'each', id: 'e', ready: tile.id, devices: ['l1'], at: { x: 0, y: 0, w: 4, h: 1 } }] });
+    const res = await api.deleteWebDesign({ homey, params: { id: tile.id } });
+    expect(res).toMatchObject({ removed: false, reason: 'repeated', repeatedIn: ['Doors'] });
+    expect(res.designs.map(d => d.name)).toEqual(['Tile', 'Doors']);
+  });
+
   it("reorders the designs from the builder home's edit mode; ids left out keep their order, last", async () => {
     const { homey } = setup();
     const ids: string[] = [];
@@ -107,6 +133,7 @@ describe('web dashboards: the Widget Builder', () => {
     await homey.app.webPassword.setPassword('correct horse');
     for (const call of [
       () => api.putWebDesign({ homey, body: { name: 'X', parts: [] } }),
+      () => api.getWebDesigns({ homey }),
       () => api.deleteWebDesign({ homey, params: { id: 'x' } }),
       () => api.postWebDesignCopy({ homey, params: { id: 'x' } }),
       () => api.putWebDesignOrder({ homey, body: { order: [] } }),
