@@ -169,6 +169,27 @@ describe('set', () => {
     expect(p.sent).toEqual(['onoff=true', 'onoff=false', 'onoff=true']);
   });
 
+  it('sends one light\'s changes in order, so off tapped while a brightness is on its way wins', async () => {
+    const { service, devices: [light, spots] } = setup([bulb(false), dimmer()]);
+    const set = light.setCapabilityValue.getMockImplementation()!;
+    light.setCapabilityValue.mockImplementation(async (arg: any) => { await new Promise(r => setTimeout(r, 1000)); return set(arg); });
+    const dim = service.set('bulb', { dim: 0.8 });
+    await vi.advanceTimersByTimeAsync(300);
+    const off = service.set('bulb', { onoff: false });
+    await service.set('dimmer', { dim: 0.2 }); // another light doesn't wait
+    expect(spots.sent).toEqual(['dim=0.2']);
+    await vi.runAllTimersAsync();
+    await Promise.all([dim, off]);
+    expect(light.sent).toEqual(['dim=0.8', 'onoff=true', 'onoff=false']);
+    // A failed change doesn't hold up the next one.
+    light.setCapabilityValue.mockRejectedValueOnce(new Error('Timeout'));
+    const failed = expect(service.set('bulb', { onoff: true })).rejects.toThrow('Timeout');
+    const next = service.set('bulb', { dim: 0 });
+    await vi.runAllTimersAsync();
+    await Promise.all([failed, next]);
+    expect(light.sent.at(-1)).toBe('onoff=false');
+  });
+
   it('refuses bad values and devices without dim or onoff', async () => {
     const { service } = setup();
     await expect(service.set('bulb', { dim: 2 })).rejects.toThrow(/Invalid brightness/);

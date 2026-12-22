@@ -103,6 +103,8 @@ function fraction(v: unknown, what: string): number {
 export default class LightService {
 
   private tracker: DeviceTracker<Tracked>;
+  /** Per light, the end of the change being sent. */
+  private setting = new Map<string, Promise<void>>();
   /** Every Mood on the Homey, read with the app's token (`homey.mood.readonly`). */
   private moods = sharedCache(async () => {
     const api = await getAppApi(this.homey);
@@ -245,8 +247,23 @@ export default class LightService {
    * brightness above 0 turns the light on. A light without `onoff` is turned off and on through `dim`,
    * and one without `dim` takes a brightness as on (above 0) or off. A colour or white turns an off light
    * on first: a Hue bridge ignores colour changes while the light is off, so it came on in its old colour.
+   *
+   * One light's changes run one after the other, so the last one wins: on a slow light, off tapped while a brightness
+   * was on its way was followed by that brightness's own `onoff=true`.
    */
   async set(deviceId: string, change: LightChange) {
+    const before = this.setting.get(deviceId);
+    const run = before ? before.then(() => this.setNow(deviceId, change)) : this.setNow(deviceId, change);
+    const done = run.then(() => {}, () => {});
+    this.setting.set(deviceId, done);
+    try {
+      await run;
+    } finally {
+      if (this.setting.get(deviceId) === done) this.setting.delete(deviceId);
+    }
+  }
+
+  private async setNow(deviceId: string, change: LightChange) {
     const api = await getAppApi(this.homey);
     const device = await api.devices.getDevice({ id: deviceId, $cache: false });
     const caps = device.capabilitiesObj || {};
