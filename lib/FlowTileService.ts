@@ -123,7 +123,7 @@ export default class FlowTileService {
       let last = Math.max(0, ...entries.map(([, t]) => (Number.isFinite(t?.order) ? t.order : 0)));
       for (const [k, t] of entries) {
         if (isReservedKey(k) || !t || typeof t !== 'object' || typeof t.name !== 'string') continue;
-        tiles[k] = {
+        tiles[k.trimEnd()] = { // before 1.6.1 a key could end in a space
           ...t as FlowTile,
           text: typeof t.text === 'string' ? t.text : '',
           number: Number.isFinite(t.number) ? t.number : null,
@@ -131,7 +131,7 @@ export default class FlowTileService {
           order: Number.isFinite(t.order) ? t.order : ++last,
         };
       }
-      boards[key] = { name: typeof b.name === 'string' ? b.name : key, tiles, updatedAt: Number(b.updatedAt) || 0 };
+      boards[key.trimEnd()] = { name: typeof b.name === 'string' ? b.name : key, tiles, updatedAt: Number(b.updatedAt) || 0 };
     }
     return boards;
   }

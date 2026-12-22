@@ -49,7 +49,7 @@
   function counterKey(name) {
     const n = typeof name === 'string' ? name.trim() : '';
     if (!n) return null;
-    const key = n.toLowerCase().slice(0, MAX_NAME);
+    const key = n.toLowerCase().slice(0, MAX_NAME).trimEnd();
     return key === '__proto__' || key === 'constructor' || key === 'prototype' ? null : key;
   }
 

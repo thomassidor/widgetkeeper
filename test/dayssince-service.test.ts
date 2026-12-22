@@ -60,6 +60,20 @@ describe('helpers', () => {
 });
 
 describe('counters', () => {
+  it("keeps a counter whose name is cut after a space over a restart, one saved before 1.6.1 too", () => {
+    const name = `${'x'.repeat(59)} upstairs`;
+    const { homey, service } = setup();
+    service.reset(name);
+    service.stop();
+    const saved = homey.settings.get(DAYS_SINCE_SETTING);
+    const key = 'x'.repeat(59);
+    expect(Object.keys(saved)).toEqual([key]);
+    for (const before of [saved, { [`${key} `]: { ...saved[key], name: `${key} ` } }]) {
+      const { counters } = setup(before).service.sync([{ name }]);
+      expect(counters).toMatchObject([{ key, resetAt: Date.now() }]);
+    }
+  });
+
   it('creates a widget\'s counters, takes their intervals and answers them in order', () => {
     const { homey, service } = setup();
     const res = service.sync([{ name: 'Plants', amber: 5, red: 7 }, { name: 'Filter', amber: 0, red: 90 }]);

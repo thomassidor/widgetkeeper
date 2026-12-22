@@ -35,7 +35,7 @@
   /** A board's key: its name trimmed and lower-cased, none for a reserved name (boardKey() in lib/TextLineService.ts). */
   function boardKey(name) {
     const n = typeof name === 'string' ? name.trim() : '';
-    const key = (n || DEFAULT_BOARD).toLowerCase().slice(0, 60);
+    const key = (n || DEFAULT_BOARD).toLowerCase().slice(0, 60).trimEnd();
     return key === '__proto__' || key === 'constructor' || key === 'prototype' ? '' : key;
   }
 

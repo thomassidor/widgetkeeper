@@ -14,7 +14,7 @@
   /** A screen name's key, as `screenKey()` in lib/PopupService.ts: trimmed and lower-cased, `Screen` when empty. */
   function popupsScreenKey(name) {
     const n = typeof name === 'string' ? name.trim() : '';
-    return (n || DEFAULT_SCREEN).toLowerCase().slice(0, MAX_NAME);
+    return (n || DEFAULT_SCREEN).toLowerCase().slice(0, MAX_NAME).trimEnd();
   }
   window.popupsScreenKey = popupsScreenKey;
 

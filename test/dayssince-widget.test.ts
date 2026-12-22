@@ -101,7 +101,7 @@ describe('helpers', () => {
   });
 
   it('keys counters as the app does', () => {
-    for (const name of ['Plants', '  Vacuum Filter ', 'x'.repeat(70), '', '__proto__', 'ÆBLE']) expect(win.daysSinceKey(name)).toBe(counterKey(name));
+    for (const name of ['Plants', '  Vacuum Filter ', 'x'.repeat(70), `${'x'.repeat(59)} upstairs`, '', '__proto__', 'ÆBLE']) expect(win.daysSinceKey(name)).toBe(counterKey(name));
   });
 
 });

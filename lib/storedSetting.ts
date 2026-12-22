@@ -13,7 +13,7 @@ export function isReservedKey(key: string): boolean {
  */
 export function nameKey(name: unknown, fallback = ''): string {
   const n = typeof name === 'string' ? name.trim() : '';
-  const key = (n || fallback).toLowerCase().slice(0, 60);
+  const key = (n || fallback).toLowerCase().slice(0, 60).trimEnd(); // a cut after a space: read again, the key is the same
   return isReservedKey(key) ? '' : key;
 }
 

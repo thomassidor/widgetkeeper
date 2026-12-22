@@ -128,6 +128,18 @@ describe('the Flow cards', () => {
 });
 
 describe('saving and sending', () => {
+  it("sends and keeps a board and tile whose names are cut after a space, those saved before 1.6.1 too", async () => {
+    const { homey, service, sent } = setup();
+    const key = 'x'.repeat(59);
+    const name = `${key} upstairs`;
+    service.setText(name, name, 'On');
+    expect(await sent()).toMatchObject([{ key, tiles: [{ key, text: 'On' }] }]);
+    service.stop();
+    const { [key]: board } = homey.settings.get(FLOW_TILES_SETTING);
+    homey.settings.set(FLOW_TILES_SETTING, { [`${key} `]: { ...board, tiles: { [`${key} `]: board.tiles[key] } } });
+    expect(new FlowTileService(homey as any).get(name)).toMatchObject({ key, tiles: [{ key, text: 'On' }] });
+  });
+
   it('saves 2 s after a burst of changes, once, and on stop', () => {
     const { homey, service } = setup();
     service.setText('B', 'A', '1');

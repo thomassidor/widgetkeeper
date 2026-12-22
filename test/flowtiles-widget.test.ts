@@ -110,7 +110,7 @@ describe('render', () => {
   });
 
   it('keys boards and tiles as the app does', () => {
-    for (const name of ['Car', ' car ', '', 'ÆBLE', '__proto__', 'Constructor', 'x'.repeat(80)]) {
+    for (const name of ['Car', ' car ', '', 'ÆBLE', '__proto__', 'Constructor', 'x'.repeat(80), `${'x'.repeat(59)} upstairs`]) {
       expect(win.flowTileKey(name)).toBe(flowTileKey(name));
       expect(win.flowTileKey(name, 'Tiles')).toBe(flowTileKey(name, 'Tiles'));
     }

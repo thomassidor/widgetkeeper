@@ -153,6 +153,7 @@ describe('Popups widget', () => {
     const win = loadWidget('popups');
     expect(win.popupsScreenKey(' Kitchen ')).toBe('kitchen');
     expect(win.popupsScreenKey('')).toBe('screen');
+    expect(win.popupsScreenKey(`${'x'.repeat(59)} upstairs`)).toBe('x'.repeat(59));
     const service = readFileSync('lib/PopupService.ts', 'utf8');
     expect(service).toContain("export const DEFAULT_SCREEN = 'Screen';");
   });

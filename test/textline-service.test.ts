@@ -45,6 +45,16 @@ describe('set and clear (the Flow cards)', () => {
     expect(new TextLineService(homey as any, () => {}).get('Kitchen').text).toBe('Buy milk');
   });
 
+  it('finds a note whose name is cut after a space, one saved before 1.6.1 too', () => {
+    const { service, homey } = setup();
+    const key = 'x'.repeat(59);
+    service.set(`${key} upstairs`, 'Buy milk');
+    const { [key]: line } = homey.settings.get(TEXT_LINES_SETTING);
+    expect(service.get(service.get(`${key} upstairs`).key).text).toBe('Buy milk');
+    homey.settings.set(TEXT_LINES_SETTING, { [`${key} `]: line });
+    expect(service.get(`${key} upstairs`).text).toBe('Buy milk');
+  });
+
   it('forgets a cleared board', () => {
     const { service, homey } = setup();
     service.set('Kitchen', 'Buy milk', 'green');

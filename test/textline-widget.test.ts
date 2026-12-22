@@ -136,7 +136,7 @@ describe('Post-it', () => {
 });
 
 it("finds a board by the service's key", () => {
-  for (const name of ['Kitchen', ' kitchen ', '', 'Note', 'ÆBLE', '__proto__', 'Constructor']) expect(win.textLineBoardKey(name)).toBe(boardKey(name));
+  for (const name of ['Kitchen', ' kitchen ', '', 'Note', 'ÆBLE', '__proto__', 'Constructor', `${'x'.repeat(59)} upstairs`]) expect(win.textLineBoardKey(name)).toBe(boardKey(name));
 });
 
 describe('Markdown', () => {

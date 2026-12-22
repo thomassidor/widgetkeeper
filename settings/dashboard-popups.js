@@ -98,7 +98,7 @@
         for (const w of column) {
           if (w.type !== 'popups') continue;
           const name = w.settings && typeof w.settings.name === 'string' ? w.settings.name.trim() : '';
-          names.add(`name:${(name || 'Screen').toLowerCase().slice(0, 60)}`);
+          names.add(`name:${(name || 'Screen').toLowerCase().slice(0, 60).trimEnd()}`);
         }
       }
       return names;

@@ -43,7 +43,8 @@ export default class TextLineService {
 
   private boards(): Record<string, TextLine> {
     const v = this.homey.settings.get(TEXT_LINES_SETTING);
-    return v && typeof v === 'object' ? v : {};
+    // Before 1.6.1 a key could end in a space.
+    return v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([key, line]) => [key.trimEnd(), line as TextLine])) : {};
   }
 
   /** A board's text, or an empty one for a board nothing has set. */

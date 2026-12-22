@@ -20,7 +20,7 @@
   /** A board's or tile's key, as the app's (`flowTileKey()` in lib/FlowTileService.ts; a test checks they agree). */
   function flowTileKey(name, fallback = '') {
     const n = typeof name === 'string' ? name.trim() : '';
-    const key = (n || fallback).toLowerCase().slice(0, 60);
+    const key = (n || fallback).toLowerCase().slice(0, 60).trimEnd();
     return ['__proto__', 'constructor', 'prototype'].includes(key) ? '' : key;
   }
 

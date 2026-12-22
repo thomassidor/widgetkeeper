@@ -59,7 +59,7 @@ export type OverdueCounter = { key: string, name: string, days: number };
 export function counterKey(name: unknown): string | null {
   const n = typeof name === 'string' ? name.trim() : '';
   if (!n) return null;
-  const key = n.toLowerCase().slice(0, MAX_NAME);
+  const key = n.toLowerCase().slice(0, MAX_NAME).trimEnd(); // a cut after a space: read again, the key is the same
   return isReservedKey(key) ? null : key;
 }
 
@@ -83,7 +83,7 @@ export function isOverdueAt(c: Pick<Counter, 'resetAt' | 'red'>, now: number): b
 }
 
 function cleanName(name: string): string {
-  return name.trim().slice(0, MAX_NAME);
+  return name.trim().slice(0, MAX_NAME).trimEnd();
 }
 
 function parseCounter(c: any): Counter | null {
@@ -130,7 +130,8 @@ export default class DaysSinceService {
     if (saved && typeof saved === 'object') {
       for (const [key, value] of Object.entries(saved as Record<string, unknown>)) {
         const counter = parseCounter(value);
-        if (counter && counterKey(counter.name) === key) this.counters.set(key, counter);
+        const own = counter && counterKey(counter.name);
+        if (counter && own && own === key.trimEnd()) this.counters.set(own, counter); // before 1.6.1 a key could end in a space
       }
     }
     this.tick();
