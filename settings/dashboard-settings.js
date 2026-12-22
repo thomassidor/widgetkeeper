@@ -335,7 +335,7 @@
         const widthText = el('div', 'wd-set-text');
         widthText.append(el('span', 'wd-set-label', t('width')), el('p', 'wd-hint', t('widthHint')));
         const values = Array.from({ length: spans }, (_, k) => ({ id: String(k + 1), title: String(k + 1) }));
-        const seg = choiceGroup(null, values, String(width.span), (v) => { width.span = Number(v); }, false);
+        const seg = choiceGroup(values, String(width.span), (v) => { width.span = Number(v); }, false);
         seg.setAttribute('aria-label', t('width'));
         widthRow.append(widthText, seg);
       }
@@ -639,7 +639,7 @@
         case 'dropdown': {
           const values = s.values || [];
           if (isSwatches(s) || (values.length <= 3 && values.reduce((sum, v) => sum + v.title.length, 0) <= 24)) {
-            return { node: choiceGroup(s, values, value, set, isSwatches(s)), inline: true, labelable: false };
+            return { node: choiceGroup(values, value, set, isSwatches(s)), inline: true, labelable: false };
           }
           const select = el('select', 'wd-input');
           select.id = fid;
@@ -669,7 +669,7 @@
 
     /** A short dropdown as one row of choices (`1 | 2`, `Standard | Compact`), or a colour's as swatches. */
     /** @param {Record<string, string | null>} [colours] a swatch's colour per value (the widgets' palette) */
-    function choiceGroup(s, values, value, set, swatches, colours = SWATCHES) {
+    function choiceGroup(values, value, set, swatches, colours = SWATCHES) {
       const group = el('div', swatches ? 'wd-swatches' : 'wd-seg');
       group.setAttribute('role', 'radiogroup');
       const name = el('span', 'wd-swatch-name');

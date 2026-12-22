@@ -24,7 +24,7 @@ const FETCH_TIMEOUT = 20e3;
  */
 export const MAX_FEED_BYTES = 3 * 1024 * 1024;
 /** At most this many feeds per widget. */
-export const MAX_FEEDS = 5;
+const MAX_FEEDS = 5;
 /** The longest range a widget asks for: a month's grid is 42 days, the list 30. */
 const MAX_RANGE_DAYS = 93;
 /** A tick that comes this late (a sleeping Homey) doesn't fire everything it missed, only this far back. */
@@ -35,7 +35,7 @@ export const CALENDAR_STARTS_CARD = 'calendar_event_starts';
 export const CALENDAR_ENDS_CARD = 'calendar_event_ends';
 export const CALENDAR_NOW_CARD = 'calendar_event_now';
 
-export type FeedAnswer = { name: string | null, ok: true } | { name: null, ok: false, reason: FeedError['reason'] };
+type FeedAnswer = { name: string | null, ok: true } | { name: null, ok: false, reason: FeedError['reason'] };
 export type EventsAnswer = {
   language: string,
   /** One per address asked, in that order. */

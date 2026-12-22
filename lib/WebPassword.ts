@@ -29,7 +29,7 @@ export type Checked = { ok: true } | Refused;
 type LoginResult = { ok: true, token: string } | Refused | { ok: false, reason: 'notSet' };
 type SetResult = { ok: true } | Refused | { ok: false, reason: 'tooShort' | 'tooLong' };
 
-const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
+export const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 
 function derive(password: string, salt: Buffer): Promise<Buffer> {
   return new Promise((resolve, reject) => {

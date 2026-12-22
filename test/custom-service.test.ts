@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { OWN_APP_ID } from '../lib/widgetSettings.js';
 import { fakeApi, fakeDevice, fakeHomey, homeyApiMock } from './helpers/fakeHomey.js';
-import { EMBED_TYPES, MAX_CONDS, MAX_DESIGNS, MAX_HTML, MAX_INPUTS, MAX_CONTEXTS, MAX_PARTS, MAX_STAY, allParts, isEmptyDesign, bindDevice, designCharts, designInputs, designRooms, detachUses, inputValue, percentCap, readInputs, renewIds, designFlows as designFlowsOf, designSlots, designVariables, readDesign, readPart, ruleHolds, typedFractions, typedStep, usesDevice } from '../lib/customDesigns.js';
+import { EMBED_TYPES, MAX_CONDS, MAX_DESIGNS, MAX_HTML, MAX_INPUTS, MAX_CONTEXTS, MAX_PARTS, MAX_STAY, allParts, bindDevice, designCharts, designInputs, designRooms, detachUses, inputValue, percentCap, readInputs, renewIds, designFlows as designFlowsOf, designSlots, designVariables, readDesign, readPart, ruleHolds, typedFractions, typedStep } from '../lib/customDesigns.js';
 import CustomWidgetService, {
   CUSTOM_CHOICE_CARD, CUSTOM_DESIGN_EVENT, CUSTOM_DESIGNS_SETTING, CUSTOM_INPUT_EVENT, CUSTOM_INPUT_VALUES_SETTING, CUSTOM_INPUTS_SETTING, CUSTOM_TAPPED_CARD, spanWindow,
 } from '../lib/CustomWidgetService.js';
@@ -198,11 +198,6 @@ describe('readDesign: Contexts (1.5.0)', () => {
     expect(none).not.toHaveProperty('contexts');
     expect(none).not.toHaveProperty('several');
     expect(none).not.toHaveProperty('height');
-  });
-
-  it("counts a design with only a Context's parts as not empty", () => {
-    expect(isEmptyDesign(readDesign({ parts: [] })!)).toBe(true);
-    expect(isEmptyDesign(readDesign({ grid: 12, parts: [], contexts: [{ id: 'm', parts: [part('a', 'text')] }] })!)).toBe(false);
   });
 });
 
@@ -941,7 +936,7 @@ describe('readDesign: styles, colours, width, charts, any device and ready-mades
     expect(designCharts(d).map(c => `${c.span} ${c.slot}`)).toEqual(['7d a:measure_power', '7d b:measure_power', '7d c:x']);
   });
 
-  it("fills in the widget's device (`@`) everywhere a design reads one, and says when a design uses it", () => {
+  it("fills in the widget's device (`@`) everywhere a design reads one", () => {
     const d = readDesign({ sample: 'lamp', parts: [
       part('s', 'switch', { slot: '@:onoff', rules: [{ op: 'is', value: 'on', look: 'red', of: { slot: '@:alarm' } }] }),
       part('t', 'text', { text: '{1}', refs: [{ slot: '@:dim', show: 'name' }] }),
@@ -949,8 +944,6 @@ describe('readDesign: styles, colours, width, charts, any device and ready-mades
       part('o', 'text', { text: '{1}', refs: [{ slot: 'other:dim' }] }),
     ] })!;
     expect(d.sample).toBe('lamp');
-    expect(usesDevice(d)).toBe(true);
-    expect(usesDevice(readDesign({ parts: [part('o', 'text')] })!)).toBe(false);
     const bound = bindDevice(d, 'd7');
     expect(designSlots(bound)).toEqual(['d7:onoff', 'd7:alarm', 'd7:dim', 'other:dim']);
     expect(bound.parts[2].image).toEqual({ kind: 'device', device: 'd7' });
@@ -1333,7 +1326,6 @@ describe('a canvas showing another design, linked (1.5.2)', () => {
     expect(readDesign({ ...AWARE, show: { design: '__proto__' } })).not.toHaveProperty('show');
     expect(readDesign({ ...AWARE, show: { design: 'garage', device: 'a:b' } })!.show).toEqual({ design: 'garage' });
     expect(readDesign({ id: 'plain', parts: [], show: { design: 'garage' } })).not.toHaveProperty('show');
-    expect(isEmptyDesign(readDesign({ id: 'e', parts: [], contexts: [{ id: 'a', show: { design: 'garage' } }] })!)).toBe(false);
   });
 
   it("sends a linked canvas the linked design's parts, named apart, reading their own values and acting for them", async () => {

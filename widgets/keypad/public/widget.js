@@ -99,12 +99,6 @@
   /** An icon (the kit's `{d, fill}` or a mark's path) as an inline SVG in `currentColor`. */
   const glyph = (icon, cls) => window.WidgetkeeperKit.svgIcon(icon, cls);
 
-  /** The state has a button's value: numbers within floating-point noise, the rest exactly. */
-  function sameValue(a, b) {
-    if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
-    return a === b;
-  }
-
   /**
    * The widget's settings: the state's id (`var:<id>` or `cap:<deviceId>:<capabilityId>`), the code's id (one made on the
    * app settings page, or `any`; its length comes with the state), when the keypad shows (`tap` or `always`), and the
@@ -273,7 +267,7 @@
         const list = buttons();
         const now = current();
         // An unavailable device's last value lights nothing: it may have changed since.
-        const lit = now === undefined || (source && source.offline) ? null : list.find(b => b.value && sameValue(now, b.value.value)) || null;
+        const lit = now === undefined || (source && source.offline) ? null : list.find(b => b.value && window.WidgetkeeperKit.sameValue(now, b.value.value)) || null;
         if (lit && lit.color !== 'grey') tint = lit.color;
         renderLeft(list, lit, now);
         renderStack(list, lit);
@@ -641,7 +635,7 @@
 
     /** The state's own value came in: any other than its last ends the one just set. */
     function reported(last) {
-      if (sameValue(source.value, last)) return;
+      if (window.WidgetkeeperKit.sameValue(source.value, last)) return;
       reports++;
       optimistic = null;
     }

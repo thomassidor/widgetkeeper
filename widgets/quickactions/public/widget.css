@@ -6,7 +6,6 @@
   --qa-tile: var(--homey-background-color, #FFFFFF);
   --qa-text: var(--homey-text-color, #EDEEF0);
   --qa-muted: var(--homey-text-color-light, #9C9DA5);
-  --qa-on-color: var(--homey-text-color-white, #FFFFFF);
   --qa-accent: var(--wk-c); /* the colour setting (kit.css; blue by default) */
   --qa-accent-icon: var(--qa-accent); /* icons on a blue-tinted tile */
   --qa-lighter: color-mix(in srgb, var(--qa-text) 9%, var(--qa-tile)); /* the "lighter tile" on-state */

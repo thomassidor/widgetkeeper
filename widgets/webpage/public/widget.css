@@ -11,7 +11,6 @@
   --wp-lit: color-mix(in srgb, var(--wp-text) 24%, var(--wp-card));
   /* Homey's type scale: only these size/line-height pairs are used natively. */
   --wp-fs-small: var(--homey-font-size-small, 14px); --wp-lh-small: var(--homey-line-height-small, 20px);
-  --wp-fs-default: var(--homey-font-size-default, 17px); --wp-lh-default: var(--homey-line-height-default, 24px);
   --wp-regular: var(--homey-font-weight-regular, 400);
   --wp-medium: var(--homey-font-weight-medium, 500);
   --wp-radius: var(--homey-border-radius-default, 14px);

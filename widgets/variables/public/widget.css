@@ -13,7 +13,7 @@
   --vr-button: color-mix(in srgb, var(--vr-text) 8%, var(--vr-tile)); /* the −/+ buttons */
   /* Homey's type scale: only these size/line-height pairs are used natively. */
   --vr-fs-small: var(--homey-font-size-small, 14px); --vr-lh-small: var(--homey-line-height-small, 20px);
-  --vr-fs-default: var(--homey-font-size-default, 17px); --vr-lh-default: var(--homey-line-height-default, 24px);
+  --vr-fs-default: var(--homey-font-size-default, 17px);
   --vr-regular: var(--homey-font-weight-regular, 400);
   --vr-bold: var(--homey-font-weight-bold, 700);
   --vr-radius: 10px; /* Homey's native device tiles, measured from a phone screenshot */

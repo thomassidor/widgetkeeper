@@ -9,7 +9,7 @@ import nodeFetch from 'node-fetch';
  */
 export type HttpFetch = (url: string, init: HttpInit) => Promise<HttpResponse>;
 
-export type HttpInit = {
+type HttpInit = {
   headers?: Record<string, string>,
   /** `follow` (the default) may take `Authorization` along to another port or a subdomain: `fetchAddress()` follows by hand. */
   redirect?: 'follow' | 'manual',

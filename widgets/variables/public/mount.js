@@ -23,7 +23,7 @@ window.mountVariablesWidget = function (Homey, { root, frame }) {
   // The rows' names from the old settings (`nameN`, text, before Rename tiles), by tile key: sent with `/state` until a
   // read goes through, and the app takes them over as typed names, once. The phone app leaves a removed setting out, so
   // only a Smart Stack page (the dashboard's own settings) still has them.
-  const keys = window.variableNameKeys(picked);
+  const keys = window.WidgetkeeperKit.nameKeys(picked, v => v.id);
   const old = {};
   picked.forEach((s, i) => { if (typeof s.name === 'string' && s.name.trim()) old[keys[i]] = s.name.trim(); });
   let oldNames = Object.keys(old).length ? `&oldNames=${encodeURIComponent(JSON.stringify(old))}` : '';

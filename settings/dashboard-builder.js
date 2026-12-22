@@ -213,6 +213,8 @@
     }
 
     const strings = () => (wd.setup && wd.setup.strings) || {};
+    /** A string by its key, `custom.kinds.text`: for the widgets a frame here draws. */
+    const lookup = key => key.split('.').reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), strings());
     const kindName = kind => (strings().custom && strings().custom.kinds && strings().custom.kinds[kind]) || kind;
     /** What a part is called: its kind's name, a shape's by its form (Rectangle, Circle, Line). */
     const partKind = p => (p.kind === 'shape' ? t(`builderShape_${p.shape || 'rect'}`) : kindName(p.kind));
@@ -549,7 +551,6 @@
         const doc = win.document;
         doc.documentElement.classList.toggle('homey-dark-mode', wd.isDark());
         doc.documentElement.style.overflow = 'hidden';
-        const lookup = key => key.split('.').reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), strings());
         let widget;
         try {
           widget = win.createCustomWidget(doc.getElementById('root'), {
@@ -1449,7 +1450,6 @@
         const doc = win.document;
         doc.documentElement.classList.toggle('homey-dark-mode', b.dark);
         doc.documentElement.style.overflow = 'hidden';
-        const lookup = key => key.split('.').reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), strings());
         const fit = () => queueMicrotask(() => {
           const host = doc.getElementById('root');
           const h = host ? Math.ceil(host.getBoundingClientRect().height) : 0;
@@ -1506,7 +1506,6 @@
         if (!win || !win.createCustomWidget) return;
         const doc = win.document;
         doc.documentElement.classList.toggle('homey-dark-mode', b.dark);
-        const lookup = key => key.split('.').reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), strings());
         // Drawn at the canvas's width and scaled down to the box (a phone's is narrower: it was cut off on the right).
         const fit = () => queueMicrotask(() => {
           const h = Math.max(24, Math.ceil(doc.body.scrollHeight));
@@ -1848,10 +1847,6 @@
           showCell(target && { ...target, ...sizeIn(what.size, target.into) });
         };
         const up = (ev) => {
-          node.removeEventListener('pointermove', move);
-          node.removeEventListener('pointerup', up);
-          node.removeEventListener('pointercancel', up);
-          node.removeEventListener('lostpointercapture', up);
           showCell(null);
           if (!ghost) return;
           ghost.remove();
@@ -1860,11 +1855,7 @@
           // The click that follows a drag isn't a tap.
           setTimeout(() => { delete node.dataset.dragged; }, 0);
         };
-        node.addEventListener('pointermove', move);
-        node.addEventListener('pointerup', up);
-        node.addEventListener('pointercancel', up);
-        // A capture lost without a pointerup (the window left mid-drag) ends it too, or the ghost would stay.
-        node.addEventListener('lostpointercapture', up);
+        whileDragged(node, move, up);
       });
     }
 
@@ -2248,7 +2239,6 @@
       // A frame drawn again (Muted or Vivid, another canvas) leaves its widgets' listeners behind: gone now.
       letGoEmbeds();
       const at = frameFiles().file;
-      const lookup = key => key.split('.').reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), strings());
       return {
         // Other apps' widgets run here as on a web dashboard (the builder is that page).
         foreign: true,
@@ -2342,7 +2332,6 @@
       host.textContent = '';
       // Keys pressed with the preview focused count as the page's.
       if (!win.wdbKeys) { win.wdbKeys = true; doc.addEventListener('keydown', onKey); doc.addEventListener('keyup', (e) => { if (e.key === 'Alt' && b && b.measure) setMeasure(null); }); }
-      const lookup = key => key.split('.').reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), strings());
       b.widget = win.createCustomWidget(host, {
         t: key => lookup(key) || key,
         colorStyle: b.vivid ? 'deep' : 'soft',
@@ -2775,10 +2764,6 @@
         showPreview();
       };
       const up = (ev) => {
-        node.removeEventListener('pointermove', move);
-        node.removeEventListener('pointerup', up);
-        node.removeEventListener('pointercancel', up);
-        node.removeEventListener('lostpointercapture', up);
         b.guided = null;
         if (!moved) return;
         if (JSON.stringify(b.design) === before) { drawOverlay(); return; }
@@ -2788,10 +2773,22 @@
         drawOverlay();
         redrawInspector();
       };
+      whileDragged(node, move, up);
+    }
+
+    /**
+     * A drag on `node` from its pointerdown: `move` on each move, `up` once at its end, let go or broken off. A capture lost
+     * without a pointerup (the window left mid-drag) ends it too, or a ghost would stay.
+     */
+    function whileDragged(node, move, up) {
+      const ends = ['pointerup', 'pointercancel', 'lostpointercapture'];
+      const end = (ev) => {
+        node.removeEventListener('pointermove', move);
+        for (const type of ends) node.removeEventListener(type, end);
+        up(ev);
+      };
       node.addEventListener('pointermove', move);
-      node.addEventListener('pointerup', up);
-      node.addEventListener('pointercancel', up);
-      node.addEventListener('lostpointercapture', up);
+      for (const type of ends) node.addEventListener(type, end);
     }
 
     /** A drag or resize broken off (the browser took the touch, a call came in): everything as it was. */
@@ -3014,10 +3011,6 @@
         if (b.cell) showCell(b.cell);
       };
       const up = (ev) => {
-        node.removeEventListener('pointermove', move);
-        node.removeEventListener('pointerup', up);
-        node.removeEventListener('pointercancel', up);
-        node.removeEventListener('lostpointercapture', up);
         b.guided = null;
         b.dragging = null;
         showCell(null);
@@ -3055,10 +3048,7 @@
         drawOverlay();
         redrawInspector();
       };
-      node.addEventListener('pointermove', move);
-      node.addEventListener('pointerup', up);
-      node.addEventListener('pointercancel', up);
-      node.addEventListener('lostpointercapture', up);
+      whileDragged(node, move, up);
     }
 
     /**
@@ -6155,19 +6145,12 @@
         for (const x of node.querySelectorAll('.wdb-box')) x.classList.toggle('hit', hits.includes(x.dataset.id));
       };
       const up = () => {
-        node.removeEventListener('pointermove', move);
-        node.removeEventListener('pointerup', up);
-        node.removeEventListener('pointercancel', up);
-        node.removeEventListener('lostpointercapture', up);
         if (box) box.remove();
         if (!box) { if (!keep.length && b.selected) select(null); return; }
         if (hits.length || keep.length) selectMany(withGroups([...keep, ...hits]));
         else select(null);
       };
-      node.addEventListener('pointermove', move);
-      node.addEventListener('pointerup', up);
-      node.addEventListener('pointercancel', up);
-      node.addEventListener('lostpointercapture', up);
+      whileDragged(node, move, up);
     }
 
     /** A drag of a selection of several: they move together (Alt leaves copies, Shift goes straight), over whatever is there. */
@@ -6227,10 +6210,6 @@
         showPreview();
       };
       const up = (ev) => {
-        node.removeEventListener('pointermove', move);
-        node.removeEventListener('pointerup', up);
-        node.removeEventListener('pointercancel', up);
-        node.removeEventListener('lostpointercapture', up);
         b.guided = null;
         // A tap on one of them: that one alone (a group's tap says itself what it does).
         if (!moved) { if (ev.type === 'pointerup') { if (onTap) onTap(); else select(p.id); } return; }
@@ -6242,10 +6221,7 @@
         redrawInspector();
         if (b.libTab === 'layers') redrawLibrary();
       };
-      node.addEventListener('pointermove', move);
-      node.addEventListener('pointerup', up);
-      node.addEventListener('pointercancel', up);
-      node.addEventListener('lostpointercapture', up);
+      whileDragged(node, move, up);
     }
 
     /** The arrows with several selected: all of them a cell (1 % free-form), or each a cell larger or smaller. */
@@ -7273,6 +7249,6 @@
     document.addEventListener('keyup', (e) => { if (e.key === 'Alt' && b && b.measure) setMeasure(null); });
     document.addEventListener('keydown', onKey);
 
-    Object.assign(wd, { builderPromo, renderBuilderHome, renderBuilder, flushBuilder: flush, designArt, designUsesDevice, designPartCount });
+    Object.assign(wd, { builderPromo, renderBuilderHome, renderBuilder, designArt, designUsesDevice, designPartCount });
   });
 })();

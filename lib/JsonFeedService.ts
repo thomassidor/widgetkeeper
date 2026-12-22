@@ -30,8 +30,8 @@ const RETRY_AFTER_ERROR = 5 * MINUTE;
 const IDLE = 30 * MINUTE;
 
 /** Why a feed can't be read, as the builder says it. */
-export type FeedReason = 'address' | 'fetch' | 'status' | 'large' | 'json' | 'missing';
-export class JsonFeedError extends Error {
+type FeedReason = 'address' | 'fetch' | 'status' | 'large' | 'json' | 'missing';
+class JsonFeedError extends Error {
   constructor(public reason: FeedReason, message: string) { super(message); }
 }
 

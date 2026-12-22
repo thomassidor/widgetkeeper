@@ -5,7 +5,7 @@ import WidgetkeeperApp from '../../app.js';
 
 const manifest = JSON.parse(readFileSync('app.json', 'utf8'));
 
-export type FakeCard = {
+type FakeCard = {
   kind: 'triggers' | 'conditions' | 'actions',
   id: string,
   run: ((args: any, state?: any) => Promise<unknown>) | null,

@@ -735,9 +735,9 @@ describe('web dashboards: the routes that act with the stored key', () => {
         source += `\n${shared.slice(shared.indexOf('\n    async ') + 1).replace(/^ {2}/gm, '')}`;
       }
       const handlers = source.split(/\n {2}async (?=\w+\()/).slice(1);
-      const tileState = source.includes('...tileStateRoute(');
+      const tileState = source.includes('...tileStateRoute(') || source.includes('...chartStateRoute(');
       expect(handlers.length + (tileState ? 1 : 0)).toBeGreaterThan(0);
-      // Every route in the manifest is a handler read here (or the spread tile names, tile state and time format routes,
+      // Every route in the manifest is a handler read here (or the spread tile names, tile or chart state and time format routes,
       // which use no key), so a handler written in another form fails here instead of being skipped.
       const read = [...handlers.map(h => h.match(/^\w+/)![0]), ...(source.includes('...tileNameRoutes') ? Object.keys(tileNameRoutes) : []),
         ...(tileState ? ['getState'] : []), ...(source.includes('...timeFormatRoutes') ? Object.keys(timeFormatRoutes) : [])];

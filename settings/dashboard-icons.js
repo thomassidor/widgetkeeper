@@ -196,6 +196,6 @@
       return section;
     }
 
-    Object.assign(wd, { brandSection, iconNode, isIconPicture, pickIcon, pictureIcon, setFavicon });
+    Object.assign(wd, { brandSection, iconNode, isIconPicture, pickIcon, setFavicon });
   });
 })();

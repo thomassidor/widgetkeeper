@@ -65,17 +65,6 @@
 
   const keyOf = v => v.id;
 
-  /** Each tile's key for its typed name: the value's own key, then `#2`, `#3` … for repeats, so reordering keeps the names. */
-  function nameKeys(slots) {
-    const seen = new Map();
-    return slots.map((s) => {
-      const k = keyOf(s);
-      const n = (seen.get(k) || 0) + 1;
-      seen.set(k, n);
-      return n > 1 ? `${k}#${n}` : k;
-    });
-  }
-
   /**
    * @param {HTMLElement} root
    * @param {{ colorStyle?: string, color?: string, t?: (key: string, tokens?: object) => string, columns?: number|string, step?: number|string,
@@ -109,7 +98,7 @@
     applyColors(root, { style: opts.colorStyle, color: opts.color, fallback: 'blue' });
     // The names typed on the rows (`renameTiles`): in rename mode a row's own taps do nothing.
     const typed = tileNames(opts, () => render(), (key) => {
-      const i = nameKeys(vars).indexOf(key);
+      const i = window.WidgetkeeperKit.nameKeys(vars, keyOf).indexOf(key);
       if (i >= 0) shakeRow(i);
       setMessage(t('renameFailed'), true);
     });
@@ -304,7 +293,7 @@
     const reportHeight = window.WidgetkeeperKit.heightReporter(root, opts);
     function render() {
       for (let i = rows.length - 1; i >= vars.length; i--) { rows[i].row.remove(); rows.pop(); }
-      const named = nameKeys(vars);
+      const named = window.WidgetkeeperKit.nameKeys(vars, keyOf);
       let placed = null;
       vars.forEach((v, i) => {
         const r = rowAt(i);
@@ -361,7 +350,6 @@
   }
 
   window.createVariablesWidget = createVariablesWidget;
-  window.variableNameKeys = nameKeys;
   window.variableStepValue = stepValue;
   window.parseVariableNumber = parseNumber;
 })();

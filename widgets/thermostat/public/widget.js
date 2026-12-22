@@ -477,8 +477,7 @@
     }
 
     return {
-      setButtons: core.setButtons, setState, pushChange, pushSensor, setMessage, render: core.render, t,
-      openPanel, closePanel: () => closePanel(false),
+      setButtons: core.setButtons, setState, pushChange, pushSensor, setMessage, render: core.render, t, openPanel,
     };
   }
 

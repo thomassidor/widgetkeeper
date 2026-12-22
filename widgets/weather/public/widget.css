@@ -3,7 +3,6 @@
  * The fallbacks are the dark-theme values, used outside Homey (dev/weather-preview.html).
  */
 .wf {
-  --wf-card: var(--homey-background-color, #1F2029);
   --wf-text: var(--homey-text-color, #EDEEF0);
   --wf-muted: var(--homey-text-color-light, #9C9DA5);
   --wf-line: var(--homey-line-color-light, rgb(255 255 255 / .08));

@@ -43,7 +43,7 @@ export const APP_SETTINGS_ROUTES: ReadonlyArray<readonly [method: string, path: 
  * web dashboards' own switch (off would lock the page out; the Web dashboards card leaves it out there), and Remote
  * access not from away from home, for the same reason.
  */
-export const APP_SETTING_FLAGS: Record<string, { write: boolean | 'home' }> = {
+const APP_SETTING_FLAGS: Record<string, { write: boolean | 'home' }> = {
   [WEB_ENABLED_SETTING]: { write: false },
   [WEB_REMOTE_SETTING]: { write: 'home' },
   [TIMELINE_UPDATES_SETTING]: { write: true },

@@ -170,21 +170,7 @@
     function pick(id, swatch) {
       const item = itemOf(id);
       swatchPanel.close();
-      if (!item) return;
-      const changes = [];
-      for (const d of item.members) {
-        if (swatch.k != null && settable(d, 'light_temperature')) {
-          lights.hope(d, { light_temperature: swatch.k, light_mode: 'temperature', onoff: true });
-          changes.push([d, { temperature: swatch.k }]);
-        } else if (settable(d, 'light_hue') && (swatch.k == null || item.members.length > 1)) {
-          const hue = swatch.k != null ? 0 : swatch.hue / 360;
-          const saturation = swatch.k != null ? 0 : swatch.sat;
-          lights.hope(d, { light_hue: hue, light_saturation: saturation, light_mode: 'color', onoff: true });
-          changes.push([d, { hue, saturation }]);
-        }
-      }
-      render();
-      for (const [d, change] of changes) send(item, d, change);
+      if (item) lights.pick(item, swatch, (d, change) => send(item, d, change));
     }
 
     /** A Mood was tapped: Homey starts it (through the API key), and the lights report their new state. */

@@ -56,10 +56,10 @@ export type CameraDevice =
   | { id: string, missing: true };
 
 /** A camera's battery level (0–100) and low alarm, each null when it hasn't reported. */
-export type CameraBattery = { level: number | null, low: boolean | null };
+type CameraBattery = { level: number | null, low: boolean | null };
 
 /** The badge's battery, or null for a camera that has neither capability. */
-export function cameraBattery(device: any): CameraBattery | null {
+function cameraBattery(device: any): CameraBattery | null {
   const { levelCap, lowCap, level, low } = readBattery(device);
   return levelCap || lowCap ? { level, low } : null;
 }
@@ -138,7 +138,7 @@ export function h265Videos(device: any): string[] {
  * The videos of Homey's type `webrtc` (Ring's), whose offer goes to the camera's app instead of Homey's video server,
  * with whether that app wants a data channel in it (the SDK's `createVideoWebRTC({dataChannel})`).
  */
-export function webrtcVideos(device: any): Record<string, { dataChannel: boolean }> {
+function webrtcVideos(device: any): Record<string, { dataChannel: boolean }> {
   return Object.fromEntries((Array.isArray(device?.videos) ? device.videos : [])
     .filter((v: any) => v?.videoObj?.id && v.videoObj.type === 'webrtc')
     .map((v: any) => [String(v.videoObj.id), { dataChannel: v.videoObj.options?.dataChannel === true }]));

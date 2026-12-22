@@ -69,6 +69,8 @@ const MAX_UNITS = 12;
 export const MAX_INPUTS = 12;
 export const MAX_REFS = 6;
 export const MAX_ACTIONS = 6;
+/** How a tap acts: at once, after a second one, or on a hold. */
+const PRESSES = ['tap', 'confirm', 'long'] as const;
 export const MAX_PAGES = 6;
 export const MAX_RINGS = 3;
 export const MAX_SEGMENTS = 6;
@@ -350,7 +352,7 @@ export type Part = {
   initial?: string,
   /** A button's actions (in place of its one Flow), and how it's pressed: a tap, a tap to confirm, or a long press. */
   actions?: Action[],
-  press?: 'tap' | 'confirm' | 'long',
+  press?: typeof PRESSES[number],
   /** An image's: where from, how it fits, and how often a device's is read again (minutes, 0 never). */
   image?: ImageSource,
   fit?: 'cover' | 'contain',
@@ -941,6 +943,11 @@ function actionOf(v: unknown): Action | null {
   }
 }
 
+/** A component's actions, the ones that can be read. */
+function actionsOf(v: unknown): Action[] {
+  return (Array.isArray(v) ? v.slice(0, MAX_ACTIONS) : []).map(actionOf).filter((a): a is Action => !!a);
+}
+
 /** An http or https address of at most 500 characters, trimmed, else null (an Image's, an action's). */
 function webAddress(v: unknown): string | null {
   return typeof v === 'string' && /^https?:\/\/\S+$/i.test(v.trim()) && v.length <= 500 ? v.trim() : null;
@@ -1021,14 +1028,14 @@ export function readPart(v: unknown, where: 'top' | 'grid' | 'free' = 'top'): Pa
   }
   // Any component that isn't a control may run actions when tapped, as a button does.
   if (TAP_KINDS.includes(kind)) {
-    const actions = (Array.isArray(r.actions) ? r.actions.slice(0, MAX_ACTIONS) : []).map(actionOf).filter((a): a is Action => !!a);
+    const actions = actionsOf(r.actions);
     if (actions.length) {
       p.actions = actions;
-      p.press = oneOf(r.press, ['tap', 'confirm', 'long'] as const, 'tap');
+      p.press = oneOf(r.press, PRESSES, 'tap');
     }
   }
   if (kind === 'switch') {
-    const press = oneOf(r.press, ['tap', 'confirm', 'long'] as const, 'tap');
+    const press = oneOf(r.press, PRESSES, 'tap');
     if (press !== 'tap') p.press = press;
     if (r.active === 'lighter') p.active = 'lighter';
   }
@@ -1082,9 +1089,9 @@ export function readPart(v: unknown, where: 'top' | 'grid' | 'free' = 'top'): Pa
     case 'button': {
       const flowId = idOf(r.flowId);
       if (flowId && /^(flow|advanced):/.test(flowId)) p.flowId = flowId;
-      const actions = (Array.isArray(r.actions) ? r.actions.slice(0, MAX_ACTIONS) : []).map(actionOf).filter((a): a is Action => !!a);
+      const actions = actionsOf(r.actions);
       if (actions.length) p.actions = actions;
-      p.press = oneOf(r.press, ['tap', 'confirm', 'long'] as const, 'tap');
+      p.press = oneOf(r.press, PRESSES, 'tap');
       break;
     }
     case 'choice':
@@ -1278,11 +1285,6 @@ export function allParts(design: Pick<Design, 'parts' | 'contexts'>): Part[] {
     .flatMap(list => list.flatMap(p => (p.kind === 'container' ? [p, ...(p.parts ?? [])] : [p])));
 }
 
-/** Whether a design has nothing to show in any canvas. */
-export function isEmptyDesign(design: Pick<Design, 'parts' | 'contexts' | 'show'>): boolean {
-  return !design.parts.length && !design.show && !(design.contexts ?? []).some(m => m.parts.length || m.show);
-}
-
 /** The designs a design's canvases link (`Shows`), each once. */
 export function linkedDesigns(design: Pick<Design, 'contexts' | 'show'>): string[] {
   return [...new Set([design.show, ...(design.contexts ?? []).map(m => m.show)].filter(isLinked).map(x => x.design))];
@@ -1297,6 +1299,17 @@ export function linkable(design: Design | undefined): design is Design {
 export const LINKED = /^@([A-Za-z0-9_-]*)~/;
 const linkPrefix = (canvas: string) => `@${canvas}~`;
 
+/** A copy of `v` with every string in it as `fn(string, key)` gives it (`key` empty in a list). */
+function mapStrings<T>(v: T, fn: (s: string, key: string) => string): T {
+  const walk = (x: unknown, key = ''): unknown => {
+    if (typeof x === 'string') return fn(x, key);
+    if (Array.isArray(x)) return x.map(y => walk(y));
+    if (x && typeof x === 'object') return Object.fromEntries(Object.entries(x).map(([k, y]) => [k, walk(y, k)]));
+    return x;
+  };
+  return walk(v) as T;
+}
+
 /**
  * Parts with new ids throughout (`rename`), their `{part}` references to each other following them (a calculated
  * value's inputs, a text's values, rules, a pages container's state, a state action), so they keep working together.
@@ -1305,13 +1318,7 @@ function renamedParts(parts: Part[], rename: (id: string) => string): Part[] {
   const ids = new Map<string, string>();
   const collect = (p: Part): void => { ids.set(p.id, rename(p.id)); for (const k of p.parts ?? []) collect(k); };
   for (const p of parts) collect(p);
-  const walk = (x: unknown, key = ''): unknown => {
-    if (typeof x === 'string') return (key === 'id' || key === 'part') && ids.has(x) ? ids.get(x) : x;
-    if (Array.isArray(x)) return x.map(y => walk(y));
-    if (x && typeof x === 'object') return Object.fromEntries(Object.entries(x).map(([k, y]) => [k, walk(y, k)]));
-    return x;
-  };
-  return walk(structuredClone(parts)) as Part[];
+  return mapStrings(structuredClone(parts), (x, key) => ((key === 'id' || key === 'part') && ids.get(x)) || x);
 }
 
 /**
@@ -1474,11 +1481,6 @@ export function designCharts(design: Design): { slot: string, span: string }[] {
 /** The widget's device in a slot: `@:<capabilityId>`. */
 export const DEVICE_SLOT = /^@:/;
 
-/** Whether a design (or a part) reads the widget's device anywhere (`@`): it then works with any device. */
-export function usesDevice(v: Design | Part): boolean {
-  return JSON.stringify(v).includes('"@:') || /"device":"@"/.test(JSON.stringify(v));
-}
-
 /**
  * A design or part with the widget's device filled in: every `@:<capabilityId>` slot (the parts', their rules', texts',
  * actions', a chart's) becomes `<deviceId>:<capabilityId>`, and an image of the device (`@`) that device's. A copy;
@@ -1486,13 +1488,7 @@ export function usesDevice(v: Design | Part): boolean {
  */
 export function bindDevice<T>(v: T, deviceId: string | undefined | null): T {
   if (!deviceId || /[\s:]/.test(deviceId)) return v;
-  const walk = (x: unknown, key = ''): unknown => {
-    if (typeof x === 'string') return DEVICE_SLOT.test(x) ? `${deviceId}${x.slice(1)}` : key === 'device' && x === '@' ? deviceId : x;
-    if (Array.isArray(x)) return x.map(y => walk(y));
-    if (x && typeof x === 'object') return Object.fromEntries(Object.entries(x).map(([k, y]) => [k, walk(y, k)]));
-    return x;
-  };
-  return walk(v) as T;
+  return mapStrings(v, (x, key) => (DEVICE_SLOT.test(x) ? `${deviceId}${x.slice(1)}` : key === 'device' && x === '@' ? deviceId : x));
 }
 
 /**

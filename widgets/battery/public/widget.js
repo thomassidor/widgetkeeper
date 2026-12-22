@@ -208,5 +208,4 @@
 
   window.createBatteryWidget = createBatteryWidget;
   window.batteryLevel = batteryLevel;
-  window.batteryOrder = batteryOrder;
 })();
