@@ -3346,10 +3346,14 @@
               deviceIds: anyDevice && b.design.sample ? [b.design.sample] : [], ...(spanOf() > 1 ? { span: spanOf() } : {}),
             };
             next.columns[0].push(widget);
-            const saved = await request('PUT', '/web/dashboards', next);
+            const { saved } = await wd.putDashboard(next, dash);
             wd.dashboards = wd.dashboards.map(x => (x.id === saved.id ? saved : x));
             toast(t('builderAdded', { name: dash.name || t('untitled') }), { label: t('builderOpen'), run: () => { location.hash = `#/d/${dash.id}`; } });
-          } catch (err) { failed(err); }
+          } catch (err) {
+            // Changed elsewhere in the same place: the next try starts from that copy.
+            if (err.stored) wd.dashboards = wd.dashboards.map(x => (x.id === dash.id ? err.stored : x));
+            failed(err, wd.saveProblemText(err));
+          }
         });
         list.append(row);
       }
