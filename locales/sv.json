@@ -695,6 +695,7 @@
     "title": "Knappsats",
     "selectButtons": "Välj knapparna i widgetinställningarna.",
     "missing": "Hittades inte",
+    "unavailable": "Inte tillgänglig",
     "error": "Kunde inte läsa in läget.",
     "failed": "Kunde inte köra __name__.",
     "notSetable": "Det går inte att ställa in härifrån: ge knappen ett flöde.",

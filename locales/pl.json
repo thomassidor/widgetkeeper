@@ -695,6 +695,7 @@
     "title": "Klawiatura kodowa",
     "selectButtons": "Wybierz przyciski w ustawieniach widżetu.",
     "missing": "Nie znaleziono",
+    "unavailable": "Niedostępne",
     "error": "Nie udało się wczytać stanu.",
     "failed": "Nie można uruchomić __name__.",
     "notSetable": "Tego nie da się ustawić stąd: przypisz przyciskowi Flow.",

@@ -695,6 +695,7 @@
     "title": "Tastierino",
     "selectButtons": "Scegli i pulsanti nelle impostazioni del widget.",
     "missing": "Non trovato",
+    "unavailable": "Non disponibile",
     "error": "Impossibile caricare lo stato.",
     "failed": "Impossibile eseguire __name__.",
     "notSetable": "Non si può impostare da qui: assegna un flow al pulsante.",

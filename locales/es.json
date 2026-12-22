@@ -695,6 +695,7 @@
     "title": "Teclado de código",
     "selectButtons": "Elige los botones en los ajustes del widget.",
     "missing": "No encontrado",
+    "unavailable": "No disponible",
     "error": "No se pudo cargar el estado.",
     "failed": "No se pudo ejecutar __name__.",
     "notSetable": "No se puede poner desde aquí: dale un flujo al botón.",

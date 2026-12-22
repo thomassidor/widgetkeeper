@@ -695,6 +695,7 @@
     "title": "Tastenfeld",
     "selectButtons": "Wähle die Tasten in den Widget-Einstellungen.",
     "missing": "Nicht gefunden",
+    "unavailable": "Nicht verfügbar",
     "error": "Der Zustand konnte nicht geladen werden.",
     "failed": "__name__ konnte nicht ausgeführt werden.",
     "notSetable": "Das lässt sich hier nicht setzen: Gib der Taste einen Flow.",

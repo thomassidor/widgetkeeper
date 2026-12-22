@@ -695,6 +695,7 @@
     "title": "Keypad",
     "selectButtons": "Pick the buttons in the widget settings.",
     "missing": "Not found",
+    "unavailable": "Unavailable",
     "error": "Could not load the state.",
     "failed": "Could not run __name__.",
     "notSetable": "This can’t be set from here: give the button a Flow.",

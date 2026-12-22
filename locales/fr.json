@@ -695,6 +695,7 @@
     "title": "Clavier à code",
     "selectButtons": "Choisissez les boutons dans les réglages du widget.",
     "missing": "Introuvable",
+    "unavailable": "Indisponible",
     "error": "Impossible de charger l’état.",
     "failed": "Impossible d’exécuter __name__.",
     "notSetable": "Impossible de régler ceci d’ici : donnez un flow au bouton.",

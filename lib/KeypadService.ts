@@ -70,7 +70,7 @@ export function parseSource(id: unknown): KeypadSource | null {
 
 export type SourceState =
   | { kind: 'variable', id: string, name: string, type: VariableType, value: boolean | number | string }
-  | { kind: 'capability', deviceId: string, capabilityId: string, name: string, capability: ValueCapability, value: unknown }
+  | { kind: 'capability', deviceId: string, capabilityId: string, name: string, capability: ValueCapability, value: unknown, offline?: true }
   | { kind: 'variable', id: string, missing: true }
   | { kind: 'capability', deviceId: string, capabilityId: string, missing: true };
 
@@ -478,7 +478,7 @@ export default class KeypadService {
     // button is the one whose value the state has (a Keypad on a temperature would light none after a conversion).
     const [slot] = await this.deps.values.getState([`${deviceId}:${capabilityId}`], [], { raw: true });
     if (!slot || 'missing' in slot) return { kind: 'capability', deviceId, capabilityId, missing: true };
-    return { kind: 'capability', deviceId, capabilityId, name: slot.name, capability: slot.capability, value: slot.value };
+    return { kind: 'capability', deviceId, capabilityId, name: slot.name, capability: slot.capability, value: slot.value, ...(slot.offline ? { offline: true } : {}) };
   }
 
   /**

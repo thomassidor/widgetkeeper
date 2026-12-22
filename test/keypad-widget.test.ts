@@ -280,6 +280,25 @@ describe('Keypad: a button without the code', () => {
     expect(buttons()[1]).toBe('Night on tick purple');
   });
 
+  it('shows a change made elsewhere right after a press, reported before the answer or after it', async () => {
+    vi.useFakeTimers();
+    const early = widget(ALARM, alarm('disarmed'));
+    early.onPress.mockImplementationOnce(async () => { early.w.pushValue('armed'); return { ok: true, result: 'done' }; });
+    early.press(0);
+    await vi.advanceTimersByTimeAsync(400);
+    expect(early.left()[0]).toBe('Armed');
+    early.w.pushValue('disarmed'); // from another screen
+    expect(early.left()[0]).toBe('Disarmed');
+
+    const late = widget(ALARM, alarm('disarmed'));
+    late.press(0);
+    await vi.advanceTimersByTimeAsync(400);
+    late.w.pushValue('disarmed'); // nothing new: still waiting
+    expect(late.left()[0]).toBe('Armed');
+    late.w.pushValue('partially_armed');
+    expect(late.left()[0]).toBe('Partially armed');
+  });
+
   it('goes back when the value never comes', async () => {
     vi.useFakeTimers();
     const { press, left } = widget(ALARM, alarm('disarmed'));

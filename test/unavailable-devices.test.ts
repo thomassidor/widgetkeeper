@@ -4,8 +4,10 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { fakeApi, fakeDevice, fakeHomey, homeyApiMock } from './helpers/fakeHomey.js';
 import { loadWidget } from './helpers/loadWidget.js';
 import CombinedService from '../lib/CombinedService.js';
+import KeypadService from '../lib/KeypadService.js';
 import QuickActionService from '../lib/QuickActionService.js';
 import ValueMatrixService from '../lib/ValueMatrixService.js';
+import ValueService from '../lib/ValueService.js';
 
 vi.mock('homey-api', () => homeyApiMock);
 
@@ -14,7 +16,7 @@ const offline = <T extends object>(d: T) => Object.assign(d, { available: false 
 
 let win: any;
 beforeAll(() => {
-  for (const id of ['values', 'sparklines', 'quickactions', 'sensoralarms', 'sensordots', 'roomhealth', 'valuematrix', 'valueboard', 'lights', 'lightrooms', 'curtains', 'locks', 'thermostat'] as const) win = loadWidget(id);
+  for (const id of ['values', 'sparklines', 'quickactions', 'sensoralarms', 'sensordots', 'roomhealth', 'valuematrix', 'valueboard', 'lights', 'lightrooms', 'curtains', 'locks', 'thermostat', 'keypad'] as const) win = loadWidget(id);
 });
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.useRealTimers(); document.body.innerHTML = ''; });
@@ -50,6 +52,17 @@ describe('the services', () => {
     Object.assign(device, { available: true });
     expect((await service.getState(['lamp']))[0]).not.toHaveProperty('offline');
     service.stop();
+  });
+
+  it("the Keypad's state source says it too", async () => {
+    const door = fakeDevice({ id: 'door', name: 'Door', caps: { locked: { type: 'boolean', value: true } } });
+    const homey = fakeHomey(fakeApi({ devices: [door] }));
+    const values = new ValueService(homey, () => {});
+    const keypad = new KeypadService(homey, { values } as any, () => {});
+    expect((await keypad.getState('cap:door:locked', [])).source).not.toHaveProperty('offline');
+    offline(door);
+    expect((await keypad.getState('cap:door:locked', [])).source).toMatchObject({ value: true, offline: true });
+    values.stop();
   });
 
   it('Combined Value leaves an unavailable device out of the sum or average, as one it could not read', async () => {
@@ -171,6 +184,18 @@ describe('the widgets', () => {
     expect(root.textContent).not.toContain('All locked');
     expect(root.textContent).toContain('Unavailable');
     expect(marks(root)).toBe(1);
+  });
+
+  it('the Keypad marks the state, and lights no button and no State colour from it', () => {
+    const root = rootEl();
+    const frame = rootEl();
+    const w = win.createKeypadWidget(root, { ...win.keypadSettings({ state: { id: 'cap:d:locked', name: 'Door' } }), background: 'state', frame });
+    const state = (more = {}) => ({ source: { kind: 'capability', deviceId: 'd', capabilityId: 'locked', name: 'Door', capability: { title: 'Locked', type: 'boolean' }, value: true, ...more }, flows: [], code: null });
+    w.setState(state({ offline: true }));
+    expect(root.querySelector('.kp-state')!.textContent).toBe('Locked');
+    expect([marks(root), root.querySelectorAll('.kp-btn.on').length, frame.dataset.kpTint]).toEqual([1, 0, undefined]);
+    w.setState(state());
+    expect([marks(root), root.querySelectorAll('.kp-btn.on').length, frame.dataset.kpTint]).toEqual([0, 1, 'green']);
   });
 
   it('Thermostat Presets marks the widget, and takes it back', () => {

@@ -13,6 +13,7 @@
     title: 'Keypad',
     selectButtons: 'Pick the buttons in the widget settings.',
     missing: 'Not found',
+    unavailable: 'Unavailable',
     error: 'Could not load the state.',
     failed: 'Could not run __name__.',
     notSetable: 'This can’t be set from here: give the button a Flow.',
@@ -46,7 +47,7 @@
     keyInvalid: 'The API key was not accepted.',
   };
 
-  const { el, onTap, touchGuard, messageLine, applyColors, formatValue, KEY_PROBLEMS } = window.WidgetkeeperKit; // ../spacer/kit.js, loaded first
+  const { el, onTap, touchGuard, messageLine, applyColors, formatValue, markOffline, KEY_PROBLEMS } = window.WidgetkeeperKit; // ../spacer/kit.js, loaded first
   const ICONS = window.WidgetkeeperKit.icons;
 
   /** The `colorN` settings: kit.css's palette; grey (in it since 1.2.0) keeps the key's own colours here. */
@@ -163,7 +164,8 @@
     let source = null; // the state from /state: a variable or a capability, or `{missing: true}`
     let flows = new Map(); // the buttons' flows, by id
     let code = null; // the code's `{id, name, digits}` from /state, or `{missing: true}`
-    let optimistic = null; // { value, until }: a value just set, until the state reports it
+    let optimistic = null; // { value, until }: a value just set, until the state reports a change
+    let reports = 0; // the state's changes so far: one during a press is already newer than what it set
     const busy = new Map(); // button n → 'running' | 'done'
     let lasting = null; // a message in place of everything
     let open = false; // the keypad, when it isn't always shown
@@ -270,7 +272,8 @@
       if (!lasting) {
         const list = buttons();
         const now = current();
-        const lit = now === undefined ? null : list.find(b => b.value && sameValue(now, b.value.value)) || null;
+        // An unavailable device's last value lights nothing: it may have changed since.
+        const lit = now === undefined || (source && source.offline) ? null : list.find(b => b.value && sameValue(now, b.value.value)) || null;
         if (lit && lit.color !== 'grey') tint = lit.color;
         renderLeft(list, lit, now);
         renderStack(list, lit);
@@ -302,6 +305,7 @@
       el('span', { class: text || (source && source.missing) ? 'kp-sub error' : 'kp-sub', dir: 'auto', text: text || sub }, titles);
       parts.push(titles);
       left.replaceChildren(...parts);
+      markOffline(left, !!source && source.offline, t('unavailable'));
     }
 
     function renderStack(list, lit) {
@@ -415,16 +419,18 @@
       busy.set(b.n, 'running');
       render();
       const started = Date.now();
+      const before = reports;
       const res = await send(b, null);
       const wait = MIN_BUSY_MS - (Date.now() - started);
       if (wait > 0) await new Promise(r => setTimeout(r, wait));
       busy.delete(b.n);
-      finish(b, res);
+      finish(b, res, before);
     }
 
-    function finish(b, res) {
+    /** A press's answer; `before` is `reports` when it was sent. */
+    function finish(b, res, before) {
       if (res && res.ok !== false && res.result === 'done') {
-        if (!b.flow && b.value) {
+        if (!b.flow && b.value && reports === before) {
           optimistic = { value: b.value.value, until: Date.now() + OPTIMISTIC_MS };
           setTimeout(render, OPTIMISTIC_MS + 50);
         }
@@ -568,12 +574,13 @@
       entry.n = b.n;
       entry.checking = true;
       render();
+      const before = reports;
       const res = await send(b, entry.typed);
       entry.checking = false;
       if (res && res.ok !== false && refused(res)) return;
       if (always) Object.assign(entry, { n: null, typed: '', error: false, ok: false });
       else closePad();
-      finish(b, res);
+      finish(b, res, before);
     }
 
     /** A code the app turned down: the keypad stays and says why. False for any other answer. */
@@ -623,19 +630,28 @@
     /** `/state`: `{source, flows, code}`. Flows that couldn't be read (`null`) keep the last ones. */
     function setState(state) {
       lasting = null;
+      const last = source;
       source = state && state.source ? state.source : null;
       if (state && Array.isArray(state.flows)) flows = new Map(state.flows.map(f => [f.id, f]));
       code = state && state.code ? state.code : codeId ? { missing: true } : null;
-      if (optimistic && source && !source.missing && sameValue(source.value, optimistic.value)) optimistic = null;
+      if (last && source && !source.missing) reported(last.value);
       if (!buttons().length) lasting = t('selectButtons');
       render();
+    }
+
+    /** The state's own value came in: any other than its last ends the one just set. */
+    function reported(last) {
+      if (sameValue(source.value, last)) return;
+      reports++;
+      optimistic = null;
     }
 
     /** A realtime change of the state's value. */
     function pushValue(value) {
       if (!source || source.missing) return;
+      const last = source.value;
       source = { ...source, value };
-      if (optimistic && sameValue(value, optimistic.value)) optimistic = null;
+      reported(last);
       render();
     }
 

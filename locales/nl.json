@@ -695,6 +695,7 @@
     "title": "Codepaneel",
     "selectButtons": "Kies de knoppen in de widget-instellingen.",
     "missing": "Niet gevonden",
+    "unavailable": "Niet beschikbaar",
     "error": "Kon de status niet laden.",
     "failed": "Kan __name__ niet uitvoeren.",
     "notSetable": "Dit kan hier niet worden ingesteld: geef de knop een flow.",

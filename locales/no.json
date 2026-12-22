@@ -695,6 +695,7 @@
     "title": "Kodepanel",
     "selectButtons": "Velg knappene i widgetinnstillingene.",
     "missing": "Ikke funnet",
+    "unavailable": "Utilgjengelig",
     "error": "Kunne ikke laste inn tilstanden.",
     "failed": "Kunne ikke kjøre __name__.",
     "notSetable": "Dette kan ikke settes herfra: gi knappen en flyt.",
