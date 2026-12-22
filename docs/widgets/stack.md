@@ -4,7 +4,7 @@
 
 <img src="../clips/stack.webp" width="382" alt="A Smart Stack on a Homey dashboard: it turns through four widgets, is swiped by hand, and brings the cameras forward when someone is at the door">
 
-Widgetkeeper widgets from another dashboard, one at a time in the space of one. It turns every 30 seconds, and swipes or the dots move it by hand. Or show tabs instead of dots, each with the widget's icon and its title on that dashboard (else the widget's name), to jump straight to it. Smart rotate brings a widget forward while something happens on it: music plays, a timer runs, a camera sees someone, a door is open. A Flow card can bring one forward too. Needs an [API key](../../README.md#api-key) with the **Homey** permission to read the dashboard.
+Widgetkeeper widgets from another dashboard, one at a time in the space of one. It turns every 30 seconds, and swipes or the dots move it by hand. Or show tabs instead of dots, each with the widget's icon and its title on that dashboard (else the widget's name), to jump straight to it. Smart rotate brings a widget forward while something happens on it: music plays, a timer runs, a camera sees someone, a door is open. A Flow card can bring one forward too. It leaves out the widgets that don't fit one page: Adaptive Shortcuts, Batteries, Calendar, Device Panel, Keypad, Lights by Room, Moods, Popups, Spacer, Value Board, Web Page and Widget Builder. Needs an [API key](../../README.md#api-key) with the **Homey** permission to read the dashboard.
 
 **Settings:** dashboard, interval, smart rotate, pause after a swipe, dots or tabs (with icon and name, name only or icon only), above or below, small or large.
 
