@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { portDashboard } from '../scripts/port-dashboard.mjs';
+import { keepWebOnly, portDashboard } from '../scripts/port-dashboard.mjs';
 
 // `npm run port-dashboard` turns a Homey dashboard into a web dashboard (scripts/port-dashboard.mjs).
 const APP = 'com.example.app';
@@ -48,5 +48,26 @@ describe('porting a Homey dashboard', () => {
     const { dashboard } = portDashboard({ id: 'd', name: 'Wide', columns }, manifests, APP);
     expect(dashboard.columns).toHaveLength(6);
     expect(dashboard.columns[5].map((w: { id: string }) => w.id)).toEqual(['w5', 'w6', 'w7']);
+  });
+
+  it('keeps what only the web dashboard has on a re-run', () => {
+    const { dashboard } = portDashboard({
+      id: 'd', name: 'Hall', columns: [{ id: 'c1', widgets: [app('w1', 'weather', { settings: { rows: 3 } })] }, { id: 'c2', widgets: [app('w2', 'lights')] }],
+    }, manifests, APP);
+    const links = { id: 'links', type: 'shortcuts', title: '', settings: {}, deviceIds: [] };
+    const before = {
+      id: 'd', name: 'Old name', theme: 'dark', background: 'sand', surface: 40, columnWidth: 'wide', icon: 'home', code: 'c1', section: 's1',
+      columns: [
+        [{ id: 'w1', type: 'weather', title: 'Shown', settings: { rows: 2 }, deviceIds: [], span: 2, at: [0] }, links],
+        [{ id: 'gone', type: 'lights', title: '', settings: {}, deviceIds: [] }],
+      ],
+    };
+    expect(keepWebOnly(dashboard, before)).toEqual({
+      ...before, name: 'Hall',
+      columns: [
+        [{ id: 'w1', type: 'weather', title: 'Shown', settings: { rows: 3 }, deviceIds: [], span: 2, at: [0] }, links],
+        [{ id: 'w2', type: 'lights', title: 'Shown', settings: {}, deviceIds: [] }],
+      ],
+    });
   });
 });

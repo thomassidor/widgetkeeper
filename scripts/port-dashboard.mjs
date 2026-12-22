@@ -5,8 +5,8 @@
 //   npm run port-dashboard -- "Sommerhuset"            by name (or by the dashboard's id)
 //   npm run port-dashboard -- "Sommerhuset" --dry-run  only says what it would do
 //
-// The web dashboard's id is the Homey dashboard's, so a re-run replaces it (keeping the theme, backdrop and column
-// width chosen on the web since) and each widget keeps its id: its tile names are copied from `<widget id>` to
+// The web dashboard's id is the Homey dashboard's, so a re-run replaces it (keeping what only the web has: its theme,
+// backdrop, code, section, wide widgets and Dashboard Shortcuts) and each widget keeps its id: its tile names are copied from `<widget id>` to
 // `web-<dashboard id>-<widget id>` (lib/TileNameService.ts). Running timers and Media's chosen speaker stay with the
 // Homey dashboard's widgets. Like `test-dashboards.mjs`, it writes the app setting `webDashboards` through the Homey
 // CLI's login, and the app's `normalize()` checks it on the next read.
@@ -18,6 +18,8 @@ import { APP_ID, WEB_SETTING, DASHBOARDS, TILE_NAMES, MAX_WEB_DASHBOARDS, connec
 /** The web dashboards' limits (lib/WebDashboardService.ts). */
 const MAX_COLUMNS = 6;
 const MAX_WIDGETS = 60;
+/** Widgets only the web dashboards have (`WEB_ONLY_TYPES` in lib/dashboardSync.ts). */
+const WEB_ONLY = new Set(['shortcuts']);
 
 /**
  * A Homey dashboard as a web dashboard: `{dashboard, skipped, names}`. `manifests` are this app's widgets by id;
@@ -62,6 +64,23 @@ export function portDashboard(native, manifests, appId = APP_ID) {
   };
 }
 
+/**
+ * A ported dashboard with what only the web one it replaces has, as a sync keeps it (`toWeb()` in lib/dashboardSync.ts):
+ * the dashboard's own choices (theme, code, section …), each widget's web-only fields (`span`, `at`, `trusted` …) and the
+ * web-only widgets, each after the widget it followed.
+ */
+export function keepWebOnly(ported, before) {
+  const was = new Map(before.columns.flat().map(w => [w.id, w]));
+  const columns = ported.columns.map(col => col.map(w => ({ ...was.get(w.id), ...w })));
+  before.columns.forEach((col, c) => col.forEach((w, i) => {
+    if (!WEB_ONLY.has(w.type)) return;
+    const target = columns[Math.min(c, columns.length - 1)];
+    const after = i ? target.findIndex(x => x.id === col[i - 1].id) : -1;
+    target.splice(i && after < 0 ? target.length : after + 1, 0, w);
+  }));
+  return { ...ported, ...before, name: ported.name, columns };
+}
+
 async function main() {
   const { values: opts, positionals } = parseArgs({ options: { 'dry-run': { type: 'boolean' } }, allowPositionals: true });
   const wanted = positionals.join(' ').trim();
@@ -73,13 +92,13 @@ async function main() {
     if (found.length !== 1) {
       throw new Error(`${found.length ? 'Several' : 'No'} Homey dashboards called "${wanted}" (there are: ${all.map(d => `${d.name} (${d.id})`).join(', ')})`);
     }
-    const { dashboard, skipped, names } = portDashboard(found[0], widgetManifests());
+    const { dashboard: ported, skipped, names } = portDashboard(found[0], widgetManifests());
     const saved = await api('GET', WEB_SETTING);
     const current = Array.isArray(saved) ? saved : [];
-    const before = current.find(d => d.id === dashboard.id);
-    if (before) Object.assign(dashboard, { theme: before.theme ?? 'auto', background: before.background ?? 'default', ...(before.surface != null ? { surface: before.surface } : {}), ...(before.columnWidth ? { columnWidth: before.columnWidth } : {}), ...(before.icon ? { icon: before.icon } : {}) });
-    const ported = dashboard.columns.flat();
-    console.log(`${dashboard.name}: ${ported.length} widgets in ${dashboard.columns.length} columns (${ported.map(x => x.type).join(', ')})`);
+    const before = current.find(d => d.id === ported.id);
+    const dashboard = before ? keepWebOnly(ported, before) : ported;
+    const widgets = dashboard.columns.flat();
+    console.log(`${dashboard.name}: ${widgets.length} widgets in ${dashboard.columns.length} columns (${widgets.map(x => x.type).join(', ')})`);
     for (const s of skipped) console.log(`  left out: ${s.title} (${s.type}): ${s.reason}`);
     if (!before && current.length >= MAX_WEB_DASHBOARDS) throw new Error(`There are already ${MAX_WEB_DASHBOARDS} web dashboards`);
     if (opts['dry-run']) { console.log(`Would ${before ? 'replace' : 'add'} web dashboard ${dashboard.id}.`); return; }
@@ -90,7 +109,8 @@ async function main() {
     const tileNames = await api('GET', TILE_NAMES);
     const stored = tileNames && typeof tileNames === 'object' ? { ...tileNames } : {};
     let copied = 0;
-    for (const key of Object.keys(stored)) if (key.startsWith(`web-${dashboard.id}-`)) delete stored[key];
+    const webOnly = new Set(widgets.filter(w => WEB_ONLY.has(w.type)).map(w => `web-${dashboard.id}-${w.id}`));
+    for (const key of Object.keys(stored)) if (key.startsWith(`web-${dashboard.id}-`) && !webOnly.has(key)) delete stored[key];
     for (const [web, homey] of Object.entries(names)) {
       if (stored[homey]) { stored[web] = stored[homey]; copied += 1; }
     }
