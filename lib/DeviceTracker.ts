@@ -1,6 +1,7 @@
 import type Homey from 'homey';
 import { getAppApi } from './appApi.js';
 import { fetchDeviceIcon } from './deviceIcon.js';
+import { keepLive, type LiveDevice } from './liveDevice.js';
 import { sharedCache } from './sharedCache.js';
 import type Timings from './Timings.js';
 
@@ -103,6 +104,8 @@ export default class DeviceTracker<T extends TrackedEntry> {
   private trackPromises = new Map<string, Promise<T>>();
   private tickTimer: NodeJS.Timeout | null = null;
   private disposed = new WeakSet<T>();
+  /** Each entry's subscription, checked every minute (`lib/liveDevice.ts`). */
+  private live = new WeakMap<T, LiveDevice>();
   /** Set by `stop()`: a track still under way then subscribes to nothing. */
   private stopped = false;
 
@@ -213,6 +216,7 @@ export default class DeviceTracker<T extends TrackedEntry> {
   private async track(key: string, tm: Timings): Promise<T> {
     const api = await tm.time('api', () => getAppApi(this.opts.homey));
     const device: any = await tm.time('getDevice', () => api.devices.getDevice({ id: this.deviceId(key) }));
+    const readAt = Date.now();
     const [own, icon] = await Promise.all([
       this.opts.create(device, api, tm, key),
       this.opts.iconLog ? this.icon(api, device, tm) : undefined,
@@ -222,6 +226,7 @@ export default class DeviceTracker<T extends TrackedEntry> {
       ...own, key, name: device.name, zone: device.zone ?? null, offline: device.available === false, ...(this.opts.iconLog ? { icon } : {}), instances: [], lastRequested: Date.now(), signature: this.opts.signature(device, key),
     } as unknown as T;
     t.instances = this.opts.listen(t, device);
+    if (t.instances.some(Boolean)) this.live.set(t, keepLive(api.devices, device, readAt, this.opts.debug));
     this.tracked.set(key, t);
     return t;
   }
@@ -238,12 +243,14 @@ export default class DeviceTracker<T extends TrackedEntry> {
     const now = Date.now();
     for (const t of this.tracked.values()) {
       if (now - t.lastRequested > IDLE_TIMEOUT) this.dispose(t);
+      else this.live.get(t)?.check();
     }
   }
 
   dispose(t: T) {
     if (this.disposed.has(t)) return; // two re-reads that failed or saw a change at once
     this.disposed.add(t);
+    this.live.get(t)?.stop();
     for (const i of t.instances) {
       try { i?.destroy(); } catch (err) { /* ignore */ }
     }

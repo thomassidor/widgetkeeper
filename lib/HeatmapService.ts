@@ -6,6 +6,7 @@ import { valueGlyphImage } from './valueGlyphs.js';
 import { isTransientError } from './DeviceTracker.js';
 import { fetchDeviceIcon } from './deviceIcon.js';
 import { deviceNamer } from './deviceNames.js';
+import { keepLive, type LiveDevice } from './liveDevice.js';
 import { hourlyAverages, hourlyShareTrue, spanFor, type HeatmapDay, type Span } from './heatmap.js';
 import { limitInsights, readCapabilityLog } from './insightsLog.js';
 import { HOUR, MINUTE, parseInsightsEntries } from './series.js';
@@ -157,6 +158,8 @@ export default class HeatmapService {
   private logIds = new Map<string, string>(); // the Insights log that worked, per device and capability
   private recorded = new Map<string, Recorded>();
   private instances = new Map<string, any>();
+  /** Each instance's subscription (`lib/liveDevice.ts`), checked by `tick()`. */
+  private live = new Map<string, LiveDevice>();
   private backfilledAt = new Map<string, number>();
   /** Recordings whose backfill has worked since the app started (`once`). */
   private backfilled = new Set<string>();
@@ -320,6 +323,7 @@ export default class HeatmapService {
    */
   private async recording(api: any, deviceId: string, capabilityId: string, device: any, once = false): Promise<Recorded> {
     const k = key(deviceId, capabilityId);
+    const readAt = Date.now(); // the device was read just before
     let r = this.recorded.get(k);
     if (!r) {
       r = { deviceId, capabilityId, lastRequested: Date.now(), changes: [] };
@@ -329,7 +333,7 @@ export default class HeatmapService {
     r.lastRequested = Date.now();
     // Written only when something changed: a read alone would rewrite the whole history every few minutes.
     let changed = r.lastRequested - (this.requestSaved.get(k) ?? 0) > SEEN_SAVE;
-    const live = once && this.instances.has(k) && this.backfilled.has(k);
+    const live = once && !!this.live.get(k)?.live && this.backfilled.has(k);
     if (!live && Date.now() - (this.backfilledAt.get(k) ?? 0) > BACKFILL_TTL) {
       try {
         const res: any = await limitInsights(() => api.insights.getLogEntries({
@@ -348,7 +352,7 @@ export default class HeatmapService {
       }
     }
     // After the backfill, so the state now only counts as a change if it differs from Insights' last.
-    if (!this.instances.has(k)) await this.subscribe(r, device);
+    if (!this.instances.has(k)) await this.subscribe(r, device, readAt);
     this.prune(r);
     if (changed) this.save();
     return r;
@@ -374,10 +378,11 @@ export default class HeatmapService {
 
   // ---------------------------------------------------------------- boolean recording
 
-  private async subscribe(r: Recorded, device?: any) {
+  private async subscribe(r: Recorded, device?: any, readAt = Date.now()) {
     const k = key(r.deviceId, r.capabilityId);
     if (this.instances.has(k)) return;
     const api = await getAppApi(this.homey);
+    if (!device) readAt = Date.now();
     const d = device ?? await api.devices.getDevice({ id: r.deviceId });
     // Stopped meanwhile (nothing would destroy the instance), or the recording was dropped or replaced.
     if (this.instances.has(k) || this.stopped || this.recorded.get(k) !== r) return;
@@ -388,6 +393,7 @@ export default class HeatmapService {
     this.instances.set(k, d.makeCapabilityInstance(r.capabilityId, (v: unknown) => {
       if (typeof v === 'boolean') this.record(r, v);
     }));
+    this.live.set(k, keepLive(api.devices, d, readAt, this.log));
   }
 
   /**
@@ -409,6 +415,8 @@ export default class HeatmapService {
   private unsubscribe(k: string) {
     try { this.instances.get(k)?.destroy(); } catch (err) { /* ignore */ }
     this.instances.delete(k);
+    this.live.get(k)?.stop();
+    this.live.delete(k);
   }
 
   private record(r: Recorded, value: boolean) {
@@ -479,6 +487,10 @@ export default class HeatmapService {
         this.save();
       }
     }
+    for (const [k, live] of this.live) {
+      if (!live.live) this.backfilled.delete(k); // changes are missed: Insights has them
+      live.check();
+    }
     for (const [k, at] of this.retrySubscribe) {
       const r = this.recorded.get(k);
       if (!r || this.instances.has(k)) this.retrySubscribe.delete(k);
@@ -492,7 +504,7 @@ export default class HeatmapService {
       numeric: [...this.numeric.entries()].map(([k, c]) => ({ key: k, fetchedAt: new Date(c.at).toISOString() })),
       recorded: [...this.recorded.entries()].map(([k, r]) => ({
         key: k,
-        subscribed: this.instances.has(k),
+        subscribed: !!this.live.get(k)?.live,
         changes: r.changes.length,
         since: r.changes.length ? new Date(r.changes[0][0]).toISOString() : null,
         lastRequested: new Date(r.lastRequested).toISOString(),

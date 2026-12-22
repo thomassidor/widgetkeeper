@@ -1,3 +1,5 @@
+import { EventEmitter } from 'node:events';
+import { createRequire } from 'node:module';
 import { vi } from 'vitest';
 import Secrets, { type SecretStorage } from '../../lib/secrets.js';
 
@@ -209,4 +211,66 @@ export function fakeHomey(api: ReturnType<typeof fakeApi>) {
   } as any;
   Secrets.for(homey, () => {}, memoryStorage());
   return homey;
+}
+
+/**
+ * A device as homey-api makes it, with homey-api's own classes and subscriptions over a fake socket (`fakeDevice()`'s
+ * always work): each read is a new object, `failSubscribes` makes the next subscribes fail, and `drop()`/`restore()`
+ * lose the socket and bring it back. A change (`report()`) is only sent while the socket is subscribed.
+ */
+export function realtimeDevice({ id = 'd1', name = 'Sensor', ...rest }: { id?: string, name?: string, class?: string, capabilitiesObj: Record<string, any> } & Record<string, any>) {
+  const base = '../../node_modules/homey-api/lib/HomeyAPI/HomeyAPIV3/';
+  const require = createRequire(import.meta.url);
+  const Device = require(`${base}ManagerDevices/Device.js`);
+  const Registry = require(`${base}SubscriptionRegistry.js`);
+  class Item extends Device { static ID = 'device'; }
+  const props = { name, zone: 'z1', class: 'other', ui: {}, capabilities: Object.keys(rest.capabilitiesObj), ...rest };
+  const uri = `homey:device:${id}`;
+  let subscribed = false;
+  const socket = new EventEmitter();
+  const send = socket.emit.bind(socket);
+  socket.emit = ((event: string, u: string, cb: (err: Error | null) => void) => {
+    if (event === 'unsubscribe') { subscribed = false; return true; }
+    if (event !== 'subscribe') return send(event, u, cb);
+    world.subscribes++;
+    const fails = world.failSubscribes > 0;
+    if (fails) world.failSubscribes--;
+    setTimeout(() => {
+      if (!fails) subscribed = true;
+      cb(fails ? new Error('Failed to subscribe (Timeout after 10000ms).') : null);
+    }, world.subscribeTime);
+    return true;
+  }) as any;
+  const session: any = Object.assign(new EventEmitter(), {
+    revision: 1, homeySocket: socket, connected: true, isConnected: () => session.connected, ensureConnected: async () => ({ homeySocket: socket, revision: session.revision }),
+  });
+  class HomeyApi {
+    static SUBSCRIBE_TIMEOUT = 10e3;
+    __debug() {}
+    subscribe(u: string, handlers: unknown): unknown { return registry.subscribe(u, handlers); }
+  }
+  const homey = new HomeyApi();
+  const registry = new Registry({ homey, session });
+  const world = {
+    id,
+    subscribes: 0,
+    failSubscribes: 0,
+    subscribeTime: 1,
+    read: () => new (Item as any)({ id, homey, manager: { __debug() {}, scheduleRefresh() {} }, properties: Item.transformGet(JSON.parse(JSON.stringify(props))) }),
+    report(capabilityId: string, value: unknown) {
+      const at = Date.now();
+      Object.assign(props.capabilitiesObj[capabilityId], { value, lastUpdated: new Date(at).toISOString() });
+      if (subscribed) send(uri, 'capability', { capabilityId, value, transactionId: 'x', transactionTime: at });
+    },
+    drop() {
+      session.connected = subscribed = false;
+      session.emit('disconnect', 'transport close');
+    },
+    restore() {
+      session.connected = true;
+      session.revision++;
+      session.emit('ready', { revision: session.revision, homeySocket: socket, isReconnect: true });
+    },
+  };
+  return world;
 }
