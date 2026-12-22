@@ -269,7 +269,7 @@ While the input has no value, the setting's own shows. You can also use an input
 
 A JSON feed is a web address that answers in JSON. Your Homey reads it, so addresses on your home network work too, and a key in the address or a header never reaches a browser.
 
-1. Add the feed under **JSON feeds** on the Widget Builder's page: its name, address and how often it's read (1 minute to 24 hours). Add **Headers** if it needs one, such as `Authorization`: their values stay on your Homey and aren't shown again.
+1. Add the feed under **JSON feeds** on the Widget Builder's page: its name, address and how often it's read (1 minute to 24 hours). Add **Headers** if it needs one, such as `Authorization`: their values stay on your Homey and aren't shown again. If you change the address to another site, type the values again.
 2. Tap **Look inside** to see what it holds. Wherever you pick a value, choose **JSON feed**, the feed, and **Pick** the value, or type its path: `current.temp`, `items[0].name`, `[-1]` for a list's last item.
 
 | Where | What it does |
@@ -278,7 +278,7 @@ A JSON feed is a web address that answers in JSON. Your Homey reads it, so addre
 | **List**, *Items from: JSON feed* | A row or tile per item of a list in the feed (up to 48), its name and value from paths within each item |
 | **Repeater**, *JSON list* | Your ready-made once per item. In the ready-made, pick **JSON feed → Each item** for what each copy shows |
 
-When a read fails, the last values read stay. The feed's card says when it was last read, or what went wrong.
+When a read fails, the last values read stay. The feed's card says when it was last read, or what went wrong. The Flow card *Read a Widget Builder JSON feed again* fails when it can't read the feed.
 
 **Flow cards**
 

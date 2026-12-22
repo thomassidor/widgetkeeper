@@ -4,7 +4,7 @@
 
 <img src="../variants/calendar-default.webp" alt="Calendar on a Homey dashboard: December's month with a coloured dot per calendar on each day and today marked, and today's events below: the bins as a chip, then each event with its time, the swimming lesson on now with how long is left" width="358">
 
-Your calendars from their iCal addresses: a Google or iCloud calendar's secret address, Outlook's published calendar, the school's or the bin collection's `webcal://` link. Up to five in one widget, each in its own colour, named as you like (or by its own name). The app reads them, every 15 minutes, so the address stays on your Homey and every screen shows the same.
+Your calendars from their iCal addresses: a Google or iCloud calendar's secret address, Outlook's published calendar, the school's or the bin collection's `webcal://` link. Up to five in one widget, each in its own colour, named as you like (or by its own name). The app reads them, every 15 minutes, so the address stays on your Homey and every screen shows the same. A calendar behind a login (Nextcloud, Radicale) works with the user name and password in its address: `https://user:password@…`.
 
 Pick a view:
 

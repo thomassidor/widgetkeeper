@@ -1,4 +1,5 @@
 import type Homey from 'homey';
+import { fetchAddress, fetchProblem } from './typedAddress.js';
 import { userAgent } from './userAgent.js';
 
 const FETCH_TIMEOUT = 10e3;
@@ -43,7 +44,7 @@ export function frameRefusal(headers: Headers): string | null {
  * Whether a Web Page widget's page refuses to be shown in a frame (iOS shows such a frame as plain white): the Homey
  * reads the page's headers, kept 30 min per address (at most 50), one fetch at a time. Only a 2xx answer counts, so
  * a challenge page (Cloudflare's says SAMEORIGIN), an error or a timeout is never called a refusal. The answer holds
- * nothing else of the page, and the log only its host (an address may hold the Homey's location).
+ * nothing else of the page, and the log only its host (an address may hold the Homey's location or a password).
  */
 export default class FrameCheck {
 
@@ -84,7 +85,7 @@ export default class FrameCheck {
     };
     const signal = AbortSignal.timeout(FETCH_TIMEOUT);
     try {
-      const res = await fetch(url, { headers, signal });
+      const res = await fetchAddress(url, { headers, signal });
       // Only the headers are wanted.
       res.body?.cancel().catch(() => {});
       if (!res.ok) {
@@ -95,7 +96,7 @@ export default class FrameCheck {
       if (reason) this.log(`Web Page: ${url.host} doesn't allow being shown in a frame (${reason})`);
       return { refused: !!reason };
     } catch (err) {
-      this.debug(`Web Page: ${url.host} not checked:`, err instanceof Error ? err.message : err);
+      this.debug(`Web Page: ${url.host} not checked: ${fetchProblem(err)}`);
       return { refused: false };
     }
   }

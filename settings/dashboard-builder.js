@@ -5626,7 +5626,8 @@
 
     /**
      * The JSON feeds (`GET /web/feeds`, kept from the setup and each answer): `{id, name, every, url, headers (names),
-     * at, error}`. A header's value never comes back: one left empty keeps it.
+     * blank (those without a value: the address moved to another site), at, error}`. A header's value never comes back:
+     * one left empty keeps it.
      */
     const feeds = () => wd.feeds || (wd.feeds = (wd.setup && wd.setup.feeds) || []);
     const feedById = id => feeds().find(x => x.id === id);
@@ -5734,7 +5735,7 @@
           const keyed = !!listOf && typeof listOf === 'object' && !Array.isArray(listOf);
           const first = keyed ? Object.keys(listOf).find(k => k !== '$more') : 0;
           if (base !== null) root = first === undefined ? undefined : sampleAt(res.data, [...pathSteps(base), first]);
-          status.textContent = base !== null && root === undefined ? t('builderFeedNoItem') : '';
+          status.textContent = base !== null && root === undefined ? t('builderFeedNoItem') : res.error ? t(`builderFeedError_${res.error}`) : ''; // an error: what's shown is from the read before
           const want = pathText(pathSteps(current));
           if (keyed && first !== undefined) {
             // The item's key (`~`): what an object's entries are named by.
@@ -5816,7 +5817,7 @@
           rows.forEach((h, i) => {
             const r = el('div', 'wdb-feed-header');
             const name = textInput(h.name, (v) => { h.name = v; send(); }, { placeholder: t('builderFeedHeaderName') });
-            const value = textInput('', (v) => { h.value = v; send(); }, { placeholder: h.value === undefined ? t('builderFeedHeaderKept') : t('builderFeedHeaderValue') });
+            const value = textInput('', (v) => { h.value = v; send(); }, { placeholder: h.value === undefined && !(x.blank || []).includes(h.name) ? t('builderFeedHeaderKept') : t('builderFeedHeaderValue') });
             value.type = 'password';
             value.autocomplete = 'off';
             const del = button('wd-icon small', '', () => { rows.splice(i, 1); send(); draw(); }, t('remove'));

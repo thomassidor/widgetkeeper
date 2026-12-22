@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import type Homey from 'homey';
 import { matches } from './autocomplete.js';
 import { addDays, type CalendarEvent, dateStart, eventsBetween, FeedError, feedUrl, knownZone, localDate, type ParsedFeed } from './calendarFeed.js';
+import { fetchAddress, fetchProblem } from './typedAddress.js';
 import { userAgent } from './userAgent.js';
 
 const MINUTE = 60e3;
@@ -161,17 +162,15 @@ export default class CalendarService {
   }
 
   private async fetchFeed(url: string): Promise<{ feed: ParsedFeed, bytes: number }> {
-    const get = this.hooks.fetch ?? fetch;
     let res: Response;
     try {
-      res = await get(url, {
+      res = await fetchAddress(url, {
         headers: { 'User-Agent': userAgent(this.homey), Accept: 'text/calendar, text/plain;q=0.9, */*;q=0.5' },
-        redirect: 'follow',
         signal: AbortSignal.timeout(FETCH_TIMEOUT),
-      });
+      }, this.hooks.fetch);
     } catch (err) {
       // The message never holds the address (fetch's own may).
-      throw new FeedError('fetch', (err as any)?.name === 'TimeoutError' ? 'Timed out' : 'Could not connect');
+      throw new FeedError('fetch', fetchProblem(err));
     }
     if (!res.ok) throw new FeedError('fetch', `HTTP ${res.status}`);
     const length = Number(res.headers.get('content-length'));

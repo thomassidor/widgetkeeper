@@ -4,6 +4,7 @@ import { listDevicesWhere, matches, nameOrder, type AutocompleteItem } from './a
 import { cameraImage, type CameraVideos, type Snapshot } from './CameraService.js';
 import type CameraService from './CameraService.js';
 import { DebouncedSetting, nameKey } from './storedSetting.js';
+import { fetchAddress, fetchProblem } from './typedAddress.js';
 import type WebDashboardService from './WebDashboardService.js';
 
 export const POPUP_SHOW_EVENT = 'popups:show';
@@ -97,6 +98,11 @@ export type PopupView = {
   id: string, target: string, kind: PopupKind, text: string, buttons: string[] | null,
   picture: { source: 'camera' | 'stored' } | null, sound: PopupSound | null, fullScreen: boolean, live: boolean, createdAt: number, until: number,
 };
+
+/** What was given as an address and isn't one, for the Flow's error: without what may be a password or a key in it. */
+function withoutSecrets(address: string): string {
+  return address.replace(/^.*@/s, '…@').replace(/[?#].*/s, '?…').slice(0, 100);
+}
 
 /** A screen name's key: trimmed and lower-cased, as Notes' `boardKey()`; a reserved name has none, `''`. */
 export function screenKey(name: unknown): string {
@@ -487,16 +493,17 @@ export default class PopupService {
     try {
       url = new URL(address);
     } catch (err) {
-      throw new Error(`${this.homey.__('popups.pictureBadUrl') || 'Not a picture address'}: ${address.slice(0, 100)}`);
+      throw new Error(`${this.homey.__('popups.pictureBadUrl') || 'Not a picture address'}: ${withoutSecrets(address)}`);
     }
     if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error(`${this.homey.__('popups.pictureBadUrl') || 'Not a picture address'}: ${url.protocol}`);
     const signal = AbortSignal.timeout(FETCH_TIMEOUT);
     let res: Response;
     try {
-      res = await fetch(url, { signal });
+      res = await fetchAddress(url, { signal });
     } catch (err) {
-      this.log('Popup picture not loaded:', err instanceof Error ? err.message : err);
-      throw new Error(`${this.homey.__('popups.pictureFailed') || 'The picture could not be loaded'} (${err instanceof Error ? err.message : err})`);
+      const why = `${url.host}: ${fetchProblem(err)}`;
+      this.log('Popup picture not loaded:', why);
+      throw new Error(`${this.homey.__('popups.pictureFailed') || 'The picture could not be loaded'} (${why})`);
     }
     if (!res.ok) throw new Error(`${this.homey.__('popups.pictureFailed') || 'The picture could not be loaded'} (HTTP ${res.status})`);
     const type = (res.headers.get('content-type') || '').split(';')[0].trim();

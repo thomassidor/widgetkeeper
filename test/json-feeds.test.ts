@@ -207,7 +207,9 @@ describe('JsonFeedService', () => {
     await feeds.data(wx.id);
     const v = await feeds.values(new Map([[wx.id, new Set(['current.temp'])]]));
     expect(v[wx.id]).toMatchObject({ values: { 'current.temp': 21.5 } });
-    await feeds.refresh(wx.id);
+    // The Flow card's read fails as the camera card's does, though the last good read stays; so does *Read now*.
+    await expect(feeds.refresh(wx.id)).rejects.toThrow('Not JSON');
+    expect(await feeds.sample(wx.id)).toMatchObject({ ok: true, error: 'json', data: { current: { temp: 21.5 } } });
     const after = await feeds.values(new Map([[wx.id, new Set(['current.temp'])]]));
     expect(after[wx.id]).toMatchObject({ error: 'json', values: { 'current.temp': 21.5 } });
 
@@ -215,6 +217,43 @@ describe('JsonFeedService', () => {
     const answer = await bad.feeds.values(new Map([[bad.wx.id, new Set(['a'])]]));
     expect(answer[bad.wx.id]).toEqual({ at: null, error: 'status', values: { a: null } });
     expect(await bad.feeds.sample(bad.wx.id)).toEqual({ ok: false, reason: 'status' });
+  });
+
+  it('tells the widgets when a feed that failed first is read at last, without a Flow: nothing changed', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const { homey, feeds, onChange, wx } = feedSetup(n => (n === 1 ? 'oops' : DATA));
+    await expect(feeds.data(wx.id)).rejects.toThrow('Not JSON');
+    vi.setSystemTime(Date.now() + 5 * 60e3 + 1);
+    await feeds.data(wx.id);
+    expect(homey.api.realtime.mock.calls).toEqual([[JSON_FEED_EVENT, { feed: wx.id }]]);
+    vi.setSystemTime(Date.now() + 5 * 60e3 + 1);
+    await feeds.data(wx.id);
+    expect(homey.api.realtime).toHaveBeenCalledTimes(1);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(await feeds.sample(wx.id)).not.toHaveProperty('error');
+  });
+
+  it("never sends a kept header's value to another site: its name stays, to be given again (1.6.1's review)", async () => {
+    const { secrets, feeds, fetch, wx } = feedSetup();
+    const kept = () => (secrets.get(JSON_FEED_SECRETS) as any)[wx.id].headers;
+    // The same site: kept, also when http becomes https.
+    feeds.save({ id: wx.id, name: 'Weather', url: 'https://wx.example.com/other' });
+    expect(kept()).toEqual([['Authorization', 'Bearer abc']]);
+    expect(feeds.summary()[0]).not.toHaveProperty('blank');
+    // Another one, with the headers left out or named without a value.
+    feeds.save({ id: wx.id, name: 'Weather', url: 'https://other.example/', headers: [{ name: 'Authorization' }, { name: 'X-New', value: '1' }] });
+    expect(kept()).toEqual([['Authorization', ''], ['X-New', '1']]);
+    feeds.save({ id: wx.id, name: 'Weather', url: 'https://third.example/' });
+    expect(feeds.summary()[0]).toMatchObject({ headers: ['Authorization', 'X-New'], blank: ['Authorization', 'X-New'] });
+    await feeds.data(wx.id);
+    expect(fetch.mock.calls[0][0]).toBe('https://third.example/');
+    expect(Object.keys(fetch.mock.calls[0][1].headers)).toEqual(['User-Agent', 'Accept']);
+    // And back: gone is gone. Given again, it's sent.
+    feeds.save({ id: wx.id, name: 'Weather', url: 'https://wx.example.com/now' });
+    expect(kept()).toEqual([['Authorization', ''], ['X-New', '']]);
+    feeds.save({ id: wx.id, name: 'Weather', url: 'https://wx.example.com/now', headers: [{ name: 'Authorization', value: 'Bearer new' }] });
+    await feeds.data(wx.id);
+    expect(fetch.mock.calls[1][1].headers).toMatchObject({ Authorization: 'Bearer new' });
   });
 
   it('refuses a feed over its size, and never puts the address in an error', async () => {

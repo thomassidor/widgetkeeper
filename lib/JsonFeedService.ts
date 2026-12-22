@@ -7,6 +7,7 @@ import {
   type FeedSecret, type JsonFeed,
 } from './jsonFeeds.js';
 import Secrets from './secrets.js';
+import { fetchAddress, fetchProblem, sameSite } from './typedAddress.js';
 import { userAgent } from './userAgent.js';
 
 /** The app setting holding the feeds (`JsonFeed[]`, the builder's order); their addresses and headers are secrets. */
@@ -107,16 +108,19 @@ export default class JsonFeedService {
 
   /**
    * The builder's list: each feed with its address (the builder's own session sees it, to change it), its headers'
-   * names only (their values never leave the app), when it was last read and why it failed.
+   * names only (their values never leave the app; `blank` those without one, to give again after `save()` let them go),
+   * when it was last read and why it failed.
    */
   summary() {
     return this.feeds.map((f) => {
       const s = this.secretOf(f.id);
       const e = this.entries.get(f.id);
+      const blank = (s?.headers ?? []).filter(([, value]) => !value).map(([name]) => name);
       return {
         ...f,
         url: s?.url ?? '',
         headers: (s?.headers ?? []).map(([name]) => name),
+        ...(blank.length ? { blank } : {}),
         at: e?.at || null,
         ...(e?.error ? { error: e.error.reason } : {}),
       };
@@ -125,7 +129,9 @@ export default class JsonFeedService {
 
   /**
    * Adds a feed (no id) or changes one: `{id?, name, url, every, headers?}`. `headers` as `[{name, value}]` replaces
-   * them; a header whose value is left out (`{name}`) keeps the value it had; leaving `headers` out keeps them all.
+   * them; a header whose value is left out (`{name}`) keeps the value it had; leaving `headers` out keeps them all. An
+   * address on another site keeps their names only: the page may change an address but never sees a value, so a kept
+   * one goes nowhere but where it was given for (`sameSite()`).
    * Throws with `reason`: `address` (not http or https), `taken` (another has the name), `full`.
    */
   save(body: any): JsonFeed {
@@ -138,10 +144,11 @@ export default class JsonFeedService {
     if (!id && this.feeds.length >= MAX_FEEDS) throw Object.assign(new Error('Too many feeds'), { reason: 'full' });
     const feed: JsonFeed = { id: id ?? newFeedId(this.feeds), name, every: everyOf(body?.every) };
     const old = id ? this.secretOf(id) : null;
-    let headers = old?.headers ?? [];
+    const known = old && !sameSite(old.url, url) ? old.headers.map(([n]): [string, string] => [n, '']) : old?.headers ?? [];
+    let headers = known;
     if (Array.isArray(body?.headers)) {
       headers = readHeaders(body.headers.map((h: any) => {
-        const kept = typeof h?.value === 'string' ? h.value : old?.headers.find(([n]) => n.toLowerCase() === String(h?.name ?? '').trim().toLowerCase())?.[1];
+        const kept = typeof h?.value === 'string' ? h.value : known.find(([n]) => n.toLowerCase() === String(h?.name ?? '').trim().toLowerCase())?.[1];
         return [h?.name, kept ?? ''];
       }));
     }
@@ -195,10 +202,14 @@ export default class JsonFeedService {
     const entry = e;
     const promise = this.fetchFeed(id).then(({ data, bytes, hash }) => {
       const changed = !!entry.at && hash !== entry.hash;
+      const back = !entry.at && !!entry.error; // the widgets show nothing of it yet, and only read again when told
       Object.assign(entry, { data, bytes, hash, at: Date.now(), freshUntil: Date.now() + feed.every * MINUTE, error: null });
       this.debug(`Widget Builder: read the JSON feed ${feed.name}, ${Math.round(bytes / 1024)} kB${changed ? ', changed' : ''}`);
       // Not for a read the feed outlived: removed, or its address or headers changed while it was on its way.
-      if (changed && this.entries.get(id) === entry && this.get(id)) this.changed(feed);
+      if (this.entries.get(id) === entry && this.get(id)) {
+        if (changed) this.changed(feed);
+        else if (back) this.homey.api.realtime(JSON_FEED_EVENT, { feed: id });
+      }
       return data;
     }, (err) => {
       const error = err instanceof JsonFeedError ? err : new JsonFeedError('fetch', 'Could not connect');
@@ -243,9 +254,14 @@ export default class JsonFeedService {
     Promise.resolve(this.hooks.onChange?.({ feed: feed.name }, { feed: feed.id })).catch(err => this.log('Widget Builder: the JSON feed trigger failed:', err));
   }
 
-  /** The Flow card *Read a Widget Builder JSON feed again*: reads it now, whatever its interval. */
+  /**
+   * The Flow card *Read a Widget Builder JSON feed again*: reads it now, whatever its interval. A read that fails throws
+   * to the Flow, though the last good one stays (as Cameras' card for a new picture).
+   */
   async refresh(id: string): Promise<void> {
     await this.data(id, { force: true });
+    const error = this.entries.get(id)?.error;
+    if (error) throw error;
   }
 
   /** Reads the feeds a widget showed or a Flow watches lately, when they're due; lets go of the others. */
@@ -267,17 +283,16 @@ export default class JsonFeedService {
   private async fetchFeed(id: string): Promise<{ data: unknown, bytes: number, hash: string }> {
     const secret = this.secretOf(id);
     if (!secret) throw new JsonFeedError('address', 'No address');
-    const get = this.hooks.fetch ?? fetch;
     let res: Response;
     try {
-      res = await get(secret.url, {
-        headers: { 'User-Agent': userAgent(this.homey), Accept: 'application/json, */*;q=0.5', ...Object.fromEntries(secret.headers) },
-        redirect: 'follow',
+      res = await fetchAddress(secret.url, {
+        headers: { 'User-Agent': userAgent(this.homey), Accept: 'application/json, */*;q=0.5' },
+        secret: secret.headers.filter(([, value]) => value), // one waiting for its value isn't sent
         signal: AbortSignal.timeout(FETCH_TIMEOUT),
-      });
+      }, this.hooks.fetch);
     } catch (err) {
       // Never fetch's own message: it may hold the address.
-      throw new JsonFeedError('fetch', (err as any)?.name === 'TimeoutError' ? 'Timed out' : `Could not connect to ${feedLabel(secret.url)}`);
+      throw new JsonFeedError('fetch', `${feedLabel(secret.url)}: ${fetchProblem(err)}`);
     }
     if (!res.ok) throw new JsonFeedError('status', `HTTP ${res.status}`);
     if (Number(res.headers.get('content-length')) > MAX_FEED_BYTES) throw new JsonFeedError('large', 'Too large');
@@ -331,11 +346,15 @@ export default class JsonFeedService {
     return (await this.items(id, path)).length;
   }
 
-  /** The builder's look at a feed (`sampleOf()`): read now, `{ok, data, at}` or `{ok: false, reason}`. */
+  /**
+   * The builder's look at a feed (`sampleOf()`): read now, `{ok, data, at}` (with `error` when the last read failed and
+   * the data is from the one before) or `{ok: false, reason}`.
+   */
   async sample(id: string, { force = false } = {}) {
     try {
       const data = await this.data(id, { force });
-      return { ok: true as const, data: sampleOf(data), at: this.entries.get(id)?.at ?? null };
+      const e = this.entries.get(id);
+      return { ok: true as const, data: sampleOf(data), at: e?.at ?? null, ...(e?.error ? { error: e.error.reason } : {}) };
     } catch (err) {
       return { ok: false as const, reason: err instanceof JsonFeedError ? err.reason : 'fetch' };
     }
