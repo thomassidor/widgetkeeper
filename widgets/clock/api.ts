@@ -13,6 +13,8 @@ export type ClockWeather = {
   /** Today's highest and lowest temperature from the current hour on (the forecast starts there). */
   high: number | null,
   low: number | null,
+  /** The app's temperature unit, which the widget shows the °C above in, as the Weather Forecast does. */
+  temperatureUnit?: 'c' | 'f',
   /** The SVG of `symbol`, so the widget needs no request for the icon. */
   icon: string | null,
 } | { noLocation: true };
@@ -34,13 +36,17 @@ export function clockWeather(forecast: Forecast, timeZone: string): ClockWeather
     temp: now.temp,
     high: temps.length ? Math.max(...temps) : null,
     low: temps.length ? Math.min(...temps) : null,
+    temperatureUnit: forecast.temperatureUnit,
     icon: (now.symbol && forecast.icons?.[now.symbol]) || null,
   };
 }
 
 export default {
   ...timeFormatRoutes,
-  /** `{language, weather}`; the weather (the Weather Forecast's, so no extra MET traffic) only with `weather=1`. */
+  /**
+   * `{language, weather}`; the weather (the Weather Forecast's, so no extra MET traffic) only with `weather=1`. Without
+   * `weather` when it couldn't be read: the widget keeps the one shown, and the date still comes in Homey's language.
+   */
   async getClock({ homey, query }: {
     homey: Homey,
     query: Record<string, string>,
@@ -49,7 +55,7 @@ export default {
     logPerf(app, 'Clock', query);
     const language = homey.i18n.getLanguage();
     if (query.weather !== '1') return { language, weather: null };
-    const forecast = await logged(app, 'Clock weather failed:', () => app.weather.getForecast());
-    return { language, weather: clockWeather(forecast, homey.clock.getTimezone()) };
+    const forecast = await logged(app, 'Clock weather failed:', () => app.weather.getForecast()).catch(() => null);
+    return forecast ? { language, weather: clockWeather(forecast, homey.clock.getTimezone()) } : { language };
   },
 };

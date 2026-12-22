@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { clockWeather } from '../widgets/clock/api.js';
+import clockApi, { clockWeather } from '../widgets/clock/api.js';
 import { loadMount, loadWidget } from './helpers/loadWidget.js';
 
 let win: any;
@@ -78,6 +78,11 @@ describe('weather', () => {
     expect([text('.ck-temp'), text('.ck-high'), text('.ck-low')]).toEqual(['0°', '↑0°', '↓-3°']);
   });
 
+  it("shows °F when that's the app's temperature unit", () => {
+    const { text } = widget({ language: 'en', weather: { ...WEATHER, temp: 20, high: 25, low: -20, temperatureUnit: 'f' } });
+    expect([text('.ck-temp'), text('.ck-high'), text('.ck-low')]).toEqual(['68°', '↑77°', '↓-4°']);
+  });
+
   it("loads the Weather Forecast's icon file when the app sent no SVG", () => {
     expect(widget({ language: 'en', weather: { ...WEATHER, icon: null } }).icon().getAttribute('src'))
       .toBe('../weather/icons/partlycloudy_day.svg');
@@ -132,6 +137,22 @@ describe('clockWeather()', () => {
   });
 });
 
+describe('getClock()', () => {
+  const ask = (getForecast: () => Promise<any>) => {
+    const app = { weather: { getForecast }, log: vi.fn(), debug: vi.fn(), error: vi.fn() };
+    return clockApi.getClock({ homey: { app, i18n: { getLanguage: () => 'da' }, clock: { getTimezone: () => 'Europe/Copenhagen' } } as any, query: { weather: '1' } });
+  };
+
+  it("sends the app's temperature unit with the weather", async () => {
+    const hours = [{ t: '2026-10-06T18:00:00+02:00', symbol: 'rain', temp: 20 }];
+    expect(await ask(async () => ({ hours, icons: {}, language: 'da', temperatureUnit: 'f' }))).toMatchObject({ weather: { temp: 20, temperatureUnit: 'f' } });
+  });
+
+  it("answers Homey's language without the weather when it can't be read", async () => {
+    expect(await ask(async () => { throw new Error('offline'); })).toEqual({ language: 'da' });
+  });
+});
+
 describe('mount', () => {
   function mount(api: (method: string, path: string) => Promise<any>) {
     const frame = document.createElement('div');
@@ -155,6 +176,15 @@ describe('mount', () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(root.querySelector<HTMLElement>('.ck-weather')!.style.display).not.toBe('none');
     expect(Homey.ready).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads the weather again when the temperature unit changes', async () => {
+    const { Homey } = mount(async (_method, path) => (path === '/time-format' ? { timeFormat: 'auto' } : { language: 'en', weather: WEATHER }));
+    await vi.advanceTimersByTimeAsync(100);
+    const reads = () => Homey.api.mock.calls.filter(([, path]) => path.startsWith('/clock')).length;
+    expect(reads()).toBe(1);
+    Homey.on.mock.calls.find(([event]) => event === 'temperatureunit:state')![1]();
+    expect(reads()).toBe(2);
   });
 
   it('is shown with the weather when it comes in time', async () => {

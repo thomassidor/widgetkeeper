@@ -49,6 +49,8 @@ window.mountClockWidget = function (Homey, { root, frame }) {
 
   // The app's time format (the settings page's): drawn again at once when it changes.
   wireTimeFormat(Homey, () => widget.render());
+  // The app's temperature unit comes with the weather.
+  if (showWeather) Homey.on('temperatureunit:state', () => load());
   setInterval(load, REFRESH_MS);
   load();
 };

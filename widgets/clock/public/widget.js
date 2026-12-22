@@ -5,14 +5,14 @@
  * Plain browser JS (served as-is).
  */
 (function () {
-  const { el, timeFormatter } = window.WidgetkeeperKit; // ../spacer/kit.js, loaded first
+  const { el, timeFormatter, temperatureIn } = window.WidgetkeeperKit; // ../spacer/kit.js, loaded first
   'use strict';
 
   const MINUTE = 60e3;
 
-  /** A whole degree, without a minus on zero. */
-  function degrees(v) {
-    const r = Math.round(v);
+  /** A °C temperature as a whole degree in the app's unit (`scale`: `c`, `f`), without a minus on zero. */
+  function degrees(celsius, scale) {
+    const r = Math.round(temperatureIn(celsius, '°C', scale));
     return `${r === 0 ? 0 : r}°`;
   }
 
@@ -28,7 +28,7 @@
     const showWeather = opts.showWeather !== false;
 
     let language = null;
-    let weather = null; // {symbol, temp, high, low, icon}
+    let weather = null; // {symbol, temp, high, low, temperatureUnit, icon}
     let tickTimer = null;
     let iconSymbol;
 
@@ -74,7 +74,7 @@
     const highEl = el('span', { class: 'ck-high' }, rangeEl);
     const lowEl = el('span', { class: 'ck-low' }, rangeEl);
 
-    /** `/clock`'s answer: `{language, weather}`. */
+    /** `/clock`'s answer: `{language, weather}`; without `weather`, the one shown stays. */
     function setState(state) {
       if (!state) return;
       if (state.language) language = state.language;
@@ -95,12 +95,12 @@
         else iconEl.removeAttribute('src');
         iconEl.style.display = w.symbol ? '' : 'none';
       }
-      tempEl.textContent = degrees(w.temp);
+      tempEl.textContent = degrees(w.temp, w.temperatureUnit);
       const range = typeof w.high === 'number' && typeof w.low === 'number';
       rangeEl.style.display = range ? '' : 'none';
       if (range) {
-        highEl.textContent = `↑${degrees(w.high)}`;
-        lowEl.textContent = `↓${degrees(w.low)}`;
+        highEl.textContent = `↑${degrees(w.high, w.temperatureUnit)}`;
+        lowEl.textContent = `↓${degrees(w.low, w.temperatureUnit)}`;
       }
     }
 
