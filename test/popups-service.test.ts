@@ -30,6 +30,12 @@ function imageTag(bytes: Buffer, contentType = 'image/jpeg') {
 }
 
 describe('screenKey', () => {
+  it('gives a name cut after a space the same key when it is read again', () => {
+    const key = screenKey(`${'x'.repeat(59)} upstairs`);
+    expect(key).toBe('x'.repeat(59));
+    expect(screenKey(key)).toBe(key);
+  });
+
   it('trims and lower-cases, with Screen for no name', () => {
     expect(screenKey(' Kitchen ')).toBe('kitchen');
     expect(screenKey('')).toBe('screen');
@@ -316,6 +322,36 @@ describe('pictures', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(body, { headers: { 'content-type': 'image/jpeg', 'content-length': '10' } })));
     await expect(service.show({ target: 'all', text: 'x', seconds: 5, picture: { url: 'http://example.test/big.jpg' } })).rejects.toThrow('larger than 3 MB');
     expect(pulled).toBeLessThan(8);
+  });
+
+  it("answers a question within Homey's 90 s for the card, however long its picture took (1.6.1's review)", async () => {
+    const { service, events } = setup();
+    vi.stubGlobal('fetch', vi.fn(() => new Promise((resolve) => { setTimeout(() => resolve(new Response(Buffer.from('png'), { headers: { 'content-type': 'image/png' } })), 9000); })));
+    const slow = { url: 'http://example.test/slow.png' };
+    const t0 = Date.now();
+    let answered = 0;
+    void service.ask({ target: 'all', text: 'Open?', seconds: 85, picture: slow }).then((r) => { answered = Date.now(); expect(r.answered).toBe(false); });
+    void service.ask({ target: 'all', text: 'Open?', seconds: 30, picture: slow });
+    void service.show({ target: 'all', text: 'Door', seconds: 600, picture: slow });
+    await vi.advanceTimersByTimeAsync(9000);
+    const shown = Date.now();
+    // Only what doesn't fit is taken off, and a message shows for its whole time.
+    expect(events(POPUP_SHOW_EVENT).map((e: any) => e.until - shown)).toEqual([76e3, 30e3, 600e3]);
+    await vi.advanceTimersByTimeAsync(80e3);
+    expect(answered - t0).toBe(85e3);
+  });
+
+  it("doesn't wait for ever for an image tag", async () => {
+    const { service } = setup();
+    const outcome = vi.fn();
+    const destroy = vi.fn();
+    const silent = Object.assign((async function* () { await new Promise(() => {}); yield Buffer.from(''); })(), { destroy });
+    void service.ask({ target: 'all', text: 'Open?', seconds: 85, picture: { image: { getStream: () => new Promise(() => {}) } } }).catch(outcome);
+    void service.show({ target: 'all', text: 'Door', seconds: 5, picture: { image: { getStream: async () => silent } } }).catch(outcome);
+    await vi.advanceTimersByTimeAsync(20e3);
+    expect(outcome.mock.calls.map(([e]) => e.message)).toEqual(Array(2).fill('The picture could not be loaded (Timed out)'));
+    expect(destroy).toHaveBeenCalledTimes(1);
+    expect(service.all().popups).toEqual([]);
   });
 
   it('reads the picture argument and the droptoken', () => {

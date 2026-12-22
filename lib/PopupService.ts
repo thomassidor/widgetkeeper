@@ -42,6 +42,8 @@ const MAX_PICTURE = 3 * 1024 * 1024;
  */
 const MAX_PICTURES_TOTAL = 16 * 1024 * 1024;
 const FETCH_TIMEOUT = 10e3;
+/** An image tag's picture has no time limit of its own: another app makes it, asking a camera that may never answer. */
+const IMAGE_TAG_TIMEOUT = 20e3;
 /** A closed popup is remembered this long, so a prompt page still open says how it ended. */
 const CLOSED_KEPT = 10 * 60e3;
 const MAX_CLOSED = 50;
@@ -155,7 +157,7 @@ export default class PopupService {
 
   /**
    * The Flow card *Ask … on …*: waits for the first answer from any screen, or until `seconds` (at most
-   * `MAX_ASK_SECONDS`) have passed, which is `{answer: false, answered: false, button: ''}`.
+   * `MAX_ASK_SECONDS`, the time its picture took included) have passed, which is `{answer: false, answered: false, button: ''}`.
    */
   async ask(input: PopupInput & { seconds: number }): Promise<AskResult> {
     const seconds = Math.min(Math.max(Number(input.seconds) || 0, 5), MAX_ASK_SECONDS);
@@ -381,6 +383,7 @@ export default class PopupService {
   }
 
   private async add(kind: PopupKind, input: PopupInput, seconds: number, resolve?: (r: AskResult) => void) {
+    const started = Date.now();
     const target = this.target(input.target);
     const text = String(input.text ?? '').trim().slice(0, MAX_TEXT);
     const picture = await this.picture(input.picture ?? null);
@@ -393,6 +396,8 @@ export default class PopupService {
       }
     }
     const now = Date.now();
+    // Homey's 90 s for the card run while its picture is read.
+    const ms = Math.min(seconds * 1000, kind === 'ask' ? MAX_ASK_SECONDS * 1000 - (now - started) : Infinity);
     const id = randomBytes(8).toString('hex');
     const popup: Popup = {
       id,
@@ -406,13 +411,13 @@ export default class PopupService {
       fullScreen: input.fullScreen === true,
       live: input.live === true && picture?.source === 'camera',
       createdAt: now,
-      until: now + seconds * 1000,
-      timer: this.homey.setTimeout(() => this.finish(id, null, 'expired'), seconds * 1000),
+      until: now + ms,
+      timer: this.homey.setTimeout(() => this.finish(id, null, 'expired'), ms),
       resolve,
     };
     this.open.set(id, popup);
     this.homey.api.realtime(POPUP_SHOW_EVENT, { ...this.view(popup), now });
-    this.debug(`Popup ${kind} on ${target === 'all' ? 'all' : target.split(':')[0]} for ${seconds} s${picture ? `, ${picture.source} picture` : ''}${popup.sound ? `, ${popup.sound}` : ''}`);
+    this.debug(`Popup ${kind} on ${target === 'all' ? 'all' : target.split(':')[0]} for ${Math.round(ms / 1000)} s${picture ? `, ${picture.source} picture` : ''}${popup.sound ? `, ${popup.sound}` : ''}`);
   }
 
   private finish(id: string, answer: boolean | null, reason: CloseReason) {
@@ -465,12 +470,34 @@ export default class PopupService {
       return { source: 'camera', deviceId: input.camera };
     }
     if ('image' in input) {
-      const stream = await input.image.getStream();
+      return this.imageTagPicture(input.image);
+    }
+    return this.fetchPicture(input.url);
+  }
+
+  private async imageTagPicture(image: { getStream: () => Promise<any> }): Promise<Picture> {
+    let stream: any = null;
+    let late = false;
+    const read = async (): Promise<Picture> => {
+      stream = await image.getStream();
+      if (late) stream.destroy?.();
       const bytes = await this.readPicture(stream);
       const type = typeof stream.contentType === 'string' && stream.contentType.startsWith('image/') ? stream.contentType : 'image/jpeg';
       return { source: 'stored', type, data: bytes.toString('base64') };
+    };
+    let timer: NodeJS.Timeout | undefined;
+    const timeout = new Promise<never>((_resolve, reject) => {
+      timer = this.homey.setTimeout(() => {
+        late = true;
+        stream?.destroy?.();
+        reject(new Error(`${this.homey.__('popups.pictureFailed') || 'The picture could not be loaded'} (Timed out)`));
+      }, IMAGE_TAG_TIMEOUT);
+    });
+    try {
+      return await Promise.race([read(), timeout]);
+    } finally {
+      this.homey.clearTimeout(timer!);
     }
-    return this.fetchPicture(input.url);
   }
 
   /**
