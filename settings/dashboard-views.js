@@ -314,7 +314,7 @@
       clearRoot();
       setTitle(dashboard);
       applyTheme(dashboard.theme, dashboard.background, dashboard.surface);
-      wd.current = { dashboard: editable(dashboard), editing, widgets: new Map(), covers: new Map(), grid: el('main', 'wd-grid') };
+      wd.current = { dashboard: editable(dashboard), base: dashboard, editing, widgets: new Map(), covers: new Map(), grid: el('main', 'wd-grid') };
       root.classList.toggle('editing', editing);
       root.append(editing ? editBar() : viewBar(), wd.current.grid);
       wd.showNav({ inactive: editing }); // before the grid is laid out, so it's laid out once, at its width
@@ -331,6 +331,7 @@
       if (lockOf(dashboard)) storageSet(STAY_STORAGE, dashboard.id); // a code set on it meanwhile holds this browser there
       if (changed) {
         wd.current.dashboard = editable(dashboard);
+        wd.current.base = dashboard;
         setTitle(dashboard);
         applyTheme(dashboard.theme, dashboard.background, dashboard.surface);
         const old = root.querySelector('.wd-bar');
@@ -338,6 +339,25 @@
         syncGrid();
         wd.showNav(); // and the new bar's button says whether it's open
       } else wd.redrawNav();
+    }
+
+    /** The editor takes the dashboard as the app saved it: what it corrected, and what changed elsewhere since. */
+    function takeSaved(dashboard) {
+      const own = d => JSON.stringify(Object.keys(d).sort().filter(k => k !== 'columns').map(k => [k, d[k]]));
+      const barToo = own(stored(wd.current.dashboard)) !== own(dashboard);
+      wd.current.dashboard = editable(dashboard);
+      if (barToo) {
+        setTitle(dashboard);
+        applyTheme(dashboard.theme, dashboard.background, dashboard.surface);
+        const old = root.querySelector('.wd-bar');
+        if (old) old.replaceWith(editBar());
+      }
+      syncGrid();
+    }
+
+    /** Whether the open editor holds what the app hasn't taken: a save that failed, a widget not saved yet. */
+    function unsaved() {
+      return !!wd.current && JSON.stringify(stored(wd.current.dashboard)) !== JSON.stringify(stored(editable(wd.current.base)));
     }
 
     /**
@@ -863,7 +883,7 @@
     }
 
     Object.assign(wd, { about, applyTheme, askCode, bar, brand, brandChanged, brandName, clearRoot, editable, liveNote, lockOf, preview,
-      renderDashboard, renderFailed, renderKey, renderMissing, renderOff, renderPassword, signOut, stored, syncGrid, updateDashboard,
+      renderDashboard, renderFailed, renderKey, renderMissing, renderOff, renderPassword, signOut, stored, syncGrid, takeSaved, unsaved, updateDashboard,
       widgetFolder });
   });
 })();

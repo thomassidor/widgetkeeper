@@ -1,7 +1,13 @@
 // @vitest-environment happy-dom
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeApi, fakeHomey, homeyApiMock } from './helpers/fakeHomey.js';
 import { runFile } from './helpers/loadWidget.js';
 import { webPageSource } from './helpers/webPage.js';
+import TileNameService from '../lib/TileNameService.js';
+import WebDashboardService from '../lib/WebDashboardService.js';
+
+vi.mock('homey-api', () => homeyApiMock);
 
 // What keeps work from being lost in the web dashboards' editor: a new widget Cancel takes away, a second go for
 // changed settings, a failed save that stays up and a dashboard delete with an Undo. The parts run with a stand-in `wd`.
@@ -63,6 +69,17 @@ describe('a widget\'s settings', () => {
     wd.chooseWidget(0);
     (document.querySelector('.wd-type') as HTMLButtonElement).click();
   };
+
+  it('offers no more widgets on a full dashboard, its covers not counted', () => {
+    const column = [{ id: 'a' }, { id: 'b' }, { cover: 'a' }];
+    const { wd } = mount(column, CLOCK, { maxWidgets: 2 });
+    wd.chooseWidget(0);
+    expect(document.querySelector('dialog')).toBeNull();
+    expect(wd.toast).toHaveBeenCalledWith('tooManyWidgets');
+    column.shift();
+    wd.chooseWidget(0);
+    expect(document.querySelector('dialog')).not.toBeNull();
+  });
 
   it('hands a pick to onPick, offering only what leaveOut lets through (a Widget Builder context)', () => {
     const { wd, column } = mount();
@@ -224,17 +241,22 @@ describe('deleting a dashboard', () => {
 
 describe('persist()', () => {
   const source = webPageSource();
-  const start = source.indexOf('function persist()');
-  const end = source.indexOf('return wd.saving;', start);
-  function load(request: () => Promise<unknown>, extra: Record<string, any> = {}) {
+  const start = source.indexOf('function persist(');
+  const end = source.indexOf('/**', source.indexOf('function saveProblemText('));
+  const rev = source.indexOf('function revisionOf(');
+  const revisionOf = `${source.slice(rev, source.indexOf('\n  }\n', rev) + 4)}`;
+  const copy = (v: unknown) => JSON.parse(JSON.stringify(v));
+  function load(request: (method: string, path: string, body: any) => Promise<unknown>, extra: Record<string, any> = {}) {
     const wd: Record<string, any> = {
-      saving: Promise.resolve(), dashboards: [{ id: 'a', columns: [] }], current: { editing: true, dashboard: { id: 'a', columns: [] } },
-      stored: (d: unknown) => d, editable: (d: unknown) => d, syncGrid: vi.fn(), showSaveProblem: vi.fn(), clearSaveProblem: vi.fn(),
+      saving: Promise.resolve(), dashboards: [{ id: 'a', columns: [] }], current: { editing: true, dashboard: { id: 'a', columns: [] }, base: { id: 'a', columns: [] } },
+      stored: copy, editable: copy, showSaveProblem: vi.fn(), clearSaveProblem: vi.fn(), maxWidgets: 60,
+      takeSaved: vi.fn((d: any) => { wd.current.dashboard = copy(d); }),
       ...extra,
     };
     const failed = vi.fn();
-    const persist = new Function('wd', 'deleted', 'request', 'failed', 't', `${source.slice(start, end)}return wd.saving; }\nreturn persist;`)(wd, new Set(), request, failed, (s: string) => s);
-    return { wd, failed, persist };
+    const { persist, saveProblemText } = new Function('wd', 'deleted', 'request', 'failed', 't', `${revisionOf}\n${source.slice(start, end)}\nreturn { persist, saveProblemText };`)(
+      wd, new Set(), request, failed, (s: string, x?: { max: number }) => (x ? `${s} ${x.max}` : s));
+    return { wd, failed, persist, saveProblemText };
   }
 
   it('keeps a failed save up while its editor is open', async () => {
@@ -268,6 +290,93 @@ describe('persist()', () => {
     await persist();
     expect(wd.dashboards).toEqual([]);
     expect(pendingDelete.dashboard).toBe(saved);
+  });
+
+  /** The page's saves against the app's own `saveEdit()`, on a dashboard with widgets `x` and `y`. */
+  function withApp() {
+    const homey = fakeHomey(fakeApi({}));
+    homey.manifest = { ...homey.manifest, widgets: JSON.parse(readFileSync('app.json', 'utf8')).widgets };
+    const web = new WebDashboardService(homey, vi.fn(), {}, new TileNameService(homey));
+    const first = web.save({ id: 'a', name: 'Hall', columns: [[{ id: 'x', type: 'clock', title: 'X' }, { id: 'y', type: 'clock', title: 'Y' }], []] });
+    const request = vi.fn(async (_method: string, _path: string, body: any) => copy(web.saveEdit(copy(body))) as unknown);
+    const page = load(request, { dashboards: [copy(first)], current: { editing: true, dashboard: copy(first), base: copy(first) } });
+    const elsewhere = (change: (d: any) => void) => { const d = copy(web.list()[0]); change(d); web.save(d); };
+    const titles = (d: any) => d.columns.flat().map((w: any) => w.title);
+    return { ...page, web, request, elsewhere, titles, here: () => page.wd.current.dashboard };
+  }
+  const added = (id: string) => ({ id, type: 'clock', title: id.toUpperCase(), settings: {}, deviceIds: [] });
+
+  it('sends quick successive saves in order, each from the one before, without a second question', async () => {
+    const { persist, web, request, titles, here } = withApp();
+    for (const title of ['1', '2', '3']) { here().columns[0][0].title = title; persist(); }
+    await persist();
+    expect(titles(web.list()[0])).toEqual(['3', 'Y']);
+    expect(request).toHaveBeenCalledTimes(4);
+    expect(request.mock.calls.every(c => typeof c[2].rev === 'string' && !c[2].base)).toBe(true);
+  });
+
+  it("keeps what another browser added when this one saves from an older copy, and shows it", async () => {
+    const { wd, persist, web, elsewhere, titles, here } = withApp();
+    elsewhere((d) => { d.columns[1].push(added('n')); });
+    here().columns[0][0].title = 'Mine';
+    await persist();
+    expect(titles(web.list()[0])).toEqual(['Mine', 'Y', 'N']);
+    expect(titles(here())).toEqual(['Mine', 'Y', 'N']);
+    expect(wd.showSaveProblem).not.toHaveBeenCalled();
+    // Taken away here next: gone in the app too.
+    here().columns[1] = [];
+    await persist();
+    expect(titles(web.list()[0])).toEqual(['Mine', 'Y']);
+  });
+
+  it("keeps it too when more is edited here while that save is under way", async () => {
+    const { persist, web, elsewhere, titles, here } = withApp();
+    elsewhere((d) => { d.columns[1].push(added('n')); });
+    here().columns[0][0].title = 'Mine';
+    const first = persist();
+    here().columns[0][1].title = 'Too';
+    await first;
+    await persist();
+    expect(titles(web.list()[0])).toEqual(['Mine', 'Too', 'N']);
+    expect(titles(here())).toEqual(['Mine', 'Too', 'N']);
+  });
+
+  it("puts a widget back with Undo without taking away what came from elsewhere", async () => {
+    const { persist, web, elsewhere, titles, here } = withApp();
+    const before = copy(here().columns);
+    elsewhere((d) => { d.columns[1].push(added('n')); });
+    here().columns[0].splice(0, 1);
+    await persist();
+    expect(titles(web.list()[0])).toEqual(['Y', 'N']);
+    here().columns = before;
+    await persist({ undo: true });
+    expect(titles(web.list()[0])).toEqual(['X', 'Y', 'N']);
+    expect(titles(here())).toEqual(['X', 'Y', 'N']);
+  });
+
+  it('stops at the same thing changed elsewhere, and saves it when told to anyway', async () => {
+    const { wd, persist, web, elsewhere, titles, here, saveProblemText } = withApp();
+    elsewhere((d) => { d.columns[0][0].title = 'Theirs'; });
+    here().columns[0][0].title = 'Mine';
+    await persist();
+    const err = wd.showSaveProblem.mock.calls[0][0];
+    expect(err).toMatchObject({ stale: 'conflict', stored: { id: 'a' } });
+    expect(titles(err.stored)).toEqual(['Theirs', 'Y']);
+    expect(saveProblemText(err)).toBe('saveConflict');
+    expect(titles(web.list()[0])).toEqual(['Theirs', 'Y']);
+    expect(titles(here())).toEqual(['Mine', 'Y']);
+    await persist({ force: true });
+    expect(titles(web.list()[0])).toEqual(['Mine', 'Y']);
+  });
+
+  it("says a dashboard deleted elsewhere is gone instead of bringing it back, and when one is too full", async () => {
+    const { wd, persist, web, saveProblemText } = withApp();
+    web.remove('a');
+    await persist();
+    expect(web.list()).toEqual([]);
+    expect(saveProblemText(wd.showSaveProblem.mock.calls[0][0])).toBe('saveGone');
+    expect(saveProblemText(new Error('At most 60 widgets'))).toBe('tooManyWidgets 60');
+    expect(saveProblemText(new TypeError('offline'))).toBe('saveFailed');
   });
 });
 

@@ -207,12 +207,20 @@
       dismissUndo();
       clearSaveProblem();
       const { id } = wd.current.dashboard;
-      saveProblem = el('div', 'wd-toast', t('saveFailed'));
+      saveProblem = el('div', 'wd-toast', wd.saveProblemText(err));
       saveProblem.setAttribute('role', 'alert');
       saveProblem.append(
-        button('wd-toast-action', t('retry'), () => persist()),
+        // Changed or deleted elsewhere meanwhile: trying the same again wouldn't help, so this side's or the other's.
+        err.stale ? button('wd-toast-action', t('saveAnyway'), () => persist({ force: true }))
+          : button('wd-toast-action', t('retry'), () => persist()),
         button('wd-toast-action', t('discard'), () => {
           clearSaveProblem();
+          if (err.stale === 'gone') {
+            wd.dashboards = wd.dashboards.filter(x => x.id !== id);
+            location.hash = '#/';
+            return;
+          }
+          if (err.stored) wd.dashboards = wd.dashboards.map(x => (x.id === id ? err.stored : x));
           const stored = wd.dashboards.find(x => x.id === id);
           if (stored) wd.renderDashboard(stored, true);
         }),
@@ -241,7 +249,7 @@
           // By id: persist() puts the app's copy in the dashboard's place when the app corrected something.
           if (!wd.current || !wd.current.editing || wd.current.dashboard.id !== id) return;
           wd.current.dashboard.columns = JSON.parse(before);
-          persist();
+          persist({ undo: true });
           wd.syncGrid();
         },
       });
@@ -599,6 +607,8 @@
       const at = find(id);
       if (!at) return;
       const from = here.id;
+      const view = wd.current;
+      const was = JSON.stringify(wd.stored(here));
       let as = '';
       if (target.id === here.id) {
         // At once, right after it (its covers after its own): the saves that follow have it.
@@ -625,16 +635,18 @@
       wd.saving = wd.saving.then(async () => {
         if (wd.deleted.has(from) || wd.deleted.has(target.id)) return;
         try {
+          const inStep = JSON.stringify(wd.stored(wd.editable(view.base))) === was;
           const res = await request('POST', path, payload);
+          // The app has the copy too now: the next save mustn't take it for one added elsewhere.
+          if (as && inStep) view.base = view.sent = JSON.parse(snapshot);
           if (res && Array.isArray(res.dashboards)) wd.dashboards = res.dashboards;
           const saved = res && res.dashboard;
           if (!saved) return;
           if (saved.id !== from) { toast(t('copiedTo', { name: saved.name || t('untitled') })); return; }
           // This dashboard: the app's copy when nothing changed meanwhile, as `persist()` takes it.
-          if (wd.current && wd.current.dashboard.id === from && JSON.stringify(wd.stored(wd.current.dashboard)) === snapshot
-            && JSON.stringify(saved) !== snapshot) {
-            wd.current.dashboard = wd.editable(saved);
-            wd.syncGrid();
+          if (wd.current === view && JSON.stringify(wd.stored(view.dashboard)) === snapshot) {
+            view.base = saved;
+            if (JSON.stringify(saved) !== snapshot) wd.takeSaved(saved);
           }
         } catch (err) {
           if (as && wd.current && wd.current.dashboard.id === from) removeWidget(as); // not kept: saved without it

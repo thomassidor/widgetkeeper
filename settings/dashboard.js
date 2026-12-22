@@ -246,6 +246,9 @@
     nothingFound: 'Nothing found.',
     save: 'Save',
     cancel: 'Cancel',
+    saveConflict: 'Not saved: this was also changed elsewhere.',
+    saveGone: 'Not saved: this dashboard was deleted elsewhere.',
+    saveAnyway: 'Save anyway',
     saveFailed: 'Could not save the dashboard.',
     passwordText: 'Enter the web dashboards password from the Widgetkeeper app settings.',
     passwordPlaceholder: 'Password',
@@ -1287,6 +1290,24 @@
     return svg;
   }
 
+  /**
+   * A dashboard's revision, from the copy the app sent: a hash of what it holds, the same as `revisionOf()` in
+   * lib/WebDashboardService.ts, which refuses or merges a save made from an older one.
+   */
+  function revisionOf(dashboard) {
+    const text = JSON.stringify(dashboard);
+    let a = 0xdeadbeef;
+    let b = 0x41c6ce57;
+    for (let i = 0; i < text.length; i++) {
+      const c = text.charCodeAt(i);
+      a = Math.imul(a ^ c, 2654435761);
+      b = Math.imul(b ^ c, 1597334677);
+    }
+    a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+    b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+    return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+  }
+
   const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
   const clone = (v) => JSON.parse(JSON.stringify(v === undefined ? null : v));
 
@@ -1512,7 +1533,9 @@
     const typeOf = (type) => wd.types.get(type) || wd.foreign.get(type);
     wd.dashboards = [];
     wd.frontPage = { widgets: true, sections: [] }; // the front page's choices (`/web/setup`'s `front`), made in its edit mode
-    wd.current = null; // {dashboard, editing, grid, widgets: Map<widget id, {el, sig}>, covers: Map<`<id>@<column>`, el>}
+    // {dashboard, editing, grid, widgets: Map<widget id, {el, sig}>, covers: Map<`<id>@<column>`, el>}; for the saves,
+    // `base` (the copy the one on screen was made from, as the app has it) and `sent` (the last one the app took)
+    wd.current = null;
     const unlocked = new Set(); // dashboards whose code was typed for their editor, until it's left
     wd.live = false;
     wd.socketStarted = false;
@@ -1716,39 +1739,67 @@
     const deleted = new Set(); // dashboards being deleted, or deleted: never saved again
     /**
      * Saves the dashboard as it is now (one save at a time, in order). When nothing changed meanwhile, the editor
-     * takes the app's copy, so a value it corrected (a clamped number, a new widget id) shows and is sent on.
+     * takes the app's copy, so a value it corrected (a clamped number, a new widget id) shows and is sent on, as does
+     * what changed elsewhere since (`putDashboard()`). `undo`: puts back what was there before the last change, so what
+     * the app merged in after that isn't seen as taken away here. `force`: this screen's side, whatever changed elsewhere.
      */
-    function persist() {
+    function persist({ undo = false, force = false } = {}) {
       if (wd.dismissUndo) wd.dismissUndo(); // what an Undo would put back is out of date now
-      const snapshot = wd.stored(wd.current.dashboard);
+      const view = wd.current;
+      const snapshot = wd.stored(view.dashboard);
+      view.latest = snapshot;
       wd.saving = wd.saving.then(async () => {
         if (deleted.has(snapshot.id)) return;
         try {
-          // A save with no answer in time may still have gone through: sent again (the whole dashboard, so twice is
-          // harmless), its answer says whether it's saved; only a second silence is a failure.
-          const put = () => request('PUT', '/web/dashboards', snapshot);
-          const saved = await put().catch((err) => { if (err && err.timedOut) return put(); throw err; });
+          const { saved, merged } = await wd.putDashboard(snapshot, (undo && view.sent) || view.base, force);
           if (wd.clearSaveProblem) wd.clearSaveProblem(); // each save is the whole dashboard, so this one covers a failed one
           if (deleted.has(saved.id)) return;
+          // What's on screen was made from this save, not from what the app merged into it.
+          view.base = view.sent = merged ? snapshot : saved;
           // Deleted, with its Undo still on offer: Undo brings this copy back.
           if (wd.pendingDelete && wd.pendingDelete.id === saved.id) { wd.pendingDelete.dashboard = saved; return; }
           const i = wd.dashboards.findIndex(d => d.id === saved.id);
           if (i >= 0) wd.dashboards[i] = saved; else wd.dashboards.push(saved);
-          if (wd.current && wd.current.dashboard.id === saved.id
-            && JSON.stringify(wd.stored(wd.current.dashboard)) === JSON.stringify(snapshot)
-            && JSON.stringify(saved) !== JSON.stringify(snapshot)) {
-            wd.current.dashboard = wd.editable(saved);
-            wd.syncGrid();
+          // Not under a widget's open settings, whose Save sets all of them from when they were opened.
+          if (wd.current === view && view.latest === snapshot && !document.querySelector('dialog.wd-settings')
+            && JSON.stringify(wd.stored(view.dashboard)) === JSON.stringify(snapshot)) {
+            view.base = saved;
+            if (JSON.stringify(saved) !== JSON.stringify(snapshot)) wd.takeSaved(saved);
           }
         } catch (err) {
           // Still in its editor, the change is only on this screen: say so until it's saved or given up.
           const lasting = err && !err.handled && !err.unauthorized && !/turned off/.test(String(err.message))
             && wd.current && wd.current.editing && wd.current.dashboard.id === snapshot.id;
           if (lasting && wd.showSaveProblem) wd.showSaveProblem(err);
-          else failed(err, t('saveFailed'));
+          else failed(err, saveProblemText(err));
         }
       });
       return wd.saving;
+    }
+
+    /**
+     * Sends a dashboard to be saved, with the revision of the copy it was made from (`base`): changed elsewhere since
+     * (another browser, a sync), the app asks for that copy too and keeps both sides' changes (`merged`). It throws with
+     * `stale` when both changed the same thing (`conflict`) or it was deleted (`gone`), and nothing is saved.
+     */
+    wd.putDashboard = async (snapshot, base, force = false) => {
+      const send = (extra) => {
+        // A save with no answer in time may still have gone through: sent again (the whole dashboard, so twice is
+        // harmless), its answer says whether it's saved; only a second silence is a failure.
+        const put = () => request('PUT', '/web/dashboards', { ...snapshot, ...extra });
+        return put().catch((err) => { if (err && err.timedOut) return put(); throw err; });
+      };
+      const from = base ? { rev: revisionOf(base), ...(force ? { force } : {}) } : {};
+      let saved = await send(from);
+      const merged = saved.stale === 'base';
+      if (merged) saved = await send({ ...from, base });
+      if (saved.stale) throw Object.assign(new Error(`Not saved (${saved.stale})`), { stale: saved.stale, stored: saved.dashboard });
+      return { saved, merged };
+    };
+
+    function saveProblemText(err) {
+      if (err && err.stale) return t(err.stale === 'gone' ? 'saveGone' : 'saveConflict');
+      return /At most/.test(String(err && err.message)) ? t('tooManyWidgets', { max: wd.maxWidgets }) : t('saveFailed');
     }
 
     /**
@@ -1899,7 +1950,7 @@
     // ---- The parts (settings/dashboard-<part>.js), each run once with `wd` ------------------------------------------
     Object.assign(wd, { rejected, APP_ID, AWAY, RESTORE_MS, SANDBOX, leaveEditor, applyDim, appWidget, AWAKE_STORAGE, BACKGROUNDS, CUSTOM_BACKGROUND, hardToRead, surfaceColours, bracketQuery, button, clone, CONFIRM_MS,
       confirmButton, darkQuery, DEFAULT_STRINGS, deleted, DIM_CHANGED_STORAGE, dimChoices, dimFlowHolds, DIM_SCHEDULE_STORAGE, DIM_STORAGE, dimLevel, dimScheduleOf, dimWanted, DRAG_SLOP, EDGE_PX, el, failed,
-      frames, HOMEY_WIDTH, homeyRequest, icon, isScreenCode, keepAwake, KEY_STORAGE, LAYOUT, listeners, loadAll, loadSetup, MAX_DIM,
+      frames, HOMEY_WIDTH, homeyRequest, icon, isScreenCode, keepAwake, KEY_STORAGE, LAYOUT, saveProblemText, listeners, loadAll, loadSetup, MAX_DIM,
       newId, opts, persist, request, root, route, SESSION_STORAGE, start, STAY_STORAGE, storageGet, storageSet,
       stringsOf, t, THEME_STORAGE, toast, toggleKiosk, typeOf, unlocked, useCode });
     for (const name of PARTS) {

@@ -482,7 +482,9 @@ function mockWebApi({ lang = 'en', dashboards = [], front: frontIn = {}, zones =
       return items.filter(([, name]) => name.toLowerCase().includes(q)).map(([id, name, description]) => ({ id, name, description }));
     }
     if (p === '/web/dashboards' && method === 'PUT') {
-      const saved = { ...body, id: body.id || Math.random().toString(36).slice(2, 10) };
+      // Without the app's check of `rev`: only this page writes here.
+      const { rev: _rev, base: _base, force: _force, ...given } = body;
+      const saved = { ...given, id: body.id || Math.random().toString(36).slice(2, 10) };
       const i = dashboards.findIndex(d => d.id === saved.id);
       if (i >= 0) dashboards[i] = saved; else dashboards.push(saved);
       return saved;

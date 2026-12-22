@@ -6,7 +6,7 @@ import PersonalApiKey from '../lib/PersonalApiKey.js';
 import TileNameService, { TILE_NAMES_EVENT, TILE_NAMES_SETTING, tileNameRoutes } from '../lib/TileNameService.js';
 import { timeFormatRoutes } from '../lib/timeFormat.js';
 import CustomWidgetService from '../lib/CustomWidgetService.js';
-import WebDashboardService, { MAX_DASHBOARDS, MAX_ICON_PICTURE, MAX_WIDGETS, passesDeviceFilter, settingSections, WEB_BACKUP_FORMAT, WEB_DASHBOARDS_SETTING, WEB_ENABLED_SETTING, WEB_FRONT_SETTING, WEB_REMOTE_SETTING } from '../lib/WebDashboardService.js';
+import WebDashboardService, { MAX_DASHBOARDS, MAX_ICON_PICTURE, MAX_WIDGETS, passesDeviceFilter, revisionOf, settingSections, WEB_BACKUP_FORMAT, WEB_DASHBOARDS_SETTING, WEB_ENABLED_SETTING, WEB_FRONT_SETTING, WEB_REMOTE_SETTING } from '../lib/WebDashboardService.js';
 import { widgetAutocompletes } from '../lib/widgetAutocompletes.js';
 import { DEVICE_WRITES, pageKeyUse, routeKeyUse } from '../lib/widgetRoutes.js';
 import WebPassword from '../lib/WebPassword.js';
@@ -265,10 +265,14 @@ describe('web dashboards: storage', () => {
     expect(widget.title).toHaveLength(60);
     expect(widget.deviceIds).toEqual(ids.slice(0, 100));
 
-    const big = web.save({ name: 'N'.repeat(80), columns: Array.from({ length: 6 }, () => Array.from({ length: 12 }, () => ({ type: 'clock' }))) });
+    // At most 60 widgets: one stored with more reads as its first 60, a save of more is refused.
+    const many = { id: 'big', name: 'N'.repeat(80), columns: Array.from({ length: 6 }, (_, c) => Array.from({ length: 12 }, (_x, i) => ({ id: `w${c}-${i}`, type: 'clock' }))) };
+    homey.settings.set(WEB_DASHBOARDS_SETTING, [many]);
+    const big = web.list()[0];
     expect(big.name).toHaveLength(60);
-    expect(big.columns.flat()).toHaveLength(60); // at most 60 widgets
     expect(big.columns.map(c => c.length)).toEqual([12, 12, 12, 12, 12, 0]);
+    expect(() => web.save(many)).toThrow('At most 60 widgets');
+    expect(web.save(big).columns.flat()).toHaveLength(60);
   });
 
   it('drops a stored dashboard it cannot read, and refuses one past 64', () => {
@@ -1355,5 +1359,86 @@ describe('web dashboards: autocompletes by their own names only', () => {
       await expect(api.postWebAutocomplete({ homey, query: {}, body: { type: 'values', setting, query: 'q' } })).rejects.toThrow(/No autocomplete/);
     }
     expect(listener).not.toHaveBeenCalled();
+  });
+});
+
+describe('web dashboards: a save made from an older copy (saveEdit)', () => {
+  const clock = (id: string, title = '') => ({ id, type: 'clock', title, settings: {}, deviceIds: [] });
+  function stored() {
+    const s = setup();
+    const first = s.web.save({ id: 'd1', name: 'Hall', columns: [[clock('a'), clock('b')], []] });
+    return { ...s, first };
+  }
+  const edit = (d: any, change: (d: any) => void) => { const c = JSON.parse(JSON.stringify(d)); change(c); return c; };
+  const ids = (d: any) => d.columns.map((c: any[]) => c.map(w => w.id));
+
+  it('saves one made from the stored copy, or without a revision (a new one, a page from before 1.6.1)', () => {
+    const { web, first } = stored();
+    const second = web.saveEdit({ ...edit(first, (d) => { d.name = 'Two'; }), rev: revisionOf(first) });
+    expect(second).toEqual({ ...first, name: 'Two' });
+    expect(web.saveEdit(edit(first, (d) => { d.name = 'Three'; }))).toMatchObject({ id: 'd1', name: 'Three' });
+    expect(web.saveEdit({ name: 'New', columns: [[]] })).toMatchObject({ name: 'New' });
+    expect(web.list()).toHaveLength(2);
+    expect(JSON.stringify(web.list())).not.toContain('rev');
+  });
+
+  it('asks for the copy an older one was made from, saving nothing, then keeps both changes', () => {
+    const { web, first } = stored();
+    const other = web.save(edit(first, (d) => { d.columns[1].push(clock('n')); d.theme = 'dark'; }));
+    const mine = { ...edit(first, (d) => { d.columns[0][0].title = 'Mine'; }), rev: revisionOf(first) };
+    expect(web.saveEdit(mine)).toEqual({ stale: 'base' });
+    expect(web.list()).toEqual([other]);
+    const saved = web.saveEdit({ ...mine, base: first }) as any;
+    expect(ids(saved)).toEqual([['a', 'b'], ['n']]);
+    expect(saved).toMatchObject({ theme: 'dark' });
+    expect(saved.columns[0][0].title).toBe('Mine');
+    expect(web.list()).toEqual([saved]);
+  });
+
+  it('leaves the same thing changed on both to the user: nothing saved until it is sent with force', () => {
+    const { web, first } = stored();
+    const other = web.save(edit(first, (d) => { d.name = 'Other'; d.columns[1].push(clock('n')); }));
+    const mine = { ...edit(first, (d) => { d.name = 'Mine'; }), rev: revisionOf(first), base: first };
+    expect(web.saveEdit(mine)).toEqual({ stale: 'conflict', dashboard: other });
+    expect(web.list()).toEqual([other]);
+    const saved = web.saveEdit({ ...mine, force: true }) as any;
+    expect(saved.name).toBe('Mine');
+    expect(ids(saved)).toEqual([['a', 'b'], ['n']]); // the rest of the other side's stays
+  });
+
+  it("doesn't bring back a deleted dashboard, unless told to", () => {
+    const { web, first } = stored();
+    web.remove('d1');
+    const mine = { ...edit(first, (d) => { d.name = 'Mine'; }), rev: revisionOf(first) };
+    expect(web.saveEdit(mine)).toEqual({ stale: 'gone' });
+    expect(web.list()).toEqual([]);
+    expect(web.saveEdit({ ...mine, force: true })).toMatchObject({ id: 'd1', name: 'Mine' });
+  });
+
+  it("doesn't take a setting an app update added for a change of the page's", () => {
+    const { web, homey, first } = stored();
+    homey.manifest = JSON.parse(JSON.stringify(homey.manifest));
+    homey.manifest.widgets.clock.settings.push({ id: 'brandNew', type: 'checkbox', title: { en: 'New' }, value: true });
+    // Another browser changed it since; the page's copy doesn't have the setting at all.
+    web.save(edit(web.list()[0], (d) => { d.columns[0][1].settings.brandNew = false; }));
+    const saved = web.saveEdit({ ...edit(first, (d) => { d.columns[0][0].title = 'Mine'; }), rev: revisionOf(first), base: first }) as any;
+    expect(saved.columns[0].map((w: any) => [w.title, w.settings.brandNew])).toEqual([['Mine', true], ['', false]]);
+  });
+
+  it('refuses a 61st widget instead of dropping the last', () => {
+    const { web } = setup();
+    const full = web.save({ id: 'full', name: '', columns: [Array.from({ length: 30 }, (_, i) => clock(`a${i}`)), Array.from({ length: 30 }, (_, i) => clock(`b${i}`))] });
+    expect(() => web.saveEdit({ ...edit(full, (d) => { d.columns[0].push(clock('more')); }), rev: revisionOf(full) })).toThrow(`At most ${MAX_WIDGETS} widgets`);
+    expect(web.list()).toEqual([full]);
+  });
+
+  it("gives the revision the page gives (revisionOf in settings/dashboard.js), another for any change", () => {
+    const source = webPageSource();
+    const start = source.indexOf('function revisionOf(');
+    const ofPage = new Function(`${source.slice(start, source.indexOf('\n  }\n', start) + 4)}\nreturn revisionOf;`)();
+    const { first } = stored();
+    const other = edit(first, (d) => { d.columns[0][0].title = 'Bjørn ☀️'; });
+    for (const d of [first, other]) expect(ofPage(JSON.parse(JSON.stringify(d)))).toBe(revisionOf(d));
+    expect(revisionOf(first)).not.toBe(revisionOf(other));
   });
 });

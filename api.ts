@@ -369,11 +369,15 @@ const api = {
     return app.web.autocomplete(type, setting, String(body?.query ?? ''), body?.settings);
   },
 
-  /** Saves a web dashboard (a new one gets an id); answers it as kept. */
+  /**
+   * Saves a web dashboard (a new one gets an id); answers it as kept. The editor sends the revision its edits started
+   * from, `rev`; when the stored one is newer: `{stale: 'base'}` (sent again with `base`, that copy, both sides' changes
+   * are kept), `{stale: 'conflict', dashboard}` or `{stale: 'gone'}` (`saveEdit()`).
+   */
   async putWebDashboard({ homey, query, body }: { homey: Homey, query?: Record<string, string>, body: unknown }) {
     const app = homey.app as WidgetkeeperApp;
     assertWebSession(app, query);
-    return app.web.save(body);
+    return app.web.saveEdit(body);
   },
 
   /** The front page's edit mode: `{order?: dashboard ids, widgets?: boolean}` (the carousel). */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  hasChanges, homeyView, mergeViews, putBack, toHomey, toWeb, webView,
+  currentBase, hasChanges, homeyView, mergeEdits, mergeViews, putBack, toHomey, toWeb, webView,
   type HomeyDashboard, type SyncView, type SyncWidget, type WebSyncDashboard,
 } from '../lib/dashboardSync.js';
 
@@ -278,5 +278,90 @@ describe('the Homey side', () => {
       id: 'uuid-new', type: 'app_webview', title: 'New', titleHidden: false, titleModified: true,
       data: { appWidgetId: `homey:app:${APP}:lights`, settings: { palette: 'cold' }, deviceIds: [] },
     });
+  });
+});
+
+describe('a base from before an app update (currentBase)', () => {
+  const defaults = (type: string) => (type === 'weather' ? { density: 'compact', rows: 3, fresh: true } : null);
+  const asKept = (_key: string, x: SyncWidget) => {
+    const known = defaults(x.type);
+    return known && { ...x, settings: { ...known, ...Object.fromEntries(Object.entries(x.settings).filter(([id]) => id in known)) } };
+  };
+  const old = () => ({
+    web: view([['a', 'x']], { a: w('weather', { density: 'detailed', rows: 3, gone: 1 }), x: w('homey:app:com.other:y', { k: 1 }) }),
+    homey: view([['a', 'x']], { a: w('weather', { density: 'detailed', gone: 1 }), x: w('homey:app:com.other:y', { k: 1 }) }),
+  });
+
+  it("drops settings no longer there and fills new ones in, on Homey's side only where its widget has the default now", () => {
+    const now = (settings: Record<string, unknown>) => view([['a']], { a: w('weather', settings) });
+    const before = old();
+    const base1 = currentBase(before, now({ density: 'detailed', fresh: true }), { asKept, defaults });
+    expect(base1.web.widgets.a.settings).toEqual({ density: 'detailed', rows: 3, fresh: true });
+    expect(base1.homey.widgets.a.settings).toEqual({ density: 'detailed', fresh: true });
+    expect(currentBase(before, now({ density: 'detailed', fresh: false }), { asKept, defaults }).homey.widgets.a.settings).toEqual({ density: 'detailed' });
+    expect(currentBase(before, now({ density: 'detailed' }), { asKept, defaults }).homey.widgets.a.settings).toEqual({ density: 'detailed' });
+    // Another app's widget has no manifest here: as it was. The stored base isn't touched.
+    expect(base1.web.widgets.x).toEqual(before.web.widgets.x);
+    expect(before).toEqual(old());
+  });
+});
+
+describe('one web dashboard edited in two places (mergeEdits)', () => {
+  const item = (id: string, extra: Record<string, unknown> = {}) => ({ id, type: 'weather', title: '', settings: { rows: 3 }, deviceIds: [], ...extra });
+  const start = (): WebSyncDashboard => ({ id: 'd', name: 'Home', theme: 'auto', columns: [[item('a'), item('b')], [item('c')]] });
+  const ids = (d: WebSyncDashboard) => d.columns.map(c => c.map(x => x.id));
+
+  it("keeps both sides' changes: widgets, settings, the dashboard's own choices and Dashboard Shortcuts", () => {
+    const mine = start();
+    mine.columns[0][0].settings.rows = 5;
+    mine.columns[1].push(item('links', { type: 'shortcuts' }));
+    mine.theme = 'dark';
+    const stored = start();
+    stored.columns[0].splice(1, 1);
+    stored.columns[1].unshift(item('n', { trusted: true }));
+    stored.icon = 'home';
+    const { dashboard, conflicts } = mergeEdits(start(), mine, stored);
+    expect(conflicts).toEqual([]);
+    expect(ids(dashboard)).toEqual([['a'], ['n', 'c', 'links']]);
+    expect(dashboard).toMatchObject({ id: 'd', name: 'Home', theme: 'dark', icon: 'home' });
+    expect(dashboard.columns[0][0].settings).toEqual({ rows: 5 });
+    expect(dashboard.columns[1][0]).toEqual(item('n', { trusted: true }));
+  });
+
+  it('names what both changed differently, and takes a choice one side removed', () => {
+    const base2 = { ...start(), icon: 'home', code: 'c1' };
+    const mine = { ...start(), theme: 'dark', code: 'c1' }; // the icon removed
+    const stored = { ...start(), theme: 'light', icon: 'home', code: 'c2' };
+    mine.columns[0][0].settings.rows = 5;
+    stored.columns[0][0].settings.rows = 6;
+    const { dashboard, conflicts } = mergeEdits(base2, mine, stored);
+    expect(conflicts.sort()).toEqual(['settings.rows', 'theme']);
+    expect(dashboard).toMatchObject({ theme: 'dark', code: 'c2' });
+    expect(dashboard).not.toHaveProperty('icon');
+    expect(dashboard.columns[0][0].settings).toEqual({ rows: 5 });
+  });
+
+  it('is no conflict when both made the same change', () => {
+    const [mine, stored] = [start(), start()];
+    for (const d of [mine, stored]) { d.theme = 'dark'; d.columns[0].splice(1, 1); }
+    expect(mergeEdits(start(), mine, stored)).toEqual({ dashboard: stored, conflicts: [] });
+  });
+
+  it('keeps a wide widget where it was in the columns it covers, with a widget added elsewhere above it', () => {
+    const wide = () => { const d = start(); Object.assign(d.columns[0][0], { span: 2, at: [1] }); return d; };
+    const mine = wide();
+    mine.columns[0][1].title = 'Mine';
+    const stored = wide();
+    stored.columns[1].unshift(item('n'));
+    (stored.columns[0][0] as any).at = [2]; // still under `c`
+    const { dashboard, conflicts } = mergeEdits(wide(), mine, stored);
+    expect(conflicts).toEqual([]);
+    expect(ids(dashboard)).toEqual([['a', 'b'], ['n', 'c']]);
+    expect(dashboard.columns[0][0]).toMatchObject({ span: 2, at: [2] });
+    // Made wide on one side, moved below on the other.
+    const widened = start();
+    Object.assign(widened.columns[0][0], { span: 2, at: [0] });
+    const renamed = { ...start(), name: 'House' };
+    expect(mergeEdits(start(), widened, renamed)).toEqual({ dashboard: { ...widened, name: 'House' }, conflicts: [] });
   });
 });

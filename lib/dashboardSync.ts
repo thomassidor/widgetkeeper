@@ -43,7 +43,10 @@ export type MergeResult = {
 
 const MAX_WEB_COLUMNS = 6;
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+/** A value as text with its objects' keys in one order: the same settings saved in another order aren't a change. */
+const textOf = (v: unknown) => JSON.stringify(v ?? null, (_key, x) => (x && typeof x === 'object' && !Array.isArray(x)
+  ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) : x));
+const same = (a: unknown, b: unknown) => textOf(a) === textOf(b);
 
 /**
  * Merges the two sides against their bases (`base` null: the first sync, where `start` is copied to the other side as
@@ -212,6 +215,34 @@ function clone<T>(v: T): T {
   return JSON.parse(JSON.stringify(v));
 }
 
+/**
+ * The bases as this version of the app would have made them: an app update that added or removed a widget's setting would
+ * else read as an edit on every such widget, and bring back one deleted on the other side. `asKept`: a web widget as the
+ * app keeps it now (null for a type it no longer has). `defaults`: our type's settings with the manifest's defaults (null
+ * for another app's). Homey fills a new setting in only when the widget is saved there, so its base takes the default
+ * where that's what the widget has now.
+ */
+export function currentBase(
+  base: { web: SyncView, homey: SyncView }, homey: SyncView,
+  o: { asKept: (key: string, w: SyncWidget) => Pick<SyncWidget, 'title' | 'settings' | 'deviceIds'> | null, defaults: (type: string) => Record<string, unknown> | null },
+): { web: SyncView, homey: SyncView } {
+  const out = clone(base);
+  for (const [key, w] of Object.entries(out.web.widgets)) {
+    const kept = o.asKept(key, w);
+    if (kept) Object.assign(w, { title: kept.title, settings: clone(kept.settings), deviceIds: [...kept.deviceIds] });
+  }
+  for (const [key, w] of Object.entries(out.homey.widgets)) {
+    const defaults = o.defaults(w.type);
+    if (!defaults) continue;
+    const now = homey.widgets[key]?.settings ?? {};
+    for (const id of Object.keys(w.settings)) if (!(id in defaults)) delete w.settings[id];
+    for (const id of Object.keys(defaults)) {
+      if (!(id in w.settings) && id in now && same(now[id], defaults[id])) w.settings[id] = clone(now[id]);
+    }
+  }
+  return out;
+}
+
 /** Puts the opaque items back, each in its column (or the last) after the item it followed, else first. */
 export function putBack<T>(columns: T[][], opaque: Opaque<T>[], idOf: (item: T) => string): T[][] {
   const out = columns.length ? columns.map(c => [...c]) : [[]];
@@ -360,4 +391,84 @@ export function toHomey(
   const widgets = putBack(view.columns.map(c => c.map(widget)), opaque, w => String(w.id));
   const columnIds = (d.columns ?? []).map(c => c.id);
   return { id: d.id, name: view.name, columns: widgets.map((list, i) => ({ id: columnIds[i] ?? newId(), widgets: list })) };
+}
+
+// ── One web dashboard edited in two places ────────────────────────────────────────────────────────────────────────
+
+/** A web widget's own fields besides the synced ones; merged as settings, under ids no widget has. */
+const WEB_FIELDS = ['trusted', 'scaled', 'span'];
+const fieldKey = (field: string) => `\u0000${field}`;
+/** The place a wide widget takes in the `j`-th column to its right: an entry of its own in the merge, like the page's covers. */
+const coverKey = (id: string, j: number) => `${id}\u0000${j}`;
+
+/** A web dashboard with everything its editor changes, a wide widget's covers placed in the columns they're in. */
+function editorView(d: WebSyncDashboard): SyncView {
+  const widgets: Record<string, SyncWidget> = {};
+  const spanOf = (w: WebSyncWidget, c: number) => (typeof w.span === 'number' && w.span > 1 ? Math.min(w.span, d.columns.length - c) : 1);
+  for (const w of d.columns.flat()) {
+    const fields = Object.fromEntries(WEB_FIELDS.filter(f => w[f] !== undefined).map(f => [fieldKey(f), w[f]]));
+    widgets[w.id] = { type: w.type, title: w.title, settings: { ...clone(w.settings ?? {}), ...fields }, deviceIds: [...(w.deviceIds ?? [])] };
+  }
+  const columns: string[][] = [];
+  d.columns.forEach((column, k) => {
+    // The order of covers at one place is the column before's (as `expand()` in settings/dashboard-layout.js).
+    const covers: { key: string, at: number, before: number }[] = [];
+    for (let c = 0; c < k; c++) {
+      for (const w of d.columns[c]) {
+        const j = k - c - 1;
+        if (spanOf(w, c) - 1 <= j) continue;
+        const at = Array.isArray(w.at) && Number.isFinite(w.at[j]) ? w.at[j] as number : column.length;
+        covers.push({ key: coverKey(w.id, j), at, before: columns[k - 1].indexOf(j ? coverKey(w.id, j - 1) : w.id) });
+        widgets[coverKey(w.id, j)] = { type: 'cover', title: '', settings: {}, deviceIds: [] };
+      }
+    }
+    covers.sort((a, b) => a.at - b.at || a.before - b.before);
+    columns.push([
+      ...column.flatMap((w, i) => [...covers.filter(x => x.at === i).map(x => x.key), w.id]),
+      ...covers.filter(x => x.at >= column.length).map(x => x.key),
+    ]);
+  });
+  return { name: d.name, columns, widgets };
+}
+
+/**
+ * A web dashboard saved from a copy that's no longer the stored one (another browser, a sync or a script changed it
+ * since): what each side changed from `base` is kept, as between a web and a Homey dashboard. `conflicts` names what both
+ * changed differently (`theme`, `layout`, `settings.<id>` …), where `mine` is taken: the caller asks first.
+ */
+export function mergeEdits(base: WebSyncDashboard, mine: WebSyncDashboard, stored: WebSyncDashboard): { dashboard: WebSyncDashboard, conflicts: string[] } {
+  const baseView = editorView(base);
+  const merged = mergeViews({ web: baseView, homey: baseView }, editorView(mine), editorView(stored), 'web');
+  const view = merged.web;
+  const conflicts = merged.conflicts.map(c => c.field.replace(fieldKey(''), ''));
+
+  const real = view.columns.map(col => col.filter(key => view.widgets[key].type !== 'cover'));
+  const columns = real.map((col, c) => col.map((id): WebSyncWidget => {
+    const { type, title, settings, deviceIds } = view.widgets[id];
+    const fields: Record<string, unknown> = {};
+    for (const f of WEB_FIELDS) {
+      if (settings[fieldKey(f)] !== undefined) fields[f] = settings[fieldKey(f)];
+      delete settings[fieldKey(f)];
+    }
+    const span = typeof fields.span === 'number' ? Math.min(fields.span, view.columns.length - c) : 1;
+    if (span > 1) {
+      fields.at = Array.from({ length: span - 1 }, (_, j) => {
+        const inColumn = view.columns[c + 1 + j];
+        const i = inColumn.indexOf(coverKey(id, j));
+        return i < 0 ? real[c + 1 + j].length : inColumn.slice(0, i).filter(key => view.widgets[key].type !== 'cover').length;
+      });
+    }
+    return { id, type, title, settings, deviceIds, ...fields };
+  }));
+
+  // The dashboard's own choices, one by one (its theme, backdrop, code, icon, section …).
+  const out: WebSyncDashboard = { id: stored.id, name: view.name, columns };
+  for (const field of new Set([base, mine, stored].flatMap(d => Object.keys(d)))) {
+    if (field in out) continue;
+    const mineChanged = !same(mine[field], base[field]);
+    if (mineChanged && !same(stored[field], base[field]) && !same(mine[field], stored[field])) conflicts.push(field);
+    const value = mineChanged ? mine[field] : stored[field];
+    if (value !== undefined) out[field] = clone(value);
+  }
+  return { dashboard: out, conflicts };
 }

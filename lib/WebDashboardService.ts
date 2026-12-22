@@ -14,6 +14,7 @@ import { autocompleteItem, foreignWidget, plainSettings as foreignSettings } fro
 import { valueCaps } from './ValueService.js';
 import type { AutocompleteListener, SettingItem } from './widgetAutocompletes.js';
 import { withOldSpans } from './oldSpans.js';
+import { mergeEdits, type WebSyncDashboard } from './dashboardSync.js';
 
 /** The app setting with the web dashboards (`WebDashboard[]`). */
 export const WEB_DASHBOARDS_SETTING = 'webDashboards';
@@ -445,9 +446,12 @@ export default class WebDashboardService {
     return out;
   }
 
-  /** Saves a dashboard (a new one without an id, or with an id not seen yet); answers it as saved. */
+  /**
+   * Saves a dashboard (a new one without an id, or with an id not seen yet); answers it as saved. One with too many
+   * widgets throws: cutting it would lose the last ones.
+   */
   save(input: unknown): WebDashboard {
-    const dashboard = this.normalize(input, true);
+    const dashboard = this.normalize(input, true, true);
     const all = this.list();
     const i = all.findIndex(d => d.id === dashboard.id);
     if (i >= 0) all[i] = dashboard;
@@ -455,6 +459,33 @@ export default class WebDashboardService {
     else all.push(dashboard);
     this.homey.settings.set(WEB_DASHBOARDS_SETTING, all);
     return dashboard;
+  }
+
+  /**
+   * A save from the page's editor: the whole dashboard, with `rev`, the revision (`revisionOf()`) its edits started from.
+   * While that's the stored one, saved as it is, as is a save without a `rev` (a new dashboard, a page still open from
+   * before 1.6.1). When it was changed since (another browser, a sync), the page is asked for `base`, the copy its edits
+   * started from, and both sides' changes are kept. What it can't settle it leaves for the user (`{stale, dashboard?}`,
+   * nothing saved): both changed the same thing (`conflict`), or the dashboard was deleted (`gone`); `force` saves this
+   * side's then.
+   */
+  saveEdit(input: unknown): WebDashboard | StaleSave {
+    const { rev, base, force, ...edited } = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>;
+    if (typeof rev !== 'string') return this.save(edited);
+    const stored = this.list().find(d => d.id === edited.id);
+    if (!stored) return force === true ? this.save(edited) : { stale: 'gone' };
+    if (revisionOf(stored) === rev) return this.save(edited);
+    if (!base || typeof base !== 'object') return { stale: 'base' };
+    // The page's copies may be from before an app update: as this version keeps them, or its changes would look like edits.
+    const asKept = (d: unknown, whole = false) => this.normalize({ ...(d as object), id: stored.id }, false, whole) as WebSyncDashboard;
+    const { dashboard, conflicts } = mergeEdits(asKept(base), asKept(edited, true), stored as WebSyncDashboard);
+    if (conflicts.length && force !== true) return { stale: 'conflict', dashboard: stored };
+    return this.save(dashboard);
+  }
+
+  /** A widget's title, settings and devices as this version of the app keeps them; null for one it doesn't. */
+  widgetAsKept(input: unknown): WebWidget | null {
+    return this.normalizeWidget(input, new Set());
   }
 
   /** The front page's choices (the carousel shows unless turned off; no sections until some are added). */
@@ -827,9 +858,10 @@ export default class WebDashboardService {
 
   /**
    * A dashboard as it's kept: known widget types only, settings only of the widget's own ids (each of its type,
-   * with the manifest's default where missing), at most `MAX_DEVICES` device ids. Throws on what can't be one.
+   * with the manifest's default where missing), at most `MAX_DEVICES` device ids. Throws on what can't be one; more
+   * widgets than fit are cut, or with `whole` throw too.
    */
-  private normalize(input: unknown, fresh = false): WebDashboard {
+  private normalize(input: unknown, fresh = false, whole = false): WebDashboard {
     if (!input || typeof input !== 'object') throw new Error('Not a dashboard');
     const d = input as Record<string, any>;
     const id = typeof d.id === 'string' && ID.test(d.id) ? d.id : (fresh ? newId() : null);
@@ -849,9 +881,10 @@ export default class WebDashboardService {
     const columns = columnsIn.map((col) => {
       const widgets: WebWidget[] = [];
       for (const w of Array.isArray(col) ? col : []) {
-        if (count >= MAX_WIDGETS) break;
+        if (count >= MAX_WIDGETS && !whole) break;
         const widget = this.normalizeWidget(w, ids);
         if (!widget) continue;
+        if (count >= MAX_WIDGETS) throw new Error(`At most ${MAX_WIDGETS} widgets`);
         widgets.push(widget);
         given.set(widget, w as Record<string, any>);
         count += 1;
@@ -915,6 +948,27 @@ export default class WebDashboardService {
     return { id, type: w.type, title, settings, deviceIds };
   }
 
+}
+
+/** Why an editor's save wasn't made (`saveEdit()`), with the stored dashboard where there is one. */
+export type StaleSave = { stale: 'base' | 'gone' | 'conflict', dashboard?: WebDashboard };
+
+/**
+ * A dashboard's revision: a hash of what it holds (cyrb53), so whatever writes it (a script, a restore) needs no counter.
+ * The page makes the same from the copy it was sent (`revisionOf()` in settings/dashboard.js); a test checks they agree.
+ */
+export function revisionOf(dashboard: unknown): string {
+  const text = JSON.stringify(dashboard);
+  let a = 0xdeadbeef;
+  let b = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    a = Math.imul(a ^ c, 2654435761);
+    b = Math.imul(b ^ c, 1597334677);
+  }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
 }
 
 /** A setting's value of its type, or undefined (then the manifest's default is kept). */

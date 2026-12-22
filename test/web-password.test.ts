@@ -247,7 +247,7 @@ describe('web dashboards password: the app API', () => {
     const { token } = (await password.login('correct horse')) as any;
     const session = { session: token };
     await expect(api.getWebSetup({ homey, query: session })).resolves.toHaveProperty('dashboards');
-    const saved = await api.putWebDashboard({ homey, query: session, body: { name: 'Kitchen', columns: [[]] } });
+    const saved = await api.putWebDashboard({ homey, query: session, body: { name: 'Kitchen', columns: [[]] } }) as { id: string };
     expect(web.list()).toHaveLength(1);
     await api.deleteWebDashboard({ homey, query: session, params: { id: saved.id } });
     expect(web.list()).toHaveLength(0);

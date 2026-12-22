@@ -73,6 +73,11 @@
      * as the Homey app can't show them there.
      */
     function chooseWidget(column) {
+      // A full dashboard: the app takes no more.
+      if (typeof column === 'number' && wd.current.dashboard.columns.flat().filter(w => !w.cover).length >= wd.maxWidgets) {
+        wd.toast(t('tooManyWidgets', { max: wd.maxWidgets }));
+        return;
+      }
       const { onPick = toColumn(column), leaveOut = () => false, newDesign = true, webOnly = false } = column !== null && typeof column === 'object' ? column : {};
       const { d, body } = dialog(t('chooseWidget'));
       d.classList.add('wide', 'tall');
