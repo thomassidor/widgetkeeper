@@ -207,6 +207,7 @@ describe('every service', () => {
     'CurtainService.ts': 'positions and on/off only',
     'ElectricityService.ts': 'power and prices only',
     'LightService.ts': "light_temperature is a colour's warmth (0–1), not degrees",
+    'liveDevice.ts': "passes a device's own values to the services' listeners, which convert them",
     'LockService.ts': 'locks and contacts only',
     'MediaService.ts': 'speakers only',
     'QuickActionService.ts': 'switches, buttons and modes only',
