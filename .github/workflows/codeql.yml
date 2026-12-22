@@ -1,9 +1,9 @@
 name: CodeQL
 
+# Not on pull requests: it takes about twice as long as CI, which they'd wait for. A finding shows up after the merge.
 on:
   push:
     branches: [main, 'v*']
-  pull_request:
   schedule:
     - cron: '23 4 * * 1'
 
