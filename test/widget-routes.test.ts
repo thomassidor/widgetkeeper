@@ -127,6 +127,8 @@ const ROUTES: Route[] = [
     [['thermostat.getState', ['t1']], ['values.getState', [['s1:measure_temperature']]]]],
   ['thermostat', 'POST', '/apply', {}, { deviceId: 't1', values: [{ capabilityId: 'target_temperature', value: 21 }] },
     [['thermostat.apply', ['t1', [{ capabilityId: 'target_temperature', value: 21 }]]]]],
+  ['thermostat', 'POST', '/apply', {}, { deviceId: 't1', values: [{ capabilityId: 'target_temperature', value: 21 }], control: true },
+    [['thermostat.apply', ['t1', [{ capabilityId: 'target_temperature', value: 21 }], { control: true }]]]],
   ['timers', 'GET', '/state', { instance: 'w1' }, {}, [['timers.getState', ['w1']]]],
   ['timers', 'POST', '/start', {}, { instance: 'w1', minutes: 5, label: 'Tea' }, [['timers.startTimer', ['w1', 5, 'Tea']]]],
   ['timers', 'POST', '/action', {}, { instance: 'w1', id: 't1', action: 'pause' }, [['timers.act', ['w1', 't1', 'pause']]]],

@@ -158,6 +158,43 @@ describe('apply', () => {
     expect(device.sent).toEqual(['thermostat_mode="heat"', 'thermostat_mode="dry"', 'target_temperature=18']);
   });
 
+  it('sends every setting changed in the controls panel, on a slow device too', async () => {
+    const { service, device } = setup();
+    const set = device.setCapabilityValue.getMockImplementation()!;
+    device.setCapabilityValue.mockImplementation(async (arg: any) => { await new Promise(r => setTimeout(r, 2000)); return set(arg); });
+    const all = [];
+    for (const [capabilityId, value] of [['thermostat_mode', 'heat'], ['fan_speed', 'high'], ['target_temperature', 21], ['target_temperature', 22]] as const) {
+      all.push(service.apply('dev1', [{ capabilityId, value }], { control: true }));
+      await vi.advanceTimersByTimeAsync(400);
+    }
+    await vi.runAllTimersAsync();
+    await Promise.all(all);
+    expect(device.sent).toEqual(['thermostat_mode="heat"', 'fan_speed="high"', 'target_temperature=22']); // 21 was replaced
+  });
+
+  it("replaces only the same setting of a running preset with a control's, and a preset replaces queued controls", async () => {
+    const { service, device } = setup([aircon({}, { reportDelay: null })]);
+    const preset = service.apply('dev1', [
+      { capabilityId: 'thermostat_mode', value: 'heat' },
+      { capabilityId: 'target_temperature', value: 25 },
+      { capabilityId: 'fan_speed', value: 'high' },
+    ]);
+    await vi.advanceTimersByTimeAsync(500);
+    const control = service.apply('dev1', [{ capabilityId: 'target_temperature', value: 22 }], { control: true });
+    await vi.runAllTimersAsync();
+    await Promise.all([preset, control]);
+    expect(device.sent).toEqual(['thermostat_mode="heat"', 'fan_speed="high"', 'target_temperature=22']);
+
+    device.sent.length = 0;
+    const first = service.apply('dev1', [{ capabilityId: 'fan_speed', value: 'low' }, { capabilityId: 'target_temperature', value: 23 }]);
+    await vi.advanceTimersByTimeAsync(500);
+    const queued = service.apply('dev1', [{ capabilityId: 'target_temperature', value: 24 }], { control: true });
+    const last = service.apply('dev1', [{ capabilityId: 'thermostat_mode', value: 'dry' }]);
+    await vi.runAllTimersAsync();
+    await Promise.all([first, queued, last]);
+    expect(device.sent).toEqual(['fan_speed="low"', 'thermostat_mode="dry"']);
+  });
+
   it('propagates a failed set and stops there', async () => {
     const { service, device } = setup();
     device.setCapabilityValue.mockRejectedValueOnce(new Error('Driver says no'));

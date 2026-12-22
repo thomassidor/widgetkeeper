@@ -43,16 +43,17 @@ export default {
     return logged(app, 'Thermostat state failed:', () => thermostatState(homey, app, deviceId, query.sensor));
   },
 
-  /** `deviceId`, `values`, and for a button's tap `instance` (the widget's) and `button` (1–3): the Flow card *… was tapped*. */
+  /** `deviceId`, `values`, and for a button's tap `instance` (the widget's) and `button` (1–3): the Flow card *… was tapped*; `control` for one setting changed in the controls panel. */
   async apply({ homey, body }: {
     homey: Homey,
-    body: { deviceId?: string, values?: CapValue[], instance?: unknown, button?: unknown },
+    body: { deviceId?: string, values?: CapValue[], instance?: unknown, button?: unknown, control?: unknown },
   }) {
     const app = homey.app as WidgetkeeperApp;
     return logged(app, () => `Thermostat apply failed, body: ${JSON.stringify(body)}`, async () => {
       const deviceId = requireId(body?.deviceId, 'deviceId');
       if (!Array.isArray(body.values)) throw new Error('Missing values');
-      await app.thermostat.apply(deviceId, body.values);
+      // The controls panel sends one setting at a time, without a `button`.
+      await app.thermostat.apply(deviceId, body.values, ...(body.control === true ? [{ control: true }] : []));
       // Not awaited: the tap's answer doesn't wait for the Flows (`tapped()` never throws).
       if (body.instance != null) void app.thermostatPresets.tapped({ instance: body.instance, button: body.button, deviceId, values: body.values });
       return { ok: true };

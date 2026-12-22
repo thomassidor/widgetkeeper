@@ -31,7 +31,7 @@ window.mountThermostatWidget = function (Homey, { root, frame }) {
       return Homey.api('POST', '/apply', {
         deviceId,
         values: values.map(({ capabilityId, value }) => ({ capabilityId, value })),
-        ...(press && instance ? { instance, button: press.button } : {}),
+        ...(!press ? { control: true } : instance ? { instance, button: press.button } : {}),
       });
     },
     // The widget reports its own height; Homey needs the body's, which adds the widget padding.

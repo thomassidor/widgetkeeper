@@ -326,6 +326,6 @@ describe('Thermostat Presets: a tap reaches the trigger', () => {
     const power = [...root.querySelectorAll<HTMLElement>('.tw-ctl-row')].find(r => r.querySelector('.tw-ctl-label')!.textContent === 'Power')!;
     [...power.querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent === 'Off')!.click();
     await vi.waitFor(() => expect(api).toHaveBeenCalledTimes(3));
-    expect(api.mock.calls[2]).toEqual(['POST', '/apply', { deviceId: 'ac', values: [{ capabilityId: 'onoff', value: false }] }]);
+    expect(api.mock.calls[2]).toEqual(['POST', '/apply', { deviceId: 'ac', values: [{ capabilityId: 'onoff', value: false }], control: true }]);
   });
 });

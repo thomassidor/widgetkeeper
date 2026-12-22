@@ -76,10 +76,14 @@ class MissingError extends Error {
   constructor(readonly reason: unknown) { super('Device unavailable'); }
 }
 
+/** Whether a newer apply takes over all of this one, or (with an id) at least that value. */
+type Superseded = (capabilityId?: string) => boolean;
+
 export default class ThermostatService {
 
   private tracker: DeviceTracker<Tracked>;
-  private applying = new Map<string, { gen: number, done: Promise<void> }>();
+  /** Per device while something is applied: the last apply's number, the last preset's, each setting's last control's, and the end of the queue. */
+  private applying = new Map<string, { gen: number, preset: number, controls: Record<string, number>, done: Promise<void> }>();
 
   constructor(
     private homey: Homey.App['homey'],
@@ -151,25 +155,29 @@ export default class ThermostatService {
    * value against the current mode (e.g. allowed fan speeds), so after each value it waits until
    * the device reports it before sending the next one. Values the device already has are skipped.
    *
-   * Applies to one device run one at a time. A newer apply supersedes an older one that is still
-   * running: the older one stops before its next value, so two presets' values never interleave.
+   * Applies to one device run one at a time. A newer preset supersedes an older apply that is still
+   * running: the older one stops before its next value, so two presets' values never interleave. A newer
+   * `control` (one setting changed in the controls panel) only replaces an older value of the same setting.
    */
-  async apply(deviceId: string, values: CapValue[]) {
-    const prev = this.applying.get(deviceId);
-    const gen = (prev?.gen ?? 0) + 1;
-    const superseded = () => this.applying.get(deviceId)?.gen !== gen;
-    const run = (prev?.done ?? Promise.resolve()).then(() => this.applyNow(deviceId, values, superseded));
-    const entry = { gen, done: run.then(() => {}, () => {}) };
-    this.applying.set(deviceId, entry);
+  async apply(deviceId: string, values: CapValue[], { control = false } = {}) {
+    let queue = this.applying.get(deviceId);
+    if (!queue) this.applying.set(deviceId, queue = { gen: 0, preset: 0, controls: {}, done: Promise.resolve() });
+    const q = queue;
+    const gen = ++q.gen;
+    if (control) for (const v of values) q.controls[v.capabilityId] = gen;
+    else q.preset = gen;
+    const superseded: Superseded = id => q.preset > gen || (id !== undefined && q.controls[id] > gen);
+    const run = q.done.then(() => this.applyNow(deviceId, values, superseded));
+    q.done = run.then(() => {}, () => {});
     try {
       await run;
     } finally {
-      if (this.applying.get(deviceId) === entry) this.applying.delete(deviceId);
+      if (q.gen === gen) this.applying.delete(deviceId);
     }
   }
 
-  private async applyNow(deviceId: string, values: CapValue[], superseded: () => boolean) {
-    if (superseded()) return;
+  private async applyNow(deviceId: string, values: CapValue[], superseded: Superseded) {
+    if (superseded() || (values.length && values.every(v => superseded(v.capabilityId)))) return;
     const api = await getAppApi(this.homey);
     const device = await api.devices.getDevice({ id: deviceId, $cache: false });
     this.assertThermostat(device);
@@ -194,6 +202,7 @@ export default class ThermostatService {
         this.debug(`Apply to ${device.name} superseded by a newer one (after ${sent.join(', ') || 'nothing'})`);
         return;
       }
+      if (superseded(v.capabilityId)) continue;
       try {
         await device.setCapabilityValue({ capabilityId: v.capabilityId, value: v.value });
       } catch (err) {
@@ -210,11 +219,11 @@ export default class ThermostatService {
   }
 
   /** Waits for the device to report the value. Returns the last capabilities read (null if none could be). */
-  private async waitForValue(api: any, deviceId: string, v: CapValue, superseded: () => boolean): Promise<Record<string, any> | null> {
+  private async waitForValue(api: any, deviceId: string, v: CapValue, superseded: Superseded): Promise<Record<string, any> | null> {
     const until = Date.now() + CONFIRM_TIMEOUT;
     let latest: Record<string, any> | null = null;
     while (Date.now() < until) {
-      if (superseded()) return latest;
+      if (superseded(v.capabilityId)) return latest;
       try {
         const d = await api.devices.getDevice({ id: deviceId, $cache: false });
         latest = d.capabilitiesObj ?? null;
