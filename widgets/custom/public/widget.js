@@ -50,10 +50,26 @@
   const NO_WORDS = ['off', 'no', 'false', 'closed', '0'];
   window.customYesNoWords = [YES_WORDS, NO_WORDS];
 
+  /**
+   * lib/customDesigns.ts' `percentCap()`, `typedFractions()` and `typedStep()` (a test checks they agree): a per cent
+   * Homey keeps as 0–1 (`dim`, `volume_set`), and what's typed for one, in per cent, as that. The builder uses them too.
+   */
+  const percentCap = cap => !!cap && cap.units === '%' && cap.max === 1 && (cap.min == null || cap.min === 0);
+  const typedFractions = list => (list.some(n => n != null && Math.abs(n) > 1) ? list.map(n => (n == null ? n : n / 100)) : list);
+  const typedStep = (step, range = []) => (step >= 1 || range.some(n => n != null && Math.abs(n) > 1) ? step / 100 : step);
+  window.customPercent = { percentCap, typedFractions, typedStep };
+
   /** lib/customDesigns.ts' `ruleHolds()` (a test checks they agree). */
-  function ruleHolds(rule, value) {
+  function ruleHolds(rule, value, cap) {
     if (value === null || value === undefined) return false;
     const n = x => Number(String(x == null ? '' : x).replace(',', '.'));
+    if (typeof value === 'number' && percentCap(cap)) {
+      const typed = (x) => { const v = n(x); return String(x == null ? '' : x).trim() && Number.isFinite(v) ? v : undefined; };
+      const [a, b] = typedFractions([typed(rule.value), rule.op === 'between' ? typed(rule.to) : undefined]);
+      // In whole hundredths of a per cent, as 0.29 × 100 isn't 29.
+      const pc = x => Math.round(x * 1e4) / 100;
+      return ruleHolds({ ...rule, value: a === undefined ? rule.value : String(pc(a)), ...(b === undefined ? {} : { to: String(pc(b)) }) }, pc(value));
+    }
     if (rule.op === 'between') {
       // From one end to the other, both included, whichever is typed first; an empty end is open.
       const v = Number(value);
@@ -159,7 +175,7 @@
    * A part's look now: its colour (a palette name or `#rrggbb`), whether that tints the whole tile (a rule's or a Flow's
    * colour: something to notice; the part's own colour only accents its icon, toggle, bar or line) and whether it's hidden.
    */
-  function lookOf(part, value, flow, valueOf) {
+  function lookOf(part, own, flow, entryOf) {
     if (flow && flow.hidden === true) return { color: null, tint: false, hidden: true };
     // A colour that follows a Flow input is its own colour while the input has one.
     let color = (flow && flow.color) || part.color || null;
@@ -168,7 +184,8 @@
     let icon = null;
     for (const r of part.rules || []) {
       // A rule that names another value (`of`) checks that one.
-      if (!ruleHolds(r, r.of ? (valueOf ? valueOf(r.of) : undefined) : value)) continue;
+      const e = r.of ? entryOf(r.of) : own;
+      if (!e || e.missing || !ruleHolds(r, e.value, e.cap)) continue;
       if (r.look === 'hide') hidden = true;
       else if (r.look !== 'same') { color = r.look; tint = true; } // `same`: only its icon changes
       icon = r.icon || null;
@@ -501,6 +518,8 @@
     const holding = new Set();
     /** The contexts whose trigger has been seen, met or not: only then is one that holds known to have just started. */
     const seen = new Set();
+    /** Whether each condition of a context with a `showFor` held when last read (`{[id]: boolean[]}`, a hole where it never was). */
+    const condsLast = new Map();
     /** The builder's *Try it*: contexts switched on or off by hand (`{[id]: boolean}`), over their triggers. */
     let triedContexts = {};
     /** The canvases shown now ('' for Default), kept while a touch holds them (`holdUntil`). */
@@ -618,8 +637,6 @@
       }
       return null;
     }
-    const valueOf = (src) => { const e = sourceEntry(src); return e && !e.missing ? e.value : undefined; };
-
     /** A number for a calculation: a boolean as 1/0, a number, else null; an unavailable device's is null too. */
     function inputNumber(e) {
       if (!e || e.missing || e.offline) return null;
@@ -629,20 +646,30 @@
     }
 
     /**
+     * Numbers read together from their entries, each per cent kept as 0–1 alike: left so when every one of them is
+     * (`percent`: their result is one too), else in per cent beside the others.
+     */
+    function together(entries) {
+      const known = entries.filter(e => e && !e.missing && e.cap);
+      const percent = known.length > 0 && known.every(e => percentCap(e.cap));
+      return { percent, nums: entries.map((e) => { const n = inputNumber(e); return n !== null && !percent && percentCap(e.cap) ? n * 100 : n; }) };
+    }
+
+    /**
      * A calculated value: its inputs summed, averaged, their median, the lowest or highest (with that input's name), the first less
      * the second, counted by a test, or put through a formula. Units are the part's, else its first input's (none for a
      * count). Unknown (`value: null`) when nothing can be counted in, or for a difference or formula, when an input is.
      */
     function calcValue(part) {
       const entries = (part.inputs || []).map(sourceEntry);
-      const nums = entries.map(inputNumber);
+      const op = part.op || 'sum';
+      const { percent, nums } = op === 'formula' ? { percent: false, nums: entries.map(inputNumber) } : together(entries);
       const known = nums.filter(n => n !== null);
       const first = entries.find(e => e && !e.missing && e.cap);
-      const op = part.op || 'sum';
       let value = null;
       let winner = '';
       if (op === 'count') {
-        value = entries.filter(e => e && !e.missing && !e.offline && ruleHolds(part.test || { op: 'is', value: 'on' }, e.value)).length;
+        value = entries.filter(e => e && !e.missing && !e.offline && ruleHolds(part.test || { op: 'is', value: 'on' }, e.value, e.cap)).length;
       } else if (op === 'sum') {
         value = known.length ? known.reduce((a, n) => a + n, 0) : null;
       } else if (op === 'avg') {
@@ -682,6 +709,10 @@
       const own = op === 'count' || op === 'since';
       const units = part.units || (op === 'change' && part.percent ? '%' : own || !first || !first.cap ? null : first.cap.units || null);
       const decimals = part.decimals != null ? part.decimals : own || (op === 'change' && part.percent) ? 0 : first && first.cap && first.cap.decimals != null ? first.cap.decimals : 1;
+      // Of per cents kept as 0–1 it's one too, shown and compared as them. A formula reads the 0–1, and one with a number
+      // from 10 up in it (`a * 100`) makes its own per cent.
+      const fractions = op === 'formula' ? !/\d{2}/.test(part.formula || '') && together(entries).percent : percent && !own && !(op === 'change' && part.percent);
+      if (fractions && units === '%') return { value, cap: { type: 'number', units, min: 0, max: 1, decimals: 2, ...(part.decimals != null ? { digits: part.decimals } : {}) }, name: winner };
       // `name`: a min's or max's input, for a text's name of it.
       return { value, cap: { type: 'number', units, decimals }, name: winner };
     }
@@ -755,7 +786,7 @@
       for (const slot of slots) {
         const e = sourceEntry({ slot });
         if (!e || e.missing) continue;
-        if (part.test && !ruleHolds(part.test, e.value)) continue;
+        if (part.test && !ruleHolds(part.test, e.value, e.cap)) continue;
         out.push({ slot, ...e });
       }
       if (part.sort === 'up' || part.sort === 'down') {
@@ -773,16 +804,17 @@
     const SEGMENT_COLORS = ['blue', 'green', 'orange', 'purple', 'teal', 'pink'];
     /** A segmented bar's segments now (a negative or unknown value counts as 0) and their sum, its value. */
     function segmentsValue(part) {
+      const entries = (part.segments || []).map(x => sourceEntry(x.src));
+      const { percent, nums } = together(entries);
       const segs = (part.segments || []).map((x, i) => {
-        const e = sourceEntry(x.src);
-        const n = inputNumber(e);
+        const [e, n] = [entries[i], nums[i]];
         return { ...x, entry: e, n: n !== null && n > 0 ? n : 0, color: x.color || SEGMENT_COLORS[i % SEGMENT_COLORS.length] };
       });
       const sum = segs.reduce((a, x) => a + x.n, 0);
       const first = segs.find(x => x.entry && x.entry.cap && x.entry.cap.units);
       const units = part.units || (first ? first.entry.cap.units : null);
       const decimals = first && first.entry.cap.decimals != null ? first.entry.cap.decimals : 0;
-      return { value: segs.length ? sum : null, cap: { type: 'number', units, decimals }, segs };
+      return { value: segs.length ? sum : null, cap: { type: 'number', units, decimals, ...(percent && units === '%' ? { min: 0, max: 1 } : {}) }, segs };
     }
 
     /** The part's value: hoped for, else reported; `cap` describes it (a variable's is made up). */
@@ -821,6 +853,10 @@
       }
       return K.formatValue(cap || {}, value, k => t(k));
     };
+    /** A number without its units, a per cent kept as 0–1 still in per cent. */
+    const fmtPlain = (cap, value) => (typeof value === 'number' && percentCap(cap)
+      ? fmt({ type: 'number', units: null, decimals: 0, digits: cap.digits }, value * 100)
+      : fmt({ ...(cap || {}), units: null }, value));
     const language = () => (state && state.language) || (typeof navigator !== 'undefined' && navigator.language) || 'en';
 
     /** Intl's relative time format for a language, made once (every time in every text asked for one). */
@@ -855,6 +891,8 @@
       // Without an ending it names (`strip`: `.example.com`), unless that's all there is.
       return ref && ref.strip && text.length > ref.strip.length && text.endsWith(ref.strip) ? text.slice(0, -ref.strip.length) : text;
     }
+    /** A value's capability with the decimals its `{n}` asks for (over a calculated value's own). */
+    const refCap = (ref, cap) => (ref.decimals == null ? cap : { ...(cap || {}), decimals: ref.decimals, ...(cap && cap.digits != null ? { digits: ref.decimals } : {}) });
     function refValueText(ref) {
       if (!ref) return '–';
       if (ref.time === 'clock') return K.clockTime(Date.now());
@@ -873,10 +911,10 @@
       if (!e || e.missing || e.value === null || e.value === undefined) return '–';
       // A change (Trend's) shows its sign.
       // Its own decimals, and without its units where it says so.
-      const cap = ref.decimals != null || ref.plain ? { ...(e.cap || {}), ...(ref.decimals != null ? { decimals: ref.decimals } : {}), ...(ref.plain ? { units: null } : {}) } : e.cap;
+      const cap = refCap(ref, e.cap);
+      const text = ref.plain ? fmtPlain(cap, e.value) : fmt(cap, e.value);
       const calc = ref.part && calcs.get(ref.part);
-      if (calc && calc.op === 'change' && typeof e.value === 'number' && e.value > 0) return `+${fmt(cap, e.value)}`;
-      return fmt(cap, e.value);
+      return calc && calc.op === 'change' && typeof e.value === 'number' && e.value > 0 ? `+${text}` : text;
     }
     /**
      * A text with its values filled in, as pieces: text, and with `big` each value's number and units apart
@@ -894,9 +932,8 @@
         const e = big && ref && !ref.show && !ref.plain && !ref.strip && !ref.time && !ref.since && !ref.until ? sourceEntry(ref) : null;
         const units = e && !e.missing && typeof e.value === 'number' && e.cap && e.cap.units;
         if (units) {
-          const cap = { ...e.cap, units: null, ...(ref.decimals != null ? { decimals: ref.decimals } : {}) };
           const calc = ref.part && calcs.get(ref.part);
-          const num = fmt(cap, e.value);
+          const num = fmtPlain(refCap(ref, e.cap), e.value);
           out.push({ num: calc && calc.op === 'change' && e.value > 0 ? `+${num}` : num, unit: units, tight: K.TIGHT_UNITS.test(units) });
         } else out.push(refText(ref));
         return m;
@@ -915,12 +952,15 @@
       txt.style.setProperty('--wb-scroll-s', `${Math.max(4, (over / 40) / 0.7).toFixed(1)}s`);
       wrap.classList.add('scrolling');
     }
-    /** The part's range: its own min/max, else the capability's, else 0–100. */
+    /** The part's range: its own min/max, else the capability's, else 0–100; as the value is kept (a per cent's as 0–1). */
     function range(part, cap) {
-      const lo = part.min != null ? part.min : cap && cap.min != null ? cap.min : 0;
-      const hi = part.max != null ? part.max : cap && cap.max != null ? cap.max : 100;
+      const [min, max] = percentCap(cap) ? typedFractions([part.min, part.max]) : [part.min, part.max];
+      const lo = min != null ? min : cap && cap.min != null ? cap.min : 0;
+      const hi = max != null ? max : cap && cap.max != null ? cap.max : 100;
       return hi > lo ? [lo, hi] : [lo, lo + 1];
     }
+    /** The range as its value is drawn (the kit's `scaled()`: a per cent kept as 0–1 as 0–100), for a bar, arc or ring. */
+    const drawnRange = (part, cap) => range(part, cap).map(n => (percentCap(cap) ? n * 100 : n));
     /** An arc's or bar's lowest and highest over its `rangeSpan` (its device value's history), scaled as its value. */
     function spanRange(part, cap) {
       if (!part.rangeSpan || !part.src || !part.src.slot) return null;
@@ -1015,8 +1055,7 @@
       const view = { part, node, every: clockEvery(part), update: () => {
         const c = current(part);
         const flow = flowOf(part);
-        const value = c ? c.value : undefined;
-        const look = lookOf(part, value, flow, valueOf);
+        const look = lookOf(part, c, flow, sourceEntry);
         if (part.bind && part.bind.textColor) ink((flow && flow.ink) || part.textColor);
         // A calculated value only for text and rules: not drawn on a dashboard, faint in the builder.
         const sourceOnly = part.kind === 'calc';
@@ -1054,8 +1093,9 @@
       const n = inputNumber(e);
       if (n === null) return null;
       const cap = (e && e.cap) || {};
-      const lo = sc.min != null ? sc.min : Number.isFinite(cap.min) ? cap.min : 0;
-      const hi = sc.max != null ? sc.max : Number.isFinite(cap.max) ? cap.max : 100;
+      const [min, max] = percentCap(cap) ? typedFractions([sc.min, sc.max]) : [sc.min, sc.max];
+      const lo = min != null ? min : Number.isFinite(cap.min) ? cap.min : 0;
+      const hi = max != null ? max : Number.isFinite(cap.max) ? cap.max : 100;
       const f = hi === lo ? (n >= hi ? 1 : 0) : Math.min(1, Math.max(0, (n - lo) / (hi - lo)));
       const at = f * (sc.stops.length - 1);
       const i = Math.min(sc.stops.length - 2, Math.floor(at));
@@ -1202,7 +1242,7 @@
     }
 
     /**
-     * − and + by `step` within the part's range, sent once 700 ms after the last tap (Variables'); `limits` dims the
+     * − and + by `step` (of the value's capability) within the part's range, sent once 700 ms after the last tap (Variables'); `limits` dims the
      * buttons at the lowest or highest number.
      */
     function stepper(part, node, minus, plus, step) {
@@ -1212,7 +1252,7 @@
         const base = Number(c && c.value);
         if (!Number.isFinite(base)) return;
         const [lo, hi] = part.kind === 'variable' ? [part.min != null ? part.min : -Infinity, part.max != null ? part.max : Infinity] : range(part, c.cap);
-        const s = step();
+        const s = step(c.cap);
         const v = Number(Math.min(hi, Math.max(lo, Math.round((base + dir * s) / s) * s)).toFixed(4));
         if (v === base) return;
         const p = pending.get(uid(part));
@@ -1231,6 +1271,19 @@
         minus.classList.toggle('at-limit', Number.isFinite(v) && lo != null && v <= lo);
         plus.classList.toggle('at-limit', Number.isFinite(v) && hi != null && v >= hi);
       };
+    }
+
+    /**
+     * The choices a value lights, as the app reads them when they're tapped: the text itself (one just tapped too), a
+     * yes/no's words, a number, or a whole per cent of a value kept as 0–1.
+     */
+    function choicesLit(choices, { value, cap }) {
+      const typed = choices.map(ch => ch.value);
+      if (typeof value === 'boolean') return typed.filter(x => (value ? YES_WORDS : NO_WORDS).includes(String(x).trim().toLowerCase()));
+      if (typeof value !== 'number') return typed.filter(x => x === (value === undefined || value === null ? '' : String(value)));
+      const numbers = typed.map(x => (String(x).trim() && Number.isFinite(Number(x)) ? Number(x) : undefined));
+      if (percentCap(cap)) return typed.filter((x, i, all, own = typedFractions(numbers)[i]) => own !== undefined && Math.round(own * 100) === Math.round(value * 100));
+      return typed.filter((x, i) => numbers[i] !== undefined && Math.abs(numbers[i] - value) < 0.01);
     }
 
     /** Presets' row of buttons, as many columns as choices. */
@@ -1385,10 +1438,9 @@
           for (const { ring, arc, len } of arcs) {
             const e = sourceEntry(ring.src);
             const cap = (e && e.cap) || {};
-            const lo = ring.min != null ? ring.min : cap.min != null ? cap.min : 0;
-            const hi = ring.max != null ? ring.max : cap.max != null ? cap.max : 100;
+            const [lo, hi] = drawnRange(ring, cap);
             const v = e && !e.missing ? Number(K.scaled(cap, e.value)) : NaN;
-            const f = Number.isFinite(v) && hi > lo ? Math.min(1, Math.max(0, (v - lo) / (hi - lo))) : 0;
+            const f = Number.isFinite(v) ? Math.min(1, Math.max(0, (v - lo) / (hi - lo))) : 0;
             arc.setAttribute('stroke-dasharray', `${(f * len).toFixed(2)} ${len.toFixed(2)}`);
           }
           if (ic) ic(part, null, flow);
@@ -1413,7 +1465,8 @@
           name.textContent = (flow && flow.text) || part.name || '';
           total.textContent = textOf(part, c, flow);
           const segs = c.segs || [];
-          const whole = part.scale === 'max' ? (part.max || 100) : c.value || 0;
+          const max = part.max || 100;
+          const whole = part.scale === 'max' ? (percentCap(c.cap) ? typedFractions([max])[0] : max) : c.value || 0;
           // Drawn again only when a share, a colour or the legend's text changed.
           const key = JSON.stringify([whole, segs.map(x => [x.n, x.color, x.label || (x.entry && x.entry.name) || '', x.entry && !x.entry.missing ? fmt(x.entry.cap, x.entry.value) : '–'])]);
           if (key === shown) return;
@@ -1484,7 +1537,7 @@
             el('span', { class: 'wb-rep-value', text: fmt(item.cap, item.value) }, row);
             row.classList.toggle('wb-on', item.value === true);
             // Its own colour by its value: the first item rule that holds.
-            const look = (part.itemRules || []).find(r => ruleHolds(r, item.value));
+            const look = (part.itemRules || []).find(r => ruleHolds(r, item.value, item.cap));
             if (look) { row.classList.add('wb-item-colored'); applyColor(row, look.look); }
             K.markOffline(row, item.offline, item.offline ? t('unavailable') : undefined);
             if (part.control && item.slot && typeof item.value === 'boolean') {
@@ -1509,7 +1562,7 @@
             id: uid(part), drags, guard, render: update,
             commit: (id, x) => {
               const [lo, hi] = range(part, last.cap);
-              const step = part.step || (last.cap && last.cap.step) || ((hi - lo) <= 1 ? 0.01 : 1);
+              const step = (part.step && percentCap(last.cap) ? typedStep(part.step, [part.min, part.max]) : part.step) || (last.cap && last.cap.step) || ((hi - lo) <= 1 ? 0.01 : 1);
               const v = Math.round((lo + x * (hi - lo)) / step) * step;
               act(part, node, Number(v.toFixed(4)));
             },
@@ -1537,7 +1590,9 @@
           if (svg && pts === drawn) return;
           drawn = pts;
           if (svg) svg.remove();
-          svg = sparkline(pts, node, part.min, part.max, part.smooth);
+          const e = slotEntry(part);
+          const [min, max] = e && percentCap(e.capability) ? typedFractions([part.min, part.max]) : [part.min, part.max];
+          svg = sparkline(pts, node, min, max, part.smooth);
         };
       },
       arc(part, node) {
@@ -1546,7 +1601,7 @@
         let shown = '';
         node.classList.toggle('wb-zoned', !!part.zones);
         return (c) => {
-          const [lo, hi] = range(part, c.cap);
+          const [lo, hi] = drawnRange(part, c.cap);
           const v = Number(K.scaled(c.cap || {}, c.value));
           const span = spanRange(part, c.cap);
           const frac = x => (x - lo) / (hi - lo);
@@ -1578,7 +1633,7 @@
         bar.style[up ? 'width' : 'height'] = `${part.thickness || 6}px`;
         const ZONE_CSS = { green: 'var(--wb-zone-green)', yellow: 'var(--wb-zone-yellow)', red: 'var(--wb-zone-red)' };
         return (c) => {
-          const [lo, hi] = range(part, c.cap);
+          const [lo, hi] = drawnRange(part, c.cap);
           const v = Number(K.scaled(c.cap || {}, c.value));
           const pc = x => Math.min(100, Math.max(0, ((x - lo) / (hi - lo)) * 100));
           fill.style[up ? 'height' : 'width'] = `${Number.isFinite(v) ? pc(v) : 0}%`;
@@ -1608,7 +1663,7 @@
         const minus = el('button', { type: 'button', class: 'wb-step', 'aria-label': '−', text: '−' }, row);
         const val = el('span', { class: 'wb-value' }, row);
         const plus = el('button', { type: 'button', class: 'wb-step', 'aria-label': '+', text: '+' }, row);
-        const limits = stepper(part, node, minus, plus, () => part.step || 0.5);
+        const limits = stepper(part, node, minus, plus, cap => (percentCap(cap) ? typedStep(part.step || 5, [part.min, part.max]) : part.step || 0.5));
         return (c, flow) => {
           name.textContent = (flow && flow.text) || part.name || c.name || '';
           val.textContent = textOf(part, c, flow);
@@ -1626,9 +1681,9 @@
           return { b, ch };
         });
         return (c, flow) => {
-          const v = c.value === undefined || c.value === null ? '' : String(c.value);
+          const lit = choicesLit(part.choices || [], c);
           for (const { b, ch } of buttons) {
-            const on = ch.value === v;
+            const on = lit.includes(ch.value);
             b.classList.toggle('active', on);
             b.setAttribute('aria-checked', on ? 'true' : 'false');
           }
@@ -1825,7 +1880,7 @@
               const e = s.entry;
               const known = e && !e.missing && e.value !== null && e.value !== undefined;
               const below = known && part.negative && typeof e.value === 'number' && e.value < 0;
-              el('span', { class: `v${below ? ' export' : ''}`, text: known ? fmt({ ...(e.capability || {}), units: null }, e.value) : '–' }, val);
+              el('span', { class: `v${below ? ' export' : ''}`, text: known ? fmtPlain(e.capability, e.value) : '–' }, val);
               const units = known && e.capability && e.capability.units;
               if (units) el('span', { class: 'u', text: `${K.TIGHT_UNITS.test(units) ? '' : ' '}${units}` }, val);
               el('div', { class: 'wb-chart-hsub', dir: 'auto', text: s.name }, col);
@@ -1846,8 +1901,9 @@
           if (!all.length) { el('div', { class: 'wb-sub wb-chart-none', text: '–' }, plot); return; }
           const vs = all.map(p => p[1]);
           // Chart · Basic's *Scale*: fitted to the values, or from zero.
-          let lo = part.min != null ? part.min : Math.min(...vs);
-          let hi = part.max != null ? part.max : Math.max(...vs);
+          const [min, max] = percentCap(cap) ? typedFractions([part.min, part.max]) : [part.min, part.max];
+          let lo = min != null ? min : Math.min(...vs);
+          let hi = max != null ? max : Math.max(...vs);
           if ((part.chartScale === 'zero' || style === 'bars') && part.min == null) lo = Math.min(0, lo);
           if (part.chartScale === 'zero' && part.max == null) hi = Math.max(0, hi);
           if (hi === lo) { hi += 1; lo -= part.min != null ? 0 : 1; }
@@ -2009,18 +2065,32 @@
       }
     }
 
-    function rebuild() {
+    /** Lets go of what was built: the canvases, their parts, and their pictures' timers. */
+    function teardown() {
       grid.textContent = '';
       grid.classList.remove('wb-showing');
       for (const g of contextGrids.values()) g.remove();
       contextGrids = new Map();
       views = [];
-      builtFor = state && state.design;
+      builtFor = null;
       calcs = new Map();
       states = new Map();
       repeaters = new Map();
       for (const { timer } of imageTimers) clearInterval(timer);
       imageTimers = [];
+    }
+    /** The same with the widgets its canvases show, once the design is gone or empty. */
+    function teardownAll() {
+      teardown();
+      for (const e of embeds.values()) dropEmbed(e);
+      embeds.clear();
+      clearTimeout(contextTimer);
+      clearTimeout(ticker);
+    }
+
+    function rebuild() {
+      teardown();
+      builtFor = state && state.design;
       if (!builtFor) { tick(); return; }
       const contexts = builtFor.contexts || [];
       for (const part of builtFor.parts) register(part);
@@ -2086,6 +2156,7 @@
     }
     /** A canvas's widget no longer shown there: told it's hidden, and let go where it can be (another app's frame). */
     function dropEmbed(e) {
+      e.dropped = true; // one still loading is let go once it has
       if (!e.ctl) return;
       if (typeof e.ctl.setVisible === 'function') e.ctl.setVisible(false);
       if (typeof e.ctl.dispose === 'function') e.ctl.dispose();
@@ -2097,7 +2168,13 @@
         if (on && !e.mounted && opts.onEmbed) {
           e.mounted = true;
           const changed = () => { measureEmbed(id); report(); };
-          Promise.resolve(opts.onEmbed(e.root, e.host, id, e.embed, changed)).then((ctl) => { e.ctl = ctl || {}; changed(); }, (err) => {
+          Promise.resolve(opts.onEmbed(e.root, e.host, id, e.embed, changed)).then((ctl) => {
+            e.ctl = ctl || {};
+            if (e.dropped) { dropEmbed(e); return; }
+            // Its canvas went while it was loading.
+            if (e.visible === false && typeof e.ctl.setVisible === 'function') e.ctl.setVisible(false);
+            changed();
+          }, (err) => {
             console.error(err);
             e.root.textContent = t('error');
           });
@@ -2124,7 +2201,7 @@
     function condHolds(c) {
       const e = c && c.of ? sourceEntry(c.of) : null;
       if (!e || e.missing || e.offline) return false;
-      return ruleHolds(c, e.value);
+      return ruleHolds(c, e.value, e.cap);
     }
     /** Whether a context's trigger holds: any or all of its conditions (none: never). */
     function triggerHolds(m) {
@@ -2134,11 +2211,17 @@
       if (!conds.length) return false;
       return m.match === 'all' ? conds.every(condHolds) : conds.some(condHolds);
     }
-    /** Whether a trigger that doesn't hold may only seem so: a value it turns on can't be read now (an unavailable device). */
-    function triggerUnknown(m) {
-      const unread = (c) => { const e = c && c.of ? sourceEntry(c.of) : null; return !e || !!e.missing || !!e.offline || e.value === null || e.value === undefined; };
+    /** Whether a condition's value can't be read now (an unavailable device, a Flow input never set). */
+    const condUnread = (c) => { const e = c && c.of ? sourceEntry(c.of) : null; return !e || !!e.missing || !!e.offline || e.value === null || e.value === undefined; };
+    /**
+     * Whether a trigger that doesn't hold may only seem so: a value it turns on can't be read now. With any that's one
+     * that held when last read (`last`), or before it has held one never read: a Flow input never set mustn't keep it
+     * from stopping, or it would never start again.
+     */
+    function triggerUnknown(m, last) {
       const conds = m.conds || [];
-      return m.match === 'all' ? conds.every(c => unread(c) || condHolds(c)) && conds.some(unread) : conds.some(unread);
+      if (m.match === 'all') return conds.every(c => condUnread(c) || condHolds(c)) && conds.some(condUnread);
+      return conds.some((c, i) => condUnread(c) && last[i] === (holding.has(m.id) ? true : undefined));
     }
     /**
      * When a trigger that holds started, by when its values last changed (ms), or null where that can't be told. `first`:
@@ -2162,14 +2245,17 @@
      * stops nor starts it, so one that comes back as it was doesn't show it again.
      */
     function trackStart(m, holds, now) {
+      const last = condsLast.get(m.id) || [];
+      condsLast.set(m.id, (m.conds || []).map((c, i) => (condUnread(c) ? last[i] : condHolds(c))));
       if (!holds) {
-        if (triggerUnknown(m)) return;
+        if (triggerUnknown(m, last)) return;
         holding.delete(m.id);
         seen.add(m.id);
         return;
       }
       if (holding.has(m.id)) return;
-      const first = !seen.has(m.id);
+      // With any, one of its conditions read as not holding before is seen to start, whatever another says.
+      const first = !seen.has(m.id) && !(m.match !== 'all' && (m.conds || []).some((c, i) => last[i] === false && condHolds(c)));
       holding.add(m.id);
       seen.add(m.id);
       if (first && heldAt.has(m.id)) return; // the builder's, from the preview before (`holdContexts()`)
@@ -2409,9 +2495,8 @@
       /** `/state`'s answer: a design and its values. */
       setState(next) {
         if (next && next.missing) {
-          state = null; builtFor = null; grid.textContent = '';
-          for (const g of contextGrids.values()) g.remove();
-          contextGrids = new Map();
+          state = null;
+          teardownAll();
           setMessage(t('missing'));
           return;
         }
@@ -2425,18 +2510,12 @@
         // The note goes with the message (reset() doesn't draw): an empty design's, once it has components.
         note.hidden = !msg.text;
         note.textContent = msg.text || '';
-        const empty = !state.design.parts.length && !(state.design.contexts || []).some(m => m.parts && m.parts.length);
+        const empty = !state.design.parts.length && !(state.design.show && state.design.show.widget) && !(state.design.contexts || []).some(m => m.parts && m.parts.length);
         // An empty Default with contexts is fine: nothing shows until one does.
         if (empty && !(state.design.contexts || []).length) {
           // The builder's canvas shows its empty grid itself; the message only gets in the way there.
-          if (opts.preview) {
-            grid.textContent = ''; builtFor = null; views = []; canvasBox.hidden = false;
-            for (const g of contextGrids.values()) g.remove();
-            contextGrids = new Map();
-            report();
-            return;
-          }
-          builtFor = null; // what was built before it was emptied isn't this design's
+          teardownAll();
+          if (opts.preview) { canvasBox.hidden = false; report(); return; }
           setMessage(t('empty'));
           return;
         }

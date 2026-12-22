@@ -262,7 +262,13 @@ interface Window {
   createShortcutsWidget:(root: HTMLElement, opts?: object) => any;
   createCustomWidget:(root: HTMLElement, opts?: object) => any;
   /** The Widget Builder's rule check (lib/customDesigns.ts' twin), for the tests and the builder page. */
-  customRuleHolds: (rule: any, value: unknown) => boolean;
+  customRuleHolds: (rule: any, value: unknown, cap?: any) => boolean;
+  /** What's typed for a per cent Homey keeps as 0–1 (lib/customDesigns.ts' twins). */
+  customPercent: {
+    percentCap: (cap: any) => boolean,
+    typedFractions: (list: (number | null | undefined)[]) => (number | null | undefined)[],
+    typedStep: (step: number, range?: (number | null | undefined)[]) => number,
+  };
   customYesNoWords: [string[], string[]];
   customFeedItemPath: (list: string, index: number, within: string) => string;
   customFormula: (src: string) => ((inputs: Record<string, number>) => number) | null;

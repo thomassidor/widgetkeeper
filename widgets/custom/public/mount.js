@@ -30,6 +30,8 @@ window.mountCustomWidget = function (Homey, { root, frame }) {
   web.then((onWeb) => { if (!onWeb) frame.style.minHeight = `${MIN_HOMEY_HEIGHT}px`; });
   let loaded = false;
   let reading = 0;
+  /** What came in realtime while the newest `/state` is on its way (else null): its values may be from before it. */
+  let missed = null;
 
   /** A route's `{ok: false, reason}` as a thrown error the widget can explain. */
   async function call(method, path, body) {
@@ -156,27 +158,38 @@ window.mountCustomWidget = function (Homey, { root, frame }) {
     if (!design) { widget.setMessage(widget.t('pickDesign')); ready(); return; }
     await devices;
     const mine = ++reading;
+    missed = [];
     try {
       const state = await Homey.api('GET', `/state?design=${encodeURIComponent(design)}${device ? `&device=${encodeURIComponent(device)}` : ''}${link.perfParam()}`);
       if (mine !== reading) return; // a newer read is on its way
       window.WidgetkeeperKit.takeTileShadow(state); // the app's Tile shadows ride along
       widget.setState(state);
       loaded = true;
+      const again = missed;
+      missed = null;
+      for (const hear of again) hear();
     } catch (err) {
       console.error(err);
       if (mine !== reading) return; // a newer read has its own answer
+      missed = null;
       refresh.failed();
       widget.setMessage(widget.t('error'), loaded);
     }
     ready();
   }
 
-  Homey.on('values:state', (data) => { if (data) widget.pushValue(data); });
-  Homey.on('variables:state', (data) => { if (data) widget.pushVariable(data); });
-  Homey.on('custom:input', (data) => { if (data) widget.pushInput(data); });
+  /** Takes a realtime event now, and again after the `/state` on its way. */
+  const on = (event, take) => Homey.on(event, (data) => {
+    if (!data) return;
+    if (missed) missed.push(() => take(data));
+    take(data);
+  });
+  on('values:state', widget.pushValue);
+  on('variables:state', widget.pushVariable);
+  on('custom:input', widget.pushInput);
   Homey.on('custom:design', (data) => { if (data && data.id === design) load(); });
   // A JSON feed it reads found something new (`feedIds` in its last `/state`).
-  Homey.on('custom:feed', (data) => { if (data && widget.readsFeed(data.feed)) load(); });
+  on('custom:feed', (data) => { if (widget.readsFeed(data.feed)) load(); });
   // The app's time format rides along in `/state` (no route of its own); a change draws the times again.
   Homey.on('timeformat:state', (data) => {
     if (data && window.WidgetkeeperKit.setTimeFormat(data.timeFormat)) widget.update();

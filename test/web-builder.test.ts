@@ -27,8 +27,8 @@ function setup() {
 describe('web dashboards: the Widget Builder', () => {
   it('saves, duplicates and deletes designs, answering the library each time', async () => {
     const { homey } = setup();
-    const saved = await api.putWebDesign({ homey, body: { name: 'Hall', parts: [{ kind: 'text', id: 't', text: 'Hi', at: { x: 0, y: 0, w: 4, h: 1 } }] } });
-    expect(saved.designs.map(d => d.name)).toEqual(['Hall']);
+    const saved = await api.putWebDesign({ homey, body: { name: 'Hall', parts: [{ kind: 'text', id: 't', text: 'Hi', at: { x: 0, y: 0, w: 4, h: 1 } }] } }) as any;
+    expect(saved.designs.map((d: any) => d.name)).toEqual(['Hall']);
     const copy = await api.postWebDesignCopy({ homey, params: { id: saved.design.id } });
     expect(copy.designs.map(d => d.name)).toEqual(['Hall', 'Hall (copy)']);
     const gone = await api.deleteWebDesign({ homey, params: { id: saved.design.id } });
@@ -65,7 +65,7 @@ describe('web dashboards: the Widget Builder', () => {
   it("reorders the designs from the builder home's edit mode; ids left out keep their order, last", async () => {
     const { homey } = setup();
     const ids: string[] = [];
-    for (const name of ['A', 'B', 'C']) ids.push((await api.putWebDesign({ homey, body: { name, parts: [] } })).design.id);
+    for (const name of ['A', 'B', 'C']) ids.push((await api.putWebDesign({ homey, body: { name, parts: [] } }) as any).design.id);
     const res = await api.putWebDesignOrder({ homey, body: { order: [ids[2], ids[0]] } });
     expect(res.designs.map(d => d.name)).toEqual(['C', 'A', 'B']);
     await expect(api.putWebDesignOrder({ homey, body: { order: 'x' } })).rejects.toThrow('Not a list');

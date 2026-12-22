@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { fakeFrame, frameElements } from './helpers/fakeFrame.js';
 import { loadMount, loadWidget } from './helpers/loadWidget.js';
-import { PART_KINDS, RULE_OPS, ruleHolds } from '../lib/customDesigns.js';
+import { PART_KINDS, RULE_OPS, percentCap, ruleHolds, typedFractions, typedStep } from '../lib/customDesigns.js';
 
 let win: any;
 beforeAll(() => { win = loadWidget('custom'); loadMount('custom'); });
@@ -39,6 +39,19 @@ describe("the widget's rules", () => {
         for (const to of op === 'between' ? ['', '26', '-5', 'x'] : [undefined]) {
           for (const v of values) expect([op, rv, to, v, win.customRuleHolds({ op, value: rv, to }, v)]).toEqual([op, rv, to, v, ruleHolds({ op, value: rv, to, look: 'red' }, v)]);
         }
+      }
+    }
+  });
+
+  it("compare a per cent kept as 0–1 as lib/customDesigns.ts does, and read what's typed for one alike (1.6.1's review)", () => {
+    const { percentCap: cap2, typedFractions: fractions, typedStep: step } = win.customPercent;
+    const caps = [{ units: '%', min: 0, max: 1 }, { units: '%', max: 1 }, { units: '%', min: 0, max: 100 }, { units: '%', min: -1, max: 1 }, { units: null, max: 1 }, {}, null];
+    for (const c of caps) expect([c, cap2(c)]).toEqual([c, percentCap(c)]);
+    for (const list of [[10, 80], [0, 1], [0.5, undefined], [1, 50], [-20, 0.5], []]) expect(fractions(list)).toEqual(typedFractions(list as number[]));
+    for (const [n, range] of [[5], [1], [0.05], [0.5, [0, 100]], [0.5, [0, 1]]] as [number, number[]?][]) expect(step(n, range)).toBe(typedStep(n, range));
+    for (const op of RULE_OPS) for (const rv of ['50', '0,5', '1', '0', '29', '', 'on', 'x']) for (const to of op === 'between' ? ['', '1', '80'] : [undefined]) {
+      for (const v of [0, 0.29, 0.5, 0.6, 1, true, null]) {
+        expect([op, rv, to, v, win.customRuleHolds({ op, value: rv, to }, v, caps[0])]).toEqual([op, rv, to, v, ruleHolds({ op, value: rv, to, look: 'red' }, v, caps[0])]);
       }
     }
   });
@@ -161,6 +174,12 @@ describe('controls', () => {
     expect(onSet).toHaveBeenCalledWith(expect.objectContaining({ id: 'c' }), 'heat');
   });
 
+  it("lights a yes/no choice by its words and a number by what it is, as the app sends them (1.6.1's review)", () => {
+    const lit = (choices: string[], v: unknown, type: string) => [...widget(state([part('c', 'choice', { slot: 'a:x', choices: choices.map(x => ({ label: x, value: x })) })], [value('a:x', v, { type })])).at('c').querySelectorAll('.active')].map(n => n.textContent);
+    expect([lit(['on', 'off', 'maybe'], true, 'boolean'), lit(['Yes', 'No', 'maybe'], false, 'boolean'), lit(['true', 'false'], true, 'boolean')]).toEqual([['on'], ['No'], ['true']]);
+    expect([lit(['21', '21.50', ''], 21.5, 'number'), lit(['21', ''], 0, 'number'), lit(['heat', 'auto'], 'heat', 'enum')]).toEqual([['21.50'], [], ['heat']]);
+  });
+
   it("a button calls onButton, and the builder's preview acts on nothing", async () => {
     const onButton = vi.fn(async () => {});
     const onSet = vi.fn(async () => {});
@@ -174,6 +193,84 @@ describe('controls', () => {
     preview.at('s').click();
     expect(onButton).toHaveBeenCalledTimes(1);
     expect(onSet).not.toHaveBeenCalled();
+  });
+});
+
+describe("a per cent Homey keeps as 0–1 (dim, volume_set; 1.6.1's review)", () => {
+  const pct = { units: '%', min: 0, max: 1, decimals: 2 };
+  const dims = (a: number, b = 0.8) => [value('l:dim', a, pct), value('m:dim', b, pct)];
+  const one = (p: object, values = dims(0.4), extra: object = {}) => widget(state([p], values, extra)).at((p as any).id);
+  const dash = (n: HTMLElement) => n.querySelector('.wb-ring-fill')!.getAttribute('stroke-dasharray')!.split(' ').map(Number);
+
+  it("draws a bar, ring, arc and slider as far as it is, whether its range is typed in per cent, as 0–1 or not at all", () => {
+    const src = { slot: 'l:dim' };
+    for (const range of [{}, { min: 0, max: 100 }, { min: 0, max: 1 }]) {
+      expect(one(part('b', 'bar', { src, ...range })).querySelector<HTMLElement>('.wb-level i')!.style.width).toBe('40%');
+      const [on, all] = dash(one(part('r', 'ring', { rings: [{ src, color: null, ...range }] })));
+      expect(on / all).toBeCloseTo(0.4, 3);
+      expect(one(part('s', 'slider', { slot: 'l:dim', ...range })).style.getPropertyValue('--wb-x')).toBe('0.4');
+    }
+    expect(one(part('b', 'bar', { src, min: 20, max: 60 })).querySelector<HTMLElement>('.wb-level i')!.style.width).toBe('50%');
+    const zoned = one(part('b', 'bar', { src, zones: 'rising', yellowAt: 30, redAt: 60 }));
+    expect(zoned.querySelector('.wb-level i')!.className).toBe('yellow');
+    expect(zoned.querySelector<HTMLElement>('.wb-level')!.style.background).toContain('30.0%');
+  });
+
+  it('totals, averages and lists them in per cent, beside a value kept as 0–100 too', () => {
+    const text = (calc: object, ref: object = {}, values = dims(0.4)) => widget(state([
+      part('c', 'calc', { op: 'avg', inputs: [{ slot: 'l:dim' }, { slot: 'm:dim' }], ...calc }), part('t', 'text', { text: '{1}', refs: [{ part: 'c', ...ref }] }),
+    ], values)).at('t').textContent;
+    expect(text({})).toBe('60%');
+    expect(text({}, { plain: true })).toBe('60');
+    expect(text({ decimals: 1 })).toBe('60.0%');
+    expect(text({ op: 'max' })).toBe('80%');
+    expect(text({ op: 'diff' })).toBe('-40%');
+    // A formula reads the 0–1; one with a 100 of its own is in per cent already.
+    expect(text({ op: 'formula', formula: '(a+b)/2' })).toBe('60%');
+    expect(text({ op: 'formula', formula: '(a+b)/2*100' })).toBe('60%');
+    expect(text({}, {}, [value('l:dim', 0.4, pct), value('m:dim', 80, { ...pct, max: 100, decimals: 0 })])).toBe('60%');
+    const seg = (o: object = {}) => one(part('s', 'segments', { segments: [{ src: { slot: 'l:dim' }, color: null, label: 'a' }], ...o }));
+    expect(seg().querySelector('.wb-value')!.textContent).toBe('40%');
+    for (const max of [undefined, 100, 1]) expect(seg({ scale: 'max', max }).querySelector<HTMLElement>('.wb-seg')!.style.width).toBe('40%');
+  });
+
+  it("shows it without its units in per cent: in a text, a big one and a chart's header", () => {
+    const refs = (o: object = {}) => [{ slot: 'l:dim', ...o }];
+    expect(one(part('t', 'text', { text: '{1}', refs: refs({ plain: true }) })).textContent).toBe('40');
+    expect(one(part('t', 'text', { text: '{1}', size: 'display', refs: refs() })).textContent).toBe('40%');
+    const chart = one(part('c', 'chart', { series: [{ slot: 'l:dim' }], span: '24h', header: true }), dims(0.4), { histories: { '24h\nl:dim': [[1, 0.1], [2, 0.4]] } });
+    expect(chart.querySelector('.wb-chart-hval')!.textContent).toBe('40%');
+  });
+
+  it('meets a rule, a test and a condition typed in per cent, or as a fraction before', () => {
+    const red = (v: string) => one(part('t', 'text', { text: 'x', rules: [{ op: 'above', value: v, look: 'red', of: { slot: 'm:dim' } }] })).dataset.wkColor;
+    expect([red('50'), red('90'), red('0.5')]).toEqual(['red', undefined, 'red']);
+    const count = widget(state([part('c', 'calc', { op: 'count', inputs: [{ slot: 'l:dim' }, { slot: 'm:dim' }], test: { op: 'above', value: '50' } }), part('t', 'text', { text: '{1}', refs: [{ part: 'c' }] })], dims(0.4)));
+    expect(count.at('t').textContent).toBe('1');
+    const list = one(part('l', 'repeat', { test: { op: 'above', value: '50' }, itemRules: [{ op: 'below', value: '90', look: 'red' }] }), dims(0.4), { repeats: { l: ['l:dim', 'm:dim'] } });
+    expect([...list.querySelectorAll('.wb-rep-value')].map(n => n.textContent)).toEqual(['80%']);
+    expect(list.querySelector('.wb-item-colored')).not.toBeNull();
+  });
+
+  it('sends what is dragged, stepped or picked, and lights the choice it is at', () => {
+    vi.useFakeTimers();
+    const drag = (o: object) => {
+      const onSet = vi.fn(async () => {});
+      const n = widget(state([part('s', 'slider', { slot: 'l:dim', ...o })], dims(0.1)), { onSet }).at('s');
+      n.getBoundingClientRect = () => ({ left: 0, width: 100, top: 0, height: 10, right: 100, bottom: 10 }) as any;
+      for (const type of ['pointerdown', 'pointerup']) n.dispatchEvent(new PointerEvent(type, { clientX: 50, pointerType: 'mouse', bubbles: true }));
+      return (onSet.mock.calls as any[])[0][1];
+    };
+    expect([drag({}), drag({ step: 5 }), drag({ max: 40 }), drag({ min: 0, max: 0.4 }), drag({ step: 0.1 })]).toEqual([0.5, 0.5, 0.2, 0.2, 0.5]);
+    const step = (o: object) => {
+      const onSet = vi.fn(async () => {});
+      widget(state([part('s', 'stepper', { slot: 'l:dim', ...o })], dims(0.1)), { onSet }).at('s').querySelectorAll('button')[1].click();
+      vi.advanceTimersByTime(1000);
+      return (onSet.mock.calls as any[])[0][1];
+    };
+    expect([step({}), step({ step: 10 }), step({ step: 1 }), step({ step: 0.1 })]).toEqual([0.15, 0.2, 0.11, 0.2]);
+    const lit = (values: string[], v: number) => [...one(part('c', 'choice', { slot: 'l:dim', choices: values.map(x => ({ label: x, value: x })) }), dims(v)).querySelectorAll('.active')].map(n => n.textContent);
+    expect([lit(['1', '29', '100'], 0.29), lit(['1', '50', '100'], 1), lit(['1', '50', '100'], 0.01), lit(['0', '0.5', '1'], 1)]).toEqual([['29'], ['100'], ['1'], ['1']]);
   });
 });
 
@@ -201,6 +298,32 @@ describe('mount', () => {
     Homey.emit('custom:design', { id: 'd' });
     await vi.advanceTimersByTimeAsync(0);
     expect(reads()).toBe(before + 1);
+  });
+
+  it("keeps a realtime value that came while the app's answer was on its way (1.6.1's review)", async () => {
+    vi.useFakeTimers();
+    const { frame, root } = frameElements();
+    const answer = () => state([part('t', 'text', { text: '{1}', refs: [{ slot: 'a:p' }] })], [value('a:p', 100, { units: 'W', decimals: 0 })]);
+    let release: (() => void) | null = null;
+    let held = false;
+    const Homey = fakeFrame({ design: { id: 'd' } }, { instance: 'w1', api: (_m: string, path: string) => (path.startsWith('/state') && held
+      ? new Promise((r) => { release = () => r(answer()); }) : Promise.resolve(path.startsWith('/state') ? answer() : {})) });
+    win.mountCustomWidget(Homey, { root, frame });
+    await vi.advanceTimersByTimeAsync(100);
+    expect(root.textContent).toContain('100 W');
+    held = true;
+    Homey.emit('custom:design', { id: 'd' });
+    await vi.advanceTimersByTimeAsync(0);
+    Homey.emit('values:state', { deviceId: 'a', capabilityId: 'p', value: 250 });
+    expect(root.textContent).toContain('250 W');
+    release!();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(root.textContent).toContain('250 W');
+    // Only the values of that read: the next one's answer stands.
+    held = false;
+    Homey.emit('custom:design', { id: 'd' });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(root.textContent).toContain('100 W');
   });
 
   it('works on a Homey dashboard too, opening a web dashboard by its whole address', async () => {
@@ -1393,6 +1516,40 @@ describe('Contexts (1.5.0)', () => {
     }
   });
 
+  it("lets go of a canvas's widget that was still loading, or tells it it's off screen, once it's there (1.6.1's review)", async () => {
+    const ms = [context('tv', [on('tv:onoff')], { parts: [], show: { widget: { type: 'media', settings: {}, deviceIds: [] } } })];
+    for (const [next, want] of [
+      [cxState(ms, { 'tv:onoff': false }), [[false], 0]],
+      [cxState([context('tv', [on('tv:onoff')])], { 'tv:onoff': true }), [[false], 1]],
+      [{ missing: true }, [[false], 1]],
+    ] as [object, unknown][]) {
+      let loaded!: (ctl: object) => void;
+      const visible: boolean[] = [];
+      const dispose = vi.fn();
+      const { w } = widget(cxState(ms, { 'tv:onoff': true }), { onEmbed: () => new Promise((r) => { loaded = r; }) });
+      w.setState(next);
+      loaded({ setVisible: (v: boolean) => visible.push(v), dispose });
+      await Promise.resolve(); await Promise.resolve();
+      expect([visible, dispose.mock.calls.length]).toEqual(want);
+    }
+  });
+
+  it("stops a removed or emptied design's pictures and lets go of its widgets (1.6.1's review)", async () => {
+    vi.useFakeTimers();
+    const picture = part('i', 'image', { image: { kind: 'device', device: 'c' }, refresh: 1, fit: 'cover' });
+    const embed = { widget: { type: 'clock', settings: {}, deviceIds: [] } };
+    for (const next of [{ missing: true }, cxState([], {}, { parts: [] })]) {
+      const onImage = vi.fn(async () => ({ data: 'x' }));
+      const dispose = vi.fn();
+      const { w } = widget(cxState([context('tv', [on('tv:onoff')], { parts: [], show: embed })], { 'tv:onoff': true }, { parts: [picture] }), { onImage, onEmbed: () => ({ dispose }) });
+      await vi.advanceTimersByTimeAsync(0);
+      expect([onImage.mock.calls.length, dispose.mock.calls.length]).toEqual([1, 0]);
+      w.setState(next);
+      await vi.advanceTimersByTimeAsync(5 * 60e3);
+      expect([onImage.mock.calls.length, dispose.mock.calls.length]).toEqual([1, 1]);
+    }
+  });
+
   it("skips a context showing another app's widget where the page can't run one, and says so on Default (1.5.2)", async () => {
     const garden = { type: 'homey:app:com.example.garden:plants', settings: {}, deviceIds: [] };
     const ms = [context('tv', [on('tv:onoff')], { parts: [], show: { widget: garden } })];
@@ -1601,6 +1758,20 @@ describe('Contexts (1.5.0)', () => {
       push(w, false);
       push(w, true);
       expect(shown(root)).toEqual(['win']);
+    });
+
+    it("shows each time one of any starts, also while another can't be read (1.6.1's review)", () => {
+      vi.useFakeTimers();
+      const any = [context('win', [on(W), on('dead:onoff'), { of: { input: 'alert' }, op: 'is', value: 'yes' }], { showFor: 10 })];
+      const s: any = held(any, { [W]: false, 'dead:onoff': true }, { [W]: 3600e3 }, ['dead:onoff']);
+      s.inputs = { alert: { type: 'yesno' } };
+      const { w, root } = widget(s);
+      const seen: unknown[] = [];
+      for (let i = 0; i < 3; i++) {
+        push(w, true); seen.push(shown(root)); vi.advanceTimersByTime(60e3);
+        push(w, false); seen.push(shown(root)); vi.advanceTimersByTime(60e3);
+      }
+      expect(seen).toEqual([['win'], [''], ['win'], [''], ['win'], ['']]);
     });
 
     it('with all of several conditions, starts with the last of them', () => {
