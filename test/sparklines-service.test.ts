@@ -358,6 +358,13 @@ describe('runningTotal', () => {
     expect(totals([795, 800, 420, 8, 20])).toEqual([795, 800, 800, 808, 820]);
   });
 
+  it('leaves out the newest step too when the value now shows the reset was inside it', () => {
+    const run = (vs: number[], current: number) => runningTotal(at(vs), current);
+    expect(run([9, 10, 4], 0.02).meter).toEqual({ offset: 0, high: 10 });
+    expect(run([9, 10, 4], 0.02).totals).toHaveLength(2);
+    expect(run([9, 10, 4], 4.1).meter).toEqual({ offset: 10, high: 4 });
+  });
+
   it("holds the total through a dip, so it isn't counted twice", () => {
     expect(totals([100, 99.5, 100, 101])).toEqual([100, 100, 100, 101]);
   });

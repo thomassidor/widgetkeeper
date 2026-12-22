@@ -172,11 +172,12 @@ function downsampleSamples(samples: Sample[], now: number, spanMs: number, logSt
 /**
  * A running total (`runningTotal()`) of samples, each with its log's step (`mergeLogs()`), at each one's middle (Insights
  * stamps an entry, the average over its step, at the step's start), as `[epoch ms, total]`, thinned to at most `max`
- * points by averaging runs of entries, so no point moves off its time; with the `meter` to carry on with.
+ * points by averaging runs of entries, so no point moves off its time; with the `meter` to carry on with. `current` is
+ * the value now, for samples that reach up to it.
  */
-export function meterPointsOf(samples: (Sample & { step: number })[], max = MAX_METER_POINTS): { points: [number, number][], meter: Meter } {
+export function meterPointsOf(samples: (Sample & { step: number })[], max = MAX_METER_POINTS, current: number | null = null): { points: [number, number][], meter: Meter } {
   const steps = new Map(samples.map(e => [e.t, e.step]));
-  const { totals, meter } = runningTotal(samples);
+  const { totals, meter } = runningTotal(samples, current);
   const run = Math.max(1, Math.ceil(totals.length / max));
   const points: [number, number][] = [];
   for (let i = 0; i < totals.length; i += run) {
@@ -287,10 +288,12 @@ export default class SparklineService {
   async getWindows(requests: WindowRequest[]): Promise<SparklineSlot[]> {
     const tm = new Timings();
     const valid = requests.filter(r => parseSlot(r.slot));
-    const [states, histories] = await Promise.all([
-      tm.time('values', () => this.values.getState([...new Set(valid.map(r => r.slot))], [], { raw: true })),
-      tm.time('insights', () => this.histories(valid)),
-    ]);
+    const reading = tm.time('values', () => this.values.getState([...new Set(valid.map(r => r.slot))], [], { raw: true }));
+    const valueNow = (slot: string) => reading.then((states) => {
+      const s = states.find(x => `${x.deviceId}:${x.capabilityId}` === slot);
+      return s && 'value' in s && typeof s.value === 'number' ? s.value : null;
+    }, () => null);
+    const [states, histories] = await Promise.all([reading, tm.time('insights', () => this.histories(valid, valueNow))]);
     this.debug(`Chart state for ${valid.length} windows (${valid.map(r => `${r.span ?? '?'}${r.use ? ' use' : ''}`).join(', ')}): ${tm.summary()}`);
     const bySlot = new Map(states.map(s => [`${s.deviceId}:${s.capabilityId}`, s]));
     const show = temperatureShower(this.homey);
@@ -305,9 +308,9 @@ export default class SparklineService {
   /**
    * Each request's history (`windowHistory()`), in order, without Device Values' state (Chart · Timeline has read it). The
    * logs to read and how long to keep them are worked out once per distinct window: a Ranking or Stacked asks one window
-   * per value.
+   * per value. `valueNow` gives a slot's value now, for a running total.
    */
-  histories(requests: WindowRequest[]): Promise<History[]> {
+  histories(requests: WindowRequest[], valueNow?: (slot: string) => Promise<number | null>): Promise<History[]> {
     const now = Date.now();
     const timeZone = this.homey.clock.getTimezone() || 'UTC';
     const plans = new Map<string, Plan>();
@@ -319,7 +322,7 @@ export default class SparklineService {
         plan = logs.map(log => ({ log, ttl: logTtl(log, now, timeZone) }));
         plans.set(k, plan);
       }
-      return this.windowHistory(r, plan);
+      return this.windowHistory(r, plan, valueNow);
     }));
   }
 
@@ -330,7 +333,7 @@ export default class SparklineService {
    * year's logs end at the last finished 6 hours, up to 12 h before now: buckets past that would only carry the last
    * value on, as if it had been logged. A failed read gives no history.
    */
-  private async windowHistory({ slot, from, end, use = false, fine = false }: WindowRequest, plan: Plan): Promise<History> {
+  private async windowHistory({ slot, from, end, use = false, fine = false }: WindowRequest, plan: Plan, valueNow?: (slot: string) => Promise<number | null>): Promise<History> {
     const { deviceId, capabilityId } = parseSlot(slot)!;
     const logs = plan.map(p => p.log);
     if (!logs.length) return { points: [] };
@@ -338,7 +341,10 @@ export default class SparklineService {
       const read = await Promise.all(plan.map(p => this.readLog(slot, deviceId, capabilityId, p.log.resolution, p.ttl)));
       const step = Math.max(...logs.map(l => l.step));
       const samples = mergeLogs(read.map((res, i) => ({ samples: parseInsightsEntries(res), step: logStep(res) ?? logs[i].step })));
-      if (use) return { ...meterPointsOf(samples.filter(e => e.t >= from - 2 * step && e.t <= end + step)), step };
+      if (use) {
+        const current = end + step >= Date.now() ? await valueNow?.(slot) : null; // a past window's next value isn't known
+        return { ...meterPointsOf(samples.filter(e => e.t >= from - 2 * step && e.t <= end + step), MAX_METER_POINTS, current), step };
+      }
       const logEnd = Math.max(...read.map(res => Date.parse(res?.end)).filter(Number.isFinite));
       const to = logEnd > from && logEnd < end ? logEnd : end;
       return { points: downsampleSamples(samples, to, to - from, step, fine ? MAX_METER_POINTS : MAX_POINTS), step };

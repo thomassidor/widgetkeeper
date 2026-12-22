@@ -98,6 +98,19 @@ describe('getWindows', () => {
     expect(use.meter).toEqual({ offset: 80, high: 15 });
   });
 
+  it('counts a reset inside the newest step once, with the value now', async () => {
+    // A daily meter that reset two minutes into the last 5-minute step: it averages 10 before and 0 after.
+    const at = (end: number) => ({ values: [9, 10, 4].map((v, i) => ({ t: new Date(end - (14 - 5 * i) * 60e3).toISOString(), v })), step: 5 * 60e3 });
+    const read = async (end: number) => {
+      const { api, app } = setup(() => at(end));
+      (await api.devices.getDevice({ id: 'sensor' })).capabilitiesObj.measure_humidity.value = 0.02;
+      const [s] = await chartStates(app, parseChartRequests(ask(end - 24 * HOUR, end, '', true))) as any[];
+      return s.meter;
+    };
+    expect(await read(NOW)).toEqual({ offset: 0, high: 10 });
+    expect(await read(NOW - 4 * HOUR)).toEqual({ offset: 10, high: 4 }); // a past window: the value now says nothing about it
+  });
+
   it("keeps a finished period's log until the next period, and reads a running one again after 5 minutes", async () => {
     const { app, resolutions } = setup();
     // As a widget asks: the windows worked out anew each time.
