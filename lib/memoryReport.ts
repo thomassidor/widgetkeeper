@@ -38,6 +38,8 @@ function runtime(): Record<string, unknown> {
   part('nodeOptions', () => process.env.NODE_OPTIONS ?? null);
   part('mallocEnv', () => Object.fromEntries(Object.entries(process.env).filter(([k]) => /^(MALLOC_|LD_PRELOAD|UV_THREADPOOL)/.test(k))));
   part('report', () => {
+    // Without the open sockets: Node looks up each address's host name, holding the whole app up while the DNS is slow.
+    (process.report as any).excludeNetwork = true;
     const r = (process.report as any).getReport();
     const h = r.header ?? {};
     return {

@@ -111,6 +111,8 @@ describe('diagnostics', () => {
     expect(report.memory.heap.heapLimit).toBeGreaterThan(report.memory.heap.heapUsed);
     expect(report.memory.trackers['lights.tracker']).toBe(1);
     expect(report.memory.afterGc).toBeUndefined();
+    expect(report.memory.runtime.report.resourceUsage).toBeTruthy();
+    expect((process.report as any).excludeNetwork).toBe(true); // no reverse DNS lookups of the open sockets
     const collected = await app.diagnostics.report(undefined, { gc: true }) as any;
     expect(collected.memory.afterGc.heapUsed).toBeGreaterThan(0);
   });
