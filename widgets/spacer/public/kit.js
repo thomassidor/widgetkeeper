@@ -1381,11 +1381,6 @@
   }
 
   /**
-   * The tiles for a widget's devices (Light Controls, Curtains): one per device, or with `byZone` one per room that
-   * has two or more usable ones, placed where its first is (id `zone:<zoneId>`, the room's name). A device that isn't
-   * `usable` gets `{id, missing: true}`. `extra(first)` adds a tile's own fields from its (first) device.
-   */
-  /**
    * The devices a tile or room is judged by (on, brightness, position): those available, or all when none is. A command
    * still goes to every one.
    */
@@ -1394,6 +1389,11 @@
     return up.length ? up : members;
   }
 
+  /**
+   * The tiles for a widget's devices (Light Controls, Curtains): one per device, or with `byZone` one per room that
+   * has two or more usable ones, placed where its first is (id `zone:<zoneId>`, the room's name). A device that isn't
+   * `usable` gets `{id, missing: true}`. `extra(first)` adds a tile's own fields from its (first) device.
+   */
   function roomTiles(devices, { byZone, usable, extra }) {
     const rooms = new Map(); // zone id → its usable devices
     if (byZone) {

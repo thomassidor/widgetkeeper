@@ -45,7 +45,8 @@ export type Meter = { offset: number, high: number | null };
  * counting: a value below half the highest since the last reset is a reset, and the total goes on from there; a
  * smaller drop holds the total, so a meter that dips and comes back isn't counted twice. Insights averages each
  * step, so the step a reset falls in can land between both sides: when the next value is lower still, that sample
- * is left out. For the last one that's `current`, the value now, when the samples reach up to it. Widgets carry on with `meter` for live values by the same rule (the chart module's `meterTotal()`).
+ * is left out. For the last one that's `current`, the value now, when the samples reach up to it. Widgets carry on with
+ * `meter` for live values by the same rule (the chart module's `meterTotal()`).
  */
 export function runningTotal(samples: Sample[], current: number | null = null): { totals: Sample[], meter: Meter } {
   const totals: Sample[] = [];
