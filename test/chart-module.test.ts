@@ -318,7 +318,7 @@ describe('live values', () => {
     expect(C.keepLive(value([[1, 1]], { capabilityId: 'other' }), old).points).toEqual([[1, 1]]);
     expect(C.keepLive(value([], { changes: [[2, 1]] }), value([], { changes: [[2, 1], [7, 0]] }), 'changes').changes).toEqual([[2, 1], [7, 0]]);
     // Not across a change of units (°C to °F in the app's settings).
-    const in_ = (units: string, points: number[][]) => value(points, { capability: { units } });
+    const in_ = (units: string, points: [number, number][]) => value(points, { capability: { units } });
     expect(C.keepLive(in_('°F', [[1, 70]]), in_('°C', [[1, 21], [9, 21]])).points).toEqual([[1, 70]]);
     expect(C.keepLive(in_('°C', [[1, 21]]), in_('°C', [[1, 21], [9, 22]])).points).toEqual([[1, 21], [9, 22]]);
     expect(C.keepLive(undefined, old)).toEqual({ missing: true });
