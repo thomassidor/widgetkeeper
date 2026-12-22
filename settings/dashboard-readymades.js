@@ -167,7 +167,7 @@
   /**
    * A widget's ready-made: `{kids, box?, select?, h?}` (`h`: its own height in top-grid rows, where it depends on what's in it), the container's own fields in `box` (its style, a tap's actions,
    * rules on a value, a pages container's mode) and the part to select after adding it (`select`, an index into
-   * `kids`). `ctx`: `partId()`, `t(key)` (the page's strings), `w(namespace, key)` (the app's, e.g. `locks.locked`),
+   * `kids`). `ctx`: `partId()`, `scale` (the app's temperature unit), `t(key)` (the page's strings), `w(namespace, key)` (the app's, e.g. `locks.locked`),
    * `name` (the widget's name in the page's language), `slot` (the picked value, `<device>:<capability>`), `dev` (its
    * device as `/web/values` lists it: `{id, name, caps}`), `devices` (every device there), `second`, `variable`
    * (`{id, name, type}`), `flow` (`{id, name}`), `image` (`{id, name}`), `dashboard` (`{id, name}`), `input` (a Flow
@@ -194,6 +194,18 @@
     };
     const capTitle = s => (capInfo(s) || {}).title || '';
     const capId = s => (s ? s.slice(s.indexOf(':') + 1) : '');
+    // What's typed in a design is read in the unit it's shown in: a temperature in the app's (`ctx.scale`, `c` or `f`),
+    // a per cent Homey keeps as 0–1 in per cent.
+    const fahrenheit = ctx.scale === 'f';
+    /** A value's units, lowest and highest as its components show them. */
+    const shownCap = (s) => {
+      const c = capInfo(s) || {};
+      if (c.units === '%' && c.max === 1 && (c.min == null || c.min === 0)) return { units: '%', min: 0, max: 100 };
+      const own = /^(?:°\s?|)(?:C|F)$/.test(c.units || '') ? c.units.slice(-1) : '';
+      if (!own || !ctx.scale || (own === 'F') === fahrenheit) return { units: c.units, min: c.min, max: c.max };
+      const to = n => (Number.isFinite(n) ? Math.round(fahrenheit ? n * 1.8 + 32 : (n - 32) / 1.8) : n);
+      return { units: fahrenheit ? '°F' : '°C', min: to(c.min), max: to(c.max) };
+    };
     /** Every device with the picked value's capability, the picked one first (up to `max`). */
     const sameValue = (max) => {
       const cap = capId(slot);
@@ -204,7 +216,7 @@
     /** The comfortable range Room Health and Value Matrix colour by, for the measures they know. */
     const rangeRules = (s) => {
       const c = capId(s).split('.')[0];
-      if (c === 'measure_temperature') return [{ op: 'below', value: '18', look: 'orange' }, { op: 'above', value: '24', look: 'orange' }];
+      if (c === 'measure_temperature') return [{ op: 'below', value: fahrenheit ? '64' : '18', look: 'orange' }, { op: 'above', value: fahrenheit ? '75' : '24', look: 'orange' }];
       if (c === 'measure_humidity') return [{ op: 'below', value: '30', look: 'orange' }, { op: 'above', value: '60', look: 'orange' }];
       if (c === 'measure_co2') return [{ op: 'above', value: '1400', look: 'red' }, { op: 'above', value: '1000', look: 'orange' }];
       return [];
@@ -257,7 +269,7 @@
           box: { rules: [{ op: 'above', value: '0', look: 'blue', of: { slot } }] },
           kids: [
             base('icon', at(0, 0, 16, 30), { icon: 'blinds', color: 'grey' }),
-            pill(w('curtains', 'open'), '1', hideIf('above', '0', { slot })),
+            pill(w('curtains', 'open'), '100', hideIf('above', '0', { slot })),
             pill(w('curtains', 'close'), '0', hideIf('is', '0', { slot })),
             label(slot, at(0, 34, 100, 24)),
             base('text', at(0, 56, 100, 20), { text: fill(w('curtains', 'percentOpen'), { percent: '{1}' }).replace('{1}%', '{1}'), refs: [{ slot }], size: 'small', muted: true, overflow: 'ellipsis' }),
@@ -370,7 +382,7 @@
         kids: [
           base('icon', at(0, 0, 8, 32), { slot, deviceIcon: true, color: 'grey' }),
           label(slot, at(11, 0, 89, 32), { size: 'default' }),
-          base('choice', at(0, 42, 100, 58), { slot, hide: ['name'], style: 'none', choices: [18, 21, 23].map(v => ({ value: String(v), label: `${v}°` })) }),
+          base('choice', at(0, 42, 100, 58), { slot, hide: ['name'], style: 'none', choices: (fahrenheit ? [64, 70, 74] : [18, 21, 23]).map(v => ({ value: String(v), label: `${v}°` })) }),
         ],
       };
       // Batteries: the picked devices' cells, three to a row, lowest first (as they are now): the level coloured by how
@@ -461,7 +473,7 @@
           kids: [
             label(slot, at(0, 40, 36, 60), { size: 'default', weight: 'regular' }),
             ...shown.flatMap((s, i) => [
-              words((capInfo(s) || {}).units || capTitle(s), at(36 + i * col, 0, col, 34), { weight: 'regular', muted: true, align: 'center' }),
+              words(shownCap(s).units || capTitle(s), at(36 + i * col, 0, col, 34), { weight: 'regular', muted: true, align: 'center' }),
               base('text', at(37 + i * col, 40, col - 2, 60), {
                 text: '{1}', refs: [{ slot: s, plain: true }], size: 'default', weight: 'bold', align: 'center', style: 'tile',
                 rules: [...rangeRules(s), { op: 'below', value: '1000000000', look: 'green' }].map(r => ({ ...r, of: { slot: s } })),
@@ -480,7 +492,7 @@
       };
       // Chart · Gauge (its default, the bar): the value large, the bar with today's range under it, its ends.
       case 'gauge': {
-        const c = capInfo(slot) || {};
+        const c = shownCap(slot);
         const range = Number.isFinite(c.min) && Number.isFinite(c.max) ? { min: c.min, max: c.max } : {};
         return {
           kids: [

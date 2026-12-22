@@ -91,6 +91,33 @@ describe('Widget Builder: built-in ready-mades', () => {
     expect(group.kids.map((k: any) => k.text)).toContain('{1} of 2 on');
   });
 
+  it('types its numbers in the unit shown: °F, and per cent for a value Homey keeps as 0–1', () => {
+    const caps = [
+      { ...cap('target_temperature'), units: '°C', min: 5, max: 30 }, { ...cap('measure_temperature'), units: '°C', min: -10, max: 40 },
+      { ...cap('dim'), units: '%', min: 0, max: 1 }, { ...cap('windowcoverings_set'), units: '%', min: 0, max: 1 },
+    ];
+    const dev = { id: 'x', name: 'X', caps };
+    const made = (id: string, capability: string, scale?: string) => widgetParts(id, { ...contextFor({ ask: {} }), devices: [dev], dev, slot: `x:${capability}`, scale });
+    const choices = (scale?: string) => made('thermostat', 'target_temperature', scale).kids.find((k: any) => k.kind === 'choice').choices.map((c: any) => `${c.value} ${c.label}`);
+    expect(choices('f')).toEqual(['64 64°', '70 70°', '74 74°']);
+    expect(choices('c')).toEqual(['18 18°', '21 21°', '23 23°']);
+    expect(choices()).toEqual(choices('c'));
+    const comfort = (scale: string) => made('roomhealth', 'measure_temperature', scale).kids.flatMap((k: any) => k.rules).filter((r: any) => r.look === 'orange').map((r: any) => `${r.op} ${r.value}`);
+    expect(new Set(comfort('f'))).toEqual(new Set(['below 64', 'above 75']));
+    expect(new Set(comfort('c'))).toEqual(new Set(['below 18', 'above 24']));
+    const texts = (m: any) => m.kids.filter((k: any) => k.kind === 'text').map((k: any) => k.text);
+    expect(texts(made('valuematrix', 'measure_temperature', 'f'))).toContain('°F');
+    const gauge = (capability: string, scale: string) => {
+      const { kids } = made('gauge', capability, scale);
+      const bar = kids.find((k: any) => k.kind === 'bar');
+      return [bar.min, bar.max, ...texts({ kids }).slice(-2)];
+    };
+    expect(gauge('dim', 'c')).toEqual([0, 100, '0', '100']);
+    expect(gauge('measure_temperature', 'f')).toEqual([14, 104, '14', '104']);
+    expect(gauge('measure_temperature', 'c')).toEqual([-10, 40, '-10', '40']);
+    expect(made('curtains', 'windowcoverings_set', 'c').kids.flatMap((k: any) => k.actions || []).map((a: any) => a.value)).toEqual(['100', '0']);
+  });
+
   it('matches capabilities by id, sub-id and prefix', () => {
     expect(capMatches('measure_temperature.room', ['measure_temperature'])).toBe(true);
     expect(capMatches('measure_temperature_x', ['measure_temperature'])).toBe(false);
