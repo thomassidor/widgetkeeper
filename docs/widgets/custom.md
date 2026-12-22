@@ -22,7 +22,7 @@ You build in a browser, best on a computer, also when the widget is for a Homey 
    - **Homey dashboard:** add the **Widget Builder** widget in the Homey app and pick your design under **Design** in its settings.
    - **Web dashboard:** use **Add to dashboard** on the editor's **Design** tab.
 
-Changes are saved as you go, and show on every dashboard that has the design.
+Changes are saved as you go, and show on every dashboard that has the design. If a design was changed in another browser meanwhile, the editor asks: load the newer one, or save yours as a copy.
 
 ## Recipes
 
@@ -176,10 +176,14 @@ The app's other widgets have no ready-made.
 | **Switch** | Turn something on and off |
 | **Button** | Start a Flow or do [several things](#buttons-and-taps) |
 | **Slider** | Brightness, volume, curtains |
-| **Stepper** | − and +, for a setpoint or a number variable |
+| **Stepper** | − and +, for a setpoint, a brightness or a number variable |
 | **Choice** | Pick one of up to six: a mode, a scene, a variable's value |
 | **Variable** | Show or change a Homey variable |
 | **Widget state** | An on/off or a choice that only this widget remembers, on that screen. Use it to switch pages or in rules |
+
+For brightness, volume and curtains, type numbers in per cent: `50` is 50%. The same goes for rules and actions.
+
+A design holds up to 80 components, and so does each layout of a [context aware widget](#context-aware-widgets).
 
 ### Values in a text
 Tap **Insert value** in a Text's settings. Each value shows where its `{1}`, `{2}` … stands, so `{1} inside, {2} outside` becomes *21.5 °C inside, 8 °C outside*. A value can be:
@@ -322,7 +326,7 @@ A widget that changes with what's going on: the TV's controls while it's on, the
 - **Comes in** and **Highlight** are also above each context's own layout, and the Default's.
 - Nothing moves when the widget first loads, nor with *Reduce motion* turned on in the phone's or computer's settings (**Keep glowing** is then a still outline).
 - An unavailable device never meets a trigger.
-- **Make it standard** (Design) keeps only the Default.
+- **Make it standard** (Design) keeps only the Default. One of your designs it shows becomes a copy; any other widget it shows is removed.
 
 ### Show a widget in a context
 
@@ -334,7 +338,7 @@ A context, or the Default, doesn't have to be built from components. On its empt
 
 ## Share a design
 
-**Export** (Design) gives you a code or a file. **Import**, there or on the Widget Builder's page, adds it as a new design. On another Homey, use **Replace device** afterwards to swap the devices for your own.
+**Export** (Design) gives you a code or a file. **Import**, there or on the Widget Builder's page, adds it as a new design. On another Homey, use **Replace device** afterwards to swap the devices for your own. Another app's widget in it isn't trusted until you turn that on yourself.
 
 ## Good to know
 

@@ -280,7 +280,7 @@ function mockWebApi({ lang = 'en', dashboards = [], front: frontIn = {}, zones =
     const histories = { ...base.histories };
     for (const slot of slots) if (!Object.keys(histories).some(k => k.endsWith(`\n${slot}`))) histories[`24h\n${slot}`] = base.histories['24h\nlr:measure_temperature'];
     for (const span of ['1h', '6h', '7d', '30d', 'today', 'yesterday', 'thisWeek']) for (const slot of slots) histories[`${span}\n${slot}`] = histories[`24h\n${slot}`];
-    return { design, values, repeats, each, language: 'en', timeFormat: '24', variables: base.variables, flows: { ...base.flows, 'flow:goodnight': { id: 'flow:goodnight', name: 'Good night' }, 'advanced:away': { id: 'advanced:away', name: 'Leaving home' } }, histories, inputs: previewInputs(design), feeds: feedState, feedItems, ...(saved.sample ? { device: saved.sample } : {}), now: Date.now() };
+    return { design, values, repeats, each, language: 'en', timeFormat: '24', temperatureUnit: appTemp === 'f' ? 'f' : 'c', variables: base.variables, flows: { ...base.flows, 'flow:goodnight': { id: 'flow:goodnight', name: 'Good night' }, 'advanced:away': { id: 'advanced:away', name: 'Leaving home' } }, histories, inputs: previewInputs(design), feeds: feedState, feedItems, ...(saved.sample ? { device: saved.sample } : {}), now: Date.now() };
   }
 
   /** The inputs a design reads, as `/state` sends them: its type, per device or not, and the shared value. */
@@ -399,9 +399,12 @@ function mockWebApi({ lang = 'en', dashboards = [], front: frontIn = {}, zones =
         .sort((a, b) => a.name.localeCompare(b.name));
     }
     // The Widget Builder (lib/CustomWidgetService.ts): the made-up designs of mock-custom.js, kept for the page's life.
+    if (p === '/web/designs' && method === 'GET') return { designs };
     if (p === '/web/designs' && method === 'PUT') {
-      const saved = { ...JSON.parse(JSON.stringify(body)), id: body.id || Math.random().toString(36).slice(2, 10), updatedAt: Date.now() };
+      const { base, by, ...design } = JSON.parse(JSON.stringify(body));
+      const saved = { ...design, id: design.id || Math.random().toString(36).slice(2, 10), updatedAt: Date.now() };
       const i = designs.findIndex(d => d.id === saved.id);
+      if (base !== undefined && (i < 0 || (designs[i].updatedAt || 0) !== base)) return { ok: false, reason: 'changed', designs };
       if (i >= 0) designs[i] = saved; else designs.push(saved);
       return { design: saved, designs };
     }
