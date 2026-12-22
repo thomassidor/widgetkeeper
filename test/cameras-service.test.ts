@@ -189,6 +189,33 @@ describe('getSnapshot', () => {
   });
 });
 
+describe('getSnapshot, when the picture\'s address has changed since', () => {
+  /** The kitchen's picture known at `img-k`, which is gone; the camera says `now`. */
+  async function moved(now: string) {
+    const known = setup();
+    await known.service.getState(['kitchen']);
+    const fetch = vi.fn(async (url: string) => (url.endsWith('/img-k')
+      ? new Response('Not Found', { status: 404 }) : new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'image/jpeg' } })));
+    vi.stubGlobal('fetch', fetch);
+    known.api.devices.getDevice.mockResolvedValue(Object.assign(kitchen(), { images: [image(now)] }) as any);
+    return { ...known, fetch };
+  }
+
+  it('reads the camera again and fetches the new one, for a popup or a kept picture too', async () => {
+    const { service, fetch } = await moved('img-new');
+    expect(await service.getSnapshot('kitchen')).toEqual({ type: 'image/jpeg', data: 'AQID' });
+    await vi.advanceTimersByTimeAsync(2100);
+    await service.getSnapshot('kitchen');
+    expect(fetch.mock.calls.map(c => c[0].split('/').pop())).toEqual(['img-k', 'img-new', 'img-new']);
+  });
+
+  it('asks a camera whose address is the same only once: every try wakes a battery camera', async () => {
+    const { service, fetch } = await moved('img-k');
+    await expect(service.getSnapshot('kitchen')).rejects.toThrow('404');
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('getWidgetSnapshot', () => {
   afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
@@ -231,6 +258,35 @@ describe('live view', () => {
     expect(api.videos.videoOffer).toHaveBeenCalledWith({ id: 'vid-ks', offer: 'v=0 offer' });
     await service.keepAlive('vid-ks', 'video_vid-ks');
     expect(api.videos.videoKeepAlive).toHaveBeenCalledWith({ id: 'vid-ks', streamId: 'video_vid-ks' });
+  });
+
+  it('tells the widget and a popup which streams the camera\'s own app answers, and nothing new for the others', async () => {
+    const ring = camera('ring', 'Front', {
+      videos: [
+        { type: 'camera', id: 'main', title: 'Live', videoObj: { id: 'vid-r', type: 'webrtc', options: { dataChannel: true } } },
+        { type: 'camera', id: 'alt', title: 'Live', videoObj: { id: 'vid-a', type: 'webrtc' } },
+        video('sub', 'vid-s'),
+      ],
+    });
+    const { service } = setup([ring, kitchen()]);
+    const [r, k] = await service.getState(['ring', 'kitchen']) as any[];
+    expect(r).toMatchObject({ videos: ['vid-s', 'vid-r', 'vid-a'], webrtc: { 'vid-r': { dataChannel: true }, 'vid-a': { dataChannel: false } } });
+    expect(k).not.toHaveProperty('webrtc');
+    expect((await service.getVideos('ring')).videos).toEqual(['vid-s', { id: 'vid-r', dataChannel: true }, { id: 'vid-a', dataChannel: false }]);
+    expect((await service.getVideos('kitchen')).videos).toEqual(['vid-ks', 'vid-km']);
+  });
+
+  it('logs what a refused offer held by name only, and never a stream\'s address', async () => {
+    const { api, homey } = setup();
+    const log = vi.fn();
+    const service = new CameraService(homey, log);
+    const sdp = 'v=0\r\nc=IN IP4 192.168.1.50\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\n';
+    api.videos.videoOffer.mockRejectedValue(new Error('400 Bad Request'));
+    await expect(service.offer('vid-r', sdp)).rejects.toThrow('400 Bad Request');
+    expect(log.mock.calls).toEqual([['Camera video vid-r: refused an offer of audio, video, application']]);
+    api.videos.videoOffer.mockRejectedValue(new Error('streams: rtsp://admin:camera-secret@192.168.1.50:554/main: timeout'));
+    await expect(service.offer('vid-ks', 'v=0\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\n')).rejects.toThrow(/^streams: \(address\) timeout$/);
+    expect(log).toHaveBeenCalledTimes(1);
   });
 
   it('fails without an answer', async () => {

@@ -48,6 +48,8 @@ export type CameraDevice =
     videos: string[],
     /** The streams whose title says H.265, which Homey's WebRTC can't play. */
     h265: string[],
+    /** The streams the camera's own app answers (`webrtcVideos()`); left out when there are none. */
+    webrtc?: Record<string, { dataChannel: boolean }>,
     /** The battery (`measure_battery`, `alarm_battery`) for the tile's badge; null without either. */
     battery: CameraBattery | null,
   }
@@ -89,8 +91,11 @@ export function snapshotFiles(dir = '/userdata'): SnapshotFiles {
   };
 }
 
-/** A camera's streams, best first (`cameraVideos()`), and those whose title says H.265. */
-export type CameraVideos = { videos: string[], h265: string[] };
+/**
+ * A camera's streams as the kit's player takes them, best first (`cameraVideos()`; one of `webrtcVideos()` with its
+ * `dataChannel`), and those whose title says H.265.
+ */
+export type CameraVideos = { videos: (string | { id: string, dataChannel: boolean })[], h265: string[] };
 
 /**
  * The snapshot to show: the device's first `camera` image, else its first image (`device.images`
@@ -128,6 +133,19 @@ export function h265Videos(device: any): string[] {
     .filter((v: any) => v?.videoObj?.id && H265.test(String(v.title ?? '')))
     .map((v: any) => String(v.videoObj.id));
 }
+
+/**
+ * The videos of Homey's type `webrtc` (Ring's), whose offer goes to the camera's app instead of Homey's video server,
+ * with whether that app wants a data channel in it (the SDK's `createVideoWebRTC({dataChannel})`).
+ */
+export function webrtcVideos(device: any): Record<string, { dataChannel: boolean }> {
+  return Object.fromEntries((Array.isArray(device?.videos) ? device.videos : [])
+    .filter((v: any) => v?.videoObj?.id && v.videoObj.type === 'webrtc')
+    .map((v: any) => [String(v.videoObj.id), { dataChannel: v.videoObj.options?.dataChannel === true }]));
+}
+
+/** The kinds of media in an offer, in order (`audio, video, application`): all of it that may be logged. */
+const offeredSections = (sdp: string) => [...sdp.matchAll(/^m=(\w+)/gm)].map(m => m[1]);
 
 /**
  * Whether a device has a camera's picture or stream: a `camera` image or a video, whatever its class (Synology
@@ -201,6 +219,7 @@ export default class CameraService {
         const device: any = await tm.time('getDevice', () => readFresh(api.devices, id));
         const image = cameraImage(device);
         const videos = cameraVideos(device);
+        const webrtc = webrtcVideos(device);
         if (image) this.imageUrls.set(id, image.url);
         else this.imageUrls.delete(id);
         const entry: CameraDevice = {
@@ -211,6 +230,7 @@ export default class CameraService {
           video: videos[0] ?? null,
           videos,
           h265: h265Videos(device),
+          ...(Object.keys(webrtc).length ? { webrtc } : {}),
           battery: cameraBattery(device),
         };
         this.last.set(id, entry);
@@ -255,21 +275,36 @@ export default class CameraService {
   /** The device's current snapshot, for a widget that can't load the image URL itself. */
   async getSnapshot(deviceId: string): Promise<Snapshot> {
     this.requestedNow(deviceId);
-    let url = this.imageUrls.get(deviceId);
-    if (!url) {
-      const api = await getAppApi(this.homey);
-      const image = cameraImage(await api.devices.getDevice({ id: deviceId, $cache: false }));
-      if (!image) throw new Error('No camera image');
-      url = image.url;
-      this.imageUrls.set(deviceId, url);
+    const url = this.imageUrls.get(deviceId);
+    if (!url) return this.imageAt(await this.readImageUrl(deviceId));
+    try {
+      return await this.imageAt(url);
+    } catch (err) {
+      // Its picture may have another address since (its app restarted), which only a widget's `/state` would read.
+      const fresh = await this.readImageUrl(deviceId).catch(() => url);
+      if (fresh === url) throw err;
+      return this.imageAt(fresh);
     }
+  }
+
+  /** The address of the camera's snapshot, read from the device and kept. */
+  private async readImageUrl(deviceId: string): Promise<string> {
+    this.imageUrls.delete(deviceId);
+    const api = await getAppApi(this.homey);
+    const image = cameraImage(await api.devices.getDevice({ id: deviceId, $cache: false }));
+    if (!image) throw new Error('No camera image');
+    this.imageUrls.set(deviceId, image.url);
+    return image.url;
+  }
+
+  /** The picture at an address, one read shared by those asking within `IMAGE_REUSE`. */
+  private imageAt(url: string): Promise<Snapshot> {
     const hit = this.images.get(url);
     if (hit && Date.now() - hit.at < IMAGE_REUSE) return hit.promise;
     const promise = this.fetchImage(url);
-    const key = url;
-    this.images.set(key, { at: Date.now(), promise });
+    this.images.set(url, { at: Date.now(), promise });
     // Snapshots can be 2 MB, so none is kept past its reuse window.
-    const drop = () => { if (this.images.get(key)?.promise === promise) this.images.delete(key); };
+    const drop = () => { if (this.images.get(url)?.promise === promise) this.images.delete(url); };
     promise.then(() => this.homey.setTimeout(drop, IMAGE_REUSE), drop);
     return promise;
   }
@@ -365,16 +400,26 @@ export default class CameraService {
     this.requestedNow(deviceId);
     const api = await getAppApi(this.homey);
     const device: any = await readFresh(api.devices, deviceId);
-    return { videos: cameraVideos(device), h265: h265Videos(device) };
+    const webrtc = webrtcVideos(device);
+    return { videos: cameraVideos(device).map(id => (webrtc[id] ? { id, ...webrtc[id] } : id)), h265: h265Videos(device) };
   }
 
   /** Starts live view: Homey answers the widget's WebRTC offer (all candidates included, no trickle). */
   async offer(videoId: string, offer: string): Promise<{ answer: string, streamId: string | null }> {
     const api = await getAppApi(this.homey);
     const t0 = Date.now();
-    const res: any = await api.videos.videoOffer({ id: videoId, offer });
-    if (!res || typeof res.answerSdp !== 'string') throw new Error('No answer from Homey');
-    this.debug(`Camera video ${videoId}: answered in ${Date.now() - t0} ms, stream ${res.streamId}`);
+    const sections = offeredSections(offer).join(', ');
+    let res: any;
+    try {
+      res = await api.videos.videoOffer({ id: videoId, offer });
+      if (!res || typeof res.answerSdp !== 'string') throw new Error('No answer from Homey');
+    } catch (err) {
+      if (sections.includes(',')) this.log(`Camera video ${videoId}: refused an offer of ${sections}`);
+      // The widget reports it and it's logged: a stream's address, which can hold the camera's password, stays out.
+      const message = err instanceof Error ? err.message : String(err);
+      throw message.includes('://') ? new Error(message.replace(/\S+:\/\/\S+/g, '(address)')) : err;
+    }
+    this.debug(`Camera video ${videoId}: answered an offer of ${sections} in ${Date.now() - t0} ms, stream ${res.streamId}`);
     return { answer: res.answerSdp, streamId: typeof res.streamId === 'string' ? res.streamId : null };
   }
 

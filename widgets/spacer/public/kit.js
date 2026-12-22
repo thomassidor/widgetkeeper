@@ -1911,19 +1911,49 @@
     });
   }
 
+  /** A camera stream's id: a stream is its id, or `{id, dataChannel}` for one its own app answers (Homey's type `webrtc`). */
+  const videoIdOf = (stream) => (typeof stream === 'string' ? stream : stream.id);
+
   /**
    * Homey's WebRTC offer for one camera stream: sends it through `post('/video/offer', body)` (the Cameras routes) and
-   * sets the answer. `{answer, streamId}`, or null when `current()` says the stream was dropped meanwhile.
+   * sets the answer. `{answer, streamId}`, or null when `current()` says the stream was dropped meanwhile. `connect()`
+   * makes the connection. A stream its camera's own app answers (Ring's) is offered sound too, and a data channel when
+   * the camera asks for one, in the order such apps expect; refused, it's offered once more the other way round, on a
+   * new connection, as some only work with a data channel and some only without.
    */
-  async function openVideoStream(pc, videoId, post, current) {
-    pc.addTransceiver('video', { direction: 'recvonly' });
-    await pc.setLocalDescription(await pc.createOffer());
-    await waitForIce(pc);
-    if (!current()) return null;
-    const res = await post('/video/offer', { videoId, offer: pc.localDescription.sdp });
+  async function openVideoStream(connect, stream, post, current) {
+    const own = typeof stream !== 'string';
+    const wantsChannel = own && stream.dataChannel === true;
+    let pc = null;
+    const offer = async (dataChannel) => {
+      pc = connect();
+      if (own) pc.addTransceiver('audio', { direction: 'recvonly' });
+      pc.addTransceiver('video', { direction: 'recvonly' });
+      if (dataChannel) pc.createDataChannel('data');
+      await pc.setLocalDescription(await pc.createOffer());
+      await waitForIce(pc);
+      if (!current()) return null;
+      return post('/video/offer', { videoId: videoIdOf(stream), offer: pc.localDescription.sdp });
+    };
+    let res;
+    try {
+      res = await offer(wantsChannel);
+    } catch (err) {
+      if (!own || !current()) throw err;
+      res = await offer(!wantsChannel);
+    }
     if (!current()) return null;
     await pc.setRemoteDescription({ type: 'answer', sdp: res.answer });
     return res;
+  }
+
+  /** Plays the track a stream's connection got: only the picture of one that sends sound too, whose track would replace it. */
+  function playVideoTrack(video, stream, e) {
+    const own = typeof stream !== 'string';
+    if (own && e.track.kind !== 'video') return;
+    video.srcObject = !own && e.streams && e.streams[0] ? e.streams[0] : new MediaStream([e.track]);
+    const p = video.play();
+    if (p && p.catch) p.catch(() => { /* muted, so only a page being closed refuses */ });
   }
 
   /** The video frames decoded so far, from the connection's stats; null when the browser can't tell. */
@@ -1940,7 +1970,7 @@
   }
 
   /**
-   * Plays a camera into `video` (Cameras' live view, a popup on a web dashboard): `videoIds` in turn until one gives a
+   * Plays a camera into `video` (Cameras' live view, a popup on a web dashboard): `streams` in turn until one gives a
    * frame in STREAM_NEXT_MS (STREAM_LAST_MS for the last) and doesn't refuse or fail, then kept alive. Once one plays,
    * losing it ends it, as does STREAM_LAST_MS without a new frame (a camera that drops off leaves the connection up and
    * the video frozen). `onPlaying(videoId)` at the first frame; `onStreamFailed(videoId, why, index)` as a stream makes way
@@ -1949,7 +1979,7 @@
    * `away`: Homey answered an offer but no connection ever came up, so its video server (go2rtc, port 8555, which Homey's
    * cloud doesn't relay) can't be reached: away from home without a VPN. `stop()` calls none of them.
    */
-  function playCameraStream(video, videoIds, post, { onPlaying, onEnded, onStreamFailed, onKeepAliveFailed }) {
+  function playCameraStream(video, streams, post, { onPlaying, onEnded, onStreamFailed, onKeepAliveFailed }) {
     let pc = null;
     let stopped = false;
     let released = false;
@@ -1962,12 +1992,15 @@
     let connected = false; // this stream's connection
     let unreached = 0;
     let reached = false;
+    const close = () => {
+      if (pc) { try { pc.close(); } catch (err) { /* already closed */ } }
+      pc = null;
+    };
     const clear = () => {
       clearTimeout(timeout);
       clearInterval(keepAlive);
       clearInterval(frameCheck);
-      if (pc) { try { pc.close(); } catch (err) { /* already closed */ } }
-      pc = null;
+      close();
     };
     const release = () => {
       if (released) return;
@@ -1992,7 +2025,7 @@
       if (stopped || playing || !pc) return;
       playing = true;
       clearTimeout(timeout);
-      onPlaying(videoIds[attempt]);
+      onPlaying(videoIdOf(streams[attempt]));
       const conn = pc;
       let frames = 0;
       let frameAt = Date.now();
@@ -2008,32 +2041,34 @@
       if (stopped) return;
       if (attempt >= 0) {
         if (answered && !connected) unreached += 1;
-        if (onStreamFailed) onStreamFailed(videoIds[attempt], why, attempt);
+        if (onStreamFailed) onStreamFailed(videoIdOf(streams[attempt]), why, attempt);
       }
       clear();
       attempt += 1;
-      if (attempt >= videoIds.length) { end(why || 'no streams'); return; }
+      if (attempt >= streams.length) { end(why || 'no streams'); return; }
       video.srcObject = null;
       answered = false;
       connected = false;
-      const videoId = videoIds[attempt];
-      const conn = new RTCPeerConnection();
-      pc = conn;
-      const current = () => !stopped && pc === conn;
-      const wait = attempt === videoIds.length - 1 ? STREAM_LAST_MS : STREAM_NEXT_MS;
-      timeout = setTimeout(() => { if (current()) failed(`no video after ${wait / 1000} s`); }, wait);
-      conn.ontrack = (e) => {
-        if (!current()) return;
-        video.srcObject = e.streams && e.streams[0] ? e.streams[0] : new MediaStream([e.track]);
-        const p = video.play();
-        if (p && p.catch) p.catch(() => { /* muted, so only a page being closed refuses */ });
+      const stream = streams[attempt];
+      const videoId = videoIdOf(stream);
+      const mine = attempt;
+      const current = () => !stopped && attempt === mine;
+      const wait = attempt === streams.length - 1 ? STREAM_LAST_MS : STREAM_NEXT_MS;
+      const connect = () => {
+        close(); // the one whose offer was refused
+        clearTimeout(timeout);
+        timeout = setTimeout(() => { if (current()) failed(`no video after ${wait / 1000} s`); }, wait);
+        const conn = new RTCPeerConnection();
+        pc = conn;
+        conn.ontrack = (e) => { if (pc === conn) playVideoTrack(video, stream, e); };
+        conn.onconnectionstatechange = () => {
+          if (pc !== conn) return;
+          if (conn.connectionState === 'connected') { connected = true; reached = true; }
+          if (conn.connectionState === 'failed') failed('connection failed');
+        };
+        return conn;
       };
-      conn.onconnectionstatechange = () => {
-        if (!current()) return;
-        if (conn.connectionState === 'connected') { connected = true; reached = true; }
-        if (conn.connectionState === 'failed') failed('connection failed');
-      };
-      openVideoStream(conn, videoId, post, current).then((res) => {
+      openVideoStream(connect, stream, post, current).then((res) => {
         if (!res || !current()) return;
         answered = true;
         if (!res.streamId) return;
@@ -2168,7 +2203,7 @@
 
   window.WidgetkeeperKit = {
     applySurface, isWebOnly, WIDGET_MOUNTS, WIDGET_DEPS, loadWidgets,
-    openVideoStream, playCameraStream, STREAM_NEXT_MS, STREAM_LAST_MS,
+    openVideoStream, playVideoTrack, playCameraStream, STREAM_NEXT_MS, STREAM_LAST_MS,
     icons: ICONS, lights: LIGHTS, quick: QUICK, TIGHT_UNITS, KEY_PROBLEMS, refused, wireLoad, COLORS, scaled, noMinusZero, formatNumber, formatValue, decimalsSetting, valueGlyph, undoTextZoom, el, setMask, tileNames, timeFormatter,
     getTimeFormat, setTimeFormat, wireTimeFormat, takeTileShadow, wireTileShadow, uses12Hours, clockTime, hourLabel, smoothValues,
     formatSince, baseTitle, lowestSlot, parseSpan, timeSpan, isTimeSpan, sixHourLog, spanSetting, slotId, wireFrame, wireRefresh, wireHaptic, pressGuard, markOffline, getDeviceIds, wireTileNames, touchGuard, onTap, messageLine, wireDeviceState,

@@ -1015,6 +1015,33 @@ describe('frame grabs (video, no snapshot)', () => {
     expect(pcs).toHaveLength(1);
   });
 
+  it('offers a stream the camera\'s own app answers as live view does, and tries it the other way round when refused', async () => {
+    const pcs = stubPeerConnection();
+    stubCanvas();
+    const made: string[][] = [];
+    const proto = (globalThis as any).RTCPeerConnection.prototype;
+    proto.addTransceiver = function (kind: string) { (made[pcs.indexOf(this)] ??= []).push(kind); };
+    proto.createDataChannel = function () { made[pcs.indexOf(this)].push('data'); };
+    const api = offerApi();
+    api.mockRejectedValueOnce(new Error('400 Bad Request'));
+    const ring = { ...cam('a', { image: null, videos: ['ring'] }), webrtc: { ring: { dataChannel: true } } };
+    const { w, tile, report } = widget([ring], api);
+    const done = w.refresh();
+    await vi.waitFor(() => expect(pcs[1]?.remote).toBeTruthy());
+    expect(made).toEqual([['audio', 'video', 'data'], ['audio', 'video']]);
+    playing(tile('a'));
+    await done;
+    expect(pcs.map(p => p.closed)).toEqual([true, true]);
+    expect(tile('a').classList.contains('loaded')).toBe(true);
+    expect(report).not.toHaveBeenCalled();
+    // A tap: the same offer, for the same stream.
+    tile('a').click();
+    await vi.waitFor(() => expect(pcs[2]?.remote).toBeTruthy());
+    expect(made[2]).toEqual(['audio', 'video', 'data']);
+    expect(api).toHaveBeenLastCalledWith('POST', '/video/offer', { videoId: 'ring', offer: 'v=0 offer' });
+    w.pause();
+  });
+
   it('grabs again after a minute', async () => {
     const pcs = stubPeerConnection();
     stubCanvas();
@@ -1082,6 +1109,30 @@ describe('frame grabs (video, no snapshot)', () => {
 
 describe('long refresh (battery cameras)', () => {
   const HOUR = 3600e3;
+
+  it('a video-only camera whose grab was cut short is still due, not only after the next interval', async () => {
+    const pcs = stubPeerConnection();
+    stubCanvas();
+    const api = vi.fn(async (_m: string, path: string): Promise<any> => (path === '/video/offer'
+      ? { answer: 'v=0 answer', streamId: 's' } : { none: true }));
+    let clock = 1e9;
+    const { w, tile } = widget([cam('a', { image: null })], api, () => clock, { refreshMs: 6 * HOUR });
+    const first = w.refresh();
+    await vi.waitFor(() => expect(pcs[0]?.remote).toBeTruthy());
+    w.pause(); // the page is left before the first frame
+    await first;
+    clock += 60e3;
+    w.resume();
+    const second = w.refresh();
+    await vi.waitFor(() => expect(pcs[1]?.remote).toBeTruthy());
+    playing(tile('a'));
+    await second;
+    expect(tile('a').classList.contains('loaded')).toBe(true);
+    clock += 60e3;
+    await w.refresh();
+    expect(pcs).toHaveLength(2); // now not until it's due
+  });
+
   const keptApi = (at: () => number) => vi.fn(async (_m: string, path: string): Promise<any> => (
     path.includes('saved=1') ? { none: true } : { type: 'image/jpeg', data: 'KEPT', at: at() }));
   const asks = (api: Mock) => api.mock.calls.filter((c: any[]) => String(c[1]).startsWith('/snapshot')).length;

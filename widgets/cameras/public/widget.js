@@ -15,7 +15,7 @@
  * Plain browser JS (served as-is).
  */
 (function () {
-  const { el, tileNames, timeFormatter, batteryLevel, batteryFill, batteryGlyph, svgIcon, onTap, touchGuard, messageLine, openVideoStream, playCameraStream, STREAM_NEXT_MS, STREAM_LAST_MS } = window.WidgetkeeperKit; // ../spacer/kit.js, loaded first
+  const { el, tileNames, timeFormatter, batteryLevel, batteryFill, batteryGlyph, svgIcon, onTap, touchGuard, messageLine, openVideoStream, playVideoTrack, playCameraStream, STREAM_NEXT_MS, STREAM_LAST_MS } = window.WidgetkeeperKit; // ../spacer/kit.js, loaded first
   'use strict';
 
   const LIVE_MAX_MS = 5 * 60e3; // the default, and for a missing or unknown `liveFor`
@@ -136,7 +136,7 @@
     /** A tap opens live view in full screen at once, where there is one; elsewhere in the widget as usual. */
     const liveFull = opts.liveFull === true;
 
-    let devices = []; // [{ id, name, icon, image: { id, url, lastUpdated } | null, video, videos, h265, battery: { level, low } | null } | { id, missing }]
+    let devices = []; // [{ id, name, icon, image: { id, url, lastUpdated } | null, video, videos, h265, webrtc?, battery: { level, low } | null } | { id, missing }]
     // What failed: a lasting message replaces the content, a transient one goes by itself.
     const message = messageLine(() => render(), { clear: () => { devices = []; resumeId = null; stopLive(); } });
     const touches = touchGuard(); // the tiles' taps
@@ -347,10 +347,12 @@
     async function grabInto(d, tile) {
       if (live || grab) return;
       if (tile.grabAt != null && now() - tile.grabAt < (tile.grabFailed ? GRAB_RETRY_MS : grabMs)) return;
-      tile.grabAt = now();
+      const before = tile.grabAt;
+      const at = tile.grabAt = now();
       try {
         const src = await grabFrame(d, tile);
-        if (src == null || tiles.get(d.id) !== tile) return; // cancelled, or the camera went
+        if (src == null && tile.grabAt === at) tile.grabAt = before; // cancelled: still as due as it was
+        if (src == null || tiles.get(d.id) !== tile) return; // or the camera went
         tile.grabFailed = false;
         showImage(tile, src);
         if (keptMs) keepFrame(d, src);
@@ -370,7 +372,7 @@
       for (let i = 0; i < order.length; i++) {
         const last = i === order.length - 1;
         try {
-          const src = await grabStream(d, tile, order[i], last ? STREAM_LAST_MS : STREAM_NEXT_MS);
+          const src = await grabStream(d, tile, streamOf(d, order[i]), last ? STREAM_LAST_MS : STREAM_NEXT_MS);
           if (src != null) streamWorked(d.id, order[i]);
           return src;
         } catch (err) {
@@ -383,13 +385,15 @@
     }
 
     /** Opens a stream just long enough to draw its first frame; resolves null when cancelled. */
-    function grabStream(d, tile, videoId, timeoutMs) {
+    function grabStream(d, tile, stream, timeoutMs) {
       return new Promise((resolve, reject) => {
         if (typeof RTCPeerConnection !== 'function') { reject(new Error('no WebRTC')); return; }
-        const pc = new RTCPeerConnection();
         const video = tile.video;
+        let pc = null;
+        let timer = null;
         let finished = false;
         let retry = null;
+        const close = () => { try { if (pc) pc.close(); } catch (err) { /* already closed */ } };
         const finish = (result) => {
           if (finished) return;
           finished = true;
@@ -397,7 +401,7 @@
           clearTimeout(retry);
           video.removeEventListener('playing', onPlaying);
           if (grab === g) grab = null;
-          try { pc.close(); } catch (err) { /* already closed */ }
+          close();
           video.pause();
           video.srcObject = null;
           if (result instanceof Error) reject(result);
@@ -405,7 +409,6 @@
         };
         const g = { id: d.id, cancel: () => finish(null) };
         grab = g;
-        const timer = setTimeout(() => finish(new Error(`no video after ${timeoutMs / 1000} s`)), timeoutMs);
         const take = () => {
           if (finished) return;
           let src = null;
@@ -418,23 +421,20 @@
           else retry = setTimeout(take, 100);
         };
         video.addEventListener('playing', onPlaying);
-        pc.ontrack = (e) => {
-          if (finished) return;
-          video.srcObject = e.streams && e.streams[0] ? e.streams[0] : new MediaStream([e.track]);
-          const p = video.play();
-          if (p && p.catch) p.catch(() => {});
+        const connect = () => {
+          close(); // the one whose offer was refused
+          clearTimeout(timer);
+          timer = setTimeout(() => finish(new Error(`no video after ${timeoutMs / 1000} s`)), timeoutMs);
+          const conn = pc = new RTCPeerConnection();
+          conn.ontrack = (e) => { if (!finished && pc === conn) playVideoTrack(video, stream, e); };
+          conn.onconnectionstatechange = () => {
+            if (pc === conn && conn.connectionState === 'failed') finish(new Error('connection failed'));
+          };
+          return conn;
         };
-        pc.onconnectionstatechange = () => {
-          if (pc.connectionState === 'failed') finish(new Error('connection failed'));
-        };
-        openStream(pc, videoId, () => !finished)
+        openVideoStream(connect, stream, (path, body) => api('POST', path, body), () => !finished)
           .catch(err => finish(err instanceof Error ? err : new Error(String(err))));
       });
-    }
-
-    /** Sends the offer and sets Homey's answer; null when `current()` says the stream was dropped meanwhile. */
-    function openStream(pc, videoId, current) {
-      return openVideoStream(pc, videoId, (path, body) => api('POST', path, body), current);
     }
 
     /** A snapshot that hasn't refreshed for two intervals shows the time it was taken. */
@@ -579,6 +579,12 @@
       return all.map((v, i) => ({ v, i })).sort((a, b) => rank(a.v) - rank(b.v) || a.i - b.i).map(x => x.v);
     }
 
+    /** A stream as the kit's player takes it: its id, or with `dataChannel` when the camera's own app answers the offer. */
+    function streamOf(d, videoId) {
+      const own = d.webrtc && d.webrtc[videoId];
+      return own ? { id: videoId, dataChannel: own.dataChannel } : videoId;
+    }
+
     function streamWorked(id, videoId) {
       workingVideo.set(id, videoId);
       const failed = failedVideos.get(id);
@@ -618,7 +624,7 @@
       tile.tile.classList.add('connecting');
       expand(tile, true);
       if (liveMs != null && d.id !== autoId) l.maxTimer = setTimeout(() => { if (live === l) stopLive(); }, liveMs);
-      l.stream = playCameraStream(tile.video, order, (path, body) => api('POST', path, body), {
+      l.stream = playCameraStream(tile.video, order.map(v => streamOf(d, v)), (path, body) => api('POST', path, body), {
         onPlaying(videoId) {
           l.playing = true;
           streamWorked(d.id, videoId);

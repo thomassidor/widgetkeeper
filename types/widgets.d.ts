@@ -121,10 +121,11 @@ interface Window {
     STREAM_NEXT_MS: number,
     STREAM_LAST_MS: number,
     /** Homey's WebRTC offer for one camera stream, through the Cameras routes; null when `current()` says it was dropped. */
-    openVideoStream: (pc: RTCPeerConnection, videoId: string, post: (path: string, body: any) => Promise<any>, current: () => boolean) => Promise<any>,
-    /** The video frames decoded so far, from the connection's stats; null when the browser can't tell. */
+    openVideoStream: (connect: () => RTCPeerConnection, stream: string | { id: string, dataChannel: boolean }, post: (path: string, body: any) => Promise<any>, current: () => boolean) => Promise<any>,
+    /** Plays the track a stream's connection got; only the picture of one that sends sound too. */
+    playVideoTrack: (video: HTMLVideoElement, stream: string | { id: string, dataChannel: boolean }, e: RTCTrackEvent) => void,
     /** Plays a camera's streams in turn into a video until one gives a frame (a popup on a web dashboard). */
-    playCameraStream: (video: HTMLVideoElement, videoIds: string[], post: (path: string, body: any) => Promise<any>, on: { onPlaying: (videoId: string) => void, onEnded: (played: boolean, why: string, info: { away: boolean }) => void, onStreamFailed?: (videoId: string, why: string, index: number) => void, onKeepAliveFailed?: (err: any) => void }) => { stop: () => void },
+    playCameraStream: (video: HTMLVideoElement, streams: (string | { id: string, dataChannel: boolean })[], post: (path: string, body: any) => Promise<any>, on: { onPlaying: (videoId: string) => void, onEnded: (played: boolean, why: string, info: { away: boolean }) => void, onStreamFailed?: (videoId: string, why: string, index: number) => void, onKeepAliveFailed?: (err: any) => void }) => { stop: () => void },
     optimistic: (render: () => void, ms?: number, read?: (d: any, capabilityId: string) => unknown) => {
       shown: (d: any, capabilityId: string) => any,
       set: (deviceId: string, capabilityId: string, value: unknown) => void,

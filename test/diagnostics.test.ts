@@ -33,7 +33,7 @@ const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 function camera() {
   return Object.assign(fakeDevice({ id: 'cam1', name: 'Driveway camera', class: 'camera', caps: {} }), {
     images: [{ type: 'camera', id: 'snapshot', title: 'Snapshot', imageObj: { id: 'img1', url: '/api/image/img1', lastUpdated: '2026-10-24T09:59:00Z' } }],
-    videos: [{ type: 'camera', id: 'main', title: 'Camera (main)', videoObj: { id: 'vid1', type: 'rtsp' } }],
+    videos: [{ type: 'camera', id: 'main', title: 'Camera (main)', videoObj: { id: 'vid1', type: 'rtsp', options: { dataChannel: true, source: RTSP } } }],
   });
 }
 
@@ -71,6 +71,7 @@ describe('diagnostics', () => {
       expect({ device, leaked }).toEqual({ device, leaked: [] });
       // Not vacuous: the report did read the devices, the cameras and the log.
       expect((report.cameras as any[]).map(c => c.id)).toEqual(['cam1']);
+      expect((report.cameras as any[])[0].videos[0]).toMatchObject({ videoType: 'rtsp', options: { dataChannel: true, source: '(string)' } });
       expect((report.log as string[]).some(l => l.includes('The API key was not accepted'))).toBe(true);
     }
     expect(getVideoUrl).not.toHaveBeenCalled();

@@ -178,6 +178,88 @@ describe('the kit: playCameraStream (a popup on a web dashboard)', () => {
     expect(video.pause).toHaveBeenCalledTimes(1);
   });
 
+  describe('a stream the camera\'s own app answers (`webrtc`, as Ring\'s)', () => {
+    /** Each connection's sections as offered; `refuse` names the offers (`audio,video,data`) that get no answer. */
+    function own(streams: any[], refuse: string[] = []) {
+      const connections: any[] = [];
+      vi.stubGlobal('RTCPeerConnection', class {
+        iceGatheringState = 'complete';
+        connectionState = 'new';
+        made: string[] = [];
+        closed = false;
+        ontrack: any = null;
+        onconnectionstatechange: any = null;
+        constructor() { connections.push(this); }
+        get localDescription() { return { sdp: this.made.join() }; }
+        addTransceiver(kind: string, init: any) { this.made.push(init.direction === 'recvonly' ? kind : `${kind} ${init.direction}`); }
+        createDataChannel() { this.made.push('data'); }
+        async createOffer() { return {}; }
+        async setLocalDescription() {}
+        async setRemoteDescription() {}
+        close() { this.closed = true; }
+      });
+      vi.stubGlobal('MediaStream', class { constructor(public tracks: any[]) {} });
+      const video = document.createElement('video');
+      Object.defineProperty(video, 'srcObject', { writable: true, value: null });
+      video.play = vi.fn(async () => {});
+      video.pause = vi.fn();
+      const post = vi.fn(async (path: string, body: any): Promise<any> => {
+        if (path === '/video/offer' && refuse.includes(body.offer)) throw new Error('400 Bad Request');
+        return { answer: 'v=0 answer', streamId: 's' };
+      });
+      const on = { onPlaying: vi.fn(), onEnded: vi.fn(), onStreamFailed: vi.fn() };
+      (window as any).WidgetkeeperKit.playCameraStream(video, streams, post, on);
+      const sent = () => post.mock.calls.filter(c => c[0] === '/video/offer').map(c => [c[1].videoId, c[1].offer]);
+      return { connections, video, post, sent, ...on };
+    }
+
+    it('offers sound, picture and the data channel it asks for, and any other stream the picture only', async () => {
+      const ring = own([{ id: 'ring', dataChannel: true }]);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(ring.sent()).toEqual([['ring', 'audio,video,data']]);
+      ring.video.dispatchEvent(new Event('playing'));
+      expect(ring.onPlaying).toHaveBeenCalledWith('ring');
+      await vi.advanceTimersByTimeAsync(10e3);
+      expect(ring.post).toHaveBeenCalledWith('/video/keepalive', { videoId: 'ring', streamId: 's' });
+
+      const plain = own([{ id: 'other', dataChannel: false }]);
+      const rtsp = own(['sub'], ['video']);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(plain.sent()).toEqual([['other', 'audio,video']]);
+      expect(rtsp.sent()).toEqual([['sub', 'video']]);
+      expect(rtsp.onEnded).toHaveBeenCalledWith(false, '400 Bad Request', { away: false });
+    });
+
+    it.each([[true, 'audio,video,data', 'audio,video'], [false, 'audio,video', 'audio,video,data']])(
+      'refused with dataChannel %s, offers it once the other way round, on a new connection', async (dataChannel, first, second) => {
+        const { connections, sent, onStreamFailed, onEnded } = own([{ id: 'ring', dataChannel }], [first]);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(sent()).toEqual([['ring', first], ['ring', second]]);
+        expect(connections.map(c => c.closed)).toEqual([true, false]);
+        expect(onStreamFailed).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(15e3);
+        expect(onEnded).toHaveBeenCalledWith(false, 'no video after 15 s', expect.anything());
+        expect(sent()).toHaveLength(2);
+      });
+
+    it('refused both ways, moves on to the next stream', async () => {
+      const { sent, onStreamFailed } = own([{ id: 'ring', dataChannel: true }, 'sub'], ['audio,video,data', 'audio,video']);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(sent()).toEqual([['ring', 'audio,video,data'], ['ring', 'audio,video'], ['sub', 'video']]);
+      expect(onStreamFailed.mock.calls).toEqual([['ring', '400 Bad Request', 0]]);
+    });
+
+    it('plays the picture, whichever of picture and sound comes last', async () => {
+      const { connections, video } = own([{ id: 'ring', dataChannel: true }]);
+      await vi.advanceTimersByTimeAsync(0);
+      const both = {};
+      const picture = { kind: 'video' };
+      connections[0].ontrack({ track: picture, streams: [both] });
+      connections[0].ontrack({ track: { kind: 'audio' }, streams: [{}] });
+      expect((video.srcObject as any).tracks).toEqual([picture]);
+    });
+  });
+
   it('ends at once without streams', () => {
     const { onEnded } = setup([]);
     expect(onEnded).toHaveBeenCalledWith(false, 'no streams', { away: false });

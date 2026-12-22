@@ -19,6 +19,10 @@ export const DEBUG_LOG_SETTING = 'debugLog';
 
 type AppHomey = Homey.App['homey'];
 
+/** A video's options (`dataChannel` …): switches and numbers as they are, of anything else only its type, as a text may be an address. */
+const videoOptions = (options: any) => Object.fromEntries(Object.entries(options ?? {})
+  .map(([k, v]) => [k, typeof v === 'boolean' || typeof v === 'number' ? v : `(${typeof v})`]));
+
 /**
  * In-memory log plus device introspection, so the app can be debugged without `homey app run`.
  * Shown on the app settings page (Homey app → Apps → Widgetkeeper → Configure).
@@ -137,7 +141,7 @@ export default class Diagnostics {
       .map(d => ({
         id: d.id, name: d.name, class: d.class,
         images: (d.images || []).map((i: any) => ({ id: i.id, type: i.type, title: i.title, imageId: i.imageObj?.id, lastUpdated: i.imageObj?.lastUpdated })),
-        videos: (d.videos || []).map((v: any) => ({ id: v.id, type: v.type, title: v.title, videoId: v.videoObj?.id, videoType: v.videoObj?.type })),
+        videos: (d.videos || []).map((v: any) => ({ id: v.id, type: v.type, title: v.title, videoId: v.videoObj?.id, videoType: v.videoObj?.type, options: videoOptions(v.videoObj?.options) })),
       }))
       .sort((a, b) => String(a.name).localeCompare(String(b.name)));
   }
