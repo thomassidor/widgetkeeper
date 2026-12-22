@@ -1,9 +1,11 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadMount, loadWidget } from './helpers/loadWidget.js';
+import { meterPointsOf } from '../lib/SparklineService.js';
 
 const MIN = 60e3;
 const HOUR = 60 * MIN;
+const DAY_MS = 24 * HOUR;
 const NOW = new Date('2026-10-28T15:30:00').getTime(); // a Wednesday, Europe/Copenhagen (vitest.config.ts), three days after summer time ended
 
 let win: any;
@@ -90,6 +92,26 @@ describe('a week', () => {
     r.w.pushChange({ deviceId: 'm1', capabilityId: 'meter_power', value: total + 2 });
     r.w.setState([meter(monday - 24 * HOUR, NOW)]); // a history cached from before; its value now is the older one
     expect(r.header()).toEqual(['65.5kWh | This week']);
+  });
+
+  it('keeps its count when a daily reset leaves a rolling window', () => {
+    // An energy-today meter, 1 kWh an hour from each midnight, over the last 24 hours.
+    const daily = (now: number) => {
+      const h = (t: number) => { const d = new Date(t); return d.getHours() + d.getMinutes() / 60; };
+      const samples = [];
+      for (let t = now - 24 * HOUR - 10 * MIN; t < now; t += 5 * MIN) samples.push({ t, w: h(t + 2.5 * MIN), step: 5 * MIN });
+      return { ...meter(now - DAY_MS, now), value: h(now), ...meterPointsOf(samples) };
+    };
+    const at = new Date('2026-11-12T00:05:00').getTime();
+    vi.setSystemTime(at);
+    const r = widget({ period: '24h' }, [daily(at)]);
+    for (let m = 1; m <= 15; m++) {
+      vi.setSystemTime(at + m * MIN);
+      r.w.pushChange({ deviceId: 'm1', capabilityId: 'meter_power', value: (5 + m) / 60 });
+      if (m % 5 === 0) r.w.setState([daily(at + m * MIN)]);
+      expect(parseFloat(r.header()[0])).toBeLessThan(24.6);
+      expect(parseFloat(r.header()[0])).toBeGreaterThan(23.4);
+    }
   });
 });
 
@@ -233,6 +255,14 @@ describe('cost (Show: Cost, 1.2.0)', () => {
     // A tapped hour: its cost.
     r.tap(13, 24);
     expect(r.header()[0]).toMatch(/^3\.00kr\. \| /);
+  });
+
+  it('prices both hours of the one that comes twice when summer time ends', () => {
+    // 25 October: 02:00 comes at 00:00Z and again at 01:00Z, at 1 and 3 kr; the other hours are free.
+    const day = new Date('2026-10-25T00:00:00').getTime();
+    vi.setSystemTime(new Date('2026-10-25T12:00:00').getTime());
+    const hours = Array.from({ length: 25 }, (_, i) => [day + i * HOUR, i === 2 ? 1 : i === 3 ? 3 : 0]);
+    expect(costWidget({}, [{ ...meter(day, Date.now()), value: 13 }], prices({ hours })).header()).toEqual(['4.00kr. | Today']);
   });
 
   it('scales Wh and MWh to kWh, and needs energy', () => {

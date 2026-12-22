@@ -136,17 +136,18 @@
     }
 
     /**
-     * `C.useBuckets()` in money: each hour's use (on the same line through the running total) at that hour's price,
-     * summed per bar. A bar with use in an hour without a price is `partial`; one without a priced hour has none.
+     * `C.useBuckets()` in money: each half hour's use (on the same line through the running total) at its hour's price,
+     * summed per bar. Half hours, as they go by their length: the clock's hours make one of the hour that comes twice when
+     * summer time ends. A bar with use in an hour without a price is `partial`; one without a priced hour has none.
      */
     function costBuckets(points, from, to, unit, current = null) {
       const factor = kwhFactor();
       const bars = C.buckets([], from, to, unit);
       if (factor == null || !state.prices) return bars.map(b => ({ t: b.t, end: b.end, v: null }));
-      const hours = C.useBuckets(points, from, to, C.HOUR, current);
+      const halves = C.useBuckets(points, from, to, C.HOUR / 2, current);
       const out = bars.map(b => ({ t: b.t, end: b.end, v: null, partial: false }));
       let k = 0;
-      for (const h of hours) {
+      for (const h of halves) {
         while (k < out.length - 1 && h.t >= out[k].end) k++;
         if (h.v == null) continue;
         const price = priceAt(Math.floor(h.t / C.HOUR) * C.HOUR);
@@ -352,7 +353,8 @@
     return frame.api({
       /**
        * This period's state and, with `compare`, the period before's (`/state`'s `current` and `previous`). Live totals
-       * newer than a refreshed history are kept (it's cached up to 5 min).
+       * newer than a refreshed history are kept (it's cached up to 5 min), counted on again from its own meter: a rolling
+       * window's totals start over with each history, lower once a reset has left the window.
        */
       setState(list, lang, prices) {
         if (lang) frame.language = lang;
@@ -363,7 +365,11 @@
         }
         const [current, previous] = Array.isArray(list) ? list : [];
         const kept = C.keepLive(current, state.current);
-        state.current = ok(kept) ? { ...kept, meter: { offset: 0, high: null, ...kept.meter } } : kept;
+        if (ok(kept)) {
+          const meter = { offset: 0, high: null, ...kept.meter };
+          const points = kept.points.map(([t, total, value]) => (value == null ? [t, total] : [t, C.meterTotal(meter, value), value]));
+          state.current = { ...kept, meter, points };
+        } else state.current = kept;
         state.previous = previous || null;
         frame.resetMessage();
         frame.render();
@@ -377,7 +383,7 @@
         const win = timeSpan(period, at);
         if (typeof value === 'number' && isFinite(value)) {
           const total = C.meterTotal(s.meter, value);
-          if (win.end === at) s.points.push([at, total]);
+          if (win.end === at) s.points.push([at, total, value]); // with the meter's own value, for `setState()`
         }
         frame.renderIfSeen();
       },

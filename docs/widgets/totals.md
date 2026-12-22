@@ -6,6 +6,8 @@
 
 How much a value went up per hour, day or month, like the Homey app's Energy tab, optionally beside the period before (March beside last year's March). Any value that only counts up: a meter's kWh or m³, a rain gauge, hours of TV, or a meter that starts again each month or year.
 
+**A meter that starts again every day** (such as an inverter's *energy today*) reads too low over a month or longer, by up to a quarter: Homey only keeps an average per 6 hours that far back, so what was counted just before each reset is lost. Up to 7 days it's close. Pick the device's total energy instead if it has one.
+
 **Cost:** with *Show* set to *Cost (electricity)*, a meter's kWh become what they cost: each hour's use at that hour's electricity price in Homey Energy, with your tariffs and taxes (or your fixed price). Past days' prices are read once and kept, so a year's first load can take a little while. Hours Homey has no price for are left out, and the chart says so.
 
 **Settings:** the value (meters first), show the amount or the cost, [time span](charts.md#time-spans), compare with the period before, chart height (small, normal or tall), the legend (above, below or hidden), title, the totals at the top, colour, [colour style](../../README.md#colour-style).
