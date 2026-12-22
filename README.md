@@ -420,8 +420,12 @@ Homey doesn't let apps change variables, start flows, read dashboards or start M
 | Keypad: a button that sets a variable | **Variables** | `homey.logic` |
 | Media's buttons: a flow | **Start Flows** | `homey.flow.start` |
 | Media's buttons: the speaker's own actions, such as *Set source to TV*, and its app's | **Flows** (Start Flows isn't enough) | `homey.flow` |
+| Widget Builder: a component that starts a Flow | **Start Flows** | `homey.flow.start` |
+| Widget Builder: a component that sets a variable | **Variables** | `homey.logic` |
+| Moods | **Set Moods** | `homey.mood.set` |
 | Light Controls' Room's Moods: starting a Mood | **Set Moods** | `homey.mood.set` |
 | Lights by Room: starting a Mood | **Set Moods** | `homey.mood.set` |
+| Thermostat Presets on a Homey dashboard: finding their buttons for the Flow cards | **Homey** | `homey` |
 | Smart Stack: reading the dashboard | **Homey** (it allows everything, but there's no permission for dashboards alone) | `homey` |
 | Web dashboards: [syncing with a Homey dashboard](#sync-with-a-homey-dashboard) | **Homey** | `homey` |
 
