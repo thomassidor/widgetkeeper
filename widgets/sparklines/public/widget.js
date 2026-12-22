@@ -101,16 +101,19 @@
     const tiles = new Map();
     let offScreen = false; // a Smart Stack page that isn't the one on screen (`setVisible`)
 
-    /** Live points received since the last fetch are kept when a refresh brings an older history (it's cached up to 5 min). */
+    /**
+     * Live points received since the last fetch are kept when a refresh brings an older history (it's cached up to 5 min),
+     * unless the value's units changed (°C to °F in the app's settings).
+     */
     function setState(list) {
       const previous = new Map();
-      for (const s of slots) if (s.points) previous.set(keyOf(s), s.points);
+      for (const s of slots) if (s.points) previous.set(keyOf(s), s);
       slots = (Array.isArray(list) ? list : []).map((s) => {
         if ('missing' in s) return s;
         const points = Array.isArray(s.points) ? s.points.slice() : [];
-        const old = previous.get(keyOf(s)) || [];
+        const old = previous.get(keyOf(s));
         const after = lastT(points);
-        return { ...s, points: points.concat(old.filter(p => p[0] > after)) };
+        return { ...s, points: points.concat(old && old.capability.units === s.capability.units ? old.points.filter(p => p[0] > after) : []) };
       });
       message.reset();
       render();

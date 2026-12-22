@@ -196,8 +196,9 @@
   }
 
   /**
-   * Bars of `unit` (`clockSteps()`) on the local clock over `[from, to]`: each the average of the points in it (`agg`:
-   * or their `min`, `max` or `last`), or the last value before it (Homey doesn't log unchanged values); null before the
+   * Bars of `unit` (`clockSteps()`) on the local clock over `[from, to]`: each the average of the points in it, each
+   * weighed by the time it stands for (halfway to the points beside it, within the bar: live values come every few
+   * seconds, logged ones minutes apart), or with `agg` their `min`, `max` or `last`, or the last value before it (Homey doesn't log unchanged values); null before the
    * first value. The first and last bars are cut to the span. `current` (the value now) only stands in for a last bar
    * without points of its own, so it doesn't count as a sample and the bar doesn't jump with each live value.
    * `{t, end, v}`, oldest first.
@@ -208,19 +209,30 @@
    */
   function buckets(points, from, to, unit, current = null, agg = 'avg') {
     const { align, next } = clockSteps(unit, from);
-    const fold = agg === 'min' ? Math.min : agg === 'max' ? Math.max : agg === 'last' ? (a, v) => v : (a, v) => a + v;
+    const fold = agg === 'min' ? Math.min : agg === 'max' ? Math.max : agg === 'last' ? (a, v) => v : null;
     const out = [];
     let j = 0, last = null;
     while (j < points.length && points[j][0] < from) last = points[j++][1];
     for (let b = align(from); b < to; b = next(b)) {
       const e = next(b);
-      let acc = 0, n = 0;
+      const start = Math.max(b, from), end = Math.min(e, to);
+      let acc = 0, n = 0, time = 0;
       while (j < points.length && points[j][0] < e) {
-        if (points[j][0] <= to) { acc = n ? fold(acc, points[j][1]) : points[j][1]; n++; }
-        last = points[j++][1];
+        const [t, v] = points[j];
+        if (t <= to) {
+          if (fold) acc = n ? fold(acc, v) : v;
+          else {
+            const lo = j ? Math.max(start, (points[j - 1][0] + t) / 2) : start;
+            const hi = j + 1 < points.length ? Math.min(end, (t + points[j + 1][0]) / 2) : end;
+            acc += v * (hi - lo);
+            time += hi - lo;
+          }
+          n++;
+        }
+        last = v;
+        j++;
       }
-      const end = Math.min(e, to);
-      out.push({ t: Math.max(b, from), end, v: n ? (agg === 'avg' ? acc / n : acc) : end === to && current != null ? current : last });
+      out.push({ t: start, end, v: !n ? (end === to && current != null ? current : last) : fold ? acc : time > 0 ? acc / time : last });
     }
     return out;
   }
@@ -882,13 +894,15 @@
 
   /**
    * A refreshed entry from `/state` with the live values of the one it replaces (`old`, the same value) that are newer
-   * than its history kept: the app caches a history up to 5 min. One that isn't a value (`{missing}`) as it is. `key`:
+   * than its history kept: the app caches a history up to 5 min. Not once its units changed (°C to °F in the app's
+   * settings): those are in the old ones. One that isn't a value (`{missing}`) as it is. `key`:
    * the list, `[t, …]` oldest first (Chart · Timeline's `changes`).
    */
   function keepLive(s, old, key = 'points') {
     if (!isValue(s)) return s || { missing: true };
     const list = Array.isArray(s[key]) ? s[key].slice() : [];
-    const same = isValue(old) && old.deviceId === s.deviceId && old.capabilityId === s.capabilityId;
+    const unitsOf = e => (e.capability && e.capability.units) || '';
+    const same = isValue(old) && old.deviceId === s.deviceId && old.capabilityId === s.capabilityId && unitsOf(old) === unitsOf(s);
     const after = list.length ? list[list.length - 1][0] : -Infinity;
     return { ...s, [key]: list.concat(same ? old[key].filter(p => p[0] > after) : []) };
   }

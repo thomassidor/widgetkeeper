@@ -139,11 +139,11 @@ describe('below zero', () => {
 });
 
 describe('bars', () => {
-  it('averages the points into clock buckets, carrying the last value over gaps', () => {
+  it('averages the points into clock buckets, each for its time, carrying the last value over gaps', () => {
     const t0 = new Date('2026-01-15T08:00:00').getTime();
     const b = win.chartBuckets([[t0 - 10 * MIN, 1], [t0 + 10 * MIN, 2], [t0 + 20 * MIN, 4], [t0 + 130 * MIN, 9]], t0 - 30 * MIN, t0 + 150 * MIN, HOUR);
     expect(b.map((x: any) => [new Date(x.t).toTimeString().slice(0, 5), new Date(x.end).toTimeString().slice(0, 5), x.v]))
-      .toEqual([['07:30', '08:00', 1], ['08:00', '09:00', 3], ['09:00', '10:00', 4], ['10:00', '10:30', 9]]);
+      .toEqual([['07:30', '08:00', 1], ['08:00', '09:00', 3.5], ['09:00', '10:00', 4], ['10:00', '10:30', 9]]);
   });
 
   it('leaves the bars before the first value empty', () => {

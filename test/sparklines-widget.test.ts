@@ -213,6 +213,14 @@ describe('live values', () => {
     expect(tiles()[0].querySelector('.sl-line')).toBe(line);
   });
 
+  it("doesn't keep live points in the old units when the app's temperature unit changes", () => {
+    const { w, text, setNow } = widget([temp()]);
+    setNow(NOW + 60e3);
+    w.pushChange({ deviceId: 'a', capabilityId: 'measure_temperature', value: 21 });
+    w.setState([temp({ capability: cap({ units: '°F', decimals: 1 }), value: 70, points: [[NOW - 10 * HOUR, 72], [NOW - HOUR, 70]] })]);
+    expect([text('.sl-min')[0], text('.sl-max')[0]]).toEqual(['↓70', '↑72']);
+  });
+
   it('keeps live points newer than a refreshed (cached) history', () => {
     const { w, text, setNow } = widget([temp()]);
     setNow(NOW + 60e3);

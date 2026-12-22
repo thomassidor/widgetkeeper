@@ -183,7 +183,18 @@ describe('bars on the local clock', () => {
     expect(by('min')).toEqual([1, 2, 7]);
     expect(by('max')).toEqual([3, 2, 7]);
     expect(by('last')).toEqual([2, 2, 7]);
-    expect(by('avg')).toEqual([2, 2, 7]);
+    // 1 until noon, 3 until 19:00 and 2 until midnight: each weighed by its time.
+    expect(by('avg')).toEqual([(12 * 1 + 7 * 3 + 5 * 2) / 24, 2, 7]);
+  });
+
+  it('weighs live values, seconds apart, by their time beside the logged ones', () => {
+    // 2000 W logged every 10 minutes to 15:45, then 200 W every 10 s from 15:50 to 15:55.
+    const start = at('2026-10-28T15:00'), end = at('2026-10-28T15:55');
+    const pts: [number, number][] = Array.from({ length: 5 }, (_, i) => [start + (5 + 10 * i) * 6e4, 2000]);
+    for (let t = at('2026-10-28T15:50'); t < end; t += 1e4) pts.push([t, 200]);
+    const [bar] = C.buckets(pts, start, end, 36e5, 200);
+    expect(bar.v).toBeGreaterThan(1750); // 1836 W by the clock; the points' plain mean is 446 W
+    expect(bar.v).toBeLessThan(1850);
   });
 });
 
@@ -306,6 +317,10 @@ describe('live values', () => {
     expect(C.keepLive(value([[1, 1], [5, 2]]), old).points).toEqual([[1, 1], [5, 2], [9, 3]]);
     expect(C.keepLive(value([[1, 1]], { capabilityId: 'other' }), old).points).toEqual([[1, 1]]);
     expect(C.keepLive(value([], { changes: [[2, 1]] }), value([], { changes: [[2, 1], [7, 0]] }), 'changes').changes).toEqual([[2, 1], [7, 0]]);
+    // Not across a change of units (°C to °F in the app's settings).
+    const in_ = (units: string, points: number[][]) => value(points, { capability: { units } });
+    expect(C.keepLive(in_('°F', [[1, 70]]), in_('°C', [[1, 21], [9, 21]])).points).toEqual([[1, 70]]);
+    expect(C.keepLive(in_('°C', [[1, 21]]), in_('°C', [[1, 21], [9, 22]])).points).toEqual([[1, 21], [9, 22]]);
     expect(C.keepLive(undefined, old)).toEqual({ missing: true });
     expect(C.keepLive({ deviceId: 'd', capabilityId: 'c', missing: true }, old)).toEqual({ deviceId: 'd', capabilityId: 'c', missing: true });
   });
