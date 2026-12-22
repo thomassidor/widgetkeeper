@@ -6,7 +6,7 @@
  * Plain browser JS (served as-is).
  */
 (function () {
-  const { el, tileNames, applyColors, KEY_PROBLEMS, onTap: kitOnTap, touchGuard, messageLine, wireBar, markOffline } = window.WidgetkeeperKit; // ../spacer/kit.js, loaded first
+  const { el, tileNames, applyColors, KEY_PROBLEMS, onTap: kitOnTap, touchGuard, messageLine, wireBar, judged, markOffline } = window.WidgetkeeperKit; // ../spacer/kit.js, loaded first
   const { glyphs, PALETTES, temperatureColor, hueColor, moodDot, swatchList, setBlend, model, panel: panelState } = window.WidgetkeeperKit.lights;
   'use strict';
 
@@ -201,7 +201,7 @@
      * have it, or none would be set).
      */
     function roomDistance(room, swatch) {
-      const takes = room.members.filter(d => isOn(d) && (swatch.k != null
+      const takes = judged(room.members).filter(d => isOn(d) && (swatch.k != null
         ? settable(d, 'light_temperature') || settable(d, 'light_hue')
         : settable(d, 'light_hue')));
       // A white on a colour light without temperature is saturation 0.
@@ -349,13 +349,14 @@
       return out;
     }
 
-    /** The room's state: Off, All on or "2 of 3 on", with the brightness while a light that dims is on. */
+    /** The room's state, by its available lights: Off, All on or "2 of 3 on", with the brightness while a light that dims is on. */
     function roomState(room, on, x) {
       if (!room.members.length || room.members.every(d => d.offline)) return t('unavailable');
-      const lit = room.members.filter(isOn).length;
+      const members = judged(room.members);
+      const lit = members.filter(isOn).length;
       if (!on) return t('off');
-      const state = lit === room.members.length ? t('allOn') : t('someOn', { on: lit, all: room.members.length });
-      return room.members.some(d => d.caps.dim && isOn(d)) ? t('level', { state, percent: Math.round(x * 100) }) : state;
+      const state = lit === members.length ? t('allOn') : t('someOn', { on: lit, all: members.length });
+      return members.some(d => d.caps.dim && isOn(d)) ? t('level', { state, percent: Math.round(x * 100) }) : state;
     }
 
     /** Keeps `node` as the next child after `prev` in `parent` (moving it only when out of place, so a drag goes on). */
@@ -384,7 +385,7 @@
       card.card.classList.toggle('other', !room.zone);
       card.card.classList.toggle('multi', colors.length > 1);
       card.card.classList.toggle('no-dim', !room.members.some(d => d.caps.dim));
-      card.card.style.setProperty('--lr-light', colors[0] || (room.members[0] ? colorOf(room.members[0]) : 'transparent'));
+      card.card.style.setProperty('--lr-light', colors[0] || (room.members.length ? colorOf(judged(room.members)[0]) : 'transparent'));
       setBlend(card.card, colors.length > 1 ? colors : null, 'lr', '90deg');
       card.head.setAttribute('aria-expanded', String(isOpen));
       const icon = room.zone ? zoneIcons[room.zone] : null;

@@ -379,3 +379,24 @@ describe('the mount', () => {
     expect(api).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('an unavailable light in a room', () => {
+  const red = { light_hue: cap(0), light_saturation: cap(1), light_mode: cap('color') };
+
+  it('is left out of the count, brightness and colour, and the switch turns the others on', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { room, state, click, onSet } = widget([lamp('dead', kitchen, true, 0.5, { ...red }), lamp('a', kitchen, false), lamp('b', kitchen, false)]
+      .map((d, i) => (i ? d : { ...d, offline: true })));
+    onSet.mockImplementation((async (id: string) => { if (id === 'dead') throw new Error('Timeout'); }) as any);
+    expect(state('zone:z1')).toBe('Off');
+    click(room('zone:z1').querySelector('.lr-switch')!);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(onSet.mock.calls).toEqual([['dead', { onoff: true }], ['a', { onoff: true }], ['b', { onoff: true }]]);
+    expect(state('zone:z1')).toBe('All on · 50%');
+  });
+
+  it('counts the lit lights among those available', () => {
+    const { state } = widget([{ ...lamp('dead', kitchen, true, 1), offline: true }, lamp('a', kitchen, true, 0.4), lamp('b', kitchen, false)]);
+    expect(state('zone:z1')).toBe('1 of 2 on · 40%');
+  });
+});

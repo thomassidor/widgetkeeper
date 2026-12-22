@@ -6,7 +6,7 @@
  * any drag. With `wideLast`, the last of an odd number of tiles spans the row. Plain browser JS (served as-is).
  */
 (function () {
-  const { el, tileNames, applyColors, KEY_PROBLEMS, onTap: kitOnTap, touchGuard, messageLine, wireBar, roomTiles, markOffline } = window.WidgetkeeperKit; // ../spacer/kit.js, loaded first
+  const { el, tileNames, applyColors, KEY_PROBLEMS, onTap: kitOnTap, touchGuard, messageLine, wireBar, judged, roomTiles, markOffline } = window.WidgetkeeperKit; // ../spacer/kit.js, loaded first
   'use strict';
 
   const PANEL_MS = 8e3; // the swatch panel closes after this long without a touch
@@ -136,7 +136,7 @@
     }
 
     /** The light a tile's colour comes from: the first one that is on, else the first. */
-    const lead = item => item.members.find(isOn) || item.members[0];
+    const lead = item => judged(item.members).find(isOn) || judged(item.members)[0];
 
     /** A tap on a tile: turns all its lights off when any is on, else all on. */
     function toggle(id) {

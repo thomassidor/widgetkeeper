@@ -150,6 +150,7 @@ interface Window {
       hold: (id: unknown, when: () => boolean, act: () => unknown) => any,
     },
     wireBar: (bar: HTMLElement, opts: { id: string, drags: Map<string, number>, guard: TouchGuard, render: () => void, commit: (id: string, x: number) => void, can?: () => boolean }) => void,
+    judged: (members: any[]) => any[],
     roomTiles: (devices: any[], opts: { byZone?: boolean, usable: (d: any) => boolean, extra: (d: any) => object }) => any[],
     TIGHT_UNITS: RegExp,
     KEY_PROBLEMS: string[],

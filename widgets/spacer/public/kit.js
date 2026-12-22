@@ -1371,6 +1371,12 @@
    * has two or more usable ones, placed where its first is (id `zone:<zoneId>`, the room's name). A device that isn't
    * `usable` gets `{id, missing: true}`. `extra(first)` adds a tile's own fields from its (first) device.
    */
+  /** The devices a tile or room is judged by (on, brightness, position): those available, or all when none is. A command still goes to every one. */
+  function judged(members) {
+    const up = members.filter(d => !d.offline);
+    return up.length ? up : members;
+  }
+
   function roomTiles(devices, { byZone, usable, extra }) {
     const rooms = new Map(); // zone id → its usable devices
     if (byZone) {
@@ -1642,15 +1648,16 @@
         render();
         for (const d of item.members) send(d, { dim: value });
       },
-      /** On while any of its lights is. */
-      itemOn: item => item.members.some(isOn),
+      /** On while any of its lights is, by the available ones (`judged()`), as its brightness and colours. */
+      itemOn: item => judged(item.members).some(isOn),
       /**
        * Its light's brightness, or a room's: the average (the highest with `roomLevel: max`) of its lit lights that
        * dim. A light that only switches counts only where none of them dims (the bar is hidden then).
        */
       itemBrightness(item) {
-        const lit = item.members.filter(isOn);
-        const levels = (item.members.some(d => d.caps.dim) ? lit.filter(d => d.caps.dim) : lit).map(brightness);
+        const members = judged(item.members);
+        const lit = members.filter(isOn);
+        const levels = (members.some(d => d.caps.dim) ? lit.filter(d => d.caps.dim) : lit).map(brightness);
         if (!levels.length) return 0;
         return roomLevel === 'max' ? Math.max(...levels) : levels.reduce((sum, x) => sum + x, 0) / levels.length;
       },
@@ -1661,7 +1668,7 @@
        */
       colorsOf(members) {
         const out = [];
-        for (const d of members) {
+        for (const d of judged(members)) {
           const group = Array.isArray(d.groupLights) ? d.groupLights.filter(isOn) : [];
           for (const x of group.length ? group : isOn(d) ? [d] : []) {
             const c = colorOf(x);
@@ -2137,6 +2144,6 @@
     icons: ICONS, lights: LIGHTS, quick: QUICK, TIGHT_UNITS, KEY_PROBLEMS, refused, wireLoad, COLORS, scaled, noMinusZero, formatNumber, formatValue, decimalsSetting, valueGlyph, undoTextZoom, el, setMask, tileNames, timeFormatter,
     getTimeFormat, setTimeFormat, wireTimeFormat, takeTileShadow, wireTileShadow, uses12Hours, clockTime, hourLabel, smoothValues,
     formatSince, baseTitle, lowestSlot, parseSpan, timeSpan, isTimeSpan, sixHourLog, spanSetting, slotId, wireFrame, wireRefresh, wireHaptic, pressGuard, markOffline, getDeviceIds, wireTileNames, touchGuard, onTap, messageLine, wireDeviceState,
-    onDeviceNames, temperatureIn, colorStyle, applyColors, isCustomColor, customInk, paintColor, sound, optimistic, shake, translator, heightReporter, svgIcon, wireBar, roomTiles, knownValue, okRange, okLevel, batteryLevel, batteryFill, batteryGlyph,
+    onDeviceNames, temperatureIn, colorStyle, applyColors, isCustomColor, customInk, paintColor, sound, optimistic, shake, translator, heightReporter, svgIcon, wireBar, judged, roomTiles, knownValue, okRange, okLevel, batteryLevel, batteryFill, batteryGlyph,
   };
 })();

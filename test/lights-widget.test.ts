@@ -599,3 +599,20 @@ describe('several colours', () => {
     expect(blend(tile('zone:z1')).tint).not.toContain('hsl(108'); // c is off
   });
 });
+
+describe('an unavailable light in a room', () => {
+  const zone = { id: 'z1', name: 'Kitchen' };
+  const lamp = (id: string, on: boolean, extra: object = {}) => ({ id, name: id, icon: null, zone, caps: { onoff: cap(on), dim: cap(0.5) }, ...extra });
+
+  it("doesn't keep the room on with its last value, and is still sent every tap", async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const onSet = vi.fn(async (id: string) => { if (id === 'dead') throw new Error('Timeout'); });
+    const { tile, value } = widget([lamp('dead', true, { offline: true }), lamp('a', false), lamp('b', false)], onSet, true);
+    expect([tile('zone:z1').classList.contains('on'), value('zone:z1')]).toEqual([false, '0']);
+    tile('zone:z1').dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(onSet.mock.calls).toEqual([['dead', { onoff: true }], ['a', { onoff: true }], ['b', { onoff: true }]]);
+    // With nothing else to go by, its own last value counts.
+    expect(widget([lamp('dead', true, { offline: true })], undefined, true).value('dead')).toBe('50');
+  });
+});

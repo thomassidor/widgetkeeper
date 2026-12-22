@@ -182,6 +182,13 @@ describe('taps', () => {
     expect(onSet).toHaveBeenCalledWith('a', { position: 1 });
   });
 
+  it('stops a passing curtain where the bar is let go', () => {
+    const { barAt, onSet } = widget([curtain('a', 0.48, { windowcoverings_state: cap('up') }), curtain('b', 0.48)]);
+    barAt('a', 0.5);
+    barAt('b', 0.5); // at rest there already
+    expect(onSet.mock.calls).toEqual([['a', { position: 0.5 }]]);
+  });
+
   it('sets the position from the bar', () => {
     const { barAt, onSet } = widget([curtain('a', 0)]);
     barAt('a', 0.35);
@@ -349,6 +356,14 @@ describe('groupByZone', () => {
     expect(action('zone:z1')).toBe('close');
     tap('zone:z1');
     expect(onSet.mock.calls).toEqual([['a', { position: 0 }], ['b', { position: 0 }]]);
+  });
+
+  it('judges a room by its available curtains, and still moves the others', () => {
+    const lost = { ...curtain('lost', 0.5, { windowcoverings_state: cap('up') }), offline: true };
+    const { tap, onSet, state, action } = widget([lost, curtain('a', 0), curtain('b', 0)], { groupByZone: true });
+    expect([state('zone:z1'), action('zone:z1')]).toEqual(['Closed', 'open']);
+    tap('zone:z1');
+    expect(onSet.mock.calls).toEqual([['lost', { position: 1 }], ['a', { position: 1 }], ['b', { position: 1 }]]);
   });
 });
 

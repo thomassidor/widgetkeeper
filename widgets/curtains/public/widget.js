@@ -4,7 +4,7 @@
  * bottom sets the position (0 = closed, 1 = open). Plain browser JS (served as-is).
  */
 (function () {
-  const { el, tileNames, applyColors, onTap: kitOnTap, touchGuard, messageLine, optimistic: hoped, wireBar, roomTiles, markOffline } = window.WidgetkeeperKit; // ../spacer/kit.js, loaded first
+  const { el, tileNames, applyColors, onTap: kitOnTap, touchGuard, messageLine, optimistic: hoped, wireBar, judged, roomTiles, markOffline } = window.WidgetkeeperKit; // ../spacer/kit.js, loaded first
   'use strict';
 
   const OPTIMISTIC_MS = 10e3; // how long a changed tile shows its new value while waiting for the device
@@ -246,9 +246,9 @@
       };
     }
 
-    /** A tile's view: one curtain's, or a room's (the average position, moving when any is). */
+    /** A tile's view: one curtain's, or a room's (the average position, moving when any is), by its available ones. */
     function itemView(item) {
-      const vs = item.members.map(view);
+      const vs = judged(item.members).map(view);
       const withPos = vs.filter(v => v.position != null);
       const avg = list => list.reduce((s, x) => s + x, 0) / list.length;
       const movingOne = vs.find(v => v.moving);
@@ -341,8 +341,8 @@
       const changes = [];
       for (const d of item.members) {
         if (!canPosition(d)) continue;
-        const from = view(d).position;
-        if (from != null && Math.abs(from - value) <= ARRIVE / 2) continue;
+        const { position: from, moving } = view(d);
+        if (!moving && from != null && Math.abs(from - value) <= ARRIVE / 2) continue;
         expectMove(d, value, from != null && value < from ? -1 : 1);
         changes.push(d);
       }
