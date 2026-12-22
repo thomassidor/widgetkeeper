@@ -38,12 +38,6 @@
     return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 26 26">${path}</svg>`)}`;
   }
 
-  /** The variable has a button's value: numbers within floating-point noise (0.1 + 0.2), the rest exactly. */
-  function sameValue(a, b) {
-    if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
-    return a === b;
-  }
-
   /**
    * The buttons from the widget settings: each `valueN` choice (the autocomplete item keeps its `value` and `type`)
    * with its `labelN`. Empty buttons and `None` are left out.
@@ -86,7 +80,7 @@
       fallbackIcon: false,
       onHeight: opts.onHeight,
       text: p => ({ big: p.label || valueText(p.value) }),
-      matches: (p, s) => sameValue(s.variable.value, p.value),
+      matches: (p, s) => window.WidgetkeeperKit.sameValue(s.variable.value, p.value),
       apply: opts.onSet ? p => opts.onSet(p.value) : null,
       failed: err => (err && KEY_PROBLEMS.includes(err.reason) ? t(err.reason) : t('failed', { name: headerName() })),
       current: s => t('currently', { value: valueText(s.variable.value) }),

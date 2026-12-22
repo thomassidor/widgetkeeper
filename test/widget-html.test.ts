@@ -34,7 +34,7 @@ describe('copied widget helpers', () => {
   it('no widget keeps a copy of a kit helper', () => {
     const kit = ['undoTextZoom', 'el', 'setMask', 'tileNames', 'timeFormatter', 'formatSince', 'baseTitle', 'lowestSlot', 'loadMarks', 'wireTileNames',
       'wireFrame', 'getDeviceIds', 'perfParam', 'bodyHeight', 'frameHeight', 'touchGuard', 'messageLine', 'wireDeviceState',
-      'wireBar', 'setBlend', 'swatchList', 'roomTiles', 'optimistic'];
+      'wireBar', 'setBlend', 'swatchList', 'roomTiles', 'optimistic', 'nameKeys'];
     for (const id of WIDGETS) {
       for (const file of ['widget.js', 'mount.js', 'index.html']) {
         if (!existsSync(`widgets/${id}/public/${file}`)) continue;
@@ -42,6 +42,7 @@ describe('copied widget helpers', () => {
       }
     }
     // Common names: only where the copies were (Room Health and Variables have functions of their own by these names).
+    for (const id of ['keypad', 'varpresets']) expect(source(id, 'sameValue'), `${id}: sameValue()`).toBeNull();
     for (const id of ['values', 'sparklines', 'charts']) {
       for (const fn of ['scaled', 'formatNumber', 'formatValue']) expect(source(id, fn), `${id}: ${fn}()`).toBeNull();
     }
@@ -73,10 +74,6 @@ describe('copied widget helpers', () => {
   it("Flow Tiles builds Device Values' tile with its code (its stylesheet is Device Values')", () => {
     expect(source('flowtiles', 'parts'), 'a copy of parts()').toBeNull();
     expect(read('flowtiles', 'widget.js')).toContain('window.valueTileParts(parent, pill)');
-  });
-
-  it('nameKeys() is the same in every widget with repeatable slots', () => {
-    expectSame(['values', 'sparklines', 'variables'].map(id => source(id, 'nameKeys')));
   });
 
   it("Light Controls and Lights by Room keep no copy of the kit's light state (lights.model())", () => {

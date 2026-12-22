@@ -44,7 +44,7 @@ export async function chartStates(app: WidgetkeeperApp, requests: ChartRequest[]
 }
 
 /**
- * A chart widget's `GET /state` (its `api.ts`, `label` its name in the log): `{charts, language}`, one entry per request in
+ * A chart widget's `GET /state` answer (`label` its name in the log): `{charts, language}`, one entry per request in
  * `charts` (Sparklines' slot state with its history, Device Values' name and value), and Homey's language (the dates'
  * and weekdays' names).
  */
@@ -55,4 +55,13 @@ export async function chartState(homey: Homey, query: Record<string, string>, la
     language: homey.i18n.getLanguage(),
     charts: await chartStates(app, parseChartRequests(query.charts)),
   }));
+}
+
+/** That `GET /state`, spread into a chart widget's api.ts. */
+export function chartStateRoute(label: string) {
+  return {
+    async getState({ homey, query }: { homey: Homey, query: Record<string, string> }) {
+      return chartState(homey, query, label);
+    },
+  };
 }

@@ -52,16 +52,6 @@
 
   const keyOf = s => `${s.deviceId}:${s.capabilityId}`;
 
-  /** Each tile's key for its typed name: the value's own key, then `#2`, `#3` … for repeats, so reordering keeps the names. */
-  function nameKeys(slots) {
-    const seen = new Map();
-    return slots.map((s) => {
-      const k = keyOf(s);
-      const n = (seen.get(k) || 0) + 1;
-      seen.set(k, n);
-      return n > 1 ? `${k}#${n}` : k;
-    });
-  }
   const lastT = points => (points.length ? points[points.length - 1][0] : -Infinity);
 
   /**
@@ -87,7 +77,7 @@
     root.classList.add('sl');
     applyColors(root, { style: opts.colorStyle, color: opts.color }); // no colour (placed before the setting): Homey's blue
     const names = tileNames(opts, () => render(), (key) => {
-      const i = nameKeys(slots).indexOf(key);
+      const i = window.WidgetkeeperKit.nameKeys(slots, keyOf).indexOf(key);
       const tile = i >= 0 ? tiles.get(`${keyOf(slots[i])}#${i}`) : null;
       if (tile) {
         window.WidgetkeeperKit.shake(tile.tile);
@@ -196,7 +186,7 @@
     const reportHeight = window.WidgetkeeperKit.heightReporter(root, opts);
     function render() {
       const keys = slots.map((s, i) => `${keyOf(s)}#${i}`);
-      const named = nameKeys(slots);
+      const named = window.WidgetkeeperKit.nameKeys(slots, keyOf);
       const wanted = new Set(keys);
       for (const [key, tile] of tiles) {
         if (!wanted.has(key)) { tile.tile.remove(); tiles.delete(key); }

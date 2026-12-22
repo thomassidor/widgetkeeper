@@ -1,8 +1,5 @@
-import type { App } from 'homey';
 import { timeFormatRoutes } from '../../lib/timeFormat.js';
-import { chartState } from '../../lib/chartState.js';
-
-type Homey = App['homey'];
+import { chartStateRoute } from '../../lib/chartState.js';
 
 export default {
   ...timeFormatRoutes,
@@ -10,7 +7,5 @@ export default {
    * `charts`: the value over today and over the last days (`parseChartRequests()` in lib/chartState.ts).
    * `{charts, language}`: `[today, past]`.
    */
-  async getState({ homey, query }: { homey: Homey, query: Record<string, string> }) {
-    return chartState(homey, query, 'Daily Profile');
-  },
+  ...chartStateRoute('Daily Profile'),
 };

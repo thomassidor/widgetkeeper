@@ -74,7 +74,6 @@ interface Window {
   createMoodsWidget: (root: HTMLElement, opts?: object) => any;
   calendarFeeds: (settings: object) => { n: number, url: string, name: string, color: string }[];
   batteryLevel: (device: { level?: number | null, low?: boolean | null }, limits?: { red?: number, yellow?: number }) => 'alert' | 'warn' | 'fine' | null;
-  batteryOrder: (devices: object[]) => any[];
   createValueBoardWidget: (root: HTMLElement, opts?: object) => any;
   valueBoardLevel: (value: { capabilityId: string, type?: string, units?: string | null, value: unknown }) => 'alert' | 'warn' | 'fine' | null;
   valueBoardGroups: (devices: object[], groupBy?: string) => { key: string, name?: string, missing?: true, values: any[] }[];
@@ -94,7 +93,6 @@ interface Window {
   createLightRoomsWidget: (root: HTMLElement, opts?: object) => any;
   createSparklinesWidget: (root: HTMLElement, opts?: object) => any;
   createVariablesWidget: (root: HTMLElement, opts?: object) => any;
-  variableNameKeys: (slots: { id: string }[]) => string[];
   variableStepValue: (value: unknown, step: number, dir: number) => number;
   parseVariableNumber: (text: string) => number | null;
   /** The preset buttons shared by Thermostat Presets and Variable Presets (widgets/thermostat/public/presets.js). */
@@ -153,6 +151,10 @@ interface Window {
     wireBar: (bar: HTMLElement, opts: { id: string, drags: Map<string, number>, guard: TouchGuard, render: () => void, commit: (id: string, x: number) => void, can?: () => boolean }) => void,
     quickTrigger: (Homey: any, reload: () => Promise<void>) => (deviceId: string, value: boolean, capabilityId: string) => Promise<void>,
     judged: (members: any[]) => any[],
+    /** Each tile's key for its typed name: `keyOf()`'s, then `#2`, `#3` … for repeats. */
+    nameKeys: (items: any[], keyOf: (item: any) => string) => string[],
+    /** Whether a state has a button's value: numbers within floating-point noise, the rest exactly. */
+    sameValue: (a: unknown, b: unknown) => boolean,
     roomTiles: (devices: any[], opts: { byZone?: boolean, usable: (d: any) => boolean, extra: (d: any) => object }) => any[],
     TIGHT_UNITS: RegExp,
     KEY_PROBLEMS: string[],

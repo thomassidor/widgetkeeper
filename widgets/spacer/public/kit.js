@@ -1579,6 +1579,23 @@
     return panel;
   }
 
+  /** Each tile's key for its typed name: its own key (`keyOf`), then `#2`, `#3` … for repeats, so reordering keeps the names. */
+  function nameKeys(items, keyOf) {
+    const seen = new Map();
+    return items.map((x) => {
+      const k = keyOf(x);
+      const n = (seen.get(k) || 0) + 1;
+      seen.set(k, n);
+      return n > 1 ? `${k}#${n}` : k;
+    });
+  }
+
+  /** A state has a button's value: numbers within floating-point noise (0.1 + 0.2), the rest exactly. */
+  function sameValue(a, b) {
+    if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
+    return a === b;
+  }
+
   function lightModel({ render, roomLevel }) {
     const values = optimistic(render);
     const { shown } = values;
@@ -1664,6 +1681,26 @@
         this.hopeLevel(item, value);
         render();
         for (const d of item.members) send(d, { dim: value });
+      },
+      /**
+       * A swatch on `item`: the colour (or white) of each light that can show it, each through `send(d, change)`. In a
+       * room, a white also goes to colour lights without colour temperature, as saturation 0.
+       */
+      pick(item, swatch, send) {
+        const changes = [];
+        for (const d of item.members) {
+          if (swatch.k != null && this.settable(d, 'light_temperature')) {
+            this.hope(d, { light_temperature: swatch.k, light_mode: 'temperature', onoff: true });
+            changes.push([d, { temperature: swatch.k }]);
+          } else if (this.settable(d, 'light_hue') && (swatch.k == null || item.members.length > 1)) {
+            const hue = swatch.k != null ? 0 : swatch.hue / 360;
+            const saturation = swatch.k != null ? 0 : swatch.sat;
+            this.hope(d, { light_hue: hue, light_saturation: saturation, light_mode: 'color', onoff: true });
+            changes.push([d, { hue, saturation }]);
+          }
+        }
+        render();
+        for (const [d, change] of changes) send(d, change);
       },
       /** On while any of its lights is, by the available ones (`judged()`), as its brightness and colours. */
       itemOn: item => judged(item.members).some(isOn),
@@ -2207,6 +2244,6 @@
     icons: ICONS, lights: LIGHTS, quick: QUICK, TIGHT_UNITS, KEY_PROBLEMS, refused, wireLoad, COLORS, scaled, noMinusZero, formatNumber, formatValue, decimalsSetting, valueGlyph, undoTextZoom, el, setMask, tileNames, timeFormatter,
     getTimeFormat, setTimeFormat, wireTimeFormat, takeTileShadow, wireTileShadow, uses12Hours, clockTime, hourLabel, smoothValues,
     formatSince, baseTitle, lowestSlot, parseSpan, timeSpan, isTimeSpan, sixHourLog, spanSetting, slotId, wireFrame, wireRefresh, wireHaptic, pressGuard, markOffline, getDeviceIds, wireTileNames, touchGuard, onTap, messageLine, wireDeviceState,
-    onDeviceNames, temperatureIn, colorStyle, applyColors, isCustomColor, customInk, paintColor, sound, optimistic, shake, translator, heightReporter, svgIcon, wireBar, judged, roomTiles, quickTrigger, knownValue, okRange, okLevel, batteryLevel, batteryFill, batteryGlyph,
+    onDeviceNames, temperatureIn, colorStyle, applyColors, isCustomColor, customInk, paintColor, sound, optimistic, shake, translator, heightReporter, svgIcon, nameKeys, sameValue, wireBar, judged, roomTiles, quickTrigger, knownValue, okRange, okLevel, batteryLevel, batteryFill, batteryGlyph,
   };
 })();

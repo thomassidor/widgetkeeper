@@ -1,9 +1,9 @@
-import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import type Homey from 'homey';
 import PersonalApiKey, { scopesAllow } from './PersonalApiKey.js';
 import Secrets from './secrets.js';
 import type WebPassword from './WebPassword.js';
-import type { Checked } from './WebPassword.js';
+import { type Checked, sha256 } from './WebPassword.js';
 
 /**
  * The secret with the screens (`Secrets`): `[{id, name, code, key, created, used, session, stamp}]`, `code` the SHA-256
@@ -48,7 +48,6 @@ export type AddResult =
   | { ok: true, id: string, code: string, devices: boolean, screens: ScreenItem[] }
   | { ok: false, reason: 'name' | 'keyInvalid' | 'keyApps' | 'full' } | Refused;
 
-const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 /** By bytes: `timingSafeEqual` throws on a different length, and a token from a request can have non-ASCII characters. */
 function sameHash(a: string, b: string) {
   const [x, y] = [Buffer.from(a), Buffer.from(b)];
@@ -157,25 +156,37 @@ export default class WebScreens {
     const trimmed = typeof name === 'string' ? name.trim() : '';
     if (!trimmed || trimmed.length > MAX_NAME) return { ok: false, reason: 'name' };
     if (this.screens.length >= MAX_SCREENS) return { ok: false, reason: 'full' };
-    const token = typeof key === 'string' ? key.trim() : '';
-    // A passing failure (Homey busy) throws, so a good key isn't called invalid.
-    const scopes = token && token.length <= 500 ? await this.apiKey.scopesOf(token) : null;
-    if (!scopes) return { ok: false, reason: 'keyInvalid' };
-    // Homey wouldn't let the page use it: the code would sign in to `Missing Scopes` (a 1.4.3 user's report).
-    if (!scopesAllow(scopes, 'app')) return { ok: false, reason: 'keyApps' };
+    const given = await this.checkKey(key);
+    if (!given.ok) return given;
     const checked = await this.password.confirm(current);
     if (!checked.ok) return checked;
     const screens = this.screens;
     if (screens.length >= MAX_SCREENS) return { ok: false, reason: 'full' };
-    let code = newCode();
-    while (screens.some(s => s.code === sha256(code))) code = newCode();
+    const code = this.unusedCode();
     const at = this.now();
-    const screen: Screen = { id: randomBytes(8).toString('hex'), name: trimmed, code: sha256(code), key: token, created: at, used: 0, apps: true };
+    const screen: Screen = { id: randomBytes(8).toString('hex'), name: trimmed, code: sha256(code), key: given.token, created: at, used: 0, apps: true };
     this.grant(screen);
     screens.push(screen);
     this.save(screens);
     this.log(`Web dashboards: screen "${trimmed}" added`);
-    return { ok: true, id: screen.id, code: showCode(code), devices: scopesAllow(scopes, 'devices'), screens: this.list() };
+    return { ok: true, id: screen.id, code: showCode(code), devices: scopesAllow(given.scopes, 'devices'), screens: this.list() };
+  }
+
+  /** A pasted key and what it may do, or why the page couldn't use it. A passing failure (Homey busy) throws, so a good key isn't called invalid. */
+  private async checkKey(key: unknown) {
+    const token = typeof key === 'string' ? key.trim() : '';
+    const scopes = token && token.length <= 500 ? await this.apiKey.scopesOf(token) : null;
+    if (!scopes) return { ok: false, reason: 'keyInvalid' } as const;
+    // Homey wouldn't let the page use it: the code would sign in to `Missing Scopes` (a 1.4.3 user's report).
+    if (!scopesAllow(scopes, 'app')) return { ok: false, reason: 'keyApps' } as const;
+    return { ok: true, token, scopes } as const;
+  }
+
+  /** A new code no screen has. */
+  private unusedCode(): string {
+    let code = newCode();
+    while (this.screens.some(s => s.code === sha256(code))) code = newCode();
+    return code;
   }
 
   /** A session for the password set now (none without one). */
@@ -194,23 +205,19 @@ export default class WebScreens {
    */
   async renew(id: unknown, key: unknown, current?: unknown): Promise<AddResult | { ok: false, reason: 'missing' }> {
     if (!this.screens.some(s => s.id === id)) return { ok: false, reason: 'missing' };
-    const token = typeof key === 'string' ? key.trim() : '';
-    const scopes = token && token.length <= 500 ? await this.apiKey.scopesOf(token) : null;
-    if (!scopes) return { ok: false, reason: 'keyInvalid' };
-    // Homey wouldn't let the page use it: the code would sign in to `Missing Scopes` (a 1.4.3 user's report).
-    if (!scopesAllow(scopes, 'app')) return { ok: false, reason: 'keyApps' };
+    const given = await this.checkKey(key);
+    if (!given.ok) return given;
     const checked: Checked = await this.password.confirm(current);
     if (!checked.ok) return checked;
     const screens = this.screens;
     const screen = screens.find(s => s.id === id);
     if (!screen) return { ok: false, reason: 'missing' };
-    let code = newCode();
-    while (screens.some(s => s.code === sha256(code))) code = newCode();
-    Object.assign(screen, { code: sha256(code), key: token, apps: true });
+    const code = this.unusedCode();
+    Object.assign(screen, { code: sha256(code), key: given.token, apps: true });
     this.grant(screen);
     this.save(screens);
     this.log(`Web dashboards: screen "${screen.name}" has a new code`);
-    return { ok: true, id: screen.id, code: showCode(code), devices: scopesAllow(scopes, 'devices'), screens: this.list() };
+    return { ok: true, id: screen.id, code: showCode(code), devices: scopesAllow(given.scopes, 'devices'), screens: this.list() };
   }
 
   /**
