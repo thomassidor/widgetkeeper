@@ -600,18 +600,33 @@ describe('mount', () => {
     await vi.advanceTimersByTimeAsync(3000);
     const pagesReads = () => Homey.api.mock.calls.filter(c => String(c[1]).startsWith('/pages')).length;
     expect(pagesReads()).toBe(1);
-    // Every 5 min it reads the pages again: a failed read keeps them, the same ones change nothing.
+    // Every 5 min it reads the pages again: a failed read keeps them and is tried again soon, the same ones change nothing.
     Homey.api.mockImplementationOnce(async () => { throw new Error('offline'); });
     await vi.advanceTimersByTimeAsync(5 * 60e3);
     expect(root.querySelectorAll('.sk-slide')).toHaveLength(2);
     expect(root.querySelector('.sk-message.error')).toBeNull();
-    await vi.advanceTimersByTimeAsync(5 * 60e3);
+    await vi.advanceTimersByTimeAsync(5e3);
     expect(pagesReads()).toBe(3);
+    await vi.advanceTimersByTimeAsync(5 * 60e3 - 5e3);
+    expect(pagesReads()).toBe(4);
     expect(reload).not.toHaveBeenCalled();
     // A page added on the dashboard: the frame starts again with the new pages.
     answer.pages = [...answer.pages, page('w-more', 'timers', { settings: {} })];
     await vi.advanceTimersByTimeAsync(5 * 60e3);
     expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('builds its pages once their files load, when the first try fails', async () => {
+    const Homey = fakeHomey({ dashboard: { id: 'd' } }, { ok: true, pages: [page('w-timers', 'timers', { settings: {} })], requests: [] },
+      { 'timers GET /state': { instance: 'w-timers', timers: [], now: Date.now() } });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const load = vi.spyOn((window as any).WidgetkeeperKit, 'loadWidgets').mockRejectedValueOnce(new Error('offline'));
+    const root = mount(Homey);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(root.querySelector('.sk-message.error')!.textContent).toBe('error');
+    await vi.advanceTimersByTimeAsync(5e3);
+    load.mockRestore();
+    expect(root.querySelectorAll('.sk-slide')).toHaveLength(1);
   });
 
   it('shows a page whose widget fails to mount as failed, and is still ready', async () => {

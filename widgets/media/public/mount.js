@@ -26,6 +26,7 @@ window.mountMediaWidget = function (Homey, { root, frame }) {
     },
   };
   let deviceId = defaultId && canSwitch ? store.get() || defaultId : defaultId;
+  let shownId = null; // the speaker the card shows: what its controls act on, which `deviceId` isn't until a switch has loaded
   // The layout in the settings is the start; with `layoutTap` a tap on the album art switches it, and this screen
   // remembers that the same way (wk-077).
   const defaultLayout = settings.layout === 'large' ? 'large' : 'compact';
@@ -62,6 +63,7 @@ window.mountMediaWidget = function (Homey, { root, frame }) {
     onSwitch: (id) => {
       deviceId = id;
       store.set(id);
+      widget.setSwitching(true);
       load();
     },
     volumeLayout: settings.volumeLayout === 'buttons' ? 'buttons' : 'line',
@@ -69,14 +71,14 @@ window.mountMediaWidget = function (Homey, { root, frame }) {
     layoutTap,
     onLayout: layoutStore.set,
     onSet: (capabilityId, value) => Homey.api('POST', '/set', {
-      deviceId, capabilityId, value, maxVolume: maxVolume > 0 && maxVolume < 100 ? maxVolume / 100 : 1,
+      deviceId: shownId, capabilityId, value, maxVolume: maxVolume > 0 && maxVolume < 100 ? maxVolume / 100 : 1,
     }),
     onButton: async (id) => {
-      const res = await Homey.api('POST', '/button', { deviceId, id });
+      const res = await Homey.api('POST', '/button', { deviceId: shownId, id });
       // No usable API key: the widget says what to do (see the app settings).
       window.WidgetkeeperKit.refused(res);
     },
-    onArt: () => Homey.api('GET', `/art?deviceId=${encodeURIComponent(deviceId)}`),
+    onArt: () => Homey.api('GET', `/art?deviceId=${encodeURIComponent(shownId)}`),
     onReport: (text) => { Homey.api('POST', '/report', { text }).catch(() => {}); },
     onHaptic: haptic,
     // The widget reports its own height; Homey needs the body's, which adds the widget padding.
@@ -108,11 +110,20 @@ window.mountMediaWidget = function (Homey, { root, frame }) {
         load();
         return;
       }
+      shownId = id;
+      widget.setSwitching(false);
       widget.setState(state);
       loaded = true;
     } catch (err) {
       if (seq !== loadSeq) return;
       console.error(err);
+      // A speaker that couldn't be read: back to the one the card shows, so the two can't differ.
+      if (loaded && id !== shownId) {
+        deviceId = shownId;
+        store.set(shownId);
+      }
+      widget.setSwitching(false);
+      refresh.failed();
       // A failed refresh keeps the card; only a failed first load replaces it with the error.
       widget.setMessage(widget.t('error'), loaded);
     }
@@ -120,15 +131,15 @@ window.mountMediaWidget = function (Homey, { root, frame }) {
   }
 
   Homey.on('media:state', (data) => {
-    if (data && data.deviceId === deviceId) widget.pushChange(data);
+    if (data && data.deviceId === shownId) widget.pushChange(data);
   });
   Homey.on('media:art', (data) => {
-    if (data && data.deviceId === deviceId) widget.pushArt(data.art);
+    if (data && data.deviceId === shownId) widget.pushArt(data.art);
   });
   // A tablet waking up: the track has probably changed since.
   document.addEventListener('visibilitychange', () => { if (!document.hidden && loaded) load(); });
 
-  setInterval(load, REFRESH_MS);
+  const refresh = window.WidgetkeeperKit.wireRefresh(load, REFRESH_MS, { resume: false });
   onDeviceNames(Homey, load);
   load();
 

@@ -16,7 +16,6 @@ window.mountVarPresetsWidget = function (Homey, { root, frame }) {
   const haptic = window.WidgetkeeperKit.wireHaptic(Homey, { together: true });
   const variableId = settings.variable && settings.variable.id && settings.variable.id !== 'none' ? settings.variable.id : null;
   let loaded = false;
-  let loadedAt = 0;
 
   const widget = window.createVarPresetsWidget(root, {
     colorStyle: settings.colorStyle,
@@ -48,7 +47,6 @@ window.mountVarPresetsWidget = function (Homey, { root, frame }) {
     }
     try {
       const state = await Homey.api('GET', `/state?id=${encodeURIComponent(variableId)}${link.perfParam()}`);
-      loadedAt = Date.now();
       loaded = !!state && !state.missing; // a deleted variable: the buttons go, the next error is persistent too
       if (!loaded) widget.setMessage(widget.t('missing'));
       else widget.setState(state);
@@ -56,6 +54,7 @@ window.mountVarPresetsWidget = function (Homey, { root, frame }) {
       console.error(err);
       // A failed refresh keeps the buttons; only a failed first load replaces them with the error.
       widget.setMessage(widget.t('error'), loaded);
+      refresh.failed();
     }
     ready();
   }
@@ -69,11 +68,7 @@ window.mountVarPresetsWidget = function (Homey, { root, frame }) {
     else load(); // it came back, or the first load failed
   });
 
-  // A wall tablet waking up: catch up at once rather than at the next refresh.
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && variableId && Date.now() - loadedAt >= REFRESH_MS) load();
-  });
-  setInterval(load, REFRESH_MS);
+  const refresh = window.WidgetkeeperKit.wireRefresh(load, REFRESH_MS);
   load();
 };
 /** The classes index.html puts on its body; the Smart Stack puts them on the slide. */

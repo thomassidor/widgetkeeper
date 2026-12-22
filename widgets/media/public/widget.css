@@ -127,6 +127,8 @@ button.mw-who.pressing { opacity: .6; }
 .mw-play .mw-glyph { width: 24px; height: 24px; }
 /* On TV or line-in: play, previous and next do nothing there, so they step back; mute and the volume stay. */
 .mw-external .mw-transport { opacity: .35; pointer-events: none; }
+/* Another speaker is picked and not here yet: the controls still show the old one's, so they do nothing. */
+.mw-switching .mw-controls, .mw-switching .mw-volume, .mw-switching .mw-shortcut, .mw-switching .mw-chips { opacity: .4; pointer-events: none; }
 .mw-external .mw-play { background: var(--mw-grey); color: var(--mw-text); }
 .mw-mute.on { background: var(--mw-mute); color: var(--mw-white); }
 .mw-small { width: 36px; height: 36px; background: transparent; color: var(--mw-muted); }

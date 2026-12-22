@@ -19,7 +19,6 @@ window.mountKeypadWidget = function (Homey, { root, frame }) {
   const cap = sourceId && sourceId.startsWith('cap:') ? /^cap:([^:]+):(.+)$/.exec(sourceId) : null;
   const variableId = sourceId && sourceId.startsWith('var:') ? sourceId.slice(4) : null;
   let loaded = false;
-  let loadedAt = 0;
 
   const widget = window.createKeypadWidget(root, {
     t: (key, tokens) => Homey.__(key, tokens),
@@ -48,13 +47,13 @@ window.mountKeypadWidget = function (Homey, { root, frame }) {
     try {
       const query = `source=${encodeURIComponent(sourceId || '')}&flows=${encodeURIComponent(flowIds.join(','))}&code=${encodeURIComponent(codeId || '')}`;
       const state = await Homey.api('GET', `/state?${query}${link.perfParam()}`);
-      loadedAt = Date.now();
       loaded = true;
       widget.setState(state);
     } catch (err) {
       console.error(err);
       // A failed refresh keeps the buttons; only a failed first load replaces them with the error.
       widget.setMessage(widget.t('error'), loaded);
+      refresh.failed();
     }
     link.ready({ fonts: true });
   }
@@ -71,11 +70,7 @@ window.mountKeypadWidget = function (Homey, { root, frame }) {
     else load(); // deleted, or it came back, or the first load failed
   });
 
-  // A wall tablet waking up: catch up at once rather than at the next refresh.
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && Date.now() - loadedAt >= REFRESH_MS) load();
-  });
-  setInterval(load, REFRESH_MS);
+  const refresh = window.WidgetkeeperKit.wireRefresh(load, REFRESH_MS);
   onDeviceNames(Homey, load);
   load();
 };

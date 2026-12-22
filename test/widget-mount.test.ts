@@ -38,6 +38,22 @@ describe('widget mount.js', () => {
     expect(root.childElementCount).toBeGreaterThan(0);
   });
 
+  // The ones CLAUDE.md lists under *Reading again* as without it (Smart Stack's and web dashboards' visits aside).
+  const NO_RETRY = ['spacer', 'webpage', 'clock', 'dayssince', 'popups', 'textline'];
+  it.each(WIDGETS.filter(id => !NO_RETRY.includes(id)))('%s: tries a failed first read again soon', async (id) => {
+    const win = loadWidget(id);
+    loadMount(id);
+    const { frame, root } = frameElements();
+    const Homey = fakeFrame(SETTINGS, { instance: id === 'shortcuts' ? 'web-a-b' : 'w1' });
+    win[mountName(id)](Homey, { root, frame });
+    await vi.advanceTimersByTimeAsync(2000);
+    const reads = () => Homey.api.mock.calls.filter(c => c[1] !== '/time-format' && c[1] !== '/report').length;
+    const first = reads();
+    expect(first).toBeGreaterThan(0);
+    await vi.advanceTimersByTimeAsync(6e3);
+    expect(reads()).toBeGreaterThan(first);
+  });
+
   // A Smart Stack keeps every page mounted: the ones that redraw or poll on a timer stop it while another page shows.
   it.each(['cameras', 'charts', 'electricity', 'media', 'sparklines', 'timers', 'totals', 'scatter', 'typicalday', 'dailyrange', 'compare', 'timeline', 'stacked', 'lines', 'gauge'] as WidgetName[])("%s: answers the Smart Stack's setVisible", async (id) => {
     const win = loadWidget(id);

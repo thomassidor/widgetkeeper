@@ -192,7 +192,9 @@ window.mountStackWidget = function (Homey, { root, frame }) {
     } catch (err) {
       console.error(err);
       // A failed refresh keeps the pages; only a failed first load shows the error.
+      if (!built) loaded = null; // its pages' files didn't load: the next read builds it
       if (!loaded) widget.setMessage(widget.t('error'), true);
+      refresh.failed();
       ready(false);
     }
   }
@@ -200,7 +202,7 @@ window.mountStackWidget = function (Homey, { root, frame }) {
   Homey.on('stack:show', (data) => { if (data && data.type) widget.request(data.type, toLocal(data.until, data.now)); });
   Homey.on('stack:resume', () => widget.resume());
 
-  setInterval(load, REFRESH_MS);
+  const refresh = window.WidgetkeeperKit.wireRefresh(load, REFRESH_MS);
   load();
 };
 /** The classes index.html puts on its body. */

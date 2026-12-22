@@ -35,9 +35,9 @@ window.mountElectricityWidget = function (Homey, { root, frame }) {
     return link.ready();
   }
 
-  /** Reads the snapshot; true when it loaded (or there's no meter to load). */
+  /** Reads the snapshot; `lastHour` is then the hour it was read in. */
   async function load() {
-    let ok = false;
+    const hour = new Date().getHours();
     try {
       const snapshot = await Homey.api('GET', `/snapshot?deviceId=${encodeURIComponent(deviceId || '')}${costsParam}${link.perfParam()}`);
       // Without readings (or with a meter error) the prices still show; the widget notes the meter.
@@ -46,14 +46,14 @@ window.mountElectricityWidget = function (Homey, { root, frame }) {
         widget.setData(snapshot);
         loaded = true;
       }
-      ok = true;
+      lastHour = hour;
     } catch (err) {
       console.error(err);
       // A failed refresh keeps the last snapshot (the live readings still arrive); only a failed first load shows the error.
       if (!loaded) widget.setMessage(widget.t('error'));
+      refresh.failed();
     }
     ready();
-    return ok;
   }
 
   Homey.on('electricity:live', (data) => {
@@ -67,14 +67,14 @@ window.mountElectricityWidget = function (Homey, { root, frame }) {
   function tick() {
     const now = new Date();
     if (now.getHours() !== lastHour || Date.now() - lastLoad >= REFRESH_MS) {
-      const hour = now.getHours();
       lastLoad = Date.now();
-      load().then((ok) => { if (ok) lastHour = hour; });
+      refresh.restart();
+      load();
     } else {
       widget.render();
     }
   }
-  window.WidgetkeeperKit.wireRefresh(load, null); // its minute tick below does the refreshing
+  const refresh = window.WidgetkeeperKit.wireRefresh(load, null); // the minute tick does the refreshing
   setTimeout(() => { tick(); setInterval(tick, 60e3); }, 60e3 - (Date.now() % 60e3) + 50);
 
   // The times (the axes, the next low, a scrubbed moment) follow the app's time format: drawn again when it changes.

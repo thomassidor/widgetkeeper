@@ -223,6 +223,7 @@
     const touches = touchGuard(); // the taps' and the volume bar's touches
     let progressTimer = null;
     let offScreen = false; // a Smart Stack page that isn't the one on screen (`setVisible`)
+    let switching = false; // another speaker is picked but not drawn yet (`setSwitching`)
 
     // Album art: the direct route (the frame loads `/api/image/…` itself), or the app's after it failed once.
     let artRoute = 'direct';
@@ -387,6 +388,12 @@
       render();
     }
 
+    /** From a pick in the speaker list until that speaker is drawn: the controls do nothing. */
+    function setSwitching(on) {
+      switching = on;
+      root.classList.toggle('mw-switching', on);
+    }
+
     /** A message under the card. Persistent messages also clear it. */
     function setMessage(text, transient) {
       message.set(text, transient);
@@ -402,6 +409,8 @@
 
     const has = id => !!(device && device.caps && device.caps[id]);
     const settable = id => has(id) && device.caps[id].setable !== false;
+    /** Whether a tap may set it: not while the card still shows the speaker switched away from. */
+    const usable = id => !switching && settable(id);
 
     function shake() {
       window.WidgetkeeperKit.shake(card);
@@ -441,14 +450,14 @@
     }
 
     function togglePlay() {
-      if (!settable('speaker_playing') || root.classList.contains('mw-external')) return;
+      if (!usable('speaker_playing') || root.classList.contains('mw-external')) return;
       haptic();
       send('speaker_playing', shown('speaker_playing') !== true);
     }
 
     function skip(which) {
       const id = which === 'next' ? 'speaker_next' : 'speaker_prev';
-      if (!settable(id) || root.classList.contains('mw-external')) return;
+      if (!usable(id) || root.classList.contains('mw-external')) return;
       haptic();
       flashes.add(which);
       setTimeout(() => { flashes.delete(which); render(); }, FLASH_MS);
@@ -456,20 +465,20 @@
     }
 
     function toggleMute() {
-      if (!settable('volume_mute')) return;
+      if (!usable('volume_mute')) return;
       haptic();
       send('volume_mute', shown('volume_mute') !== true);
     }
 
     function toggleShuffle() {
-      if (!settable('speaker_shuffle')) return;
+      if (!usable('speaker_shuffle')) return;
       haptic();
       send('speaker_shuffle', shown('speaker_shuffle') !== true);
     }
 
     /** Repeat cycles off → the whole list → one track → off, over the values the speaker has. */
     function cycleRepeat() {
-      if (!settable('speaker_repeat')) return;
+      if (!usable('speaker_repeat')) return;
       const values = (device.caps.speaker_repeat.values || []).map(v => v.id);
       const order = ['none', 'playlist', 'track'].filter(v => !values.length || values.includes(v));
       const i = order.indexOf(shown('speaker_repeat'));
@@ -485,7 +494,7 @@
 
     /** Sets the shown volume now and sends it once the taps stop (`delay`), capped at `maxVolume`. */
     function setVolume(value, delay) {
-      if (!settable('volume_set')) return;
+      if (!usable('volume_set')) return;
       value = Math.round(Math.min(maxVolume, clamp01(value)) * 100) / 100;
       optimistic.set('volume_set', { value, until: Date.now() + OPTIMISTIC_MS });
       setTimeout(render, OPTIMISTIC_MS + 50);
@@ -508,7 +517,7 @@
 
     function stepVolume(dir) {
       const v = volumeValue();
-      if (v == null) return;
+      if (v == null || switching) return;
       haptic();
       // Snap to the step's grid first (23 % + 5 → 25 %), so the numbers stay round.
       const next = dir > 0 ? Math.floor(v / step + 1e-6) * step + step : Math.ceil(v / step - 1e-6) * step - step;
@@ -517,7 +526,7 @@
 
     async function runButton(index) {
       const b = buttons[index];
-      if (!b || busy.get(index) === 'running') return;
+      if (!b || switching || busy.get(index) === 'running') return;
       haptic();
       if (panelOpen) poke();
       busy.set(index, 'running');
@@ -623,7 +632,7 @@
     function pickSpeaker(id) {
       haptic();
       setSpeakers(false);
-      if (!device || id !== device.id) opts.onSwitch(id);
+      if (!device || switching || id !== device.id) opts.onSwitch(id);
     }
 
     /** What a speaker in the list plays: TV, line-in, the track and artist, or nothing. */
@@ -691,7 +700,7 @@
      * The volume bar, the kit's (Light Controls' and Curtains'): it runs from 0 to `maxVolume`. Homey's Android app takes
      * a drag after ~100 ms (touchcancel), so there only a tap (or −/+) works. The arrow keys step it.
      */
-    wireBar(bar, { id: 'volume', drags, guard: touches, render, commit: (_id, x) => setVolume(x * maxVolume, 0), can: () => settable('volume_set') });
+    wireBar(bar, { id: 'volume', drags, guard: touches, render, commit: (_id, x) => setVolume(x * maxVolume, 0), can: () => usable('volume_set') });
     bar.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); stepVolume(1); }
       if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); stepVolume(-1); }
@@ -956,7 +965,7 @@
       reportHeight();
     }
 
-    return { setState, pushChange, pushArt, setMessage, render, t, setPanel, setSpeakers, setLayout, setVisible };
+    return { setState, setSwitching, pushChange, pushArt, setMessage, render, t, setPanel, setSpeakers, setLayout, setVisible };
   }
 
   window.createMediaWidget = createMediaWidget;

@@ -67,11 +67,12 @@ window.mountShortcutsWidget = function (Homey, { root, frame }) {
       console.error(err);
       // A failed refresh keeps the tiles; only a failed first load replaces them with the error.
       widget.setMessage(widget.t('error'), loaded);
+      refresh.failed();
     }
     ready();
   }
 
-  setInterval(load, REFRESH_MS);
+  const refresh = window.WidgetkeeperKit.wireRefresh(load, REFRESH_MS);
   load();
 };
 /** The classes index.html puts on its body. */

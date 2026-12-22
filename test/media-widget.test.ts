@@ -601,6 +601,74 @@ describe('mount: a switched speaker’s cards', () => {
   });
 });
 
+describe('mount: picking another speaker', () => {
+  beforeAll(() => { loadMount('media'); });
+  afterEach(() => { localStorage.clear(); vi.restoreAllMocks(); });
+
+  const at = (id: string, name: string, volume: number) => ({ ...speaker({ volume_set: cap(volume) }), id, name });
+
+  async function mount(readB: () => Promise<any>) {
+    const root = document.createElement('div');
+    document.body.append(root);
+    const Homey = {
+      api: vi.fn(async (_method: string, path: string, body?: any): Promise<any> => {
+        if (path.startsWith('/speakers')) return { speakers: [at('k', 'Kitchen', 0.6), at('b', 'Bedroom', 0.1)] };
+        if (path.startsWith('/state?deviceId=b')) return readB();
+        if (path.startsWith('/state')) return at('k', 'Kitchen', 0.6);
+        return body;
+      }),
+      on: vi.fn(), ready: vi.fn(), setHeight: vi.fn(), hapticFeedback: vi.fn(),
+      getSettings: () => ({ device: { id: 'k' }, button1: { id: 'flow:f1', name: 'Off' } }),
+      getDeviceIds: () => [], getWidgetInstanceId: () => 'w1', __: () => '',
+    };
+    win.mountMediaWidget(Homey, { root, frame: root });
+    await vi.advanceTimersByTimeAsync(0);
+    const click = (n: Element) => n.dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
+    return {
+      root,
+      name: () => root.querySelector('.mw-name')!.textContent,
+      async pick(n: number) {
+        click(root.querySelector('.mw-who')!);
+        await vi.advanceTimersByTimeAsync(0);
+        click(root.querySelectorAll('.mw-spk')[n]);
+        await vi.advanceTimersByTimeAsync(0);
+      },
+      /** +, play and a button, each tapped. */
+      async tapAll() {
+        click(root.querySelectorAll('.mw-step')[1]);
+        click(root.querySelector('.mw-play')!);
+        click(root.querySelector('.mw-chip')!);
+        await vi.advanceTimersByTimeAsync(1000);
+      },
+      sent: () => Homey.api.mock.calls.filter(c => c[0] === 'POST').map(c => [c[2].deviceId, c[2].capabilityId ?? c[2].id, c[2].value]),
+    };
+  }
+
+  it('its controls do nothing until the new speaker is drawn, then act on it', async () => {
+    const m = await mount(() => new Promise((r) => { setTimeout(() => r(at('b', 'Bedroom', 0.1)), 1500); }));
+    await m.pick(1);
+    expect(m.name()).toBe('Kitchen');
+    expect(m.root.classList.contains('mw-switching')).toBe(true);
+    await m.tapAll();
+    expect(m.sent()).toEqual([]);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(m.name()).toBe('Bedroom');
+    await m.tapAll();
+    expect(m.sent()).toEqual([['b', 'speaker_playing', false], ['b', 'flow:f1', undefined], ['b', 'volume_set', 0.15]]);
+  });
+
+  it('goes back to the speaker it shows when the new one can\'t be read', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const m = await mount(async () => { throw new Error('busy'); });
+    await m.pick(1);
+    await vi.advanceTimersByTimeAsync(60e3);
+    expect(m.name()).toBe('Kitchen');
+    expect(localStorage.getItem('widgetkeeper.media.speaker.w1')).toBeNull();
+    await m.tapAll();
+    expect(m.sent().map(s => s[0])).toEqual(['k', 'k', 'k']);
+  });
+});
+
 describe('mount: the shortcut setting', () => {
   beforeAll(() => { loadMount('media'); });
 
