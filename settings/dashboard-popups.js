@@ -11,10 +11,13 @@
     const { APP_ID, button, el, listeners, request, t } = wd;
     const { playCameraStream } = window.WidgetkeeperKit;
 
-    /** A popup's camera picture is read again this often while it shows. */
-    const CAMERA_REFRESH_MS = 3000;
+    /**
+     * How soon a popup's camera picture is read again while it shows, by how long it has (`cameraMs()` in popup.js, the
+     * same): each is a whole picture through the app, which one open for hours on several screens would run out of memory.
+     */
+    const cameraRefreshMs = (openMs) => (openMs < 60e3 ? 3000 : openMs < 600e3 ? 10e3 : 30e3);
 
-    /** A popup's live video that played and was lost is tried again after this. */
+    /** A popup's live video that played and was lost, or whose streams couldn't be read, is tried again after this. */
     const LIVE_RETRY_MS = 5000;
 
     /** How long "Answered on another screen" shows before the popup closes. */
@@ -138,7 +141,11 @@
         try {
           const res = await request('GET', `/web/popups/${encodeURIComponent(p.id)}/videos`);
           videos = res && Array.isArray(res.videos) ? res.videos : [];
-        } catch (err) { /* the snapshots go on */ }
+        } catch (err) { // the snapshots go on meanwhile
+          starting = false;
+          if (!isClosed()) retry = setTimeout(start, LIVE_RETRY_MS);
+          return;
+        }
         starting = false;
         if (isClosed() || document.hidden) return;
         if (!videos.length) { gaveUp = true; return; }
@@ -187,6 +194,7 @@
         img.alt = '';
         frame.append(img);
         box.append(frame);
+        const openedAt = Date.now();
         const load = async () => {
           if (closed) return;
           if (!document.hidden && !frame.classList.contains('live')) {
@@ -204,7 +212,7 @@
             }
           }
           // A camera's snapshot is read again while it shows; a kept picture once.
-          if (p.picture.source === 'camera') timers.push(setTimeout(load, CAMERA_REFRESH_MS));
+          if (p.picture.source === 'camera') timers.push(setTimeout(load, cameraRefreshMs(Date.now() - openedAt)));
         };
         load();
         if (p.live === true) closing.push(playLive(p, frame, () => closed));

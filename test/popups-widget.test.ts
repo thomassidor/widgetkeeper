@@ -221,6 +221,23 @@ describe('popup prompt page (settings/popup.js)', () => {
     expect(one.querySelector('.pp-result')!.textContent).toBe('Answered: Got it');
   });
 
+  it('reads a camera picture less often the longer the page is open', async () => {
+    const win = load();
+    const picture = vi.fn(() => ({ body: { type: 'image/jpeg', data: 'AA==' } }));
+    const fetch = fakeFetch({
+      '/': () => ({ body: { closed: false, kind: 'message', text: 'Door', picture: { source: 'camera' }, until: Date.now() + 3600e3, now: Date.now() } }),
+      '/image': picture,
+    });
+    const root = document.createElement('main');
+    win.mountPopupPage(root, { fetch, hash: '#id=p1&t=secret' });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(picture).toHaveBeenCalledTimes(1);
+    const during = async (ms: number) => { picture.mockClear(); await vi.advanceTimersByTimeAsync(ms); return picture.mock.calls.length; };
+    expect(await during(60e3)).toBe(20);
+    expect(await during(540e3)).toBe(54);
+    expect(await during(600e3)).toBe(20);
+  });
+
   it("shows a message's bar running down only with the countdown asked for", async () => {
     const win = load();
     const fetch = fakeFetch({ '/': () => ({ body: { closed: false, kind: 'message', text: 'Dinner', picture: null, until: Date.now() + 30e3, now: Date.now() } }) });
@@ -342,5 +359,57 @@ describe("sounds (the kit's `sound`)", () => {
   it("the prompt page loads the kit, and the web dashboards page plays a popup's sound once", () => {
     expect(readFileSync('settings/popup.html', 'utf8')).toMatch(/<script src="\.\.\/widgets\/spacer\/kit\.js"><\/script>\s*<script src="popup\.js"><\/script>/);
     expect(webPageSource()).toMatch(/if \(p\.sound && !sounded\.has\(p\.id\)\) \{\s*sounded\.add\(p\.id\);\s*window\.WidgetkeeperKit\.sound\.play\(p\.sound\);/);
+  });
+});
+
+describe('popups on a web dashboard (settings/dashboard-popups.js)', () => {
+  const PICTURE = '/web/popups/p1/image';
+  const VIDEOS = '/web/popups/p1/videos';
+  function show(live: boolean, videos: () => Promise<unknown> = async () => ({ videos: [] })) {
+    (HTMLDialogElement.prototype as any).showModal ??= function (this: HTMLDialogElement) { this.open = true; };
+    vi.stubGlobal('RTCPeerConnection', class {});
+    const play = vi.fn(() => ({ stop: vi.fn() }));
+    (window as any).WidgetkeeperKit = { playCameraStream: play, sound: { play: vi.fn(), unlock: vi.fn() } };
+    location.hash = '#/';
+    const el = (tag: string, className?: string | null, text?: string) => {
+      const n = document.createElement(tag);
+      if (className) n.className = className;
+      if (text != null) n.textContent = text;
+      return n;
+    };
+    const asked: string[] = [];
+    const wd: any = {
+      el, button: (c: string, text: string) => el('button', c, text), t: (s: string) => s, key: 'k', setup: {}, dashboards: [], listeners: new Map(), listenerKey: (u: string, e: string) => u + e,
+      request: vi.fn(async (_method: string, path: string) => { asked.push(path); return path === VIDEOS ? videos() : { type: 'image/jpeg', data: 'AA==' }; }),
+    };
+    (window as any).WidgetkeeperWeb = { part: (_name: string, fn: (wd: any) => void) => fn(wd) };
+    runFile('settings/dashboard-popups.js');
+    const at = Date.now();
+    wd.setPopups([{ id: 'p1', target: 'all', kind: 'message', text: 'Door', picture: { source: 'camera' }, live, createdAt: at, until: at + 3600e3 }], at);
+    const during = async (path: string, ms: number) => { asked.length = 0; await vi.advanceTimersByTimeAsync(ms); return asked.filter(p => p === path).length; };
+    return { play, asked, during };
+  }
+
+  it('reads a camera picture less often the longer the popup shows', async () => {
+    const { asked, during } = show(false);
+    expect(asked).toEqual([PICTURE]);
+    expect(await during(PICTURE, 60e3)).toBe(20);
+    expect(await during(PICTURE, 540e3)).toBe(54);
+    expect(await during(PICTURE, 600e3)).toBe(20);
+  });
+
+  it("asks for the camera's streams again after a failure, but not once there are none", async () => {
+    let fail = true;
+    const failing = show(true, async () => { if (fail) throw new Error('busy'); return { videos: ['sub'] }; });
+    expect(await failing.during(VIDEOS, 10e3)).toBe(2); // after 5 and 10 s
+    fail = false;
+    await failing.during(VIDEOS, 5e3);
+    expect(failing.play).toHaveBeenCalledTimes(1);
+    expect(await failing.during(VIDEOS, 30e3)).toBe(0);
+
+    const none = show(true);
+    await none.during(VIDEOS, 0);
+    expect(await none.during(VIDEOS, 60e3)).toBe(0);
+    expect(none.play).not.toHaveBeenCalled();
   });
 });

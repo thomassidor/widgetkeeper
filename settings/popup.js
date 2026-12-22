@@ -35,7 +35,8 @@
   window.POPUP_PAGE_STRINGS = DEFAULT_STRINGS;
 
   const POLL_MS = 2000;
-  const CAMERA_MS = 3000;
+  /** How soon a camera's picture is read again, by how long the page has been open (as on the web dashboards, dashboard-popups.js). */
+  const cameraMs = (openMs) => (openMs < 60e3 ? 3000 : openMs < 600e3 ? 10e3 : 30e3);
 
   function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -123,6 +124,7 @@
         img.alt = '';
         frame.append(img);
         card.append(frame);
+        const openedAt = Date.now();
         const load = async () => {
           if (finished) return;
           if (!document.hidden) {
@@ -139,7 +141,7 @@
               }
             }
           }
-          if (p.picture.source === 'camera') timers.push(setTimeout(load, CAMERA_MS));
+          if (p.picture.source === 'camera') timers.push(setTimeout(load, cameraMs(Date.now() - openedAt)));
         };
         load();
       }
