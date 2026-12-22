@@ -183,9 +183,18 @@ export default class CustomWidgetService {
     return this.designs;
   }
 
-  /** Whether a design is another than when `updatedAt` was read, or gone: saved (or deleted) in another browser. */
-  changedSince(id: unknown, updatedAt: number): boolean {
-    return this.get(String(id ?? ''))?.updatedAt !== updatedAt;
+  /** Who saved a design as it is now (`by`: an open builder page), for `changedSince()`; not kept over a restart. */
+  private savers = new Map<string, { by: string, updatedAt: number }>();
+
+  /**
+   * Whether a design is another than when `updatedAt` was read, or gone: saved (or deleted) in another browser. Not
+   * when `by` saved it as it is: a page whose save went through without its answer (a time-out) sends it again.
+   */
+  changedSince(id: unknown, updatedAt: number, by?: unknown): boolean {
+    const now = this.get(String(id ?? ''));
+    if (!now) return true;
+    const saver = this.savers.get(now.id);
+    return now.updatedAt !== updatedAt && !(saver && saver.by === by && saver.updatedAt === now.updatedAt);
   }
 
   /** The time of a change to a design: now, but always later than its last, so an open widget and `changedSince()` see it. */
@@ -193,8 +202,8 @@ export default class CustomWidgetService {
     return Math.max(Date.now(), was + 1);
   }
 
-  /** Saves a design (a new one gets an id, and goes last); answers it as kept. */
-  save(body: unknown): Design {
+  /** Saves a design (a new one gets an id, and goes last); answers it as kept. `by`: `savers`. */
+  save(body: unknown, by?: unknown): Design {
     const design = readDesign(body);
     if (!design) throw new Error('Not a design');
     flattenUses(design, x => this.get(x));
@@ -203,6 +212,7 @@ export default class CustomWidgetService {
     design.updatedAt = CustomWidgetService.later(this.designs[i]?.updatedAt ?? 0);
     if (i < 0) this.designs.push(design);
     else this.designs[i] = design;
+    if (typeof by === 'string') this.savers.set(design.id, { by, updatedAt: design.updatedAt });
     this.write();
     this.announce([design]);
     this.debug(`Widget Builder: saved design ${design.id} (${allParts(design).length} parts)`);

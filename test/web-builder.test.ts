@@ -49,6 +49,11 @@ describe('web dashboards: the Widget Builder', () => {
     expect((await api.getWebDesigns({ homey })).designs[0].name).toBe('Hall B');
     // A page open since before 1.6.1 sends no base, and saves as it did.
     expect((await api.putWebDesign({ homey, body: { ...design, name: 'Hall A' } }) as any).design.name).toBe('Hall A');
+    // A page whose save went through without its answer sends it again, from the copy it still has.
+    const sent = await api.putWebDesign({ homey, body: { ...design, name: 'Hall C', by: 'page1' } }) as any;
+    const again = { ...design, name: 'Hall D', base: design.updatedAt };
+    expect(await api.putWebDesign({ homey, body: { ...again, by: 'page2' } })).toMatchObject({ ok: false });
+    expect((await api.putWebDesign({ homey, body: { ...again, by: 'page1' } }) as any).design.updatedAt).toBeGreaterThan(sent.design.updatedAt);
     custom.remove(design.id);
     expect(await api.putWebDesign({ homey, body: { ...design, base: design.updatedAt } })).toMatchObject({ ok: false, reason: 'changed', designs: [] });
   });

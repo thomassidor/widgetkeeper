@@ -22,6 +22,7 @@
     const FINE = { cols: 12, row: 8, gap: 6 };
     const MAX_RULES = 6;
     const MAX_CHOICES = 6;
+    const MAX_PARTS = 80;
     const SAVE_MS = 500;
     const PREVIEW_MS = 400;
     const SNAP = 2; // per cent: free-form parts snap to the others' edges and middles within this
@@ -302,6 +303,7 @@
         node.classList.add('wd-bar-front');
         root.append(node, page);
         wd.showNav({ inactive: true });
+        followDesigns(page, editing);
         return;
       }
       page.append(inputsSection(), feedsSection());
@@ -321,6 +323,15 @@
       node.classList.add('wd-bar-front');
       root.append(node, page);
       wd.showNav();
+      followDesigns(page, editing);
+    }
+
+    /** The builder's home drawn again if the designs turn out to have changed in another browser. */
+    function followDesigns(page, editing) {
+      const drawn = JSON.stringify(designs());
+      readDesigns().then(() => {
+        if (page.isConnected && JSON.stringify(designs()) !== drawn && !root.classList.contains('dragging') && !document.querySelector('dialog[open]')) renderBuilderHome(editing);
+      }).catch(console.error);
     }
 
     /**
@@ -640,19 +651,28 @@
     function renderBuilder(id) {
       closePopover();
       closeMenu();
-      const found = designs().find(d => d.id === id);
-      if (!found) { wd.renderMissing(); return; }
+      if (b && b.saveTimer) save(); // a change to the design open before this
+      const keep = b && b.design.id === id ? b : null;
+      // Changes the app doesn't have yet (a save that failed) stay; without any it's the design as stored.
+      const rest = keep && unsaved(keep) ? keep : problem && problem.mine.design.id === id ? problem.mine : null;
+      const found = (rest && rest.design) || designs().find(d => d.id === id);
+      if (!found) {
+        wd.renderMissing();
+        // Made in another browser since this page loaded.
+        readDesigns().then(() => { if (location.hash === `#/builder/${id}` && designs().some(d => d.id === id)) renderBuilder(id); }).catch(console.error);
+        return;
+      }
+      letGoEmbeds();
       wd.clearRoot();
       wd.applyTheme('auto');
       wd.hideNav();
-      const keep = b && b.design.id === id ? b : null;
       if (keep) clearInterval(keep.cxTicker);
       b = {
-        design: clone(found), selected: keep ? keep.selected : null, libTab: keep ? keep.libTab : 'parts', tab: keep ? keep.tab : 'part',
+        design: clone(found), sync: rest ? rest.sync : syncOf(found), selected: keep ? keep.selected : null, libTab: keep ? keep.libTab : 'parts', tab: keep ? keep.tab : 'part',
         // A context aware widget's page (1.5.0): its Overview, or the canvas of a context (`edit`; null: Default).
         mode: isAware(found) ? (keep ? keep.mode : 'overview') : 'design', edit: keep ? keep.edit : null, rows: new Map(), held: keep ? keep.held : {},
         width: keep ? keep.width : 440, dark: wd.isDark(), vivid: keep ? keep.vivid : false,
-        query: '', undo: [], redo: [], state: null, rev: 1, saveTimer: null, previewTimer: null, status: 'saved', node: null,
+        query: '', undo: [], redo: [], state: null, rev: 1, saveTimer: null, previewTimer: null, status: rest ? (rest.sync.failed || rest.sync.conflict ? 'failed' : 'saving') : 'saved', node: null,
         // The editor's own views (1.4.1): the selection's other components, hidden ones, tried values, zoom, outlines.
         multi: [], hiddenIds: new Set(keep ? keep.hiddenIds : []), tries: {}, tried: {}, tryOpen: null, zoom: keep ? keep.zoom : 1,
         outlines: keep ? keep.outlines : false, guides: keep ? keep.guides : true,
@@ -660,6 +680,13 @@
       if (b.edit && !editedContext()) b.edit = null;
       redrawBuilder();
       loadPreview(true);
+      const mine = b;
+      readDesigns().then(() => {
+        if (b !== mine || location.hash !== `#/builder/${id}` || unsaved(mine) || document.querySelector('dialog[open]')) return; // a save says so too
+        const now = designs().find(d => d.id === id);
+        if (!now) wd.renderMissing();
+        else if (now.updatedAt !== mine.sync.base) renderBuilder(id);
+      }).catch(console.error);
       // The device values, for the picked ones' names and readings (shared with the value picker for 30 s).
       wd.valueDevices('values').then((list) => { if (b && b.design.id === id) { b.devices = list; redrawContexts(); redrawInspector(); } }, () => {});
     }
@@ -703,9 +730,9 @@
         e.preventDefault();
         if (done.classList.contains('busy')) return;
         wd.waitButton(done, true);
-        await flush(true);
+        const ok = await flush(true);
         wd.waitButton(done, false);
-        wd.leaveEditor('#/builder');
+        if (ok) wd.leaveEditor('#/builder');
       });
       const end = el('span', 'wd-bar-end');
       end.append(status, undo, redo, done);
@@ -796,12 +823,22 @@
       change(() => { b.design.contexts = []; }, { preview: false });
       setMode('overview');
     }
-    /** Make it standard: its Default stays, its contexts go (Undo brings them back). */
+    /**
+     * Make it standard: its Default stays, its contexts go (Undo brings them back). A linked Default becomes a copy, as
+     * only a context aware design keeps a link; a widget of the app's can't be one, so it goes with a word on it.
+     */
     function makeStandard() {
       const had = (b.design.contexts || []).length;
-      change(() => { delete b.design.contexts; delete b.design.several; delete b.design.height; delete b.design.enter; delete b.design.highlight; delete b.design.highlightColor; }, { preview: false });
+      const linked = linkedOf(b.design);
+      const embed = embedIn(b.design);
+      change(() => {
+        if (linked) b.design.parts = copyLinked(linked, b.design.show.device);
+        if (linked && !b.design.sample && linked.sample) b.design.sample = linked.sample;
+        delete b.design.show;
+        delete b.design.contexts; delete b.design.several; delete b.design.height; delete b.design.enter; delete b.design.highlight; delete b.design.highlightColor;
+      }, { preview: false });
       setMode('design');
-      if (had) toast(t('builderMadeStandard'), { label: t('undo'), run: () => undoChange(), ms: 8000 });
+      if (had || embed) toast(t(embed ? 'builderStandardNoWidget' : 'builderMadeStandard'), { label: t('undo'), run: () => undoChange(), ms: 8000 });
     }
 
     const BAR_STORAGE = 'widgetkeeper.web.builderContexts';
@@ -1226,7 +1263,7 @@
       const sum = sourceSummary(c.of);
       const words = yesNoWords(c.of);
       const said = words && ['is', 'isNot'].includes(c.op) && (YES_WORD.test(c.value) ? words[0] : NO_WORD.test(c.value) ? words[1] : '');
-      const test = said ? `${t(`builderOp_${c.op}`)} ${said}` : `${t(`builderOp_${c.op}`)} ${c.value === '' || c.value == null ? '…' : c.value}${c.op === 'between' ? ` – ${c.to || '…'}` : ''}`;
+      const test = said ? `${t(`builderOp_${c.op}`)} ${said}` : testText(c, isPercent(c.of));
       return { what: sum.sub ? `${sum.title} · ${sum.sub}` : sum.title, test };
     }
 
@@ -1357,7 +1394,7 @@
       const pickWord = words && ['is', 'isNot'].includes(c.op);
       line.append(selectOf(ops.map(o => [o, t(`builderOp_${o}`)]), c.op, v => change(() => { freshConds.delete(c); c.op = v; if (v === 'between') c.to = c.to || ''; else delete c.to; }, { preview: false })),
         ...(pickWord ? [selectOf([['on', words[0]], ['off', words[1]]], NO_WORD.test(c.value) ? 'off' : 'on', v => change(() => { freshConds.delete(c); c.value = v; }, { preview: false }))]
-          : testValues(c, next => change(() => { freshConds.delete(c); c.value = next.value; if (c.op === 'between') c.to = next.to || ''; }, { preview: false }), now)));
+          : testValues(c, next => change(() => { freshConds.delete(c); c.value = next.value; if (c.op === 'between') c.to = next.to || ''; }, { preview: false }), isPercent(c.of), now)));
       box.append(line);
       box.append(button('wd-btn quiet small wdb-item-remove', t('remove'), () => change(() => { m.conds.splice(k, 1); b.openCond = null; }, { preview: false })));
       return box;
@@ -1653,7 +1690,7 @@
         field.value = now != null ? now : '';
         field.placeholder = sum.value != null && sum.value !== '' ? String(sum.value) : '';
         field.addEventListener('change', () => set(field.value.trim()));
-        r.append(label, field);
+        r.append(label, unitField(field, isPercent(c.of)));
       }
       return r;
     }
@@ -1783,11 +1820,13 @@
 
     /**
      * Drag a component from the library onto the design: a ghost follows the pointer and the drop puts it there, at the
-     * cell under the pointer, or inside the container under it. A tap (no drag) still adds it.
+     * cell under the pointer, or inside the container under it. A tap (no drag) still adds it. By touch only its icon
+     * drags: the entries fill the list, and a swipe on one scrolls.
      */
     function dragToAdd(node, what) {
       node.addEventListener('pointerdown', (e) => {
         if (e.button) return;
+        if (['touch', 'pen'].includes(e.pointerType) && !/** @type {Element} */ (e.target).closest('.wdb-comp-icon')) return;
         const start = { x: e.clientX, y: e.clientY };
         let ghost = null;
         let target = null;
@@ -2201,10 +2240,13 @@
      * instance this design's canvas's preview (`web-preview-…`, so a Timers preview isn't a dashboard's). `changed`:
      * the frame's height may have changed.
      */
+    const embedSubs = [];
+    function letGoEmbeds() {
+      for (const [key, fn] of embedSubs.splice(0)) { const set = wd.listeners.get(key); if (set) set.delete(fn); }
+    }
     function embedHooks(win, changed) {
-      const subs = b.embedSubs || (b.embedSubs = []);
       // A frame drawn again (Muted or Vivid, another canvas) leaves its widgets' listeners behind: gone now.
-      for (const [key, fn] of subs.splice(0)) { const set = wd.listeners.get(key); if (set) set.delete(fn); }
+      letGoEmbeds();
       const at = frameFiles().file;
       const lookup = key => key.split('.').reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), strings());
       return {
@@ -2232,7 +2274,7 @@
               const key = wd.listenerKey(`homey:app:${wd.APP_ID}`, String(event));
               if (!wd.listeners.has(key)) wd.listeners.set(key, new Set());
               wd.listeners.get(key).add(fn);
-              subs.push([key, fn]);
+              embedSubs.push([key, fn]);
             },
             __: (key, tokens) => String(lookup(key) || key).replace(/__(\w+)__/g, (m, k) => (tokens && k in tokens ? String(tokens[k]) : m)),
             getSettings: () => embed.settings || {},
@@ -2732,7 +2774,7 @@
         b.rev++;
         showPreview();
       };
-      const up = () => {
+      const up = (ev) => {
         node.removeEventListener('pointermove', move);
         node.removeEventListener('pointerup', up);
         node.removeEventListener('pointercancel', up);
@@ -2740,6 +2782,7 @@
         b.guided = null;
         if (!moved) return;
         if (JSON.stringify(b.design) === before) { drawOverlay(); return; }
+        if (ev.type !== 'pointerup') { breakOff(before); return; }
         pushUndo(before);
         saveSoon();
         drawOverlay();
@@ -2749,6 +2792,14 @@
       node.addEventListener('pointerup', up);
       node.addEventListener('pointercancel', up);
       node.addEventListener('lostpointercapture', up);
+    }
+
+    /** A drag or resize broken off (the browser took the touch, a call came in): everything as it was. */
+    function breakOff(before) {
+      b.design = JSON.parse(before);
+      b.rev++;
+      showPreview();
+      redrawInspector();
     }
 
     /** A container is entered while it or one of its components is selected: then a tap picks the component under it. */
@@ -2905,7 +2956,7 @@
           b.dragging = p.id;
           b.guided = { ids: [p.id], parent };
           // Alt: a copy stays where it was, and this one moves on.
-          if (how === 'move' && ev.altKey) {
+          if (how === 'move' && ev.altKey && roomFor(countOf([p]))) {
             const copy = freshCopy(p);
             delete copy.group;
             siblings.splice(siblings.indexOf(p), 0, copy);
@@ -2993,13 +3044,12 @@
         }
         if (away) {
           // Let go elsewhere (cancelled): everything as it was.
-          b.design = JSON.parse(before);
-          b.rev++;
-          showPreview();
+          breakOff(before);
           return;
         }
         // Back where it started: nothing to undo or save.
         if (JSON.stringify(b.design) === before) { drawOverlay(); return; }
+        if (ev.type !== 'pointerup') { breakOff(before); return; }
         pushUndo(before);
         saveSoon();
         drawOverlay();
@@ -3236,36 +3286,135 @@
       redrawLibrary();
     }
 
+    /**
+     * What of a design is saved, shared by every `b` of it (its page drawn again keeps what isn't): `edits` made and how
+     * many of them are `kept`, the `base` its copy started from (the app refuses a save over a newer one), and whether
+     * its last save `failed` or met a design changed elsewhere (`conflict`).
+     */
+    const syncOf = found => ({ edits: 0, kept: 0, base: Number(found.updatedAt) || 0, failed: false, conflict: false });
+    const unsaved = mine => mine.sync.edits !== mine.sync.kept;
+    /** This open page's name in its saves: one that went through without its answer isn't another browser's. */
+    const PAGE = partId();
+
     function saveSoon() {
+      const mine = b;
+      mine.sync.edits++;
       setStatus('saving');
-      clearTimeout(b.saveTimer);
-      b.saveTimer = setTimeout(save, SAVE_MS);
+      clearTimeout(mine.saveTimer);
+      mine.saveTimer = setTimeout(() => save(mine), SAVE_MS);
     }
 
-    function save() {
-      const mine = b;
+    /** Saves a design as it is now, after the saves before it (`wd.saving`); the open one, or the one a problem is about. */
+    function save(mine = b) {
       clearTimeout(mine.saveTimer);
       mine.saveTimer = null;
-      const body = clone(mine.design);
-      wd.saving = wd.saving.then(async () => {
-        try {
-          const res = await request('PUT', '/web/designs', body);
-          wd.designs = res.designs;
-          if (b === mine) setStatus('saved');
-        } catch (err) {
-          if (b === mine) setStatus('failed');
-          if (err.unauthorized || err.handled) failed(err);
-          else toast(t('builderNotSaved'));
-        }
-      });
+      mine.sync.failed = false;
+      const design = clone(mine.design);
+      const { edits } = mine.sync;
+      wd.saving = wd.saving.then(() => send(mine, design, edits));
       return wd.saving;
     }
 
-    /** Sends a save that's waiting, before leaving; `capped`: waits at most 5 s for the queue (Done). */
+    async function send(mine, design, edits, keepalive = false) {
+      const { sync } = mine;
+      const open = () => !!b && b.sync === sync;
+      if (sync.conflict) { showProblem(mine); return; } // the user's choice first
+      try {
+        const put = () => request('PUT', '/web/designs', { ...design, base: sync.base, by: PAGE }, keepalive);
+        // No answer in time may still have saved it: sent again, as a dashboard is.
+        const res = await put().catch((err) => { if (err && err.timedOut) return put(); throw err; });
+        wd.designs = res.designs;
+        if (res.ok === false) {
+          sync.conflict = true;
+          if (open()) setStatus('failed');
+          showProblem(mine);
+          return;
+        }
+        sync.base = Number(res.design.updatedAt) || 0;
+        sync.kept = edits;
+        if (problem && problem.sync === sync) clearProblem();
+        if (open()) setStatus(unsaved(mine) ? 'saving' : 'saved');
+      } catch (err) {
+        sync.failed = true;
+        if (open()) setStatus('failed');
+        if (err && (err.unauthorized || err.handled || /turned off/.test(String(err.message)))) failed(err);
+        else showProblem(mine, err);
+      }
+    }
+
+    /**
+     * The design's changes that aren't saved: a message that stays, as the dashboard editor's `showSaveProblem()`, also
+     * once its page is left, until they are saved or given up. One changed or deleted elsewhere is never written over:
+     * the newer one is loaded, or this one saved as a copy.
+     */
+    let problem = null;
+    function showProblem(mine, err) {
+      if (err) console.error(err);
+      clearProblem();
+      const { sync } = mine;
+      const { id } = mine.design;
+      const node = el('div', 'wd-toast', t(sync.conflict ? 'builderConflict' : 'builderNotSaved'));
+      node.setAttribute('role', 'alert');
+      const act = (label, run) => node.append(button('wd-toast-action', label, run));
+      const latest = () => (b && b.sync === sync ? b : mine); // its page may have been drawn again since
+      const giveUp = () => {
+        clearTimeout(latest().saveTimer);
+        clearProblem();
+        const here = location.hash === `#/builder/${id}`;
+        if (b && b.sync === sync) b = null;
+        if (here && designs().some(d => d.id === id)) renderBuilder(id);
+        else if (here) location.hash = '#/builder';
+      };
+      if (sync.conflict) {
+        const stored = designs().some(d => d.id === id);
+        if (stored) act(t('builderLoadNewer'), giveUp);
+        act(t('builderSaveCopy'), async () => {
+          const copy = { ...clone(latest().design), name: t('builderCopyOf', { name: latest().design.name }).slice(0, 40) };
+          delete copy.id;
+          try {
+            const res = await request('PUT', '/web/designs', copy);
+            wd.designs = res.designs;
+            clearTimeout(latest().saveTimer);
+            clearProblem();
+            if (b && b.sync === sync) b = null;
+            location.hash = `#/builder/${res.design.id}`;
+          } catch (e) { failed(e); }
+        });
+        if (!stored) act(t('discard'), giveUp);
+      } else {
+        act(t('retry'), () => save(latest()));
+        act(t('discard'), giveUp);
+      }
+      problem = { mine, sync, node };
+      document.body.append(node);
+    }
+    function clearProblem() {
+      if (problem) problem.node.remove();
+      problem = null;
+    }
+
+    /**
+     * Sends what isn't saved, before leaving or using the saved design; `capped`: waits at most 5 s for the queue (Done).
+     * False where it couldn't be saved: the message on it is up, and the page stays.
+     */
     async function flush(capped = false) {
-      if (b && b.saveTimer) save();
+      const mine = b;
+      if (mine && (mine.saveTimer || mine.sync.failed)) save(mine);
+      else if (mine && mine.sync.conflict) showProblem(mine);
       if (capped) await wd.saved();
       else await wd.saving;
+      return !mine || !(mine.sync.failed || mine.sync.conflict);
+    }
+
+    /**
+     * Reads the designs again as the builder's home or a design opens: another browser may have changed them since this
+     * page loaded. Not taken when this page saved something meanwhile, as its answer is the newer one.
+     */
+    async function readDesigns() {
+      const saves = wd.saving;
+      await saves;
+      const res = await request('GET', '/web/designs');
+      if (wd.saving === saves && res && Array.isArray(res.designs)) wd.designs = res.designs;
     }
 
     function setStatus(s) {
@@ -3276,7 +3425,7 @@
     }
 
     async function duplicateDesign() {
-      await flush();
+      if (!await flush()) return;
       try {
         const res = await request('POST', `/web/designs/${encodeURIComponent(b.design.id)}/copy`);
         wd.designs = res.designs;
@@ -3289,7 +3438,7 @@
      * every design, so this one is read again from the answer.
      */
     async function deleteReady(d) {
-      await flush();
+      if (!await flush()) return;
       try {
         const res = await request('DELETE', `/web/designs/${encodeURIComponent(d.id)}`);
         wd.designs = res.designs;
@@ -3297,6 +3446,7 @@
         const fresh = res.designs.find(x => x.id === b.design.id);
         if (fresh && JSON.stringify(canvasesOf(fresh).map(c => c.parts)) !== JSON.stringify(canvasesOf(b.design).map(c => c.parts))) {
           b.design = clone(fresh);
+          b.sync.base = Number(fresh.updatedAt) || 0;
           if (!editedContext()) b.edit = null;
           if (b.selected && !findPart(b.selected)) b.selected = null;
           showPreview();
@@ -3310,7 +3460,7 @@
     /** A ready-made a Repeater repeats isn't deleted (`remove()`): says which designs, and whether it was refused. */
     function refusedRepeated(res) {
       if (!res || res.reason !== 'repeated') return false;
-      toast(t('builderReadyRepeated', { designs: (res.designs || []).join(', ') }));
+      toast(t('builderReadyRepeated', { designs: (res.repeatedIn || []).join(', ') }));
       return true;
     }
 
@@ -3321,7 +3471,8 @@
       try {
         const res = await request('DELETE', `/web/designs/${encodeURIComponent(b.design.id)}`);
         wd.designs = res.designs;
-        if (refusedRepeated(res)) return;
+        if (refusedRepeated(res)) { if (unsaved(b)) save(); return; }
+        if (problem && problem.sync === b.sync) clearProblem();
         b = null;
         location.hash = '#/builder';
       } catch (err) { failed(err); }
@@ -3329,7 +3480,7 @@
 
     /** Add to dashboard: a Widget Builder widget showing this design, at the end of a dashboard's first column. */
     async function addToDashboard() {
-      await flush();
+      if (!await flush()) return;
       const { d, body } = wd.dialog(t('builderAddTo'));
       if (!wd.dashboards.length) body.append(el('p', 'wd-muted', t('builderNoDashboards')));
       const list = el('div', 'wd-checklist');
@@ -3480,8 +3631,21 @@
           ctx.inputName = input.name;
         }
       } catch (err) { failed(err); return; }
+      try {
+        // Its temperatures are typed in the unit shown, which comes with the preview's values.
+        ctx.scale = (b.state || await request('POST', '/web/designs/preview', { design: b.design })).temperatureUnit;
+      } catch (err) { failed(err); return; }
       const made = RM.widgetParts(r.id, ctx);
       placeKids({ name: ctx.inputName || name, w: r.w, h: made.h || r.h, kids: made.kids, box: made.box, top: r.top || !made.kids.length, select: made.select }, drop);
+    }
+
+    /** How many components a list is, those in its containers too. */
+    const countOf = parts => parts.reduce((n, x) => n + 1 + (x.parts || []).length, 0);
+    /** Whether `n` more components fit on the canvas open: the app keeps `MAX_PARTS` of each and drops the rest. */
+    function roomFor(n) {
+      if (countOf(ed().parts) + n <= MAX_PARTS) return true;
+      toast(t('builderPartsMax', { count: MAX_PARTS }));
+      return false;
     }
 
     /**
@@ -3496,15 +3660,21 @@
       return d && d.parts[0] ? d : null;
     }
 
+    /** A linked instance `p` of the ready-made `d` as a copy: its own device filled in, in its box and on its page. */
+    function unlinked(p, d) {
+      const copy = freshCopy(bindTo(d.parts[0], p.device));
+      copy.at = { ...p.at };
+      if (p.page !== undefined) copy.page = p.page;
+      else delete copy.page;
+      return copy;
+    }
+
     /** A linked instance becomes a copy of its ready-made as it is now, in the same box, to change on its own. */
     function detach(p) {
       const d = sourceOf(p);
-      if (!d) return;
+      if (!d || !roomFor(countOf(d.parts) - 1)) return;
       change(() => {
-        const copy = freshCopy(d.parts[0]);
-        copy.at = { ...p.at };
-        if (p.page !== undefined) copy.page = p.page;
-        else delete copy.page;
+        const copy = unlinked(p, d);
         const parent = parentOf(p.id);
         const list = parent ? parent.parts : ed().parts;
         list.splice(list.indexOf(p), 1, copy);
@@ -3525,6 +3695,7 @@
       const part = linked
         ? { id: partId(), kind: 'use', name: '', ready: d.id, color: null, icon: null, style: 'none', rules: [], at: { ...d.parts[0].at } }
         : freshCopy(d.parts[0]);
+      if (!roomFor(countOf([part]) - (into0 && part.kind === 'container' ? 1 : 0))) return;
       // Its `@` values stay the widget's device; this design then shows them with the same preview device.
       if (!b.design.sample && d.sample) b.design.sample = d.sample;
       const into = drop ? drop.into : targetContainer();
@@ -3562,6 +3733,7 @@
     function placeKids({ name, w: rw, h: rh, kids, box: own = {}, top = false, select = undefined }, drop) {
       if (linkedCanvas()) return;
       const into = top ? null : drop ? drop.into : targetContainer();
+      if (!roomFor(countOf(kids) + (into ? 0 : 1))) return;
       change(() => {
         if (!into) {
           const w = Math.min(rw, cols());
@@ -3630,7 +3802,7 @@
     }
 
     function addPart(kind, drop, shape) {
-      if (linkedCanvas()) return;
+      if (linkedCanvas() || !roomFor(1)) return;
       const def = entryOf(kind, shape);
       const into = drop ? drop.into : kind === 'container' ? null : targetContainer();
       const p = {
@@ -3894,7 +4066,7 @@
       const actions = el('div', 'wd-row');
       const open = el('a', 'wd-btn quiet small', t('builderEditReady'));
       open.href = `#/builder/${d.id}`;
-      open.addEventListener('click', async (e) => { e.preventDefault(); await flush(true); location.hash = open.getAttribute('href'); });
+      open.addEventListener('click', async (e) => { e.preventDefault(); if (await flush(true)) location.hash = open.getAttribute('href'); });
       actions.append(button('wd-btn small', t('builderDetach'), () => detach(p)), open);
       body.append(actions, shownRow(p));
       // Its own device, where the ready-made works with any device; without one, the widget's.
@@ -3967,11 +4139,12 @@
       const varType = p.kind === 'variable' && p.variable && b.state && b.state.variables && b.state.variables[p.variable] ? b.state.variables[p.variable].type : null;
       if (RANGE_KINDS.includes(p.kind) && !(p.kind === 'variable' && (!p.variable || (varType && varType !== 'number')))) {
         const two = el('div', 'wdb-two');
-        two.append(row(t('builderMin'), textInput(p.min, v => set(() => { const n = numOrNull(v); if (n === undefined) delete p.min; else p.min = n; }, { preview: false }), { type: 'number', placeholder: t('builderAuto') })),
-          row(t('builderMax'), textInput(p.max, v => set(() => { const n = numOrNull(v); if (n === undefined) delete p.max; else p.max = n; }, { preview: false }), { type: 'number', placeholder: t('builderAuto') })));
+        const percent = isPercent(ownSource(p));
+        two.append(row(t('builderMin'), rangeInput(p, 'min', percent, { placeholder: t('builderAuto') })),
+          row(t('builderMax'), rangeInput(p, 'max', percent, { placeholder: t('builderAuto') })));
         body.append(two);
-        if (p.kind === 'stepper') body.append(row(t('builderStep'), textInput(p.step, v => set(() => { p.step = numOrNull(v) || 0.5; }, { preview: false }), { type: 'number', step: 'any' })));
-        if (p.kind === 'slider') body.append(row(t('builderStep'), textInput(p.step, v => set(() => { const n = numOrNull(v); if (n && n > 0) p.step = n; else delete p.step; }, { preview: false }), { type: 'number', step: 'any', placeholder: t('builderAuto') })));
+        if (p.kind === 'stepper') body.append(row(t('builderStep'), rangeInput(p, 'step', percent, {}, percent ? 5 : 0.5)));
+        if (p.kind === 'slider') body.append(row(t('builderStep'), rangeInput(p, 'step', percent, { placeholder: t('builderAuto') })));
         if (p.kind === 'variable' && !p.readOnly) body.append(row(t('builderStepVariable'), textInput(p.step, v => set(() => { const n = numOrNull(v); if (n && n > 0) p.step = n; else delete p.step; }, { preview: false }), { type: 'number', step: 'any', placeholder: '1' })));
         if (p.kind === 'variable') {
           const two2 = el('div', 'wdb-two');
@@ -4033,10 +4206,79 @@
       const i = slot.indexOf(':');
       const dev = (b.devices || []).find(d => d.id === slot.slice(0, i));
       const cap = dev && dev.caps.find(c => c.id === slot.slice(i + 1));
-      if (dev && cap) return { device: dev.name, room: dev.zone && dev.zone.name, title: cap.title, reading: window.WidgetkeeperKit.formatValue(cap, cap.value, k => t(k === 'on' ? 'valueOn' : 'valueOff')) };
+      if (dev && cap) return { cap, device: dev.name, room: dev.zone && dev.zone.name, title: cap.title, reading: window.WidgetkeeperKit.formatValue(cap, cap.value, k => t(k === 'on' ? 'valueOn' : 'valueOff')) };
       const v = b.state && b.state.values && b.state.values[slot];
-      if (v && !v.missing) return { device: v.name, title: v.capability.title, reading: window.WidgetkeeperKit.formatValue(v.capability, v.value, k => t(k === 'on' ? 'valueOn' : 'valueOff')) };
+      if (v && !v.missing) return { cap: v.capability, device: v.name, title: v.capability.title, reading: window.WidgetkeeperKit.formatValue(v.capability, v.value, k => t(k === 'on' ? 'valueOn' : 'valueOff')) };
       return b.devices ? { gone: true } : { loading: true };
+    }
+
+    // ---- A per cent Homey keeps as 0–1 (a dimmer's, a volume's): typed and shown in per cent ----------------------
+    // What's kept is read back as lib/customDesigns.ts' `typedFractions()` does: numbers of one range, list or test are
+    // per cent where one of them is above 1, else the fractions designs from before 1.6.1 hold. So per cents that are
+    // all 1 or less are kept as fractions.
+
+    /** lib/customDesigns.ts' `percentCap()`. */
+    const percentCap = cap => !!cap && cap.units === '%' && cap.max === 1 && (cap.min == null || cap.min === 0);
+    const above1 = list => list.some(n => n != null && Math.abs(n) > 1);
+    const round6 = n => Math.round(n * 1e6) / 1e6;
+    /** Numbers as kept, in per cent; and per cents typed, as they're kept. */
+    const asPercents = list => (above1(list) ? list : list.map(n => (n == null ? n : round6(n * 100))));
+    const keptPercents = list => (above1(list) ? list : list.map(n => (n == null ? n : round6(n / 100))));
+
+    /** The value a component shows or sets. */
+    const ownSource = p => (p.slot ? { slot: p.slot } : p.variable ? { variable: p.variable } : p.kind === 'calc' ? { part: p.id } : p.src);
+    /** Whether a source is such a per cent: a device value, or a calculation of nothing else (the widget's `calcValue()`). */
+    function isPercent(src) {
+      if (!src) return false;
+      if (src.slot) { const info = slotInfo(src.slot); return !!info && percentCap(info.cap); }
+      const x = src.part && everyPart().find(c => c.id === src.part);
+      if (!x || x.kind !== 'calc' || (x.units && x.units !== '%') || ['count', 'since'].includes(x.op)) return false;
+      if ((x.op === 'change' && x.percent) || (x.op === 'formula' && /\d{2}/.test(x.formula || ''))) return false;
+      return (x.inputs || []).length > 0 && x.inputs.every(isPercent);
+    }
+    /** Whether a List's items are: every device with its capability alike. */
+    const itemsPercent = p => (b.devices || []).some(d => d.caps.some(c => c.id === p.capability && percentCap(c)));
+
+    /** A field with `%` beside it where its value is one. */
+    function unitField(field, percent) {
+      if (!percent) return field;
+      const wrap = el('span', 'wdb-unit');
+      wrap.append(field, el('span', 'wd-muted', '%'));
+      return wrap;
+    }
+
+    /** A number of a range (`min`, `max`, `step` of `x`) in its field; an emptied one is `empty`. */
+    function rangeInput(x, key, percent, attrs = {}, empty = undefined) {
+      const read = () => {
+        if (!percent) return { min: x.min, max: x.max, step: x.step };
+        const [min, max] = asPercents([x.min, x.max]);
+        const step = x.step == null ? undefined : x.step >= 1 || above1([x.min, x.max]) ? x.step : round6(x.step * 100);
+        return { min, max, step };
+      };
+      return unitField(textInput(read()[key], v => change(() => {
+        let n = numOrNull(v);
+        if (n === undefined || (key === 'step' && n <= 0)) n = empty;
+        const next = { ...read(), [key]: n };
+        if (percent) {
+          [next.min, next.max] = keptPercents([next.min, next.max]);
+          if (next.step != null && next.step < 1 && !above1([next.min, next.max])) next.step = round6(next.step / 100);
+        }
+        for (const k of ['min', 'max', 'step']) if (next[k] == null) delete x[k]; else x[k] = next[k];
+      }, { preview: false }), { type: 'number', step: 'any', ...attrs }), percent);
+    }
+
+    /** A test's ends (`value`, `to`) as their fields and its line show them. */
+    function testShown(test, percent) {
+      const ends = [test.value, test.op === 'between' ? test.to : undefined];
+      if (!percent) return ends;
+      const shown = asPercents(ends.map(numOrNull));
+      return ends.map((x, i) => (shown[i] === undefined ? x : String(shown[i])));
+    }
+    /** A test in words: *Is above 24*. */
+    function testText(test, percent) {
+      const [value, to] = testShown(test, percent);
+      const unit = percent && numOrNull(value) !== undefined ? ' %' : '';
+      return `${t(`builderOp_${test.op}`)} ${value === '' || value == null ? '…' : value}${test.op === 'between' ? ` – ${to || '…'}` : ''}${unit}`;
     }
 
     /** The name a part shows when none is typed: its device's, its variable's or its Flow's. */
@@ -4051,8 +4293,14 @@
 
     /** A device value: the device over the value and its reading (as the value picker's row), a tap to change it. */
     function valueButton(p) {
+      const was = isPercent(ownSource(p));
       return slotButton(p.slot, (item, devices) => change(() => {
         p.slot = item.id;
+        if (!b.devices && devices.length) b.devices = devices;
+        // A per cent goes in steps of 5, another value in its kind's own.
+        const percent = isPercent(ownSource(p));
+        if (p.kind === 'stepper' && percent !== was && p.step === (percent ? 0.5 : 5)) p.step = percent ? 5 : 0.5;
+        if (p.kind === 'slider' && percent !== was) { if (percent && p.step == null) p.step = 5; else if (!percent && p.step === 5) delete p.step; }
         // A choice on a list of values starts with that list.
         if (p.kind === 'choice' && !(p.choices || []).length) {
           const [devId, capId] = item.id.split(':');
@@ -4145,12 +4393,17 @@
 
     function choicesRows(body, p) {
       const box = el('div', 'wdb-choices');
+      const percent = isPercent(ownSource(p));
+      // A per cent's values are read together, so they're kept together too.
+      const shown = percent ? asPercents((p.choices || []).map(c => numOrNull(c.value))) : [];
+      const keep = (list) => { if (percent) keptPercents(list).forEach((n, i) => { if (n !== undefined) p.choices[i].value = String(n); }); };
+      const setValue = (i, v) => { p.choices[i].value = v.slice(0, 60); keep(shown.map((n, k) => (k === i ? numOrNull(v) : n))); };
       (p.choices || []).forEach((c, i) => {
         const r = el('div', 'wdb-choice');
         r.append(
           textInput(c.label, v => change(() => { c.label = v.slice(0, 24) || c.value; }, { preview: false }), { placeholder: t('builderLabel') }),
-          textInput(c.value, v => change(() => { c.value = v.slice(0, 60); }, { preview: false }), { placeholder: t('builderChoiceValue') }),
-          button('wd-icon small', '', () => change(() => { p.choices.splice(i, 1); }, { preview: false }), t('remove')),
+          unitField(textInput(shown[i] === undefined ? c.value : shown[i], v => change(() => setValue(i, v), { preview: false }), { placeholder: t('builderChoiceValue') }), percent),
+          button('wd-icon small', '', () => change(() => { p.choices.splice(i, 1); keep(shown.filter((n, k) => k !== i)); }, { preview: false }), t('remove')),
         );
         r.lastChild.append(icon('close'));
         box.append(r);
@@ -4547,7 +4800,9 @@
             if (a.do === 'state') box.append(selectOf(states.map(x => [x.id, partTitle(x)]), a.part, v => set({ part: v })));
             if (a.do === 'input') box.append(inputSelect(a.input, id => set({ input: id })));
             if (a.do === 'set' || a.do === 'variable' || a.do === 'state' || a.do === 'input') {
-              box.append(textInput(a.value, v => change(() => { p.actions[i] = { ...a, value: v.trim().slice(0, 60) }; }, { preview: false }), { placeholder: t(a.do === 'input' ? 'builderActionInputValue' : 'builderActionValue') }));
+              const percent = a.do === 'set' && isPercent({ slot: a.slot });
+              const kept = (v) => { const n = percent ? numOrNull(v) : undefined; return n === undefined ? v.trim().slice(0, 60) : String(keptPercents([n])[0]); };
+              box.append(unitField(textInput(actionValue(a), v => change(() => { p.actions[i] = { ...a, value: kept(v) }; }, { preview: false }), { placeholder: t(a.do === 'input' ? 'builderActionInputValue' : 'builderActionValue') }), percent));
             }
           },
         }));
@@ -4570,6 +4825,11 @@
       return dot;
     }
 
+    /** An action's value as shown: a number for a per cent in per cent. */
+    function actionValue(a) {
+      const n = a.do === 'set' && isPercent({ slot: a.slot }) ? numOrNull(a.value) : undefined;
+      return n === undefined ? a.value : asPercents([n])[0];
+    }
     /** An action's line: what it does, on what, and to which value. */
     function actionSummary(a) {
       let sub = '';
@@ -4580,7 +4840,7 @@
       if (a.do === 'url') { try { sub = a.url ? new URL(a.url).host : ''; } catch (e) { sub = ''; } }
       if (a.do === 'state') { const x = everyPart().find(c => c.id === a.part); sub = x ? partTitle(x) : ''; }
       if (a.do === 'input') { const x = a.input && inputById(a.input); sub = x ? x.name : ''; }
-      return { title: t(`builderAction_${a.do}`), sub, value: a.value ? `→ ${a.value}` : null };
+      return { title: t(`builderAction_${a.do}`), sub, value: a.value ? `→ ${actionValue(a)}${typeof actionValue(a) === 'number' ? ' %' : ''}` : null };
     }
 
     function imageRows(body, p) {
@@ -4612,8 +4872,7 @@
             box.append(sourcePicker(r.src, src => change(() => { p.rings[i] = { ...r, src }; }), { self: p.id }),
               colourPicker(r.color, v => change(() => { r.color = v || null; }, { preview: false }), { none: t('builderAuto') }));
             const two = el('div', 'wdb-two');
-            two.append(textInput(r.min, v => change(() => { const n = numOrNull(v); if (n === undefined) delete r.min; else r.min = n; }, { preview: false }), { type: 'number', placeholder: `${t('builderMin')} · ${t('builderAuto')}` }),
-              textInput(r.max, v => change(() => { const n = numOrNull(v); if (n === undefined) delete r.max; else r.max = n; }, { preview: false }), { type: 'number', placeholder: `${t('builderMax')} · ${t('builderAuto')}` }));
+            two.append(...['min', 'max'].map(key => rangeInput(r, key, isPercent(r.src), { placeholder: `${t(key === 'min' ? 'builderMin' : 'builderMax')} · ${t('builderAuto')}` })));
             box.append(two);
           },
         }));
@@ -4644,7 +4903,7 @@
       if (p.test) {
         const two = el('div', 'wdb-two');
         two.append(selectOf(RULE_OPS.map(o => [o, t(`builderOp_${o}`)]), p.test.op, v => change(() => { p.test = { ...p.test, op: v }; if (v !== 'between') delete p.test.to; })),
-          ...testValues(p.test, next => change(() => { p.test = next; }, { preview: false })));
+          ...testValues(p.test, next => change(() => { p.test = next; }, { preview: false }), itemsPercent(p)));
         body.append(two);
       }
       repeatLookRows(body, p);
@@ -4814,11 +5073,21 @@
       if (p.shape === 'line') body.append(row(t('builderDirection'), segs([['horizontal', t('builderHorizontal')], ['vertical', t('builderVertical')]], p.dir || 'horizontal', v => change(() => { p.dir = v; }, { preview: false }))));
     }
 
-    /** A test's or a rule's value: one field, or for `between` two (from, to). */
-    function testValues(test, put, example = '') {
-      const from = textInput(test.value, v => put({ ...test, value: v.slice(0, 60) }), { placeholder: test.op === 'between' ? t('builderMin') : example || t('builderRuleValue') });
+    /** A test's or a rule's value: one field, or for `between` two (from, to); `percent`: of a per cent. */
+    function testValues(test, put, percent = false, example = '') {
+      const [value, to] = testShown(test, percent);
+      const set = (key, v) => {
+        const next = { value, to, [key]: v.slice(0, 60) };
+        if (percent) {
+          const kept = keptPercents([numOrNull(next.value), numOrNull(next.to)]);
+          if (kept[0] !== undefined) next.value = String(kept[0]);
+          if (kept[1] !== undefined) next.to = String(kept[1]);
+        }
+        put({ ...test, value: next.value, ...(test.op === 'between' ? { to: next.to } : {}) });
+      };
+      const from = unitField(textInput(value, v => set('value', v), { placeholder: test.op === 'between' ? t('builderMin') : example || t('builderRuleValue') }), percent);
       if (test.op !== 'between') return [from];
-      return [from, textInput(test.to, v => put({ ...test, to: v.slice(0, 60) }), { placeholder: t('builderMax') })];
+      return [from, unitField(textInput(to, v => set('to', v), { placeholder: t('builderMax') }), percent)];
     }
 
     function calcRows(body, p) {
@@ -4851,7 +5120,7 @@
         const test = p.test || { op: 'is', value: 'on' };
         const line = el('div', 'wdb-two');
         line.append(selectOf(RULE_OPS.map(o => [o, t(`builderOp_${o}`)]), test.op, v => change(() => { p.test = { ...test, op: v }; if (v !== 'between') delete p.test.to; })),
-          ...testValues(test, next => change(() => { p.test = next; }, { preview: false })));
+          ...testValues(test, next => change(() => { p.test = next; }, { preview: false }), inputs.some(isPercent)));
         body.append(row(t('builderCountWhen'), line));
       }
       if (p.op === 'formula') {
@@ -5007,7 +5276,7 @@
       (p.rules || []).forEach((r, i) => {
         const then = r.look === 'hide' ? 'hide' : r.look === 'same' ? 'same' : 'colour';
         // Its line: the test (Is above 24), on what, and what it does then (a dot and its colour, or Hide it).
-        const test = `${t(`builderOp_${r.op}`)} ${r.value === '' || r.value == null ? '…' : r.value}${r.op === 'between' ? ` – ${r.to || '…'}` : ''}`;
+        const test = testText(r, isPercent(r.of || ownSource(p)));
         const of = r.of ? sourceSummary(r.of).title : t('builderRuleOfSelf');
         const look = el('span', 'wdb-item-look');
         if (then === 'colour') look.append(swatchKey(r.look), colourName(r.look) || '');
@@ -5026,7 +5295,7 @@
             for (const o of RULE_OPS) { const opt = el('option', null, t(`builderOp_${o}`)); opt.value = o; opt.selected = r.op === o; op.append(opt); }
             // Between shows a second field: redrawn.
             op.addEventListener('change', () => change(() => { r.op = op.value; if (r.op === 'between') r.to = r.to || ''; else delete r.to; }));
-            line.append(op, ...testValues(r, next => change(() => { r.value = next.value; if (r.op === 'between') r.to = next.to || ''; }, { preview: false })));
+            line.append(op, ...testValues(r, next => change(() => { r.value = next.value; if (r.op === 'between') r.to = next.to || ''; }, { preview: false }), isPercent(r.of || ownSource(p))));
             box.append(line);
             // Then: a colour (the palette's or its own), hidden, or (with an icon) its colour kept.
             const looks = [['colour', t('builderColour')], ...(drawsIcon(p) ? [['same', t('builderKeepColour')]] : []), ['hide', t('builderHide')]];
@@ -5073,10 +5342,7 @@
       }
       if (sc.src || valueless) body.append(sourcePicker(sc.src, src => change(() => { sc.src = src; }), { self: p.id }));
       const two = el('div', 'wdb-two');
-      const end = key => textInput(sc[key], v => change(() => {
-        const n = Number(String(v).replace(',', '.'));
-        if (String(v).trim() && Number.isFinite(n)) sc[key] = n; else delete sc[key];
-      }), { type: 'number', placeholder: t('builderAuto') });
+      const end = key => rangeInput(sc, key, isPercent(sc.src || ownSource(p)), { placeholder: t('builderAuto') });
       two.append(row(t('builderMin'), end('min')), row(t('builderMax'), end('max')));
       body.append(two);
       const [low, ...rest] = sc.stops;
@@ -5094,7 +5360,7 @@
       body.append(el('p', 'wd-hint', t('builderItemRulesHint')));
       const rules = p.itemRules || [];
       rules.forEach((r, i) => {
-        const test = `${t(`builderOp_${r.op}`)} ${r.value === '' || r.value == null ? '…' : r.value}${r.op === 'between' ? ` – ${r.to || '…'}` : ''}`;
+        const test = testText(r, itemsPercent(p));
         const look = el('span', 'wdb-item-look');
         look.append(swatchKey(r.look), colourName(r.look) || '');
         body.append(itemLine('itemRules', i, {
@@ -5103,7 +5369,7 @@
           fill: (box) => {
             const line = el('div', 'wdb-rule');
             line.append(selectOf(RULE_OPS.map(o => [o, t(`builderOp_${o}`)]), r.op, v => change(() => { r.op = v; if (v === 'between') r.to = r.to || ''; else delete r.to; })),
-              ...testValues(r, next => change(() => { r.value = next.value; if (r.op === 'between') r.to = next.to || ''; }, { preview: false })));
+              ...testValues(r, next => change(() => { r.value = next.value; if (r.op === 'between') r.to = next.to || ''; }, { preview: false }), itemsPercent(p)));
             box.append(line);
             box.append(colourPicker(r.look, v => change(() => { r.look = v || 'red'; }, { preview: false }), { none: false }));
           },
@@ -5374,7 +5640,7 @@
     function itemFeed() {
       if (!b || !b.design || !b.design.ready) return null;
       for (const d of designs()) {
-        const rep = (d.parts || []).flatMap(x => [x, ...(x.parts || [])]).find(x => x.kind === 'each' && x.ready === b.design.id && x.feed);
+        const rep = canvasesOf(d).flatMap(c => c.parts || []).flatMap(x => [x, ...(x.parts || [])]).find(x => x.kind === 'each' && x.ready === b.design.id && x.feed);
         if (rep) return { feed: rep.feed, path: rep.path || '' };
       }
       return { feed: '', path: '' };
@@ -5619,8 +5885,24 @@
       return sec;
     }
 
-    // Leaving the builder sends what waits; a design another browser changed is drawn again on the front page.
-    window.addEventListener('pagehide', () => { if (b && b.saveTimer) save(); });
+    // Leaving the builder, or for another design, sends what waits (before the page's own listener, which waits for the
+    // saves queued by then), and an embedded widget's listeners go.
+    window.addEventListener('hashchange', () => {
+      if (b && b.saveTimer) save();
+      if (b && location.hash !== `#/builder/${b.design.id}`) letGoEmbeds();
+    });
+    window.addEventListener('pagehide', () => {
+      const mine = b && unsaved(b) ? b : problem && problem.mine;
+      if (!mine || mine.sync.conflict) return;
+      clearTimeout(mine.saveTimer);
+      mine.saveTimer = null;
+      // Sent now, not after the queue, as nothing after this is sure to run; the browser finishes it with the page gone
+      // (`keepalive`, for at most 64 KB).
+      const design = clone(mine.design);
+      const small = new TextEncoder().encode(JSON.stringify(design)).length < 60e3;
+      const sent = send(mine, design, mine.sync.edits, small);
+      wd.saving = wd.saving.then(() => sent);
+    });
 
     /**
      * The canvas' keys, not while typing in a field (`SHORTCUTS` lists them for the `?` sheet): Delete (or Backspace)
@@ -5701,7 +5983,7 @@
       const free = !!parent && parent.mode === 'free';
       const n = free ? 100 : parent ? FINE.cols : cols();
       const min = free ? 4 : 1;
-      const tallest = free ? 100 : parent ? 200 : 8;
+      const tallest = free ? 100 : parent ? 200 : 8 * STEP;
       const now = Date.now();
       const same = b.nudged && b.nudged.id === p.id && now - b.nudged.at < 1000;
       const at = { ...p.at };
@@ -5735,7 +6017,7 @@
      */
     function duplicatePart(id) {
       const p = findPart(id);
-      if (!p) return;
+      if (!p || !roomFor(countOf([p]))) return;
       const parent = parentOf(id);
       change(() => {
         const list = parent ? parent.parts : ed().parts;
@@ -5911,7 +6193,7 @@
           moved = true;
           before = JSON.stringify(b.design);
           b.guided = { ids: moving.map(x => x.id), parent };
-          if (ev.altKey) {
+          if (ev.altKey && roomFor(countOf(moving))) {
             const copies = moving.map((x) => {
               const copy = freshCopy(x);
               siblings.splice(siblings.indexOf(x), 0, copy);
@@ -5952,6 +6234,7 @@
         // A tap on one of them: that one alone (a group's tap says itself what it does).
         if (!moved) { if (ev.type === 'pointerup') { if (onTap) onTap(); else select(p.id); } return; }
         if (JSON.stringify(b.design) === before) { drawOverlay(); return; }
+        if (ev.type !== 'pointerup') { breakOff(before); return; }
         pushUndo(before);
         saveSoon();
         drawOverlay();
@@ -6038,12 +6321,13 @@
       const out = [];
       for (const x of parts) {
         const src = x.kind === 'use' && (b.design.ready || intoContainer) ? sourceOf(x) : null;
-        if (!src) { out.push(x); continue; }
+        if (!src) {
+          out.push(x.parts && b.design.ready ? { ...x, parts: inlineUses(x.parts, true) } : x);
+          continue;
+        }
         // A container's ready-made can't go into a container (one level deep).
         if (intoContainer && src.parts[0].kind === 'container') continue;
-        const copy = freshCopy(src.parts[0]);
-        copy.at = { ...x.at };
-        out.push(copy);
+        out.push(unlinked(x, src));
       }
       return out;
     }
@@ -6071,7 +6355,7 @@
     function placeCopies(clip, into) {
       if (linkedCanvas()) return;
       const parts = inlineUses(freshCopy({ id: partId(), parts: clone(clip.parts) }).parts, !!into);
-      if (!parts.length) return;
+      if (!parts.length || !roomFor(countOf(parts))) return;
       regroup(parts);
       const where = whereOf(into);
       change(() => {
@@ -6485,7 +6769,8 @@
         const id = key.slice(2);
         if (key[0] === 's') {
           const e = s.values[id];
-          const value = tryValue(raw, e && e.capability && e.capability.type);
+          let value = tryValue(raw, e && e.capability && e.capability.type);
+          if (typeof value === 'number' && e && percentCap(e.capability)) value /= 100;
           const type = typeof value === 'boolean' ? 'boolean' : typeof value === 'number' ? 'number' : 'string';
           s.values[id] = { ...(e && !e.missing ? e : { capability: { type }, capabilityId: id.split(':')[1] }), value, offline: false };
           delete s.values[id].missing;
@@ -6517,7 +6802,7 @@
           showPreview();
           clearTry.hidden = !isTrying();
         });
-        body.append(row(sum.sub ? `${sum.title} · ${sum.sub}` : sum.title, field));
+        body.append(row(sum.sub ? `${sum.title} · ${sum.sub}` : sum.title, unitField(field, isPercent(src))));
       }
       const clearTry = tryingPill();
       clearTry.hidden = !isTrying();
@@ -6564,8 +6849,8 @@
     // ---- The design: its devices, and sharing it -----------------------------------------------------------------
 
     /**
-     * Every device id a design names (a value's `<device>:<capability>`, a time since one, a picture's or a linked
-     * ready-made's `device`, a Repeater's `devices`), each through `f`: counted, or replaced. The widget's own (`@`) stays.
+     * Every device id a design names (a value's `<device>:<capability>`, a time since one, a picture's, a linked
+     * ready-made's or a linked design's `device`, a Repeater's `devices`, a canvas's widget's `deviceIds`), each through `f`: counted, or replaced. The widget's own (`@`) stays.
      */
     function mapDevices(x, f, key = '') {
       if (typeof x === 'string') {
@@ -6577,7 +6862,7 @@
         if (key === 'device') return x && x !== '@' && x !== '*' ? f(x) : x;
         return x;
       }
-      if (Array.isArray(x)) return x.map(y => mapDevices(y, f, key === 'devices' ? 'device' : ''));
+      if (Array.isArray(x)) return x.map(y => mapDevices(y, f, ['devices', 'deviceIds'].includes(key) ? 'device' : ''));
       if (x && typeof x === 'object') return Object.fromEntries(Object.entries(x).map(([k, y]) => [k, mapDevices(y, f, k)]));
       return x;
     }
@@ -6585,9 +6870,9 @@
     /** Replace device: each device the design names, how often, and another picked for it, everywhere at once. */
     function replaceDevice() {
       const uses = new Map();
-      for (const c of canvasesOf(b.design)) mapDevices(c.parts, (d) => { uses.set(d, (uses.get(d) || 0) + 1); return d; });
+      const count = (d) => { uses.set(d, (uses.get(d) || 0) + 1); return d; };
       // A Context's conditions name devices too.
-      for (const m of b.design.contexts || []) mapDevices(m.conds, (d) => { uses.set(d, (uses.get(d) || 0) + 1); return d; });
+      for (const c of canvasesOf(b.design)) mapDevices([c.parts, c.show || null, c.conds || []], count);
       const { d, body } = wd.dialog(t('builderReplaceDevice'));
       body.append(el('p', 'wd-hint', t('builderReplaceHint')));
       if (!uses.size) body.append(el('p', 'wd-muted', t('builderReplaceNone')));
@@ -6611,8 +6896,9 @@
               d.close();
               change(() => {
                 const swap = dev => (dev === id ? to : dev);
-                b.design.parts = mapDevices(b.design.parts, swap);
-                for (const m of b.design.contexts || []) { m.parts = mapDevices(m.parts, swap); m.conds = mapDevices(m.conds, swap); }
+                for (const c of [b.design, ...(b.design.contexts || [])]) {
+                  for (const key of ['parts', 'show', 'conds']) if (c[key]) c[key] = mapDevices(c[key], swap);
+                }
                 if (b.design.sample === id) b.design.sample = to;
               });
               toast(t('builderReplaced', { n }));
@@ -6629,14 +6915,14 @@
     function exportCode() {
       const inline = list => list.map((p) => {
         const src = p.kind === 'use' ? sourceOf(p) : null;
-        const x = src ? Object.assign(freshCopy(src.parts[0]), { at: { ...p.at } }) : clone(p);
+        const x = src ? unlinked(p, src) : clone(p);
         if (x.kind === 'container') x.parts = inline(x.parts || []);
         return x;
       });
       // A linked canvas goes as a copy of what it shows (its device filled in), as a linked ready-made does.
       const own = (c) => { const d = c.show ? linkedOf(c) : null; return c.show ? (d ? copyLinked(d, c.show.device) : []) : c.parts; };
       const parts = inline(own(b.design));
-      // A canvas's widget goes as it is.
+      // A canvas's widget goes as it is, but for Trust, which is each user's own to give.
       const contexts = (b.design.contexts || []).map(m => { const x = { ...clone(m), parts: inline(own(m)) }; if (!embedIn(m)) delete x.show; return x; });
       const readies = [];
       const walk = (list) => {
@@ -6650,11 +6936,18 @@
       };
       walk(parts);
       for (const m of contexts) walk(m.parts);
-      return {
+      const { several, height, enter, highlight, highlightColor } = b.design;
+      return untrusted({
         widgetkeeper: 'design', version: 1, name: b.design.name, grid: b.design.grid || GRID.cols, ...(b.design.span ? { span: b.design.span } : {}), parts,
-        ...(isAware(b.design) ? { contexts, ...(b.design.several ? { several: b.design.several } : {}), ...(b.design.height ? { height: b.design.height } : {}), ...(embedIn(b.design) ? { show: clone(b.design.show) } : {}) } : {}),
+        ...(isAware(b.design) ? { contexts, ...(embedIn(b.design) ? { show: clone(b.design.show) } : {}), several, height, enter, highlight, highlightColor } : {}),
         ...(readies.length ? { readies } : {}),
-      };
+      });
+    }
+
+    /** A shared design without Trust on another app's widget: whoever imports it ticks that themselves. */
+    function untrusted(design) {
+      for (const c of [design, ...(Array.isArray(design.contexts) ? design.contexts : [])]) if (embedIn(c)) delete c.show.widget.trusted;
+      return design;
     }
 
     function exportDesign() {
@@ -6701,6 +6994,9 @@
         try { code = JSON.parse(area.value); } catch (e) { code = null; }
         const design = code && (code.widgetkeeper === 'design' || Array.isArray(code.parts)) && Array.isArray(code.parts) ? code : null;
         if (!design) { toast(t('builderImportBad')); return; }
+        untrusted(design);
+        const lists = [design, ...(Array.isArray(design.contexts) ? design.contexts : []), ...(Array.isArray(design.readies) ? design.readies : [])];
+        if (lists.some(c => c && Array.isArray(c.parts) && countOf(c.parts.filter(Boolean)) > MAX_PARTS)) { toast(t('builderPartsMax', { count: MAX_PARTS })); return; }
         go.disabled = true;
         try {
           if (b) await flush();
