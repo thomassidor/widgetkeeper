@@ -269,7 +269,7 @@ describe('the web editor\'s autocomplete list', () => {
       },
       icon: () => document.createElementNS('http://www.w3.org/2000/svg', 'svg'),
       t: (k: string) => k,
-      request: async () => items,
+      request: async (...args: unknown[]) => (wd.answer ? wd.answer(...args) : items),
       homeyRequest: async () => items,
       bracketQuery: () => '',
       toast: () => {},
@@ -324,6 +324,33 @@ describe('the web editor\'s autocomplete list', () => {
     expect(document.activeElement).toBe(search);
     key(search, 'Enter');
     expect(draft.settings.s).toMatchObject({ id: 'none' });
+  });
+
+  it("Enter before the rows of the text typed are there takes that text's first row", async () => {
+    const { search, rows, draft, wd, wrap } = await open(null, [{ id: 'off', name: 'All lights off' }, { id: 'night', name: 'Good night' }]);
+    const asked = vi.fn();
+    let answer!: (items: unknown[]) => void;
+    wd.answer = (_: unknown, __: string, body: any) => { asked(body); return new Promise((r) => { answer = r; }); };
+    search.value = 'night';
+    search.dispatchEvent(new Event('input'));
+    key(search, 'Enter');
+    expect(draft.settings.s).toBeNull();
+    expect(asked).toHaveBeenCalledTimes(1);
+    answer([{ id: 'night', name: 'Good night' }]);
+    await new Promise(r => setTimeout(r));
+    expect(draft.settings.s).toMatchObject({ id: 'night' });
+    // Typing on after Enter: nothing is picked by itself.
+    (wrap.querySelector('.wd-choice') as HTMLElement).click();
+    answer([]);
+    await new Promise(r => setTimeout(r));
+    search.value = 'l';
+    key(search, 'Enter');
+    search.value = 'li';
+    search.dispatchEvent(new Event('input'));
+    answer([{ id: 'off', name: 'All lights off' }]);
+    await new Promise(r => setTimeout(r));
+    expect(rows()).toHaveLength(1);
+    expect(draft.settings.s).toMatchObject({ id: 'night' });
   });
 
   it('Escape on a row goes back to the search, and keeps the dialog open', async () => {

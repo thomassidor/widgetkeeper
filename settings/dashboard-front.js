@@ -518,9 +518,13 @@
       const note = el('p', 'wd-backup-note');
       note.setAttribute('role', 'status');
       const save = (on) => {
-        const ticked = wd.dashboards.filter(d => state.ids.includes(d.id));
+        // One deleted a moment ago stays while its Undo is on offer.
+        const ticked = [...wd.dashboards, ...(wd.pendingDelete ? [wd.pendingDelete] : [])].filter(d => state.ids.includes(d.id));
         wd.saveRotate(on ? { ids: ticked.map(d => d.id), seconds: state.seconds } : null);
-        note.textContent = on && ticked.length < 2 ? t('rotateNeedTwo') : '';
+        say(on);
+      };
+      const say = (on) => {
+        note.textContent = on && wd.dashboards.filter(d => state.ids.includes(d.id)).length < 2 ? t('rotateNeedTwo') : '';
       };
       const { part, sub } = switchedRows(setRow, t('rotate'), t('rotateText'), 'wd-rotate', !!config, save);
       const seconds = el('input', 'wd-input wd-rotate-seconds');
@@ -552,7 +556,7 @@
         list.append(label);
       }
       sub.append(setRow(t('rotateEvery'), t('rotateEveryText'), seconds, seconds.id), list, note);
-      if (config) save(true); // says so when a ticked dashboard has been deleted since
+      say(!!config); // when a ticked dashboard has been deleted since
       return part;
     }
 

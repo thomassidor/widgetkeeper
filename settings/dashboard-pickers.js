@@ -482,11 +482,15 @@
       let open = false;
       let seq = 0;
       let timer = null;
+      let listed = null; // the text the rows are for
+      let entered = false; // Enter, before the rows for the text typed were there
       const load = async () => {
         const mine = ++seq;
+        const query = search.value;
         try {
-          const items = await fetch(search.value);
+          const items = await fetch(query);
           if (mine !== seq) return;
+          listed = query;
           list.textContent = '';
           if (!items || !items.length) list.append(el('p', 'wd-hint', t('nothingFound')));
           for (const item of items || []) {
@@ -518,13 +522,16 @@
             }
             list.append(row);
           }
+          if (entered && rows()[0]) rows()[0].click();
         } catch (err) {
           if (mine !== seq) return;
+          listed = null;
           list.textContent = '';
           list.append(el('p', 'wd-error', String(err.message || err)));
         }
       };
       search.addEventListener('input', () => {
+        entered = false;
         clearTimeout(timer);
         timer = setTimeout(load, debounce);
       });
@@ -537,7 +544,11 @@
           if (rows()[0]) rows()[0].focus();
         } else if (e.key === 'Enter') {
           e.preventDefault();
-          if (rows()[0]) rows()[0].click();
+          if (listed === search.value) { if (rows()[0]) rows()[0].click(); return; }
+          // The rows are still an earlier search's: this one's first, once they're here.
+          clearTimeout(timer);
+          entered = true;
+          load();
         }
       });
       list.addEventListener('keydown', (e) => {
@@ -558,6 +569,8 @@
       });
       function toggle(on = !open) {
         open = on;
+        listed = null;
+        entered = false;
         wrap.classList.toggle('open', open);
         if (open) {
           wrap.append(search, list);

@@ -96,6 +96,22 @@ describe('the Settings dialog', () => {
     expect(tabs().map(b => b.tabIndex)).toEqual([-1, -1, -1, -1, -1, 0]);
   });
 
+  it("leaves this browser's rotation alone on opening, and keeps a dashboard whose delete can still be undone", () => {
+    const { wd } = mount();
+    const dashboards = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }];
+    Object.assign(wd, {
+      dashboards, navInOrder: () => dashboards, saveRotate: vi.fn(), pendingDelete: { id: 'c' },
+      rotateConfig: () => ({ ids: ['a', 'c'], seconds: 60 }), ROTATE_DEFAULT_SECONDS: 60, ROTATE_MIN_SECONDS: 5, ROTATE_MAX_SECONDS: 3600,
+    });
+    wd.pageSettings();
+    expect(wd.saveRotate).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain('rotateNeedTwo');
+    const b = document.querySelectorAll<HTMLInputElement>('.wd-rotate-list input')[1];
+    b.checked = true;
+    b.dispatchEvent(new Event('change'));
+    expect(wd.saveRotate).toHaveBeenCalledWith({ ids: ['a', 'b', 'c'], seconds: 60 });
+  });
+
   it('opens on the tab last open, or the one asked for', () => {
     const { wd } = mount();
     wd.pageSettings();
