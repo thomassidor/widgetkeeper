@@ -5,7 +5,7 @@
  * in pages of two rows that scroll a page at a time. Plain browser JS (served as-is).
  */
 (function () {
-  const { el, hourLabel } = window.WidgetkeeperKit; // ../spacer/kit.js, loaded first
+  const { el, hourLabel, getTimeFormat } = window.WidgetkeeperKit; // ../spacer/kit.js, loaded first
   'use strict';
 
   const SHOWN_HOURS = 36;
@@ -187,7 +187,7 @@
       const list = message ? [] : group(visibleHours(current));
       const nowHour = message ? null : visibleHours(false)[0] || null;
       // The widget refetches every 5 min, mostly getting the same forecast back.
-      const key = JSON.stringify([message, hours, scale, Math.floor(now() / HOUR), rows === 2 ? columns() : 0]);
+      const key = JSON.stringify([message, hours, scale, getTimeFormat(), weekdayFmt.resolvedOptions().locale, Math.floor(now() / HOUR), rows === 2 ? columns() : 0]);
       if (key === lastKey) {
         scheduleHourTick();
         return;

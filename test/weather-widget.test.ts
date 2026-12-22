@@ -33,6 +33,17 @@ function widget(data: any = { hours: hours(), language: 'en' }, opts: object = {
 }
 
 describe('render', () => {
+  it("draws the hours again when the app's time format changes, with the same forecast", () => {
+    const { w, cols } = widget();
+    const labels = () => cols().slice(1, 3).map(c => c.querySelector('.wf-hour')!.textContent);
+    expect(labels()).toEqual(['16', '17']);
+    win.WidgetkeeperKit.setTimeFormat('12');
+    try {
+      w.setForecast({ hours: hours(), language: 'en' });
+      expect(labels().map(l => l!.replace(/\s/, ' '))).toEqual(['4 PM', '5 PM']);
+    } finally { win.WidgetkeeperKit.setTimeFormat('24'); }
+  });
+
   it('shows 36 hours from the current hour', () => {
     const { cols } = widget({ hours: hours(48, Date.parse('2026-10-03T12:00:00Z')), language: 'en' });
     expect(cols()).toHaveLength(36);
