@@ -325,7 +325,9 @@ html, body { background: transparent !important; }
  * corners rounded, the label 14 bold (17 where it's big), lit in the colour's shade with its text (Vivid: the bright
  * colour's gradient). They fill the component under its name.
  */
-.wb-k-choice, .wb-k-state:has(.wb-presets) { justify-content: flex-start; gap: 6px; }
+.wb-k-choice { justify-content: flex-start; gap: 6px; }
+/* A rule of its own: where :has() is unknown (Safari before 15.4) the whole rule goes. */
+.wb-k-state:has(.wb-presets) { justify-content: flex-start; gap: 6px; }
 .wb-presets { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(var(--wb-count, 3), minmax(0, 1fr)); gap: 2px; }
 .wb-preset {
   appearance: none; border: 0; margin: 0; min-width: 0; padding: 0 4px; font: inherit; cursor: pointer;
@@ -709,6 +711,16 @@ html, body { background: transparent !important; }
 .wb-postit[style*="--wk-c:"] .wb-note {
   --wb-paper: color-mix(in srgb, var(--wk-c) 45%, #FFFFFF); --wb-paper-top: color-mix(in srgb, var(--wk-c) 30%, #FFFFFF);
   --wb-paper-low: color-mix(in srgb, var(--wk-c) 55%, #FFFFFF);
+}
+
+/*
+ * Without container units (Safari before 16): a circle, whose only size was in them, wasn't there, and an icon on its own
+ * stayed 20 px. The circle is cut from its whole box, and the icon a square as tall as the box, or as wide.
+ */
+@supports not (width: 1cqw) {
+  .wb-shape-circle .wb-shape-fill { inset: 0; width: auto; height: auto; transform: none; border-radius: 0; -webkit-clip-path: circle(closest-side); clip-path: circle(closest-side); }
+  .wb-k-icon .wb-icon { width: auto; height: min(100%, 34px); max-width: 100%; aspect-ratio: 1; }
+  .wb-k-icon.wb-icon-grow .wb-icon { width: auto; height: 100%; }
 }
 
 /*

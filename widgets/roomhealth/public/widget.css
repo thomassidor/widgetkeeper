@@ -187,6 +187,16 @@ html, body { background: transparent !important; }
 }
 
 /*
+ * Without container units (Safari before 16): a room's width inside its padding from the widget's own, which the page is.
+ * Without it every icon had no size, and a long value was cut off.
+ */
+@supports not (width: 1cqw) {
+  .rh-room { --rh-in: calc(100vw / var(--rh-cols, 3) - 2 * var(--rh-pad, 14px)); }
+  .rh-num { font-size: min(var(--rh-fs-value), calc((var(--rh-in) - var(--rh-unit-w, 0px)) / var(--rh-em, 3))); }
+  .rh-icons .rh-marks { --rh-isz: min(var(--rh-icon), calc(var(--rh-in) * 24 / (var(--rh-ink, 24) + (var(--rh-n, 1) - 1) * 8.4))); }
+}
+
+/*
  * Browsers without color-mix() (Safari before 16.2, so iPadOS 15 on an iPad Air 2; issue #31): every mixed colour is invalid
  * there, so Muted's dark tile went see-through, the light track, the washes and the lines vanished, and the off marks and
  * values lost their yellow-to-red. The same colours another way: plain or translucent colours (Vivid's on-colour as its
