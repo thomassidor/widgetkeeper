@@ -57,7 +57,7 @@
    * @param {{ t?: (key: string, tokens?: object) => string, activeStyle?: 'tint' | 'lighter', columns?: number|string,
    *   tileStyle?: string,
    *   color?: string, colorStyle?: string, press?: 'single' | 'double' | 'long', pressFor?: 'all' | 'locks',
-   *   onTrigger?: (deviceId: string, value: boolean) => Promise<any>, onHaptic?: () => void,
+   *   onTrigger?: (deviceId: string, value: boolean, capabilityId: string) => Promise<any>, onHaptic?: () => void,
    *   renameTiles?: boolean, onRename?: (key: string, name: string) => Promise<any>,
    *   wideLast?: boolean, onHeight?: (h: number) => void }} opts
    */
@@ -152,7 +152,7 @@
       }
       render();
       try {
-        await opts.onTrigger(id, value);
+        await opts.onTrigger(id, value, d.quickAction.capabilityId);
       } catch (err) {
         console.error(err);
         optimistic.drop(id, QA);

@@ -60,7 +60,7 @@
    * @param {HTMLElement} root
    * @param {{ t?: (key: string, tokens?: object) => string, name?: string, color?: string, colorStyle?: string,
    *   press?: 'single' | 'double' | 'long', tileStyle?: string,
-   *   onTrigger?: (deviceId: string, value: boolean) => Promise<any>, onHaptic?: () => void,
+   *   onTrigger?: (deviceId: string, value: boolean, capabilityId: string) => Promise<any>, onHaptic?: () => void,
    *   onHeight?: (h: number) => void }} opts
    */
   function createGroupActionWidget(root, opts = {}) {
@@ -164,8 +164,8 @@
 
     /**
      * Any device active (on, unlocked): all to rest (off, locked). None: all active. Each device that isn't there
-     * already gets its own trigger, at once; an unavailable one, or one that never reported, still gets it. A momentary button presses every one.
-     * Returns whether it sent anything.
+     * already gets its own trigger, at once; an unavailable one, or one that never reported, still gets it. A momentary
+     * button presses every one. Returns whether it sent anything.
      */
     function press() {
       const g = group();
@@ -187,7 +187,7 @@
       }
       render();
       Promise.all(sends.map(([d, value]) => Promise.resolve()
-        .then(() => opts.onTrigger(d.id, value))
+        .then(() => opts.onTrigger(d.id, value, d.quickAction.capabilityId))
         .then(() => null, (err) => {
           console.error(err);
           optimistic.drop(d.id, QA);

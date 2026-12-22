@@ -16,7 +16,7 @@ const lock = (id: string, value: boolean) => ({ id, name: `Door ${id}`, icon: nu
 function widget(devices: any[], options: object = {}, onTrigger: any = vi.fn(async () => {})) {
   const root = document.createElement('div');
   document.body.append(root);
-  const w = win.createGroupActionWidget(root, { onTrigger, ...options });
+  const w = win.createGroupActionWidget(root, { onTrigger: (id: string, value: boolean) => onTrigger(id, value), ...options });
   w.setState(devices);
   const tile = root.querySelector<HTMLButtonElement>('.ga-tile')!;
   const text = (cls: string) => root.querySelector(`.${cls}`)!.textContent;

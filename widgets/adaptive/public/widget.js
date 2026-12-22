@@ -82,7 +82,7 @@
    * @param {HTMLElement} root
    * @param {{ t?: (key: string, tokens?: object) => string, count?: number|string, tileStyle?: string, details?: boolean,
    *   color?: string, colorStyle?: string, press?: 'single' | 'double' | 'long', pressFor?: 'all' | 'locks',
-   *   onTrigger?: (deviceId: string, value: boolean) => Promise<any>, onHaptic?: () => void,
+   *   onTrigger?: (deviceId: string, value: boolean, capabilityId: string) => Promise<any>, onHaptic?: () => void,
    *   now?: () => number, onHeight?: (h: number) => void }} opts
    */
   function createAdaptiveWidget(root, opts = {}) {
@@ -200,7 +200,7 @@
       setTimeout(render, OPTIMISTIC_MS + 50);
       render();
       try {
-        await opts.onTrigger(id, value);
+        await opts.onTrigger(id, value, d.quickAction.capabilityId);
       } catch (err) {
         console.error(err);
         optimistic.drop(id, QA);

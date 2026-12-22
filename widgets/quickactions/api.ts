@@ -12,12 +12,10 @@ export default {
 
   async trigger({ homey, body }: {
     homey: Homey,
-    body: { deviceId?: string, value?: unknown },
+    body: { deviceId?: string, value?: unknown, capabilityId?: unknown },
   }) {
     const app = homey.app as WidgetkeeperApp;
-    return logged(app, () => `Quick action failed, body: ${JSON.stringify(body)}`, async () => {
-      await app.quickActions.trigger(requireId(body?.deviceId, 'deviceId'), body.value);
-      return { ok: true };
-    });
+    return logged(app, () => `Quick action failed, body: ${JSON.stringify(body)}`,
+      async () => app.quickActions.trigger(requireId(body?.deviceId, 'deviceId'), body.value, body.capabilityId));
   },
 };

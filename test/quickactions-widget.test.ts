@@ -17,7 +17,7 @@ const sensor = () => ({ id: 'sensor', name: 'Sensor', icon: null, quickAction: n
 function widget(devices: any[], onTrigger: any = vi.fn(async () => {}), activeStyle?: string, options: object = {}) {
   const root = document.createElement('div');
   document.body.append(root);
-  const w = win.createQuickActionsWidget(root, { onTrigger, activeStyle, ...options });
+  const w = win.createQuickActionsWidget(root, { onTrigger: (id: string, value: boolean) => onTrigger(id, value), activeStyle, ...options });
   w.setState(devices);
   const tile = (id: string) => root.querySelector<HTMLButtonElement>(`.qa-tile[data-device="${id}"]`)!;
   const tiles = () => [...root.querySelectorAll<HTMLButtonElement>('.qa-tile')];

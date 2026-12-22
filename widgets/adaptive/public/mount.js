@@ -4,7 +4,7 @@
  */
 window.mountAdaptiveWidget = function (Homey, { root, frame }) {
   const haptic = window.WidgetkeeperKit.wireHaptic(Homey); // a tap that acts vibrates
-  const { wireFrame, wireDeviceState, takeTileShadow } = window.WidgetkeeperKit;
+  const { wireFrame, wireDeviceState, quickTrigger, takeTileShadow } = window.WidgetkeeperKit;
   // Homey's frame: ready, the height, and the load marks sent with the first request.
   const link = wireFrame(Homey, frame);
   window.WidgetkeeperKit.wireTileShadow(Homey); // the app's Tile shadows (kit.css)
@@ -19,7 +19,7 @@ window.mountAdaptiveWidget = function (Homey, { root, frame }) {
     pressFor: settings.pressFor,
     color: settings.color,
     colorStyle: settings.colorStyle,
-    onTrigger: (deviceId, value) => Homey.api('POST', '/trigger', { deviceId, value }),
+    onTrigger: quickTrigger(Homey, () => state.reload()),
     onHaptic: haptic,
     onHeight: link.setHeight,
   });

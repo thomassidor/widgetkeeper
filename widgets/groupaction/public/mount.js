@@ -5,7 +5,7 @@
  */
 window.mountGroupActionWidget = function (Homey, { root, frame }) {
   const haptic = window.WidgetkeeperKit.wireHaptic(Homey); // a tap that acts vibrates
-  const { wireFrame, wireDeviceState, takeTileShadow } = window.WidgetkeeperKit;
+  const { wireFrame, wireDeviceState, quickTrigger, takeTileShadow } = window.WidgetkeeperKit;
   // Homey's frame: ready, the height, and the load marks sent with the first request.
   const link = wireFrame(Homey, frame);
   window.WidgetkeeperKit.wireTileShadow(Homey); // the app's Tile shadows (kit.css)
@@ -18,13 +18,13 @@ window.mountGroupActionWidget = function (Homey, { root, frame }) {
     press: settings.press,
     color: settings.color,
     colorStyle: settings.colorStyle,
-    onTrigger: (deviceId, value) => Homey.api('POST', '/trigger', { deviceId, value }),
+    onTrigger: quickTrigger(Homey, () => state.reload()),
     onHaptic: haptic,
     onHeight: link.setHeight,
   });
 
   // The devices' state (Quick Actions' answer, `{state, tileShadow}`), now and every 5 min, and their realtime changes.
-  wireDeviceState(Homey, link, widget, {
+  const state = wireDeviceState(Homey, link, widget, {
     event: 'quickactions:state',
     setState: (res) => {
       takeTileShadow(res);

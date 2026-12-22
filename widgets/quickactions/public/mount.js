@@ -5,7 +5,7 @@
  */
 window.mountQuickActionsWidget = function (Homey, { root, frame }) {
   const haptic = window.WidgetkeeperKit.wireHaptic(Homey); // a tap that acts vibrates
-  const { wireFrame, wireTileNames, wireDeviceState } = window.WidgetkeeperKit;
+  const { wireFrame, wireTileNames, wireDeviceState, quickTrigger } = window.WidgetkeeperKit;
   // Homey's frame: ready, the height, and the load marks sent with the first request.
   const link = wireFrame(Homey, frame);
   window.WidgetkeeperKit.wireTileShadow(Homey); // the app's Tile shadows (kit.css)
@@ -24,14 +24,14 @@ window.mountQuickActionsWidget = function (Homey, { root, frame }) {
     colorStyle: settings.colorStyle,
     press: settings.press,
     pressFor: settings.pressFor,
-    onTrigger: (deviceId, value) => Homey.api('POST', '/trigger', { deviceId, value }),
+    onTrigger: quickTrigger(Homey, () => state.reload()),
     onHaptic: haptic,
     wideLast: settings.wideLast === true,
     onHeight: link.setHeight,
   });
 
   // The devices' state with their tile names, now and every 5 min, and their realtime changes.
-  wireDeviceState(Homey, link, widget, { event: 'quickactions:state', tileNames });
+  const state = wireDeviceState(Homey, link, widget, { event: 'quickactions:state', tileNames });
 };
 /** The classes index.html puts on its body; the Smart Stack puts them on the slide. */
 window.mountQuickActionsWidget.frameClass = 'homey-widget-full';

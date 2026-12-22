@@ -174,6 +174,18 @@ describe('trigger', () => {
     expect(devices[1].sent).toEqual(['locked=false']);
   });
 
+  it('sends nothing when the quick action is no longer the one the tile showed', async () => {
+    const door = fakeDevice({ id: 'door', name: 'Door', caps: { locked: { type: 'boolean', value: false }, onoff: { type: 'boolean', value: false } }, ui: { quickAction: 'locked' } });
+    const { service } = setup([door]);
+    expect(await service.trigger('door', true, 'locked')).toEqual({ ok: true });
+    Object.assign(door, { ui: { ...(door as any).ui, quickAction: 'onoff' } });
+    expect(await service.trigger('door', false, 'locked')).toEqual({ ok: false, reason: 'changed' });
+    expect(door.sent).toEqual(['locked=true']);
+    // A page opened before the widget sent it.
+    expect(await service.trigger('door', true)).toEqual({ ok: true });
+    expect(door.sent).toEqual(['locked=true', 'onoff=true']);
+  });
+
   it('always sends true to a button', async () => {
     const { service, devices } = setup();
     await service.trigger('alarm', false);

@@ -45,6 +45,9 @@ export function isActionable(cap: any) {
   return cap?.type === 'boolean' && cap?.setable !== false;
 }
 
+/** A tap's answer: `changed` when the device's quick action is no longer the one the tile showed. */
+export type TriggerResult = { ok: true } | { ok: false, reason: 'changed' };
+
 export default class QuickActionService {
 
   private tracker: DeviceTracker<Tracked>;
@@ -123,17 +126,26 @@ export default class QuickActionService {
     return out;
   }
 
-  /** Sets the device's quick-action capability, and nothing else. */
-  async trigger(deviceId: string, value: unknown) {
+  /**
+   * Sets the device's quick-action capability, and nothing else. `shown` is the capability the tile showed: when Homey's
+   * quick action has been changed since, nothing is sent and the answer says so (a tap on a lock would otherwise switch
+   * something else). Without it (a page opened before 1.6.1) the current one is set.
+   */
+  async trigger(deviceId: string, value: unknown, shown?: unknown): Promise<TriggerResult> {
     const api = await getAppApi(this.homey);
     const device = await api.devices.getDevice({ id: deviceId, $cache: false });
     const id = quickActionId(device);
+    if (typeof shown === 'string' && shown !== id) {
+      this.debug(`Quick action ${device.name}: not sent, it's ${id ?? 'none'} now, not ${shown}`);
+      return { ok: false, reason: 'changed' };
+    }
     if (!id) throw new Error(`${device.name} has no quick action`);
     if (!isActionable(device.capabilitiesObj[id])) throw new Error(`${device.name}'s quick action ${id} can't be set`);
     const v = isMomentary(id) ? true : value;
     if (typeof v !== 'boolean') throw new Error(`Invalid value ${JSON.stringify(value)}`);
     await device.setCapabilityValue({ capabilityId: id, value: v });
     this.debug(`Quick action ${device.name}: ${id}=${v}`);
+    return { ok: true };
   }
 
 }

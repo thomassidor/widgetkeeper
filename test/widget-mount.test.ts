@@ -155,3 +155,34 @@ describe('widget mount.js: the device names setting', () => {
     expect([id, Homey.api.mock.calls.length > before]).toEqual([id, DEVICE_NAMES.includes(id)]);
   });
 });
+
+describe('widget mount.js: a quick action changed in Homey since the tile was drawn', () => {
+  const device = (capabilityId: string, value: boolean) => ({ id: 'd1', name: 'Door', icon: null, zone: null, quickAction: { capabilityId, value, actionable: true, momentary: false, icon: null } });
+
+  it.each([['quickactions', '.qa-tile'], ['groupaction', '.ga-tile'], ['adaptive', '.ad-tile']] as const)('%s sends the capability shown; refused, it reads again and says so', async (id, tile) => {
+    const win = loadWidget(id);
+    loadMount(id);
+    const { frame, root } = frameElements();
+    let now = device('locked', false);
+    const Homey = fakeFrame({}, { api: async (method, path) => {
+      if (path === '/trigger') return { ok: false, reason: 'changed' };
+      if (method === 'GET' && path.startsWith('/state')) return { state: [now], tileNames: {}, pinned: ['d1'], ranked: [], enough: true };
+      throw new Error('offline');
+    } });
+    win[mountName(id)](Homey, { root, frame });
+    await vi.advanceTimersByTimeAsync(2000);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    now = device('onoff', false);
+    const reads = () => Homey.api.mock.calls.filter(([method, path]) => method === 'GET' && path.startsWith('/state')).length;
+    const before = reads();
+    root.querySelector<HTMLElement>(tile)!.click();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(Homey.api).toHaveBeenCalledWith('POST', '/trigger', { deviceId: 'd1', value: true, capabilityId: 'locked' });
+    expect(reads()).toBe(before + 1);
+    expect(root.textContent).toContain('Could not change Door.'); // the message, after the new read
+    root.querySelector<HTMLElement>(tile)!.click();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(Homey.api).toHaveBeenLastCalledWith('GET', expect.stringContaining('/state'));
+    expect(Homey.api).toHaveBeenCalledWith('POST', '/trigger', { deviceId: 'd1', value: true, capabilityId: 'onoff' });
+  });
+});

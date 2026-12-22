@@ -1212,7 +1212,21 @@
       /** Whether a `/state` has come. */
       loaded: () => loaded,
       /** Reads again now (once the ids are read; Adaptive Shortcuts, when its learning was forgotten). */
-      reload: () => { if (refresh) load(); },
+      reload: async () => { if (refresh) await load(); },
+    };
+  }
+
+  /**
+   * A quick action's request (Device Quick Actions, Group Quick Action, Adaptive Shortcuts), with the capability the tile
+   * shows. When the device's quick action was changed since, the app sends nothing: the tiles are read again and it
+   * fails, so the widget says so.
+   */
+  function quickTrigger(Homey, reload) {
+    return async (deviceId, value, capabilityId) => {
+      const res = await Homey.api('POST', '/trigger', { deviceId, value, capabilityId });
+      if (!res || res.reason !== 'changed') return;
+      await reload();
+      throw new Error('The device has another quick action now');
     };
   }
 
@@ -1371,7 +1385,10 @@
    * has two or more usable ones, placed where its first is (id `zone:<zoneId>`, the room's name). A device that isn't
    * `usable` gets `{id, missing: true}`. `extra(first)` adds a tile's own fields from its (first) device.
    */
-  /** The devices a tile or room is judged by (on, brightness, position): those available, or all when none is. A command still goes to every one. */
+  /**
+   * The devices a tile or room is judged by (on, brightness, position): those available, or all when none is. A command
+   * still goes to every one.
+   */
   function judged(members) {
     const up = members.filter(d => !d.offline);
     return up.length ? up : members;
@@ -2144,6 +2161,6 @@
     icons: ICONS, lights: LIGHTS, quick: QUICK, TIGHT_UNITS, KEY_PROBLEMS, refused, wireLoad, COLORS, scaled, noMinusZero, formatNumber, formatValue, decimalsSetting, valueGlyph, undoTextZoom, el, setMask, tileNames, timeFormatter,
     getTimeFormat, setTimeFormat, wireTimeFormat, takeTileShadow, wireTileShadow, uses12Hours, clockTime, hourLabel, smoothValues,
     formatSince, baseTitle, lowestSlot, parseSpan, timeSpan, isTimeSpan, sixHourLog, spanSetting, slotId, wireFrame, wireRefresh, wireHaptic, pressGuard, markOffline, getDeviceIds, wireTileNames, touchGuard, onTap, messageLine, wireDeviceState,
-    onDeviceNames, temperatureIn, colorStyle, applyColors, isCustomColor, customInk, paintColor, sound, optimistic, shake, translator, heightReporter, svgIcon, wireBar, judged, roomTiles, knownValue, okRange, okLevel, batteryLevel, batteryFill, batteryGlyph,
+    onDeviceNames, temperatureIn, colorStyle, applyColors, isCustomColor, customInk, paintColor, sound, optimistic, shake, translator, heightReporter, svgIcon, wireBar, judged, roomTiles, quickTrigger, knownValue, okRange, okLevel, batteryLevel, batteryFill, batteryGlyph,
   };
 })();

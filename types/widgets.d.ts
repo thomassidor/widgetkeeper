@@ -150,6 +150,7 @@ interface Window {
       hold: (id: unknown, when: () => boolean, act: () => unknown) => any,
     },
     wireBar: (bar: HTMLElement, opts: { id: string, drags: Map<string, number>, guard: TouchGuard, render: () => void, commit: (id: string, x: number) => void, can?: () => boolean }) => void,
+    quickTrigger: (Homey: any, reload: () => Promise<void>) => (deviceId: string, value: boolean, capabilityId: string) => Promise<void>,
     judged: (members: any[]) => any[],
     roomTiles: (devices: any[], opts: { byZone?: boolean, usable: (d: any) => boolean, extra: (d: any) => object }) => any[],
     TIGHT_UNITS: RegExp,
@@ -229,7 +230,7 @@ interface Window {
       times?: boolean,
       /** No devices is a pick too: `/state` is asked with none, and only `need()` holds it back. */
       devicesOptional?: boolean,
-    }) => { ids: () => string[], loaded: () => boolean, reload: () => void },
+    }) => { ids: () => string[], loaded: () => boolean, reload: () => Promise<void> },
     onDeviceNames: (Homey: any, load: () => void) => void,
     temperatureIn: (value: number, units: string | null | undefined, scale: string | null | undefined) => number,
     COLORS: string[],

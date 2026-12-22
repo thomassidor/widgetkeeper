@@ -14,7 +14,7 @@ const rank = (id: string, why = 'now', last: number | null = null) => ({ id, why
 function widget(options: object = {}, onTrigger: any = vi.fn(async () => {})) {
   const root = document.createElement('div');
   document.body.append(root);
-  const w = win.createAdaptiveWidget(root, { onTrigger, count: 3, ...options });
+  const w = win.createAdaptiveWidget(root, { onTrigger: (id: string, value: boolean) => onTrigger(id, value), count: 3, ...options });
   const names = () => [...root.querySelectorAll('.ad-tile')].map(b => b.getAttribute('data-device'));
   const line = (id: string) => root.querySelector(`[data-device="${id}"] .ad-line`)!.textContent;
   return { w, root, names, line, onTrigger };
