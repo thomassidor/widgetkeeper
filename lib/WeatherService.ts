@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import type Homey from 'homey';
 import ForecastCache from './forecastCache.js';
+import { httpFetch } from './httpFetch.js';
 import { shownTemperatureScale } from './temperatureUnit.js';
 import Timings from './Timings.js';
 import { userAgent } from './userAgent.js';
@@ -121,7 +122,7 @@ export default class WeatherService {
     if (stale?.lastModified) headers['If-Modified-Since'] = stale.lastModified;
     const [lat, lon] = key.split(',');
     const signal = AbortSignal.timeout(FETCH_TIMEOUT);
-    const res = await fetch(`${FORECAST_URL}?lat=${lat}&lon=${lon}`, { headers, signal });
+    const res = await httpFetch(`${FORECAST_URL}?lat=${lat}&lon=${lon}`, { headers, signal });
     this.forecast.lastStatus = `${res.status} at ${new Date().toISOString()}`;
     const expires = expiry(res.headers.get('expires'));
     if (res.status === 304 && stale) {
@@ -129,7 +130,7 @@ export default class WeatherService {
       return { ...stale, expires };
     }
     if (!res.ok) throw new Error(`MET forecast: HTTP ${res.status}`);
-    const body: any = await res.json();
+    const body: any = JSON.parse(await res.text());
     if (!Array.isArray(body?.properties?.timeseries)) throw new Error('Unexpected forecast response');
     this.debug(`Weather: fetched, next fetch after ${new Date(expires).toISOString()}`);
     return { key, body, expires, lastModified: res.headers.get('last-modified'), fetchedAt: Date.now() };

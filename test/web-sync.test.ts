@@ -121,7 +121,7 @@ describe('syncing', () => {
 
   it('takes changes both ways and keeps what only one side holds', async () => {
     const { web, sync, store, homey } = await linked();
-    const d = web.list()[0];
+    const d = structuredClone(web.list()[0]);
     d.columns[0][0].settings.rows = '1';
     d.columns[0].push({ id: 'new', type: 'clock', title: '', settings: {}, deviceIds: [] } as any);
     web.save({ ...d, background: 'ocean' });
@@ -144,7 +144,7 @@ describe('syncing', () => {
 
   it('deletes a widget deleted on one side from the other', async () => {
     const { web, sync, store } = await linked();
-    const d = web.list()[0];
+    const d = structuredClone(web.list()[0]);
     d.columns[1] = [];
     web.save(d);
     await sync.sync('web1');
@@ -204,7 +204,7 @@ describe('syncing', () => {
     sync.stop();
     const again = make();
     expect(again.status().web1).toMatchObject({ homeyId: 'h1', prefer: 'homey' });
-    const d = web.list()[0];
+    const d = structuredClone(web.list()[0]);
     d.columns[0][0].settings.density = 'compact';
     web.save(d);
     await again.sync('web1');

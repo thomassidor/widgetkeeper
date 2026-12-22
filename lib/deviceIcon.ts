@@ -1,3 +1,5 @@
+import { httpFetch, readCapped } from './httpFetch.js';
+
 /** A path Homey serves (`/api/image/<id>`, `/api/icon/<id>`) as a URL the app can fetch; a full URL stays as it is. */
 export async function homeyUrl(api: any, path: string): Promise<string> {
   return /^https?:/.test(path) ? path : `${await api.baseUrl}${path}`;
@@ -22,23 +24,14 @@ const MAX_IMAGE_MB = 5;
 
 /** An image fetched as base64 (`what` names it in the errors: `Snapshot HTTP 404`, `Album art is text/html`). */
 export async function fetchImageBase64(api: any, path: string, what: string): Promise<{ type: string, data: string }> {
-  const res = await fetch(await homeyUrl(api, path), { signal: AbortSignal.timeout(IMAGE_TIMEOUT_MS) });
+  const res = await httpFetch(await homeyUrl(api, path), { signal: AbortSignal.timeout(IMAGE_TIMEOUT_MS) });
   if (!res.ok) throw new Error(`${what} HTTP ${res.status}`);
   const type = res.headers.get('content-type') || 'image/jpeg';
   if (!type.startsWith('image/')) throw new Error(`${what} is ${type}`);
-  return { type, data: (await readCapped(res, what)).toString('base64') };
-}
-
-/** An image's bytes up to `MAX_IMAGE_MB`: past that it throws and reads no more (leaving the loop ends the stream). */
-async function readCapped(res: Response, what: string): Promise<Buffer> {
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  for await (const chunk of (res.body ?? []) as AsyncIterable<Uint8Array>) {
-    size += chunk.length;
-    if (size > MAX_IMAGE_MB * 1024 * 1024) throw new Error(`${what} is larger than ${MAX_IMAGE_MB} MB`);
-    chunks.push(chunk);
-  }
-  return Buffer.concat(chunks);
+  // Past the limit it reads no more.
+  const bytes = await readCapped(res, MAX_IMAGE_MB * 1024 * 1024);
+  if (!bytes) throw new Error(`${what} is larger than ${MAX_IMAGE_MB} MB`);
+  return { type, data: bytes.toString('base64') };
 }
 
 /**
@@ -162,8 +155,7 @@ function isRepeat(err: unknown) {
 }
 
 async function fetchSvg(url: string): Promise<string> {
-  if (typeof fetch !== 'function') throw new Error('No fetch');
-  const res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT) });
+  const res = await httpFetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const svg = await res.text();
   if (!svg.includes('<svg')) throw new Error('Not an SVG');

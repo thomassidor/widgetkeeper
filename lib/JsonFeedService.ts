@@ -7,6 +7,7 @@ import {
   type FeedSecret, type JsonFeed,
 } from './jsonFeeds.js';
 import Secrets from './secrets.js';
+import { type HttpFetch, type HttpResponse, readCapped } from './httpFetch.js';
 import { fetchAddress, fetchProblem, sameSite } from './typedAddress.js';
 import { userAgent } from './userAgent.js';
 
@@ -69,7 +70,7 @@ export default class JsonFeedService {
     private homey: Homey.App['homey'],
     private log: (...args: any[]) => void = () => {},
     private debug: (...args: any[]) => void = () => {},
-    private hooks: { fetch?: typeof fetch, onChange?: (tokens: { feed: string }, state: { feed: string }) => Promise<unknown> | unknown, secrets?: Secrets } = {},
+    private hooks: { fetch?: HttpFetch, onChange?: (tokens: { feed: string }, state: { feed: string }) => Promise<unknown> | unknown, secrets?: Secrets } = {},
   ) {
     this.feeds = readFeeds(homey.settings.get(JSON_FEEDS_SETTING));
     this.secrets = hooks.secrets ?? Secrets.for(homey, log);
@@ -283,7 +284,7 @@ export default class JsonFeedService {
   private async fetchFeed(id: string): Promise<{ data: unknown, bytes: number, hash: string }> {
     const secret = this.secretOf(id);
     if (!secret) throw new JsonFeedError('address', 'No address');
-    let res: Response;
+    let res: HttpResponse;
     try {
       res = await fetchAddress(secret.url, {
         headers: { 'User-Agent': userAgent(this.homey), Accept: 'application/json, */*;q=0.5' },
@@ -296,7 +297,9 @@ export default class JsonFeedService {
     }
     if (!res.ok) throw new JsonFeedError('status', `HTTP ${res.status}`);
     if (Number(res.headers.get('content-length')) > MAX_FEED_BYTES) throw new JsonFeedError('large', 'Too large');
-    const text = await readCapped(res, MAX_FEED_BYTES);
+    const body = await readCapped(res, MAX_FEED_BYTES);
+    if (!body) throw new JsonFeedError('large', 'Too large');
+    const text = new TextDecoder().decode(body);
     let data: unknown;
     try {
       data = JSON.parse(text.replace(/^﻿/, ''));
@@ -385,27 +388,4 @@ function newFeedId(feeds: JsonFeed[]): string {
     const id = `f${Math.random().toString(36).slice(2, 9)}`;
     if (!feeds.some(f => f.id === id)) return id;
   }
-}
-
-/** A response's text, refusing one over `max` bytes as it comes in. */
-async function readCapped(res: Response, max: number): Promise<string> {
-  if (!res.body) {
-    const text = await res.text();
-    if (text.length > max) throw new JsonFeedError('large', 'Too large');
-    return text;
-  }
-  const reader = res.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let bytes = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    bytes += value.byteLength;
-    if (bytes > max) {
-      await reader.cancel().catch(() => {});
-      throw new JsonFeedError('large', 'Too large');
-    }
-    chunks.push(value);
-  }
-  return new TextDecoder().decode(Buffer.concat(chunks));
 }

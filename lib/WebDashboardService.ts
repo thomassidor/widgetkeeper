@@ -10,6 +10,7 @@ import { driverIconPath, libraryIconUrl } from './deviceIcon.js';
 import { FLOW_ICON_IMAGES } from './flowIconImages.js';
 import { deviceApp } from './MediaService.js';
 import { slotCaps, VALUE_SETTINGS } from './SparklineService.js';
+import { sharedCache } from './sharedCache.js';
 import { autocompleteItem, foreignWidget, plainSettings as foreignSettings } from './widgetSettings.js';
 import { valueCaps } from './ValueService.js';
 import type { AutocompleteListener, SettingItem } from './widgetAutocompletes.js';
@@ -51,6 +52,10 @@ export function watchWebDashboards(homey: Homey.App['homey']): void {
   homey.settings.on('set', changed);
   homey.settings.on('unset', changed);
 }
+
+/** How long a read of the saved dashboards is kept (`list()`), and the page's strings after they were last read. */
+const LIST_KEPT_MS = 30e3;
+const STRINGS_KEPT_MS = 2 * 60e3;
 
 const LOCALES_DIR = new URL('../locales/', import.meta.url);
 const LANGUAGES = ['en', 'nl', 'de', 'fr', 'it', 'sv', 'no', 'es', 'da', 'ru', 'pl', 'ko', 'ar'];
@@ -365,7 +370,10 @@ export function passesDeviceFilter(device: any, filter: Record<string, unknown> 
  */
 export default class WebDashboardService {
 
-  private strings = new Map<string, Promise<Record<string, unknown>>>();
+  private strings = new Map<string, ReturnType<typeof sharedCache<Record<string, unknown>>>>();
+  /** The saved dashboards as last read, until they change or `LIST_KEPT_MS` are over. */
+  private kept: WebDashboard[] | null = null;
+  private keptTimer: NodeJS.Timeout | null = null;
 
   constructor(
     private homey: Homey.App['homey'],
@@ -376,7 +384,18 @@ export default class WebDashboardService {
     private tileNames?: TileNameService,
     /** The Widget Builder's designs, which a backup and a restore take along. */
     private custom?: Pick<CustomWidgetService, 'backupOf' | 'restoreFrom'>,
-  ) {}
+  ) {
+    // Whoever wrote them: this class, or a script through Homey's own API.
+    const changed = (key: string) => { if (key === WEB_DASHBOARDS_SETTING) this.letGo(); };
+    homey.settings.on('set', changed);
+    homey.settings.on('unset', changed);
+  }
+
+  private letGo() {
+    this.kept = null;
+    if (this.keptTimer) clearTimeout(this.keptTimer);
+    this.keptTimer = null;
+  }
 
   /** A widget's Devices setting on a web dashboard: the manifest's, or `WEB_DEVICES`. */
   private deviceSetting(type: string, w: any): any {
@@ -408,7 +427,23 @@ export default class WebDashboardService {
     if (away && !this.remote) throw new Error('Web dashboards are turned off away from home');
   }
 
+  /**
+   * The saved dashboards, checked. One read is shared until they change, for 30 s: `homey.settings.get()` copies the
+   * whole setting through JSON, and with 45 dashboards (444 KB) each read took ~20 ms and megabytes of garbage, several
+   * times for one page (each Dashboard Shortcuts widget, every keystroke in a Popups card's screen; 2026-12-22). So the
+   * list is the caller's own, but **the dashboards in it are shared: replace one, never change it**.
+   */
   list(): WebDashboard[] {
+    if (!this.kept) {
+      this.kept = this.read();
+      // Only lets go of memory, so it mustn't keep the app (or a test) running.
+      this.keptTimer = setTimeout(() => this.letGo(), LIST_KEPT_MS);
+      this.keptTimer.unref?.();
+    }
+    return this.kept.slice();
+  }
+
+  private read(): WebDashboard[] {
     const saved = this.homey.settings.get(WEB_DASHBOARDS_SETTING);
     if (!Array.isArray(saved)) return [];
     const out: WebDashboard[] = [];
@@ -836,13 +871,12 @@ export default class WebDashboardService {
   /** The app's strings (`locales/<lang>.json`) in Homey's language, as Homey gives a widget frame (`Homey.__`). */
   appStrings(language = this.homey.i18n.getLanguage()): Promise<Record<string, unknown>> {
     const lang = LANGUAGES.includes(language) ? language : 'en';
-    let p = this.strings.get(lang);
-    if (!p) {
-      p = readFile(new URL(`${lang}.json`, LOCALES_DIR), 'utf8').then(text => JSON.parse(text));
-      p.catch(() => this.strings.delete(lang));
-      this.strings.set(lang, p);
+    let cache = this.strings.get(lang);
+    if (!cache) {
+      // Let go a while after: only a page being opened asks for them, and Homey's SDK holds a copy of its own.
+      this.strings.set(lang, cache = sharedCache(async () => JSON.parse(await readFile(new URL(`${lang}.json`, LOCALES_DIR), 'utf8')), { keepFor: STRINGS_KEPT_MS }));
     }
-    return p;
+    return cache.get(STRINGS_KEPT_MS);
   }
 
   /** For the diagnostics report: counts only. */

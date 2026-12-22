@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import type Homey from 'homey';
 import { matches } from './autocomplete.js';
 import { addDays, type CalendarEvent, dateStart, eventsBetween, FeedError, feedUrl, knownZone, localDate, type ParsedFeed } from './calendarFeed.js';
+import { type HttpFetch, type HttpResponse, readCapped } from './httpFetch.js';
 import { fetchAddress, fetchProblem } from './typedAddress.js';
 import { userAgent } from './userAgent.js';
 
@@ -109,7 +110,7 @@ export default class CalendarService {
     private hooks: {
       onStart?: (tokens: CalendarTokens, state: CalendarState) => Promise<unknown> | unknown,
       onEnd?: (tokens: CalendarTokens, state: CalendarState) => Promise<unknown> | unknown,
-      fetch?: typeof fetch,
+      fetch?: HttpFetch,
     } = {},
   ) {}
 
@@ -161,7 +162,7 @@ export default class CalendarService {
   }
 
   private async fetchFeed(url: string): Promise<{ feed: ParsedFeed, bytes: number }> {
-    let res: Response;
+    let res: HttpResponse;
     try {
       res = await fetchAddress(url, {
         headers: { 'User-Agent': userAgent(this.homey), Accept: 'text/calendar, text/plain;q=0.9, */*;q=0.5' },
@@ -175,9 +176,10 @@ export default class CalendarService {
     const length = Number(res.headers.get('content-length'));
     if (length > MAX_FEED_BYTES) throw new FeedError('fetch', 'Too large');
     const body = await readCapped(res, MAX_FEED_BYTES);
+    if (!body) throw new FeedError('fetch', 'Too large');
     // Loaded here, so ical.js isn't in memory while no calendar is used.
     const { parseFeed } = await import('./calendarParse.js');
-    return { feed: parseFeed(body.text, this.timeZone()), bytes: body.bytes };
+    return { feed: parseFeed(new TextDecoder().decode(body), this.timeZone()), bytes: body.length };
   }
 
   /**
@@ -301,27 +303,4 @@ export default class CalendarService {
 /** Whether `title` has every word of `match` (any order, case and accents; an empty match is any title). */
 export function titleMatches(match: unknown, title: string): boolean {
   return matches(typeof match === 'string' ? match : '', title);
-}
-
-/** A response's text, refusing one over `max` bytes as it comes in. */
-async function readCapped(res: Response, max: number): Promise<{ text: string, bytes: number }> {
-  if (!res.body) {
-    const text = await res.text();
-    if (text.length > max) throw new FeedError('fetch', 'Too large');
-    return { text, bytes: text.length };
-  }
-  const reader = res.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let bytes = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    bytes += value.byteLength;
-    if (bytes > max) {
-      await reader.cancel().catch(() => {});
-      throw new FeedError('fetch', 'Too large');
-    }
-    chunks.push(value);
-  }
-  return { text: new TextDecoder().decode(Buffer.concat(chunks)), bytes };
 }

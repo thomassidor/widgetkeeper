@@ -1,6 +1,7 @@
 import type Homey from 'homey';
 import ForecastCache from './forecastCache.js';
 import { localHour } from './heatmap.js';
+import { httpFetch } from './httpFetch.js';
 import { POLLEN_TYPES, pollenLevel, uvLevel, type PollenType } from './pollenLevels.js';
 import Timings from './Timings.js';
 import { userAgent } from './userAgent.js';
@@ -81,10 +82,10 @@ export default class PollenService {
       Accept: 'application/json',
     };
     const signal = AbortSignal.timeout(FETCH_TIMEOUT);
-    const res = await fetch(pollenUrl({ lat: Number(lat), lon: Number(lon) }, timeZone), { headers, signal });
+    const res = await httpFetch(pollenUrl({ lat: Number(lat), lon: Number(lon) }, timeZone), { headers, signal });
     this.forecast.lastStatus = `${res.status} at ${new Date().toISOString()}`;
     if (!res.ok) throw new Error(`Open-Meteo air quality: HTTP ${res.status}`);
-    const body: any = await res.json();
+    const body: any = JSON.parse(await res.text());
     if (!Array.isArray(body?.hourly?.time)) throw new Error('Unexpected air-quality response');
     const expires = Date.now() + TTL;
     this.debug(`Pollen: fetched, next fetch after ${new Date(expires).toISOString()}`);

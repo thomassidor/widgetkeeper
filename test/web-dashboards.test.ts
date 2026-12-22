@@ -64,6 +64,31 @@ describe('web dashboards: storage', () => {
     expect(web.list()).toEqual([saved]);
   });
 
+  it('reads the saved dashboards once for a burst of lists, and again after a write by anyone or half a minute', () => {
+    vi.useFakeTimers();
+    try {
+      const { web, homey } = setup();
+      const saved = web.save({ name: 'Kitchen', columns: [[]] });
+      const read = vi.spyOn(homey.settings, 'get');
+      const reads = () => read.mock.calls.filter(([key]: any) => key === WEB_DASHBOARDS_SETTING).length;
+      const list = web.list();
+      expect(web.list()).toEqual([saved]);
+      expect(reads()).toBe(1);
+      list.pop(); // each caller's own list
+      expect(web.list()).toEqual([saved]);
+      homey.settings.set(WEB_DASHBOARDS_SETTING, [{ ...saved, name: 'By a script' }]);
+      expect(web.list()[0].name).toBe('By a script');
+      expect(reads()).toBe(2);
+      vi.advanceTimersByTime(31e3);
+      web.list();
+      expect(reads()).toBe(3);
+      homey.settings.unset(WEB_DASHBOARDS_SETTING);
+      expect(web.list()).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('keeps a Widget background in steps of 5, and stores none at 100', () => {
     const { web } = setup();
     expect(web.save({ name: 'A', surface: 40, columns: [[]] }).surface).toBe(40);

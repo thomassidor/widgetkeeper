@@ -32,7 +32,7 @@ function uvCurve(i: number) {
 }
 
 function response(status: number, json: unknown) {
-  return { status, ok: status >= 200 && status < 300, headers: { get: () => null }, json: async () => json };
+  return { status, ok: status >= 200 && status < 300, headers: { get: () => null }, text: async () => JSON.stringify(json) };
 }
 
 let fetchMock: ReturnType<typeof vi.fn>;

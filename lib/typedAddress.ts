@@ -1,8 +1,10 @@
+import { discard, httpFetch, type HttpFetch, type HttpResponse } from './httpFetch.js';
+
 /**
  * The addresses someone typed that the app fetches itself: a popup's picture, a JSON feed, a calendar, the page the
  * frame check looks at. One may hold a user and password (`http://user:password@192.168.1.5/…`, an IP camera's usual
- * form), which Node's fetch refuses, with the whole address in its error: so they go in a header here, and why a fetch
- * failed is said by `fetchProblem()`, never by fetch's own message, which ends up in the log and so in Diagnostics.
+ * form): they go in a header here, and why a fetch failed is said by `fetchProblem()`, never by an error's own message,
+ * which may hold the address and ends up in the log and so in Diagnostics.
  */
 
 /** Statuses fetch itself follows. */
@@ -49,18 +51,19 @@ export type AddressRequest = {
 };
 
 /**
- * Fetches a typed address, its user and password as `Authorization` (a `secret` one goes before them). fetch itself
- * drops only `Authorization` when a redirect leaves the origin, so with `secret` headers the redirects are followed here.
+ * Fetches a typed address, its user and password as `Authorization` (a `secret` one goes before them). With either, the
+ * redirects are followed here: node-fetch would take `Authorization` along to another port or a subdomain, and the
+ * `secret` headers anywhere.
  */
-export async function fetchAddress(address: string | URL, { headers = {}, secret = [], signal }: AddressRequest, get: typeof fetch = fetch): Promise<Response> {
+export async function fetchAddress(address: string | URL, { headers = {}, secret = [], signal }: AddressRequest, get: HttpFetch = httpFetch): Promise<HttpResponse> {
   let { url, auth } = splitAddress(address);
   const all = () => merged(Object.entries(headers), auth ? [['Authorization', auth]] : [], secret);
-  if (!secret.length) return get(url, { headers: all(), redirect: 'follow', signal });
+  if (!secret.length && !auth) return get(url, { headers: all(), redirect: 'follow', signal });
   for (let followed = 0; ; followed++) {
     const res = await get(url, { headers: all(), redirect: 'manual', signal });
     const location = REDIRECTS.has(res.status) ? res.headers.get('location') : null;
     if (location === null) return res;
-    res.body?.cancel().catch(() => {});
+    discard(res);
     if (followed >= MAX_REDIRECTS) throw Object.assign(new Error('Too many redirects'), { code: 'TOO_MANY_REDIRECTS' });
     const next = splitAddress(new URL(location, url));
     if (!/^https?:/.test(next.url)) throw Object.assign(new Error('Redirected to no http(s) address'), { code: 'BAD_REDIRECT' });

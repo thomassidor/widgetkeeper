@@ -1,4 +1,5 @@
 import type Homey from 'homey';
+import { discard, type HttpResponse } from './httpFetch.js';
 import { fetchAddress, fetchProblem } from './typedAddress.js';
 import { userAgent } from './userAgent.js';
 
@@ -16,7 +17,7 @@ export type FrameAnswer = { refused: boolean };
  * and only without one `X-Frame-Options` (`DENY`, `SAMEORIGIN`; `ALLOW-FROM` is ignored by browsers). `frame-ancestors`
  * allows it here only with `*` or a scheme (`https:`): `'self'`, `'none'` and lists of hosts never name the Homey.
  */
-export function frameRefusal(headers: Headers): string | null {
+export function frameRefusal(headers: HttpResponse['headers']): string | null {
   // Repeated headers come joined by ', ': each part is a policy of its own, its directives split by ';'.
   const policies = (headers.get('content-security-policy') || '').split(',');
   const ancestors: string[][] = [];
@@ -87,7 +88,7 @@ export default class FrameCheck {
     try {
       const res = await fetchAddress(url, { headers, signal });
       // Only the headers are wanted.
-      res.body?.cancel().catch(() => {});
+      discard(res);
       if (!res.ok) {
         this.debug(`Web Page: ${url.host} answered HTTP ${res.status}, not checked`);
         return { refused: false };

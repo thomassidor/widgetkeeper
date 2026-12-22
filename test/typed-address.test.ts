@@ -9,11 +9,13 @@ import Secrets from '../lib/secrets.js';
 import { fetchAddress, fetchProblem, sameSite, splitAddress } from '../lib/typedAddress.js';
 import { fakeApi, fakeHomey } from './helpers/fakeHomey.js';
 
+vi.unmock('../lib/httpFetch.js');
+
 const basic = (text: string) => `Basic ${Buffer.from(text).toString('base64')}`;
 const signal = () => AbortSignal.timeout(5000);
 
 const servers: Server[] = [];
-/** A real server (Node's own fetch is what refuses `user:pass@` and follows redirects): its port, and the requests it got. */
+/** A real server (node-fetch is what follows redirects): its port, and the requests it got. */
 async function serve(answer: (req: IncomingMessage, res: ServerResponse) => void) {
   const got: IncomingMessage[] = [];
   const server = createServer((req, res) => { got.push(req); answer(req, res); });

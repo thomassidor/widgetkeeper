@@ -65,6 +65,7 @@ Fixes from a review of the whole app.
 - **Safari 15 (older iPads):** circles in the Widget Builder, Room Health's icons and the web dashboards' front page show as they should.
 - **Days Since, Flow Tiles, Notes and popups:** a very long name (60 characters or more) could lose its counter, tile, note or screen.
 - The *custom colour* Flow cards can be saved with the colour left empty.
+- **Memory:** the app uses a little less, and having many web dashboards no longer slows down each widget and list that reads them.
 
 ## 1.6.0
 

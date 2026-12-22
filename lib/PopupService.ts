@@ -3,6 +3,7 @@ import type Homey from 'homey';
 import { listDevicesWhere, matches, nameOrder, type AutocompleteItem } from './autocomplete.js';
 import { cameraImage, type CameraVideos, type Snapshot } from './CameraService.js';
 import type CameraService from './CameraService.js';
+import { chunksOf, type HttpResponse } from './httpFetch.js';
 import { DebouncedSetting, nameKey } from './storedSetting.js';
 import { fetchAddress, fetchProblem } from './typedAddress.js';
 import type WebDashboardService from './WebDashboardService.js';
@@ -524,7 +525,7 @@ export default class PopupService {
     }
     if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error(`${this.homey.__('popups.pictureBadUrl') || 'Not a picture address'}: ${url.protocol}`);
     const signal = AbortSignal.timeout(FETCH_TIMEOUT);
-    let res: Response;
+    let res: HttpResponse;
     try {
       res = await fetchAddress(url, { signal });
     } catch (err) {
@@ -536,7 +537,7 @@ export default class PopupService {
     const type = (res.headers.get('content-type') || '').split(';')[0].trim();
     if (!type.startsWith('image/')) throw new Error(`${this.homey.__('popups.pictureFailed') || 'The picture could not be loaded'} (${type || 'no type'})`);
     if (Number(res.headers.get('content-length')) > MAX_PICTURE) throw new Error(this.homey.__('popups.pictureTooLarge') || 'The picture is larger than 3 MB');
-    const bytes = await this.readPicture(res.body as AsyncIterable<Uint8Array> | null);
+    const bytes = await this.readPicture(chunksOf(res));
     return { source: 'stored', type, data: bytes.toString('base64') };
   }
 

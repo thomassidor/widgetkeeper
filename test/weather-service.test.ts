@@ -28,7 +28,7 @@ function response(status: number, json: unknown, headers: Record<string, string>
     status,
     ok: status >= 200 && status < 300,
     headers: { get: (name: string) => headers[name.toLowerCase()] ?? null },
-    json: async () => json,
+    text: async () => JSON.stringify(json),
   };
 }
 
