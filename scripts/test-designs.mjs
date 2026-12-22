@@ -7,6 +7,32 @@
 /** Design, part and input ids here start with this, so a re-run replaces only these. */
 export const TEST_PREFIX = 'test-';
 
+/** As many designs as the app keeps (`MAX_DESIGNS`, lib/customDesigns.ts). */
+const MAX_DESIGNS = 50;
+
+/**
+ * What the app has saved (`{designs, inputs, values}`, null where a setting was never made) with the test ones in place of
+ * the last run's and the user's own kept; `own` counts their designs. Throws on anything else than what the app saves, and
+ * past the most designs it keeps, so nothing of the user's is written over.
+ */
+export function withTestDesigns({ designs, inputs, values }, test) {
+  const list = (v, what) => {
+    if (v === null) return [];
+    if (!Array.isArray(v)) throw new Error(`Could not read the saved ${what}`);
+    return v.filter(x => !String(x?.id).startsWith(TEST_PREFIX));
+  };
+  if (values !== null && (typeof values !== 'object' || Array.isArray(values))) throw new Error("Could not read the saved Flow inputs' values");
+  const mine = list(designs, 'designs');
+  const all = [...mine, ...(test?.designs ?? [])];
+  if (all.length > MAX_DESIGNS) throw new Error(`That would make ${all.length} designs; at most ${MAX_DESIGNS}`);
+  return {
+    designs: all,
+    inputs: [...list(inputs, 'Flow inputs'), ...(test?.inputs ?? [])],
+    values: { ...Object.fromEntries(Object.entries(values ?? {}).filter(([id]) => !id.startsWith(TEST_PREFIX))), ...(test?.values ?? {}) },
+    own: mine.length,
+  };
+}
+
 const at = (x, y, w = 1, h = 1) => ({ x, y, w, h });
 const part = (id, kind, place, o = {}) => ({ id, kind, name: '', at: place, color: null, icon: null, rules: [], ...o });
 /** A component sitting right on its background. */

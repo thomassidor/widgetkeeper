@@ -30,7 +30,7 @@
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { parseArgs } from 'node:util';
-import { testDesigns, TEST_PREFIX } from './test-designs.mjs';
+import { testDesigns, withTestDesigns } from './test-designs.mjs';
 import { APP_ID, WEB_SETTING as SETTING, WEB_FRONT_SETTING, DASHBOARDS, TILE_NAMES, MAX_WEB_DASHBOARDS, connect, widgetManifests } from './homey-session.mjs';
 
 const EN = JSON.parse(readFileSync(new URL('../locales/en.json', import.meta.url), 'utf8'));
@@ -276,6 +276,7 @@ const BUILD = {
       w('groupaction', 'Lights and a lock · the lock left out', {}, [...lights.slice(0, 2), ...locks.slice(0, 1)]),
       w('groupaction', 'Two + a deleted device', {}, [...lights.slice(0, 2), MISSING]),
       w('groupaction', 'One device', {}, lights.slice(0, 1)),
+      w('groupaction', 'Compact tile', { tileStyle: 'compact' }, lights),
       w('groupaction', 'No devices picked'),
     ] };
   },
@@ -680,6 +681,7 @@ const BUILD = {
       w('combined', 'Sum of power · share · no range', { capability: power, show: 'sum', showRange: false, name: 'Power now' }, plugs),
       w('combined', 'Lowest battery · every device with one (none picked)', { capability: battery, show: 'min', name: 'Lowest battery' }),
       w('combined', 'Highest humidity · Muted orange', { capability: hum, show: 'max', color: 'orange' }, humid),
+      w('combined', 'Median temperature', { capability: temp, show: 'median' }, climate),
       w('combined', 'Lowest – highest temperature', { capability: temp, show: 'range' }, climate),
       w('combined', 'Sum of power · Vivid green', { capability: power, show: 'sum', color: 'green', colorStyle: 'deep' }, plugs.slice(0, 3)),
       w('combined', 'Brightness (0–1 %) · Vivid, no colour', { capability: dim, colorStyle: 'deep' }, lamps),
@@ -779,32 +781,35 @@ const BUILD = {
     const other = pick(items, i => i !== temp && i !== power, 3);
     const missing = { id: `${MISSING}:measure_temperature`, name: 'Deleted device · Temperature' };
     return { cols: 3, widgets: [
-      wide(w('charts', 'On one chart · 7 days · bars + line', { charts: 'overlay', chart1: power, span1: '7d', style1: 'bars', chart2: temp, style2: 'line', color2: 'orange' })),
+      wide(w('charts', 'On one chart · 7 days · bars + line', { charts: 'overlay', chart1: power, count1: 7, span1: 'days', style1: 'bars', chart2: temp, style2: 'line', color2: 'orange' })),
       w('charts', 'One chart (defaults)', { chart1: temp }),
       w('charts', 'Two · chart 2: blue, own title, from zero, below zero yellow', { charts: '2', chart1: power, chart2: temp, color2: 'blue', title2: 'Typed title', range2: 'zero', negative2: true }),
       w('charts', 'Two · area + bars', { charts: '2', chart1: temp, chart2: power, style2: 'bars' }),
-      w('charts', 'Two · line, smooth 6 h + bars 7 d', { charts: '2', chart1: power, span1: '6h', style1: 'line', smooth1: true, chart2: power, span2: '7d', style2: 'bars', color2: 'orange' }),
+      w('charts', 'Two · line, smooth 6 h + bars 7 d', { charts: '2', chart1: power, count1: 6, span1: 'hours', style1: 'line', smooth1: true, chart2: power, count2: 7, span2: 'days', style2: 'bars', color2: 'orange' }),
       w('charts', 'On one chart · area + line', { charts: 'overlay', chart1: temp, color1: 'purple', chart2: power, style2: 'line', smooth2: true, color2: 'orange' }),
       w('charts', 'On one chart · one scale for both', { charts: 'overlay', sharedScale: true, chart1: temp, chart2: temp2 || power, style2: 'line', color2: 'orange' }),
-      w('charts', 'On one chart · bars + bars, from zero', { charts: 'overlay', chart1: power, span1: '6h', style1: 'bars', range1: 'zero', chart2: other[0] || temp, style2: 'bars' }),
+      w('charts', 'On one chart · bars + bars, from zero', { charts: 'overlay', chart1: power, count1: 6, span1: 'hours', style1: 'bars', range1: 'zero', chart2: other[0] || temp, style2: 'bars' }),
       w('charts', 'Start at zero · below zero yellow', { chart1: temp, range1: 'zero', negative1: true, color1: 'purple' }),
-      w('charts', 'Two · today area + yesterday bars', { charts: '2', chart1: temp, span1: 'today', chart2: power, span2: 'yesterday', style2: 'bars', color2: 'green' }),
-      w('charts', 'On one chart · yesterday', { charts: 'overlay', chart1: temp, span1: 'yesterday', color1: 'purple', chart2: power, style2: 'line', color2: 'orange' }),
-      w('charts', 'On one chart · today + yesterday, one scale', { charts: 'overlay', sharedScale: true, chart1: power, span1: 'today', chart2: power, span2: 'yesterday', style2: 'line', color2: 'green' }),
-      w('charts', 'Two · this week bars + last week line', { charts: '2', chart1: power, span1: 'thisWeek', style1: 'bars', chart2: temp, span2: 'lastWeek', style2: 'line', color2: 'purple' }),
-      w('charts', 'Last month · legend below', { chart1: power, span1: 'lastMonth', legend: 'below' }),
-      w('charts', 'Last year · bars, a month each', { chart1: power, span1: 'lastYear', style1: 'bars', color1: 'orange' }),
-      w('charts', 'On one chart · this + last month, one scale, legend below', { charts: 'overlay', sharedScale: true, legend: 'below', chart1: power, span1: 'thisMonth', style1: 'bars', chart2: power, span2: 'lastMonth', style2: 'line', color2: 'green' }),
-      w('charts', 'On one chart · this + last year', { charts: 'overlay', chart1: temp, span1: 'thisYear', color1: 'purple', chart2: temp, span2: 'lastYear', style2: 'line', color2: 'orange' }),
-      w('charts', 'Two · legend below · this week + last week, of one value', { charts: '2', legend: 'below', chart1: temp, span1: 'thisWeek', chart2: temp, span2: 'lastWeek', color2: 'green' }),
-      w('charts', '1 h · no header · own title', { chart1: power, span1: '1h', showHeader: false, title1: 'Power now' }),
-      // Any number of a unit (1.2.0); the spans above are stored as before.
+      w('charts', 'Two · today area + yesterday bars', { charts: '2', chart1: temp, count1: 1, span1: 'calDays', chart2: power, count2: 1, span2: 'calDays', leaveOut2: true, style2: 'bars', color2: 'green' }),
+      w('charts', 'On one chart · yesterday', { charts: 'overlay', chart1: temp, count1: 1, span1: 'calDays', leaveOut1: true, color1: 'purple', chart2: power, style2: 'line', color2: 'orange' }),
+      w('charts', 'On one chart · today + yesterday, one scale', { charts: 'overlay', sharedScale: true, chart1: power, count1: 1, span1: 'calDays', chart2: power, count2: 1, span2: 'calDays', leaveOut2: true, style2: 'line', color2: 'green' }),
+      w('charts', 'Two · this week bars + last week line', { charts: '2', chart1: power, count1: 1, span1: 'calWeeks', style1: 'bars', chart2: temp, count2: 1, span2: 'calWeeks', leaveOut2: true, style2: 'line', color2: 'purple' }),
+      w('charts', 'Last month · legend below', { chart1: power, count1: 1, span1: 'calMonths', leaveOut1: true, legend: 'below' }),
+      w('charts', 'Last year · bars, a month each', { chart1: power, count1: 1, span1: 'calYears', leaveOut1: true, style1: 'bars', color1: 'orange' }),
+      w('charts', 'On one chart · this + last month, one scale, legend below', { charts: 'overlay', sharedScale: true, legend: 'below', chart1: power, count1: 1, span1: 'calMonths', style1: 'bars', chart2: power, count2: 1, span2: 'calMonths', leaveOut2: true, style2: 'line', color2: 'green' }),
+      w('charts', 'On one chart · this + last year', { charts: 'overlay', chart1: temp, count1: 1, span1: 'calYears', color1: 'purple', chart2: temp, count2: 1, span2: 'calYears', leaveOut2: true, style2: 'line', color2: 'orange' }),
+      w('charts', 'Two · legend below · this week + last week, of one value', { charts: '2', legend: 'below', chart1: temp, count1: 1, span1: 'calWeeks', chart2: temp, count2: 1, span2: 'calWeeks', leaveOut2: true, color2: 'green' }),
+      w('charts', '1 h · no header · own title', { chart1: power, count1: 1, span1: 'hours', showHeader: false, title1: 'Power now' }),
+      w('charts', 'A span stored before 1.2.0 (7d)', { chart1: temp, span1: '7d' }),
       w('charts', '40 minutes', { chart1: power, count1: 40, span1: 'minutes' }),
       w('charts', '30 days · bars, a day each', { chart1: power, count1: 30, span1: 'days', style1: 'bars', color1: 'orange' }),
+      w('charts', 'Two · 3 weeks + 2 years', { charts: '2', chart1: temp, count1: 3, span1: 'weeks', chart2: power, count2: 2, span2: 'years', color2: 'orange' }),
+      w('charts', 'Two · 2 years + 40 minutes', { charts: '2', chart1: power, count1: 2, span1: 'years', chart2: power, count2: 40, span2: 'minutes' }),
+      w('charts', 'Two · 24 hours + 2 months', { charts: '2', chart1: temp, chart2: temp, count2: 2, span2: 'months', color2: 'green' }),
       w('charts', '18 months · line', { chart1: temp, count1: 18, span1: 'months', style1: 'line' }),
       w('charts', 'The 3 months before this one · bars', { chart1: power, count1: 3, span1: 'calMonths', leaveOut1: true, style1: 'bars', color1: 'purple' }),
       w('charts', 'On one chart · this week + last week, set as units', { charts: 'overlay', chart1: temp, count1: 1, span1: 'calWeeks', chart2: temp, count2: 1, span2: 'calWeeks', leaveOut2: true, style2: 'line', color2: 'green' }),
-      ...other.map((item, i) => w('charts', `Other value ${i + 1} · ${['2d', '3d', '5d'][i]}`, { chart1: item, span1: ['2d', '3d', '5d'][i], color1: ['red', 'yellow', 'green'][i] })),
+      ...other.map((item, i) => w('charts', `Other value ${i + 1} · ${[2, 3, 5][i]} days`, { chart1: item, count1: [2, 3, 5][i], span1: 'days', color1: ['red', 'yellow', 'green'][i] })),
       w('charts', 'Legend hidden', { chart1: temp, legend: 'hidden' }),
       w('charts', 'On one chart · legend hidden', { charts: 'overlay', chart1: temp, chart2: power, legend: 'hidden' }),
       w('charts', 'Chart height small', { chart1: temp, plotHeight: 'small' }),
@@ -827,6 +832,7 @@ const BUILD = {
       w('compare', 'Lowest first · green', { ...slots(values), sort: 'low', color: 'green' }),
       w('compare', 'As picked · no range · own title', { ...slots(values.slice(0, 4)), sort: 'listed', showRange: false, title: 'Typed title' }),
       w('compare', 'This week · Vivid · purple', { ...slots(values), count: 1, span: 'calWeeks', colorStyle: 'deep', color: 'purple' }),
+      w('compare', 'Last week', { ...slots(values.slice(0, 4)), count: 1, span: 'calWeeks', leaveOut: true }),
       w('compare', 'No header', { ...slots(values.slice(0, 3)), showHeader: false }),
       w('compare', 'Typed names', { ...slots(values.slice(0, 3)), name1: 'Typed name', name2: 'Another' }),
       w('compare', 'Legend below', { ...slots(values.slice(0, 3)), legend: 'below' }),
@@ -1402,6 +1408,8 @@ const BUILD = {
       w('textline', 'Typed long · scroll · small', { message: long, overflow: 'scroll', size: 'small', icon: icon('home') }),
       w('textline', 'Typed long · more lines · icon', { message: `${long}\nA second line typed`, overflow: 'wrap', icon: icon('home') }),
       w('textline', 'Typed · more lines · large · centred · green', { message: 'Back at 5\nFeed the cat', overflow: 'wrap', size: 'large', align: 'center', color: 'green' }),
+      w('textline', 'Markdown · more lines', { message: '**Bold** and *italic*\n- Bins\n- Bread', overflow: 'wrap' }),
+      w('textline', 'Markdown off · the same text', { message: '**Bold** and *italic*\n- Bins\n- Bread', overflow: 'wrap', markdown: false }),
       ...['default', 'orange', 'red', 'purple', 'blue', 'green'].map(color =>
         w('textline', `Post-it · ${color}`, { style: 'postit', message: 'Buy milk,\neggs and rye bread', color })),
       w('textline', 'Post-it · long · right', { style: 'postit', message: long, align: 'right' }),
@@ -1462,6 +1470,10 @@ const BUILD = {
       w('stack', `${b(0).name} · 15 s · resumes after 30 s · small above`, { dashboard: b(0), interval: '15', resumeAfter: '30', dotsPosition: 'above' }),
       w('stack', `${b(1).name} · 1 min · resumes after 2 min`, { dashboard: b(1), interval: '60', resumeAfter: '120' }),
       w('stack', `${b(2).name} · 5 min · resumes after 5 min · large dots`, { dashboard: b(2), interval: '300', resumeAfter: '300', dotsSize: 'large' }),
+      w('stack', `${b(0).name} · tabs, icons and names`, { dashboard: b(0), dotsStyle: 'tabs' }),
+      w('stack', `${b(1).name} · tabs, names above`, { dashboard: b(1), dotsStyle: 'tabsNames', dotsPosition: 'above' }),
+      w('stack', `${b(2).name} · tabs, icons`, { dashboard: b(2), dotsStyle: 'tabsIcons' }),
+      w('stack', `${b(0).name} · 2 min · resumes after 1 min`, { dashboard: b(0), interval: '120' }),
       w('stack', 'Nothing picked'),
     ] };
   },
@@ -1470,9 +1482,9 @@ const BUILD = {
   // "Test" (or "Screen") from a Flow: it opens in the phone app's browser (--native) or over the web dashboard.
   popups: () => ({ cols: 2, widgets: [
     w('clock', 'Above: a Popups widget named Test', { showWeather: false }),
-    w('clock', 'Above: a Popups widget with the default name', { showWeather: false }),
+    w('clock', 'Above: a Popups widget with the default name, counting down', { showWeather: false }),
     w('popups', '', { name: 'Test' }),
-    w('popups', ''),
+    w('popups', '', { countdown: true }),
     w('clock', 'Below it', { showWeather: false }),
     w('clock', 'Below it', { showWeather: false }),
   ] }),
@@ -1682,25 +1694,19 @@ async function writeNative(built) {
   console.log(`${opts.remove ? 'Removed' : 'Saved'}; ${count} Homey dashboards now.`);
 }
 
+const DESIGN_SETTINGS = [['designs', 'customDesigns'], ['inputs', 'customInputs'], ['values', 'customInputValues']];
 const SETTING_OF = key => `/api/manager/apps/app/${APP_ID}/setting/${key}`;
 /**
  * The Widget Builder's test designs, Flow inputs and their values (`test-…` ids; the user's own stay), then the app
- * restarted, as it reads the designs only when it starts.
+ * restarted, as it reads the designs only when it starts. All three are read before anything is written, and a read that
+ * fails stops the run: Homey answers null for a setting never made, so a failure is never "none yet".
  */
 async function writeDesigns() {
-  const isTest = x => x && typeof x.id === 'string' && x.id.startsWith(TEST_PREFIX);
-  const read = async key => { const v = await homeyApi('GET', SETTING_OF(key)).catch(() => null); return v; };
-  const designs = (await read('customDesigns')) ?? [];
-  const inputs = (await read('customInputs')) ?? [];
-  const values = (await read('customInputValues')) ?? {};
-  const mine = Array.isArray(designs) ? designs.filter(d => !isTest(d)) : [];
-  const next = [...mine, ...(customTest?.designs ?? [])];
-  if (next.length > 50) throw new Error(`That would make ${next.length} designs; at most 50`);
-  const keptValues = Object.fromEntries(Object.entries(values && typeof values === 'object' ? values : {}).filter(([k]) => !k.startsWith(TEST_PREFIX)));
-  await homeyApi('PUT', SETTING_OF('customDesigns'), { value: next });
-  await homeyApi('PUT', SETTING_OF('customInputs'), { value: [...(Array.isArray(inputs) ? inputs.filter(x => !isTest(x)) : []), ...(customTest?.inputs ?? [])] });
-  await homeyApi('PUT', SETTING_OF('customInputValues'), { value: { ...keptValues, ...(customTest?.values ?? {}) } });
-  console.log(`Widget Builder: ${customTest?.designs.length ?? 0} test designs, ${customTest?.inputs.length ?? 0} Flow inputs (${mine.length} of your own designs kept); restarting the app.`);
+  const saved = {};
+  for (const [part, key] of DESIGN_SETTINGS) saved[part] = await homeyApi('GET', SETTING_OF(key));
+  const next = withTestDesigns(saved, customTest);
+  for (const [part, key] of DESIGN_SETTINGS) await homeyApi('PUT', SETTING_OF(key), { value: next[part] });
+  console.log(`Widget Builder: ${customTest?.designs.length ?? 0} test designs, ${customTest?.inputs.length ?? 0} Flow inputs (${next.own} of your own designs kept); restarting the app.`);
   await homeyApi('POST', `/api/manager/apps/app/${APP_ID}/restart`);
 }
 
