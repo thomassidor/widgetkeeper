@@ -2,6 +2,70 @@
 
 All notable changes to Widgetkeeper. The version numbers match the Homey app version.
 
+## 1.6.1
+
+Fixes from a review of the whole app.
+
+### Live updates
+- **Fixed:** after Homey or a device's app restarted, a widget could show a device's changes only every 5 minutes until the app was restarted. The app now checks every minute and follows the device again by itself.
+- **Fixed:** seven widgets that failed to load on a busy Homey stayed on the error; they now try again by themselves.
+
+### Tapping and controls
+- **Fixed:** a light turned off right after its bar was dragged stays off.
+- **Fixed:** *Device Quick Actions*, *Group Quick Action* and *Adaptive Shortcuts* never switch something else than the tile shows, when the device's quick action was changed meanwhile.
+- **Fixed:** changing several of a thermostat's or air conditioner's settings quickly sends them all.
+- **Fixed:** in **Media**, right after switching speaker, the controls could act on another speaker than the one shown.
+- **Fixed:** tapping the bar where a moving curtain happens to be now stops it there; it was ignored before.
+- **Fixed:** the **Keypad** lights no button from a device that's unavailable, and follows a change made elsewhere right after a press.
+- **Fixed:** a room with an unavailable light or curtain is judged by the others.
+- Two fingers no longer start a long press, and no value shows as *-0*.
+
+### Calendar
+- **Fixed:** the choices of the widget's settings and of *A Calendar event starts* had no names.
+- **Fixed:** moved, cancelled, added and last occurrences of repeating events, in calendars that only name their time zone.
+- *Hide past events* also hides reminders without an end once their time has passed, and *Up next* says *Now* for a second event that's on.
+- Flows started by events catch up, by up to 10 minutes, when the calendar couldn't be read for a while.
+
+### Charts
+- **Fixed:** a value logged for an hour or a day stays in that hour or day in every chart, and live values no longer count for more than logged ones in an average.
+- **Chart · Ranking** compares W with kW. A value in quite another unit is listed last, without a dot.
+- **Chart · Totals** no longer counts some use twice after a meter's daily reset, and the hour that comes twice in autumn is priced by both its prices.
+
+### Energy, weather, Clock and Value Board
+- **Energy Price Strip:** tomorrow's colours are right from the moment its prices are known.
+- **Electricity Overview** keeps showing your use when Homey is busy.
+- **Clock:** its weather follows the app's temperature unit (°F), and the date stays in Homey's language when the weather can't be read.
+- **Weather Forecast:** the hours follow a changed time format at once.
+- **Value Board:** presence, and a person, vehicle or pet seen by a camera, show as motion, no longer as a red alarm.
+
+### Cameras and popups
+- **Ring cameras:** live view now offers them what cameras of that kind expect. It couldn't be tried on a real one yet, so tell us how it goes (#46).
+- **Fixed:** a camera's picture comes back by itself after the camera's app restarted.
+- **Fixed:** *Ask a question in a popup* with a slow picture could end as an error before anyone answered.
+- A picture address, calendar or JSON feed with a user name and password in it works, and the address is never logged.
+
+### Widget Builder
+- **Brightness, volume and curtains are typed in per cent** in a Stepper, Slider or Choice.
+- **Fixed:** changes could be lost when opening another design, closing the tab or after a failed save, and a design changed in another browser was overwritten. It now asks.
+- **Fixed:** a detached ready-made keeps its device, and *Make it standard* keeps a Default that shows another design.
+- **Fixed:** the Thermostat Presets ready-made in °F. If you use °F, add it again.
+- **JSON feeds:** a slow feed no longer holds up the widget, a failed one says so, and its headers, such as an API key, are never sent to another site. If you change a feed's address to another site, type them in again. *Read a Widget Builder JSON feed again* now fails in the Flow when the feed can't be read.
+
+### Web dashboards
+- **Fixed:** two browsers, or a browser and a sync with a Homey dashboard, no longer undo each other's changes. When both changed the same widget, the page asks.
+- **Fixed:** an app update could bring back a widget you had deleted from a synced dashboard.
+- **Fixed:** a wall tablet that couldn't load the page tries again by itself.
+- A screen whose key can't open the page says what to do. Setting up a sync now needs a full-access key in that browser.
+- **Fixed:** a dashboard already at its limit of 60 widgets says so when another is added, instead of leaving one out.
+
+### Smart Stack
+- **Fixed:** a page that didn't load comes back by itself, a Flow for a widget the stack doesn't have no longer moves it, and a swipe right after it moved by itself counts.
+
+### Also
+- **Safari 15 (older iPads):** circles in the Widget Builder, Room Health's icons and the web dashboards' front page show as they should.
+- **Days Since, Flow Tiles, Notes and popups:** a very long name (60 characters or more) could lose its counter, tile, note or screen.
+- The *custom colour* Flow cards can be saved with the colour left empty.
+
 ## 1.6.0
 
 ### New widget: Device Panel
