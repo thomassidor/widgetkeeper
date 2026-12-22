@@ -2,6 +2,7 @@
 /* Chart · Daily Profile (widgets/typicalday): today's line over the usual day and its spread. */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadMount, loadWidget } from './helpers/loadWidget.js';
+import { downsample } from '../lib/SparklineService.js';
 
 const MIN = 60e3;
 const HOUR = 60 * MIN;
@@ -49,6 +50,19 @@ function widget(opts: Record<string, unknown>, state: any[]) {
 }
 
 describe('the usual day', () => {
+  it("has an hour's use in that hour, whatever the time is now", async () => {
+    // 3000 W from 17 to 18 every day, else 100, in Homey's hourly log.
+    for (const minutes of [10, 45]) {
+      const now = new Date('2026-11-11T15:00:00').getTime() + minutes * 60e3;
+      const midnight = new Date('2026-11-11T00:00:00').getTime();
+      const values = Array.from({ length: 169 }, (_, i) => new Date('2026-11-11T15:00:00').getTime() - (168 - i) * HOUR)
+        .map(t => ({ t, v: new Date(t).getHours() === 17 ? 3000 : 100 }));
+      const points = downsample({ values, step: HOUR }, now, 7 * DAY, HOUR, 'Europe/Copenhagen').filter(p => p[0] < midnight);
+      const hours = win.WidgetkeeperChart.profile(points, midnight - 7 * DAY, midnight);
+      expect(hours.map((h: any) => h.avg)).toEqual(Array.from({ length: 24 }, (_, h) => (h === 17 ? 3000 : 100)));
+    }
+  });
+
   it("is each hour's average, lowest and highest over the days before today", () => {
     const hours = win.WidgetkeeperChart.profile(past().points.filter((p: number[]) => p[0] < MIDNIGHT), MIDNIGHT - 7 * DAY, MIDNIGHT);
     expect(hours).toHaveLength(24);

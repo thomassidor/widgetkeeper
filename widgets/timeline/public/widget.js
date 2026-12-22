@@ -170,16 +170,18 @@
 
     /**
      * A number row (`/state`'s Insights points, each its bucket's average at the bucket's middle) as a boolean's: a change
-     * where it crosses the threshold, at the start of the bucket it crossed in, known from the first bucket's start.
+     * where it crosses the threshold, at the start of the bucket it crossed in, known from the first bucket's start. The buckets are equally long but for
+     * the first and last, cut to the window: the last one starts where the one before ends.
      */
     function numberRow(s, i) {
       const points = s.points.filter(p => Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]));
-      const half = points.length > 1 ? (points[1][0] - points[0][0]) / 2 : 0;
+      const half = points.reduce((a, p, k) => (k ? Math.max(a, p[0] - points[k - 1][0]) : a), 0) / 2;
       const changes = [];
-      for (const [at, v] of points) {
+      points.forEach(([at, v], k) => {
         const on = isOn(s, i, v);
-        if (!changes.length || changes[changes.length - 1][1] !== on) changes.push([at - half, on]);
-      }
+        const start = k && k === points.length - 1 ? Math.max(at - half, points[k - 1][0] + half) : at - half;
+        if (!changes.length || changes[changes.length - 1][1] !== on) changes.push([start, on]);
+      });
       const row = { ...s, number: true, changes, since: changes.length ? changes[0][0] : null };
       delete row.points;
       return row;

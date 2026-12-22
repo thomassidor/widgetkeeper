@@ -19,7 +19,7 @@ const HISTORY_TTL = 5 * MINUTE;
 const RETRY_BUSY = 30e3;
 /** A cached history is dropped this long after the last request. */
 const IDLE_TIMEOUT = 10 * MINUTE;
-/** The most points a sparkline gets: about one per 3 px of a phone's 2-column tile. */
+/** About the most points a sparkline gets (`gridStep()`, up to half as many again): about one per 3 px of a phone's 2-column tile. */
 export const MAX_POINTS = 120;
 /** The most points of a running total (`use`): bars' edges are read off it, so a year's month edges stay within a day. */
 export const MAX_METER_POINTS = 400;
@@ -148,23 +148,51 @@ export const VALUE_SETTINGS: Record<string, { ids: string[], kind: SlotKind }> =
 };
 
 /**
- * Insights entries averaged into at most `MAX_POINTS` buckets over the span ending `now`, each at its
- * bucket's middle. Empty buckets carry the last value (Homey doesn't log unchanged values); buckets
- * before the first value are left out. With the log's `logStep`, no bucket is shorter than it, so an
- * hourly log over 2 days is 48 points, not 120 drawn as steps.
+ * How long the buckets of a history over `spanMs` are: whole steps of its log, so an entry is never moved to another
+ * time, and a length that divides an hour or a day (or whole days), so a bar's hour or day holds whole buckets. The one
+ * nearest `max` points over the span.
  */
-export function downsample(res: any, now: number, spanMs: number, logStep = 0): [number, number][] {
-  return downsampleSamples(parseInsightsEntries(res), now, spanMs, logStep);
+function gridStep(logStep: number, spanMs: number, max: number): number {
+  const wanted = spanMs / max / logStep;
+  if (wanted <= 1) return logStep;
+  const even = (ms: number) => HOUR % ms === 0 || ms % DAY === 0 || (ms % HOUR === 0 && DAY % ms === 0);
+  let best = 0;
+  for (let k = 1; k <= 2 * Math.ceil(wanted); k++) {
+    if (even(k * logStep) && (!best || Math.abs(Math.log(k / wanted)) < Math.abs(Math.log(best / wanted)))) best = k;
+  }
+  return (best || Math.round(wanted)) * logStep;
 }
 
-/** `downsample()` of samples. */
-function downsampleSamples(samples: Sample[], now: number, spanMs: number, logStep = 0, max = MAX_POINTS): [number, number][] {
-  const count = Math.max(1, Math.min(max, logStep ? Math.floor(spanMs / logStep) : max));
-  const step = spanMs / count;
-  const start = now - spanMs;
+/**
+ * Insights entries averaged over the span ending `now`, each point at the middle of its bucket (the first and last cut to
+ * the span): an entry of the log's step (`grid`) each, or `gridStep()` of them, counted from the local midnight in
+ * `timeZone`, so a value stays in its own hour and day wherever the span ends. Empty buckets carry the last value (Homey
+ * doesn't log unchanged values); buckets before the first value are left out. Without a `grid`, `MAX_POINTS` buckets
+ * from the span's start.
+ */
+export function downsample(res: any, now: number, spanMs: number, grid = 0, timeZone = 'UTC'): [number, number][] {
+  const step = logStep(res) ?? grid;
+  return downsampleSamples(parseInsightsEntries(res).map(s => ({ ...s, step })), now, spanMs, grid, timeZone);
+}
+
+/** `downsample()` of samples, each with its log's step (`mergeLogs()`): `grid` is the coarsest log's. */
+function downsampleSamples(samples: (Sample & { step: number })[], now: number, spanMs: number, grid: number, timeZone: string, max = MAX_POINTS): [number, number][] {
+  if (!samples.length) return [];
+  const from = now - spanMs;
+  const step = grid ? gridStep(grid, spanMs, max) : spanMs / max;
+  let origin = from;
+  if (grid) {
+    origin = periodStart(now, 'day', 0, timeZone);
+    // Homey's 6-hour steps run on UTC's hours: from the one nearest midnight then.
+    const entry = samples.find(s => s.step === grid)?.t;
+    if (entry != null) origin = entry + Math.round((origin - entry) / grid) * grid;
+  }
+  const start = origin + Math.floor((from - origin) / step) * step;
   const out: [number, number][] = [];
-  bucketAverage(samples, start, step, count).forEach((v, i) => {
-    if (v != null) out.push([Math.round(start + (i + 0.5) * step), Math.round(v * 1000) / 1000]);
+  bucketAverage(samples, start, step, Math.ceil((now - start) / step)).forEach((v, i) => {
+    if (v == null) return;
+    const lo = Math.max(from, start + i * step), hi = Math.min(now, start + (i + 1) * step);
+    out.push([Math.round((lo + hi) / 2), Math.round(v * 1000) / 1000]);
   });
   return out;
 }
@@ -312,7 +340,7 @@ export default class SparklineService {
    */
   histories(requests: WindowRequest[], valueNow?: (slot: string) => Promise<number | null>): Promise<History[]> {
     const now = Date.now();
-    const timeZone = this.homey.clock.getTimezone() || 'UTC';
+    const timeZone = this.timeZone();
     const plans = new Map<string, Plan>();
     return Promise.all(requests.map((r) => {
       const k = `${r.from}~${r.end}~${r.unit ?? ''}`;
@@ -328,8 +356,8 @@ export default class SparklineService {
 
   /**
    * A window's history: the Insights logs `planLogs()` picks (stitched where one doesn't hold it, the finer one where
-   * they overlap), averaged into at most `MAX_POINTS` over the window up to where the logs end (no bucket shorter than
-   * the coarsest log's step, `step`), or with `use` the running total around it (`meterPointsOf()`). This month's and
+   * they overlap), averaged into about `MAX_POINTS` over the window up to where the logs end (`downsample()`, in whole
+   * steps of the coarsest log, `step`), or with `use` the running total around it (`meterPointsOf()`). This month's and
    * year's logs end at the last finished 6 hours, up to 12 h before now: buckets past that would only carry the last
    * value on, as if it had been logged. A failed read gives no history.
    */
@@ -347,7 +375,7 @@ export default class SparklineService {
       }
       const logEnd = Math.max(...read.map(res => Date.parse(res?.end)).filter(Number.isFinite));
       const to = logEnd > from && logEnd < end ? logEnd : end;
-      return { points: downsampleSamples(samples, to, to - from, step, fine ? MAX_METER_POINTS : MAX_POINTS), step };
+      return { points: downsampleSamples(samples, to, to - from, step, this.timeZone(), fine ? MAX_METER_POINTS : MAX_POINTS), step };
     } catch (err) {
       this.log(`Chart history of ${slot} unavailable:`, err);
       return { points: [] };
@@ -370,7 +398,7 @@ export default class SparklineService {
         try {
           const res = await this.readLog(slot, deviceId, capabilityId, log.resolution);
           const w = 'calendar' in log ? calendarWindow(res, Date.now(), log.ms) : { to: Date.now(), ms: log.ms };
-          h = { points: downsample(res, w.to, w.ms, log.step), step: log.step };
+          h = { points: downsample(res, w.to, w.ms, log.step, this.timeZone()), step: log.step };
           // A finished period's log stays as it is (`historyTtl()`).
           ttl = historyTtl(span, res, Date.now());
         } catch (err) {
@@ -420,6 +448,10 @@ export default class SparklineService {
     for (const [k, c] of this.cache) {
       if (now - c.lastRequested > IDLE_TIMEOUT) this.cache.delete(k);
     }
+  }
+
+  private timeZone(): string {
+    return this.homey.clock.getTimezone() || 'UTC';
   }
 
   /** For the diagnostics report. */

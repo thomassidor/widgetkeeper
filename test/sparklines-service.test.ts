@@ -24,7 +24,7 @@ const sensor = () => fakeDevice({
 function entries({ resolution }: { resolution: string }) {
   const values = [];
   for (let i = 24 * 60; i > 0; i--) values.push({ t: new Date(NOW - i * 60e3).toISOString(), v: 20 + (24 * 60 - i) / 100 });
-  return { values, resolution };
+  return { values, resolution, step: 60e3 };
 }
 
 function setup(logEntries: (args: any) => unknown = entries) {
@@ -136,6 +136,38 @@ describe('downsample', () => {
     expect(points[47]).toEqual([NOW - HOUR / 2, 71]);
   });
 
+  it("keeps each entry of an hourly log at its own hour, wherever the span ends", () => {
+    // A week of hourly averages up to the running hour, 3000 from 17:00 to 18:00 in Copenhagen (15:00Z).
+    const hour = (t: number) => new Date(t).getUTCHours();
+    for (const minutes of [5, 10, 45]) {
+      const now = NOW + minutes * 60e3;
+      const values = Array.from({ length: 169 }, (_, i) => NOW - (168 - i) * HOUR).map(t => ({ t, v: hour(t) === 15 ? 3000 : 100 }));
+      const points = downsample({ values, step: HOUR }, now, 7 * 24 * HOUR, HOUR, 'Europe/Copenhagen');
+      expect(points).toHaveLength(169); // the first and last hours cut to the span
+      expect(points.every(([t, v]) => (hour(t) === 15) === (v === 3000))).toBe(true);
+      expect(points[1][0]).toBe(NOW - 166.5 * HOUR);
+      expect(points[168][0]).toBe(NOW + minutes * 30e3); // the running hour, so far
+    }
+  });
+
+  it("keeps a 6-hour log's averages in their own days", () => {
+    // Homey's 6 hours run on UTC's, 01–07, 07–13 … in Copenhagen in winter.
+    const now = Date.parse('2026-11-20T10:30:00Z'), last = Date.parse('2026-11-20T06:00:00Z');
+    const cold = Date.parse('2026-11-05T00:00:00Z');
+    const values = Array.from({ length: 125 }, (_, i) => last - (124 - i) * 6 * HOUR).map(t => ({ t, v: t === cold ? -10 : 5 }));
+    const points = downsample({ values, step: 6 * HOUR }, now, 30 * 24 * HOUR, 6 * HOUR, 'Europe/Copenhagen');
+    expect(points.filter(p => p[1] < 0)).toEqual([[cold + 3 * HOUR, -10]]);
+  });
+
+  it('averages whole steps from midnight when there are more entries than points', () => {
+    // 5-minute entries over 24 hours: 10 minutes a point, so an hour holds six.
+    const now = NOW + 3 * 60e3;
+    const values = Array.from({ length: 289 }, (_, i) => ({ t: NOW - (288 - i) * 5 * 60e3, v: i % 2 }));
+    const points = downsample({ values, step: 5 * 60e3 }, now, 24 * HOUR, 5 * 60e3, 'Europe/Copenhagen');
+    expect(points).toHaveLength(145);
+    expect(points[1]).toEqual([NOW - 24 * HOUR + 15 * 60e3, 0.5]);
+  });
+
   it('drops null entries', () => {
     expect(downsample({ values: [{ t: NOW - 60e3, v: null }] }, NOW, HOUR)).toEqual([]);
   });
@@ -181,9 +213,9 @@ describe('getState', () => {
     expect(state[0]).toMatchObject({ deviceId: 'sensor', capabilityId: 'measure_temperature', name: 'Stue', value: 21.5 });
     expect(state[1]).toEqual({ deviceId: 'nope', capabilityId: 'measure_power', missing: true });
     const points = (state[0] as any).points as [number, number][];
-    expect(points).toHaveLength(MAX_POINTS);
-    expect(points[0][1]).toBeCloseTo(20.055, 2);
-    expect(points[points.length - 1][1]).toBeCloseTo(34.335, 2);
+    expect(points).toHaveLength(24 * 6); // two 5-minute steps each
+    expect(points[0][1]).toBeCloseTo(20.045, 2);
+    expect(points[points.length - 1][1]).toBeCloseTo(34.345, 2);
   });
 
   it('asks Insights for the resolution of the span', async () => {
@@ -203,25 +235,26 @@ describe('getState', () => {
     const midnight = NOW - 14 * HOUR;
     const { service } = setup(args => ({ ...entries(args), start: new Date(midnight).toISOString(), end: new Date(NOW + 5 * 60e3).toISOString() }));
     const points = ((await service.getState(['sensor:measure_temperature'], 'today'))[0] as any).points as [number, number][];
-    // 14 hours of 5-min log steps: 120 buckets of 7 minutes, from midnight on.
-    expect(points).toHaveLength(MAX_POINTS);
-    expect(points[0][0]).toBe(midnight + 3.5 * 60e3);
-    expect(points[points.length - 1][0]).toBe(NOW - 3.5 * 60e3);
+    // 14 hours of 5-min log steps, from midnight on.
+    expect(points).toHaveLength(14 * 12);
+    expect(points[0][0]).toBe(midnight + 2.5 * 60e3);
+    expect(points[points.length - 1][0]).toBe(NOW - 2.5 * 60e3);
   });
 
-  it("draws last year over its log's year: Homey's 6-hour averages, 120 points", async () => {
+  it("draws last year over its log's year: Homey's 6-hour averages, three days a point", async () => {
     // As `lastYear` read on 2026-10-27: 1460 values from the 6 hours holding the local 1 January, a step past the year.
     const start = Date.parse('2024-12-31T18:00:00.000Z');
     const end = Date.parse('2026-01-01T00:00:00.000Z');
     const values = Array.from({ length: 1460 }, (_, i) => ({ t: new Date(start + i * 6 * HOUR).toISOString(), v: i % 4 }));
     const { service } = setup(() => ({ values, start: new Date(start).toISOString(), end: new Date(end).toISOString(), step: 6 * HOUR }));
     const points = ((await service.getState(['sensor:measure_temperature'], 'lastYear'))[0] as any).points as [number, number][];
-    expect(points).toHaveLength(MAX_POINTS);
-    const step = (end - start) / MAX_POINTS;
-    expect(points[0][0]).toBe(Math.round(start + step / 2));
-    expect(points[points.length - 1][0]).toBe(Math.round(end - step / 2));
-    // Each about three days of the four 6-hour values (0 1 2 3): their average.
-    expect(points[60][1]).toBeCloseTo(1.5, 0);
+    expect(points.length).toBeGreaterThan(120);
+    expect(points.length).toBeLessThan(124);
+    expect(points[0][0]).toBeGreaterThan(start);
+    expect(points[points.length - 1][0]).toBeLessThan(end);
+    expect(points[61][0] - points[60][0]).toBe(72 * HOUR);
+    // Each three days of the four 6-hour values (0 1 2 3): their average.
+    expect(points[60][1]).toBe(1.5);
   });
 
   it('reuses a history for 5 minutes and shares one fetch between concurrent requests', async () => {
@@ -283,8 +316,8 @@ describe('getState', () => {
     const service = new SparklineService(homey, new ValueService(homey, () => {}), () => {});
     const ids = () => api.insights.getLogEntries.mock.calls.map((c: any[]) => c[0].id);
     const [power, temp] = await service.getState(['meter:measure_power', 'sensor:measure_temperature'], '24h') as any[];
-    expect(power.points).toHaveLength(MAX_POINTS);
-    expect(temp.points).toHaveLength(MAX_POINTS);
+    expect(power.points).toHaveLength(24 * 6);
+    expect(temp.points).toHaveLength(24 * 6);
     expect(ids().sort()).toEqual(['homey:device:meter:energy_power', 'homey:device:sensor:measure_temperature']);
     api.insights.getLogEntries.mockClear();
     vi.advanceTimersByTime(5 * 60e3 + 1);

@@ -147,6 +147,15 @@ describe('numbers against a threshold', () => {
     expect(r.header()).toEqual(['1:30h | Below 20°C · Bedroom', '2 | Opened · Front door']);
   });
 
+  it("takes a crossing from its hour's start when the window cuts the first and last hours", () => {
+    // Hourly averages over the 24 hours to 15:30: above from 18:00 to 19:00 yesterday, and since 15:00.
+    const hourly = { ...heater(), points: [[NOW - 23.75 * HOUR, 10]] as [number, number][] };
+    for (let k = 0; k < 23; k++) hourly.points.push([NOW - (23 - k) * HOUR, k === 2 ? 100 : 10]);
+    hourly.points.push([NOW - 15 * MIN, 100]);
+    const r = widget({ span: '24h', thresholds: [{ at: 50 }] }, [hourly]);
+    expect(r.header()).toEqual(['1:30h | Above 50 W · Heater', '2 | Went above · Heater']);
+  });
+
   it('is known from its first point, and above 0 without a threshold', () => {
     const r = widget({}, [heater()]);
     // 10 W is above 0 all day: one band from midnight.

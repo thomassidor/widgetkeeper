@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeApi, fakeDevice, fakeHomey, homeyApiMock } from './helpers/fakeHomey.js';
 import { chartStates, parseChartRequests } from '../lib/chartState.js';
-import SparklineService, { MAX_POINTS } from '../lib/SparklineService.js';
+import SparklineService from '../lib/SparklineService.js';
 import ValueService from '../lib/ValueService.js';
 
 vi.mock('homey-api', () => homeyApiMock);
@@ -21,7 +21,7 @@ const sensor = () => fakeDevice({
 function entries() {
   const values = [];
   for (let i = 24 * 60; i > 0; i--) values.push({ t: new Date(NOW - i * 60e3).toISOString(), v: 20 + (24 * 60 - i) / 100 });
-  return { values };
+  return { values, step: 60e3 };
 }
 
 function setup(logEntries: (args: any) => unknown = entries) {
@@ -65,8 +65,8 @@ describe('getWindows', () => {
     const state = await chartStates(app, parseChartRequests(`${ask(NOW - 24 * HOUR, NOW)},nope:measure_power~x~1~2~,bad~x~1~2~`));
     expect(state).toHaveLength(3);
     expect(state[0]).toMatchObject({ deviceId: 'sensor', capabilityId: 'measure_humidity', name: 'Stue', value: 48 });
-    expect((state[0] as any).points).toHaveLength(MAX_POINTS);
-    expect((state[0] as any).points[0][1]).toBeCloseTo(20.055, 2);
+    expect((state[0] as any).points).toHaveLength(24 * 6); // 10 minutes each
+    expect((state[0] as any).points[0][1]).toBeCloseTo(20.045, 2);
     expect(state[1]).toEqual({ deviceId: 'nope', capabilityId: 'measure_power', missing: true });
     expect(state[2]).toMatchObject({ missing: true });
   });
