@@ -557,6 +557,22 @@ describe('images', () => {
     fetch.mockResolvedValueOnce(new Response('', { status: 404 }));
     await expect(fetchImageBase64(api, '/api/image/m', 'Art')).rejects.toThrow('Art HTTP 404');
   });
+
+  it('stops reading an image at 5 MB', async () => {
+    const chunk = new Uint8Array(1024 * 1024);
+    let read = 0;
+    const image = (mb: number) => new Response(new ReadableStream({
+      pull(c) { if (read++ < mb) c.enqueue(chunk); else c.close(); },
+    }, { highWaterMark: 0 }), { headers: { 'content-type': 'image/jpeg' } });
+    const fetch = vi.fn(async () => image(20));
+    vi.stubGlobal('fetch', fetch);
+    const api = { baseUrl: Promise.resolve('http://homey') };
+    await expect(fetchImageBase64(api, '/api/image/m', 'Snapshot')).rejects.toThrow('Snapshot is larger than 5 MB');
+    expect(read).toBe(6);
+    read = 0;
+    fetch.mockResolvedValueOnce(image(5));
+    expect((await fetchImageBase64(api, '/api/image/m', 'Snapshot')).data).toHaveLength(Math.ceil(5 * 1024 * 1024 / 3) * 4);
+  });
 });
 
 describe('widget API helpers', () => {

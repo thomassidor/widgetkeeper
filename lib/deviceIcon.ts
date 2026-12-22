@@ -17,6 +17,8 @@ export function deviceImage(device: any, type: string, { anyType = false } = {})
 
 /** How long an image (a camera's snapshot, album art) may take; the widgets give up after 20 s. */
 const IMAGE_TIMEOUT_MS = 15e3;
+/** The largest image passed on (camera snapshots are 0.3–2 MB): it's held whole, twice over as base64, near the app's memory limit. */
+const MAX_IMAGE_MB = 5;
 
 /** An image fetched as base64 (`what` names it in the errors: `Snapshot HTTP 404`, `Album art is text/html`). */
 export async function fetchImageBase64(api: any, path: string, what: string): Promise<{ type: string, data: string }> {
@@ -24,7 +26,19 @@ export async function fetchImageBase64(api: any, path: string, what: string): Pr
   if (!res.ok) throw new Error(`${what} HTTP ${res.status}`);
   const type = res.headers.get('content-type') || 'image/jpeg';
   if (!type.startsWith('image/')) throw new Error(`${what} is ${type}`);
-  return { type, data: Buffer.from(await res.arrayBuffer()).toString('base64') };
+  return { type, data: (await readCapped(res, what)).toString('base64') };
+}
+
+/** An image's bytes up to `MAX_IMAGE_MB`: past that it throws and reads no more (leaving the loop ends the stream). */
+async function readCapped(res: Response, what: string): Promise<Buffer> {
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for await (const chunk of (res.body ?? []) as AsyncIterable<Uint8Array>) {
+    size += chunk.length;
+    if (size > MAX_IMAGE_MB * 1024 * 1024) throw new Error(`${what} is larger than ${MAX_IMAGE_MB} MB`);
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
 }
 
 /**

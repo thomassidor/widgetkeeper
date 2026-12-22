@@ -216,10 +216,10 @@ describe('getWidgetSnapshot', () => {
   });
 
   it('does not count the popups\' pictures', async () => {
-    const fetch = vi.fn(async (_url: string) => new Response(new Uint8Array(7_000_000), { headers: { 'content-type': 'image/jpeg' } }));
+    const fetch = vi.fn(async (_url: string) => new Response(new Uint8Array(4_500_000), { headers: { 'content-type': 'image/jpeg' } }));
     vi.stubGlobal('fetch', fetch);
     const { service } = setup();
-    await service.getSnapshot('kitchen');
+    for (let i = 0; i < 2; i++) await service.getSnapshot('kitchen'); // 12 MB of base64, past the allowance
     expect(await service.getWidgetSnapshot('kitchen')).toMatchObject({ type: 'image/jpeg' });
   });
 });
