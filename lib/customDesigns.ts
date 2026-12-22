@@ -1173,7 +1173,8 @@ export function readPart(v: unknown, where: 'top' | 'grid' | 'free' = 'top'): Pa
       p.background = backgroundOf(r.background);
       // A shape's fill is as picked, with its own opacity.
       if ('dim' in p.background) delete p.background.dim;
-      p.opacity = num(r.opacity, 10, 100, 100);
+      // 0: invisible, but it still takes taps (an area to tap over a picture or a drawing).
+      p.opacity = num(r.opacity, 0, 100, 100);
       if (p.shape === 'rect') p.radius = num(r.radius, 0, 32, 10);
       if (p.shape === 'line') {
         p.thickness = num(r.thickness, 1, 8, 2);

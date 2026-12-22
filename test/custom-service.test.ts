@@ -209,10 +209,12 @@ describe('readDesign: Contexts (1.5.0)', () => {
 describe('readDesign: shapes, calculated values, times, texts with values and rules on other values', () => {
   it('keeps a shape\'s form and fill, always without a background', () => {
     expect(readPart(part('s', 'shape', { shape: 'line', thickness: 20, dir: 'vertical', opacity: 5, style: 'tile', background: { kind: 'color', from: '#112233' } }))).toMatchObject({
-      shape: 'line', thickness: 8, dir: 'vertical', opacity: 10, style: 'none', background: { kind: 'color', from: '#112233' },
+      shape: 'line', thickness: 8, dir: 'vertical', opacity: 5, style: 'none', background: { kind: 'color', from: '#112233' },
     });
     const rect = readPart(part('r', 'shape', { shape: 'nope', radius: 99 }))!;
     expect([rect.shape, rect.radius, rect.opacity, rect.thickness]).toEqual(['rect', 32, 100, undefined]);
+    // 0 is an invisible area to tap; below it is 0, and nothing is 100.
+    expect([0, '0', -5, '', null].map(opacity => readPart(part('o', 'shape', { opacity }))!.opacity)).toEqual([0, 0, 0, 100, 100]);
   });
 
   it("keeps a calculated value's inputs (devices or variables, never parts), its op and only that op's fields", () => {

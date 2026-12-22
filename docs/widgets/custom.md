@@ -227,7 +227,7 @@ A **rule** colours or hides a component, or swaps its icon, when a value is abov
 
 ## Buttons and taps
 
-A Button does one or more actions, in order. So can a text, a shape, a picture or a whole container: add them under **When tapped** in its settings.
+A Button does one or more actions, in order. So can a text, a shape, a picture or a whole container: add them under **When tapped** in its settings. For an invisible button, put a rectangle over the area and set its opacity (Style) to 0.
 
 - Set a device value or a variable: `on`, `off`, `toggle` or a value
 - Start a Flow

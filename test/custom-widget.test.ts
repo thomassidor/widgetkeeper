@@ -495,6 +495,17 @@ describe('calculated values, shapes, times and texts with values', () => {
     expect(at('s').classList.contains('wb-hidden')).toBe(true);
   });
 
+  it('draws a shape at 0 % invisible, and still takes its taps', async () => {
+    const calls: string[] = [];
+    const { at } = widget(state([
+      part('z', 'shape', { shape: 'rect', opacity: 0, background: { kind: 'none' }, actions: [{ do: 'flow', flowId: 'f1' }] }),
+    ]), { onAction: async (p: any, _i: number, x: any) => { calls.push(`${p.id}:${x.flowId}`); } });
+    expect(at('z').querySelector<HTMLElement>('.wb-shape-fill')!.style.opacity).toBe('0');
+    expect(at('z').classList.contains('wb-hidden')).toBe(false);
+    at('z').click();
+    await vi.waitFor(() => expect(calls).toEqual(['z:f1']));
+  });
+
   it("fills a shape with its own background, else its Style colour, and draws a line's thickness", () => {
     const { at } = widget(state([
       part('g', 'shape', { shape: 'rect', radius: 4, opacity: 50, background: { kind: 'gradient', from: '#112233', to: '#445566', angle: 90 } }),

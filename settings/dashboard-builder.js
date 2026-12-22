@@ -5173,7 +5173,7 @@
         if (gradient) backgroundRows(body, p, null, null);
         else body.append(colourPicker(p.color || (bg.kind === 'color' ? bg.from : null), v => quiet(() => { p.color = v; p.background = { kind: 'none' }; }), { none: t('builderShapeGrey') }));
         const two = el('div', 'wdb-two');
-        two.append(row(t('builderOpacity'), textInput(p.opacity != null ? p.opacity : 100, v => quiet(() => { p.opacity = clampTo(v, 10, 100, 100); }), { type: 'number' })));
+        two.append(row(t('builderOpacity'), textInput(p.opacity != null ? p.opacity : 100, v => quiet(() => { p.opacity = v.trim() ? clampTo(v, 0, 100, 100) : 100; }), { type: 'number' })));
         if ((p.shape || 'rect') === 'rect') two.append(row(t('builderRadius'), textInput(p.radius != null ? p.radius : 10, v => quiet(() => { p.radius = clampTo(v, 0, 32, 10); }), { type: 'number' })));
         if (p.shape === 'line') two.append(row(t('builderThickness'), textInput(p.thickness || 2, v => quiet(() => { p.thickness = clampTo(v, 1, 8, 2); }), { type: 'number' })));
         body.append(two);
