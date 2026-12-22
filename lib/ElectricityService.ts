@@ -24,6 +24,12 @@ const PRICE_TYPE_TTL = 5 * MINUTE; // a change in Homey's Energy settings shows 
 const HISTORY_WAIT = 8e3; // a price history answers with what it has after this; the rest goes on being read
 const HISTORY_MAX_DAYS = 2 * 366 + 2; // two years: Insights keeps no more use to price
 
+/** The usage log averaged into `USAGE_STEP`s from `from` to `now`, the last value carried over gaps. */
+function usageFrom(data: Sample[], from: number, now: number): Sample[] {
+  const avg = bucketAverage(data, from, USAGE_STEP, Math.floor((now - from) / USAGE_STEP) + 1);
+  return avg.flatMap((w, i) => (w == null ? [] : { t: from + i * USAGE_STEP, w: Math.round(w) }));
+}
+
 /**
  * Hourly prices over a span, for Chart · Totals' cost (`getPriceHistory()`): `[hour start, price]`, with Homey Energy's
  * costs unless asked without; `fixed` with a fixed price (no hours then). `missing`: days Homey had no prices for;
@@ -152,13 +158,19 @@ export default class ElectricityService {
 
   /**
    * `costs: false` gives the bare spot prices, without Homey Energy's costs (the widgets' `priceCosts` setting).
-   * `futureHours` (24 by default, at most 36) is how many slots follow the current one.
+   * `futureHours` (24 by default, at most 36) is how many slots follow the current one; `wholeDays` adds the rest of the
+   * last one's local day, for a price judged against its whole day (the Energy Price Strip).
    */
-  async getSnapshot(deviceId: string | null, { costs = true, futureHours = PRICE_FUTURE_HOURS }:
-    { costs?: boolean, futureHours?: number } = {}): Promise<Snapshot> {
+  async getSnapshot(deviceId: string | null, { costs = true, futureHours = PRICE_FUTURE_HOURS, wholeDays = false }:
+    { costs?: boolean, futureHours?: number, wholeDays?: boolean } = {}): Promise<Snapshot> {
     const now = Date.now();
     const hourStart = floorTo(now, HOUR);
     const firstSlot = hourStart - PRICE_PAST_HOURS * HOUR;
+    let ahead = Math.min(PRICE_FUTURE_HOURS_MAX, Math.max(PRICE_FUTURE_HOURS, Math.round(futureHours) || 0));
+    if (wholeDays) {
+      const lastDay = this.localDate(hourStart + ahead * HOUR);
+      while (this.localDate(hourStart + (ahead + 1) * HOUR) === lastDay) ahead++;
+    }
     const tm = new Timings();
 
     let meterError: string | null = null;
@@ -181,7 +193,7 @@ export default class ElectricityService {
         fixedPrice = settings.fixed;
         return this.getPriceSlots(firstSlot, tm, settings, (day, err) => {
           if (day === this.localDate(hourStart)) priceError = message(err);
-        }, Math.min(PRICE_FUTURE_HOURS_MAX, Math.max(PRICE_FUTURE_HOURS, Math.round(futureHours) || 0)));
+        }, ahead);
       }).catch(err => { this.log('Price error', err); priceError = message(err); return { prices: [], quarters: null }; }),
     ]);
 
@@ -291,7 +303,14 @@ export default class ElectricityService {
       const api = await getAppApi(this.homey);
       let data: Sample[];
       if (meter.logId) {
-        data = await this.readLog(api, meter.deviceId, meter.logId, 'last24Hours');
+        try {
+          data = await this.readLog(api, meter.deviceId, meter.logId, 'last24Hours');
+        } catch (err) {
+          // Homey busy: the usage read before stays, and the next snapshot asks again.
+          if (!meter.usage) throw err;
+          this.log('Usage not read again, the last one stays:', err);
+          return usageFrom(meter.usage.data, from, now);
+        }
       } else {
         // No power log was found when the meter was tracked (it may have been a passing error, such
         // as `Too many requests.` or the API still starting), so look for it again.
@@ -305,11 +324,7 @@ export default class ElectricityService {
       }
       meter.usage = { at: now, data };
     }
-    const count = Math.floor((now - from) / USAGE_STEP) + 1;
-    const avg = bucketAverage(meter.usage.data, from, USAGE_STEP, count);
-    const out: Sample[] = [];
-    avg.forEach((w, i) => { if (w != null) out.push({ t: from + i * USAGE_STEP, w: Math.round(w) }); });
-    return out;
+    return usageFrom(meter.usage.data, from, now);
   }
 
   // ---------------------------------------------------------------- prices

@@ -101,7 +101,7 @@ const ROUTES: Route[] = [
   ['media', 'POST', '/report', {}, { text: 'played' }, []],
   ['pollen', 'GET', '/pollen', {}, {}, [['pollen.getPollen', []]]],
   ['popups', 'GET', '/state', { name: 'Hall' }, {}, [['popups.forScreen', ['Hall']]]],
-  ['price', 'GET', '/price', { costs: '0', hours: '36' }, {}, [['electricity.getSnapshot', [null, { costs: false, futureHours: 36 }]]]],
+  ['price', 'GET', '/price', { costs: '0', hours: '36' }, {}, [['electricity.getSnapshot', [null, { costs: false, futureHours: 36, wholeDays: true }]]]],
   ['quickactions', 'GET', '/state', { deviceIds: 'q1' }, {}, [['quickActions.getState', [['q1']]]]],
   ['quickactions', 'POST', '/trigger', {}, { deviceId: 'q1', value: true, capabilityId: 'locked' }, [['quickActions.trigger', ['q1', true, 'locked']]]],
   setName('quickactions'),
@@ -232,7 +232,7 @@ describe('widget routes: from the request to the service', () => {
     expect(calls).toEqual([
       ['electricity.getSnapshot', [null, { costs: true }]],
       ['heatmap.getHistory', ['d1', 'measure_power', 7]],
-      ['electricity.getSnapshot', [null, { costs: true, futureHours: 24 }]],
+      ['electricity.getSnapshot', [null, { costs: true, futureHours: 24, wholeDays: true }]],
       ['media.getState', ['s1', { cards: false }]],
     ]);
   });

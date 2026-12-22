@@ -80,6 +80,16 @@ describe('price slots', () => {
     expect((await service.getSnapshot(null, { futureHours: 6 })).prices).toHaveLength(49);
   });
 
+  it("gives the last day whole with wholeDays, for its hours' levels", async () => {
+    const { service } = setup();
+    const { prices } = await service.getSnapshot(null, { wholeDays: true });
+    expect(prices.at(-1)!.start).toBe(new Date('2026-01-16T23:00:00').getTime());
+    expect(prices[24].start).toBe(HOUR_START);
+    expect((await service.getSnapshot(null, { futureHours: 36, wholeDays: true })).prices.at(-1)!.start).toBe(new Date('2026-01-16T23:00:00').getTime());
+    vi.setSystemTime(new Date('2026-01-15T18:20:00').getTime());
+    expect((await service.getSnapshot(null, { futureHours: 36, wholeDays: true })).prices.at(-1)!.start).toBe(new Date('2026-01-17T23:00:00').getTime());
+  });
+
   it('leaves only the slots of a day that failed empty', async () => {
     const { service } = setup({
       prices: ({ date }) => {
@@ -469,6 +479,27 @@ describe('usage', () => {
     await service.getSnapshot('m1');
     const reads = api.insights.getLogEntries.mock.calls.filter(([a]) => a.resolution === 'last24Hours').length;
     expect(reads).toBe(2); // cached for 5 minutes
+  });
+
+  it('keeps the last usage when Homey is too busy to read it again', async () => {
+    let busy = false;
+    const { service } = setup({
+      logEntries: () => {
+        if (busy) throw Object.assign(new Error('Too many requests.'), { statusCode: 429 });
+        return { values: [{ t: new Date(NOW - 30 * MINUTE).toISOString(), v: 300 }] };
+      },
+    });
+    expect((await service.getSnapshot('m1')).usage.at(-1)?.w).toBe(300);
+    busy = true;
+    vi.setSystemTime(NOW + 6 * MINUTE);
+    const { usage, meterError } = await service.getSnapshot('m1');
+    expect(usage.at(-1)).toEqual({ t: HOUR_START + 25 * MINUTE, w: 300 });
+    expect(meterError).toBeNull();
+    // Asked again with the next snapshot, not 5 minutes later.
+    busy = false;
+    const next = service.getSnapshot('m1');
+    await vi.advanceTimersByTimeAsync(2e3); // the Insights pause after a busy answer
+    expect((await next).usage.at(-1)?.w).toBe(300);
   });
 
   it('looks for the power log again when none could be read at first', async () => {
