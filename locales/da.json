@@ -1175,6 +1175,7 @@
     "keyRejected": "Homey godtog ikke nøglen.",
     "keyNoApps": "Homey afviste nøglen: den mangler Kontroller apps, som webdashboardene skal bruge. Lav en nøgle med Enheder og Kontroller apps.",
     "screenCodeWrong": "Den login-kode virker ikke. Den er måske fjernet eller erstattet i Widgetkeeper-appindstillingerne.",
+    "screenCodeKey": "Skærmens API-nøgle mangler Kontroller apps. Giv skærmen en ny kode med en ny nøgle i Widgetkeeper-appindstillingerne.",
     "screenCodeLocked": "For mange forkerte koder. Prøv igen om __seconds__ s.",
     "forgetKey": "Log ud",
     "signedIn": "Logget ind",

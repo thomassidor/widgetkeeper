@@ -250,7 +250,7 @@ describe("web dashboards page: a screen's code (takeCode, useCode)", () => {
     const forgetKey = vi.fn(() => { wd.key = null; stored.set('widgetkeeper.web.key', null); });
     const helpers = new Function('location', 'history', 'fetch', 'wd', 'storageSet', 'forgetKey', 't', 'APP_ID', 'AWAY',
       'KEY_STORAGE', 'SESSION_STORAGE', [
-        constant('isScreenCode'), fn('takeCode'), `async ${fn('useCode')}`, 'return { isScreenCode, takeCode, useCode };',
+        constant('REQUEST_MS'), constant('isScreenCode'), fn('takeCode'), `async ${fn('useCode')}`, 'return { isScreenCode, takeCode, useCode };',
       ].join('\n'))(location, history, fetch, wd, (k: string, v: string | null) => stored.set(k, v), forgetKey,
       (k: string, tokens?: object) => `${k}${tokens ? JSON.stringify(tokens) : ''}`, 'com.thomassidor.widgetkeeper', false,
       'widgetkeeper.web.key', 'widgetkeeper.web.session');
@@ -277,7 +277,7 @@ describe("web dashboards page: a screen's code (takeCode, useCode)", () => {
     const page = codePage('#/', { ok: true, key: 'screen-key', session: 'screen-session' });
     await expect(page.useCode('ABCD-EFGH')).resolves.toBeNull();
     expect(page.fetch).toHaveBeenCalledWith('/api/app/com.thomassidor.widgetkeeper/web/screen-code', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"code":"ABCD-EFGH"}',
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"code":"ABCD-EFGH"}', signal: expect.any(AbortSignal),
     });
     expect([page.wd.key, page.wd.session]).toEqual(['screen-key', 'screen-session']);
     expect(page.stored.get('widgetkeeper.web.key')).toBe('screen-key');
@@ -301,16 +301,20 @@ describe("web dashboards page: a screen's code (takeCode, useCode)", () => {
 
   it('forgets what this browser stored for a removed code, but not for the lock or a failure', async () => {
     const wrong = codePage('#/', { ok: false, reason: 'wrong' });
-    await expect(wrong.useCode('ABCD-EFGH')).resolves.toBe('screenCodeWrong');
+    await expect(wrong.useCode('ABCD-EFGH')).resolves.toEqual({ text: 'screenCodeWrong', passing: false });
     expect([wrong.forgetKey.mock.calls.length, wrong.wd.session, wrong.stored.get('widgetkeeper.web.session')]).toEqual([1, null, null]);
     const locked = codePage('#/', { ok: false, reason: 'locked', retryAfter: 60 });
-    await expect(locked.useCode('ABCD-EFGH')).resolves.toBe('screenCodeLocked{"seconds":60}');
+    await expect(locked.useCode('ABCD-EFGH')).resolves.toEqual({ text: 'screenCodeLocked{"seconds":60}', passing: true });
     expect(locked.forgetKey).not.toHaveBeenCalled();
     const off = codePage('#/', { error: 'Web dashboards are turned off' }, 500);
-    await expect(off.useCode('ABCD-EFGH')).resolves.toBe('off');
+    await expect(off.useCode('ABCD-EFGH')).resolves.toEqual({ text: 'off', passing: true });
     const down = codePage('#/', null, 502);
-    await expect(down.useCode('ABCD-EFGH')).resolves.toBe('loadFailed');
+    await expect(down.useCode('ABCD-EFGH')).resolves.toEqual({ text: 'loadFailed', passing: true });
     expect(down.wd.key).toBe('old-key');
+    // The code is right, but its key can't open the page: nothing to keep, and only a new code helps.
+    const weak = codePage('#/', { ok: false, reason: 'keyApps' });
+    await expect(weak.useCode('ABCD-EFGH')).resolves.toEqual({ text: 'screenCodeKey', passing: false });
+    expect(weak.wd.session).toBeNull();
   });
 });
 
@@ -524,5 +528,111 @@ describe("web dashboards page: a request that doesn't answer (fetchJson, wd.save
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('web dashboards page: trying again by itself (startAgain)', () => {
+  function page({ hash = '', key = 'the-key' as string | null } = {}) {
+    const on: Record<string, () => void> = {};
+    const field = { value: '' };
+    const show = (screen: string) => vi.fn((text?: string) => { wd.screen = text ? `${screen}: ${text}` : screen; wd.waiting = null; });
+    const wd: any = { key, waiting: null, renderKey: show('key'), renderFailed: vi.fn(() => { wd.screen = 'failed'; wd.waiting = {}; }) };
+    const loadAll = vi.fn(async () => {});
+    const useCode = vi.fn(async (_code: string): Promise<unknown> => null);
+    const codes = [hash || null];
+    const from = SOURCE.indexOf('    let starting = 0;');
+    const to = SOURCE.indexOf("    window.addEventListener('hashchange'", from);
+    const every = vi.fn();
+    const start = new Function('wd', 'root', 'setInterval', 'window', 'document', 'applyKiosk', 'pageScale', 'takeCode', 'useCode', 'loadAll', 'route', 'forgetKey', 'rejected', 'START_AGAIN_MS',
+      `${SOURCE.slice(from, to)}\nreturn start;`)(
+      wd, { querySelector: () => (wd.screen?.startsWith('key') ? field : null) }, every,
+      { addEventListener: (event: string, act: () => void) => { on[event] = act; } },
+      { hidden: false, addEventListener: (event: string, act: () => void) => { on[event] = act; }, documentElement: { classList: { toggle() {} }, style: { setProperty() {} } } },
+      vi.fn(), () => 1, () => codes.shift() ?? null, useCode, loadAll, () => { wd.screen = 'shown'; wd.waiting = null; }, vi.fn(), () => 'rejected', 45e3);
+    const tick = async (how = 'timer') => { (how === 'timer' ? every.mock.calls[0][0] : on[how])(); await new Promise(r => setTimeout(r)); };
+    return { wd, start, loadAll, useCode, field, every, tick };
+  }
+
+  it('loads again on a timer, back online and back in view, until the page shows', async () => {
+    const { wd, start, loadAll, every, tick } = page();
+    loadAll.mockRejectedValue(new Error('offline'));
+    await start();
+    expect(wd.screen).toBe('failed');
+    expect(every).toHaveBeenCalledWith(expect.any(Function), 45e3);
+    for (const how of ['timer', 'online', 'visibilitychange']) await tick(how);
+    expect(loadAll).toHaveBeenCalledTimes(4);
+    loadAll.mockResolvedValue(undefined);
+    await tick();
+    expect(wd.screen).toBe('shown');
+    await tick();
+    expect(loadAll).toHaveBeenCalledTimes(5);
+  });
+
+  it('tries one at a time', async () => {
+    const { start, loadAll, tick, wd } = page();
+    loadAll.mockRejectedValueOnce(new Error('offline'));
+    await start();
+    loadAll.mockReturnValue(new Promise(() => {}));
+    await tick();
+    wd.waiting = {}; // still the failed screen
+    await tick();
+    expect(loadAll).toHaveBeenCalledTimes(2);
+  });
+
+  it("tries a screen's code again while that may help, not over something typed, and never a code that doesn't work", async () => {
+    const { wd, start, useCode, field, tick } = page({ hash: 'ABCD-EFGH', key: null });
+    useCode.mockResolvedValue({ text: 'loadFailed', passing: true });
+    await start();
+    expect(wd.screen).toBe('key: loadFailed');
+    field.value = 'typing';
+    await tick();
+    expect(useCode).toHaveBeenCalledTimes(1);
+    field.value = '';
+    useCode.mockImplementation(async () => { wd.key = 'screen-key'; return null; });
+    await tick();
+    expect(useCode).toHaveBeenLastCalledWith('ABCD-EFGH');
+    expect(wd.screen).toBe('shown');
+
+    const wrong = page({ hash: 'ABCD-EFGH', key: null });
+    wrong.useCode.mockResolvedValue({ text: 'screenCodeWrong', passing: false });
+    await wrong.start();
+    await wrong.tick();
+    expect(wrong.useCode).toHaveBeenCalledTimes(1);
+    expect(wrong.wd.screen).toBe('key: screenCodeWrong');
+  });
+
+  it('opens with the key it has when the code only failed in passing', async () => {
+    const { wd, start, useCode } = page({ hash: 'ABCD-EFGH' });
+    useCode.mockResolvedValue({ text: 'loadFailed', passing: true });
+    await start();
+    expect(wd.screen).toBe('shown');
+  });
+});
+
+describe("web dashboards page: Homey's list of other apps' widgets (loadAll)", () => {
+  function page(list: Promise<unknown>) {
+    const wd: any = { setup: { language: 'en' } };
+    const loadAll = new Function('wd', 'homeyRequest', 'loadSetup', 'REQUEST_MS', 'FOREIGN_WAIT_MS', 'setTimeout', 'appWidget', 'foreignType',
+      `${fn('takeForeign')}\nasync ${fn('loadAll')}\nreturn loadAll;`)(
+      wd, () => list, async () => {}, 30e3, 4e3, (done: (v: unknown) => void, _ms: number, v: unknown) => setTimeout(done, 5, v), (id: string) => (id.includes(':') ? { appId: 'x' } : null), (w: any) => w.id);
+    return { wd, loadAll };
+  }
+
+  it("shows the page without it when it doesn't come, and takes it when it does", async () => {
+    let answer!: (v: unknown) => void;
+    const { wd, loadAll } = page(new Promise((r) => { answer = r; }));
+    await loadAll();
+    expect([wd.foreign.size, wd.foreignState]).toEqual([0, 'failed']);
+    answer({ a: { id: 'homey:app:com.other:clock' } });
+    await new Promise(r => setTimeout(r));
+    expect([wd.foreign.size, wd.foreignState]).toEqual([1, 'ok']);
+  });
+
+  it('takes one that comes in time, and still signs out for a key turned down', async () => {
+    const { wd, loadAll } = page(Promise.resolve({ a: { id: 'homey:app:com.other:clock' } }));
+    await loadAll();
+    expect(wd.foreignState).toBe('ok');
+    const refused = Promise.reject(Object.assign(new Error('no'), { unauthorized: true }));
+    await expect(page(refused).loadAll()).rejects.toThrow('no');
   });
 });

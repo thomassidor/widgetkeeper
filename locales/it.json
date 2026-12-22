@@ -1175,6 +1175,7 @@
     "keyRejected": "Homey non ha accettato questa chiave.",
     "keyNoApps": "Homey ha rifiutato questa chiave: le manca Controlla le app, che serve alle dashboard web. Crea una chiave con Dispositivi e Controlla le app.",
     "screenCodeWrong": "Questo codice di accesso non funziona. Forse è stato rimosso o sostituito nelle impostazioni dell'app Widgetkeeper.",
+    "screenCodeKey": "Alla chiave API di questo schermo manca Controlla le app. Nelle impostazioni dell'app Widgetkeeper, dai allo schermo un nuovo codice con una nuova chiave.",
     "screenCodeLocked": "Troppi codici errati. Riprova tra __seconds__ s.",
     "forgetKey": "Esci",
     "signedIn": "Accesso effettuato",

@@ -1175,6 +1175,7 @@
     "keyRejected": "Homey didn't accept this key.",
     "keyNoApps": "Homey turned this key down: it lacks Control Apps, which the web dashboards need. Make a key with Devices and Control Apps.",
     "screenCodeWrong": "That sign-in code doesn't work. It may have been removed or replaced in the Widgetkeeper app settings.",
+    "screenCodeKey": "This screen's API key lacks Control Apps. In the Widgetkeeper app settings, give the screen a new code with a new key.",
     "screenCodeLocked": "Too many wrong codes. Try again in __seconds__ s.",
     "forgetKey": "Sign out",
     "signedIn": "Signed in",

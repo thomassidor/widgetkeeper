@@ -1175,6 +1175,7 @@
     "keyRejected": "Homey n'a pas accepté cette clé.",
     "keyNoApps": "Homey a refusé cette clé : il lui manque Contrôler les applis, nécessaire aux tableaux de bord web. Créez une clé avec Appareils et Contrôler les applis.",
     "screenCodeWrong": "Ce code de connexion ne fonctionne pas. Il a peut-être été supprimé ou remplacé dans les réglages de l'app Widgetkeeper.",
+    "screenCodeKey": "Il manque à la clé API de cet écran Contrôler les applis. Dans les réglages de l'app Widgetkeeper, donnez à l'écran un nouveau code avec une nouvelle clé.",
     "screenCodeLocked": "Trop de codes erronés. Réessayez dans __seconds__ s.",
     "forgetKey": "Se déconnecter",
     "signedIn": "Connecté",

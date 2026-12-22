@@ -74,6 +74,7 @@
       root.classList.remove('editing');
       root.textContent = '';
       wd.current = null;
+      wd.waiting = null;
       wd.sweepFrames();
     }
 
@@ -160,7 +161,7 @@
         if (isScreenCode(value)) {
           const problem = await useCode(value);
           go.disabled = false;
-          if (problem) { error.textContent = problem; input.select(); return; }
+          if (problem) { error.textContent = problem.text; input.select(); return; }
           start();
           return;
         }
@@ -243,6 +244,7 @@
         el('p', 'wd-muted', t(wd.setup && wd.setup.away ? 'offAway' : 'off')),
         button('wd-btn', t('retry'), () => start()),
       ));
+      wd.waiting = {};
     }
 
     function renderFailed() {
@@ -252,6 +254,7 @@
         el('p', 'wd-error', t('loadFailed')),
         button('wd-btn', t('retry'), () => start()),
       ));
+      wd.waiting = {};
     }
 
     function bar(...children) {

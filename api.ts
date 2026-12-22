@@ -601,6 +601,7 @@ const api = {
   /** The app settings page: the screens added with a code (`WebScreens`), by name, never their codes or keys. */
   async getWebScreens({ homey }: { homey: Homey }) {
     const app = homey.app as WidgetkeeperApp;
+    await app.webScreens.checkKeys();
     // With the dashboards' names, for each screen's Opens on (the page's own front page lists them to any key holder too).
     return { screens: app.webScreens.list(), dashboards: app.web.list().map(d => ({ id: d.id, name: d.name })) };
   },
@@ -643,7 +644,7 @@ const api = {
 
   /**
    * The web dashboards page on a screen without a key yet: its code (`{code}`, from `#code=` or typed) → `{ok, key,
-   * session?}` or `{ok: false, reason: wrong | locked, retryAfter}`. Public, as the screen has no key to call the app
+   * session?}` or `{ok: false, reason: wrong | locked | keyApps, retryAfter}`. Public, as the screen has no key to call the app
    * with; wrong codes lock every code for a while. Only while the web dashboards are on (and away from home, Remote
    * access; as for the rest, Homey doesn't say where a request came from, so that's the page's `away=1`).
    */

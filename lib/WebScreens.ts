@@ -25,18 +25,22 @@ const LOCK_MS = 30e3;
 const MAX_LOCK_MS = 15 * 60e3;
 /** An hour without a wrong code starts the count over, so typos months apart never add up to a lock. */
 const FORGET_MS = 3600e3;
+/** What a code answers to wait while the secrets file can't be read (`Secrets` reads it again every 5 s). */
+const UNREADABLE_WAIT_S = 5;
 
 type Screen = {
   id: string, name: string, code: string, key: string, created: number, used: number,
   session?: string, stamp?: string,
   /** The web dashboard it opens on (1.2.0, `setDashboard()`); none: the front page, or the address it was given. */
   dashboard?: string,
+  /** Whether Homey lets its key open the page (Control Apps); none on a screen from before 1.6.1 until it's checked. */
+  apps?: boolean,
 };
 
-export type ScreenItem = { id: string, name: string, created: number, used: number, needsPassword: boolean, dashboard: string | null };
+export type ScreenItem = { id: string, name: string, created: number, used: number, needsPassword: boolean, needsKey: boolean, dashboard: string | null };
 
 type Refused = { ok: false, reason: 'wrong' | 'locked', retryAfter?: number };
-export type RedeemResult = { ok: true, key: string, session?: string, dashboard?: string } | Refused;
+export type RedeemResult = { ok: true, key: string, session?: string, dashboard?: string } | { ok: false, reason: 'keyApps' } | Refused;
 
 /** A web dashboard's id as stored (`WebDashboardService`): letters, digits, `-` and `_`. */
 const DASHBOARD_ID = /^[\w-]{1,64}$/;
@@ -114,8 +118,34 @@ export default class WebScreens {
   /** The screens for the settings page: names and dates, never a code or a key. */
   list(): ScreenItem[] {
     return this.screens.map(s => ({
-      id: s.id, name: s.name, created: s.created, used: s.used, needsPassword: !this.signedIn(s), dashboard: s.dashboard ?? null,
+      id: s.id, name: s.name, created: s.created, used: s.used, needsPassword: !this.signedIn(s), needsKey: s.apps === false, dashboard: s.dashboard ?? null,
     }));
+  }
+
+  /**
+   * Whether a screen's key may open the page. Screens from before 1.6.0 may have one without Control Apps, which Homey
+   * then turns down on every load. Asked until it's known to be good; null for a key Homey no longer knows (the page
+   * says so itself), and a passing failure throws.
+   */
+  private async mayOpen(screen: Screen): Promise<boolean | null> {
+    if (screen.apps === true) return true;
+    const scopes = await this.apiKey.scopesOf(screen.key);
+    if (!scopes) return null;
+    const apps = scopesAllow(scopes, 'app');
+    const screens = this.screens;
+    const now = screens.find(s => s.id === screen.id && s.key === screen.key);
+    if (now && now.apps !== apps) {
+      now.apps = apps;
+      try { this.save(screens); } catch (err) { this.log('Web dashboards: what a screen\'s key may do could not be saved:', String((err as any)?.message ?? err)); }
+    }
+    return apps;
+  }
+
+  /** For the settings page: the screens not looked at yet, so each whose key can't open the page says so (`needsKey`). */
+  async checkKeys(): Promise<void> {
+    try {
+      for (const screen of this.screens) if (screen.apps === undefined) await this.mayOpen(screen);
+    } catch { /* Homey is busy: the next time */ }
   }
 
   /**
@@ -140,7 +170,7 @@ export default class WebScreens {
     let code = newCode();
     while (screens.some(s => s.code === sha256(code))) code = newCode();
     const at = this.now();
-    const screen: Screen = { id: randomBytes(8).toString('hex'), name: trimmed, code: sha256(code), key: token, created: at, used: 0 };
+    const screen: Screen = { id: randomBytes(8).toString('hex'), name: trimmed, code: sha256(code), key: token, created: at, used: 0, apps: true };
     this.grant(screen);
     screens.push(screen);
     this.save(screens);
@@ -176,7 +206,7 @@ export default class WebScreens {
     if (!screen) return { ok: false, reason: 'missing' };
     let code = newCode();
     while (screens.some(s => s.code === sha256(code))) code = newCode();
-    Object.assign(screen, { code: sha256(code), key: token });
+    Object.assign(screen, { code: sha256(code), key: token, apps: true });
     this.grant(screen);
     this.save(screens);
     this.log(`Web dashboards: screen "${screen.name}" has a new code`);
@@ -221,7 +251,8 @@ export default class WebScreens {
 
   /**
    * The web dashboards page's code (`#code=` or typed on the key screen) → the screen's key, and its session while the
-   * password it was granted with is set. One check at a time; wrong ones lock every code for a while.
+   * password it was granted with is set. One check at a time; wrong ones lock every code for a while. A right one whose
+   * key Homey wouldn't let open the page answers `keyApps`: only a new code with a new key helps.
    */
   redeem(code: unknown): Promise<RedeemResult> {
     const run = this.attempts.then(() => this.check(code));
@@ -229,7 +260,9 @@ export default class WebScreens {
     return run;
   }
 
-  private check(code: unknown): RedeemResult {
+  private async check(code: unknown): Promise<RedeemResult> {
+    // Every screen reads as gone then: a right code mustn't count as a wrong one.
+    if (!this.secrets.readable) return { ok: false, reason: 'locked', retryAfter: UNREADABLE_WAIT_S };
     const now = this.now();
     if (now < this.lockedUntil) return { ok: false, reason: 'locked', retryAfter: Math.ceil((this.lockedUntil - now) / 1000) };
     const plain = normalizeCode(code);
@@ -249,9 +282,14 @@ export default class WebScreens {
       return { ok: false, reason: 'wrong' };
     }
     this.failures = 0;
-    if (now - screen.used > SAVE_USED_MS) {
-      screen.used = now;
-      try { this.save(screens); } catch (err) { this.log('Web dashboards: a screen\'s use could not be saved:', String((err as any)?.message ?? err)); }
+    // Homey busy: let in, as the page finds out itself.
+    if (await this.mayOpen(screen).catch(() => null) === false) return { ok: false, reason: 'keyApps' };
+    const saved = this.screens;
+    const used = saved.find(s => s.id === screen.id && s.code === screen.code);
+    if (!used) return { ok: false, reason: 'wrong' }; // removed, or given a new code, meanwhile
+    if (now - used.used > SAVE_USED_MS) {
+      used.used = now;
+      try { this.save(saved); } catch (err) { this.log('Web dashboards: a screen\'s use could not be saved:', String((err as any)?.message ?? err)); }
     }
     const opens = screen.dashboard ? { dashboard: screen.dashboard } : {};
     return this.signedIn(screen) && screen.session ? { ok: true, key: screen.key, session: screen.session, ...opens } : { ok: true, key: screen.key, ...opens };
@@ -265,6 +303,6 @@ export default class WebScreens {
 
   describe() {
     const list = this.list();
-    return { screens: list.length, needPassword: list.filter(s => s.needsPassword).length, locked: this.now() < this.lockedUntil, failures: this.failures };
+    return { screens: list.length, needPassword: list.filter(s => s.needsPassword).length, needKey: list.filter(s => s.needsKey).length, locked: this.now() < this.lockedUntil, failures: this.failures };
   }
 }

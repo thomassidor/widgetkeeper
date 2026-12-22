@@ -46,6 +46,7 @@
     keyRejected: 'Homey didn\'t accept this key.',
     keyNoApps: 'Homey turned this key down: it lacks Control Apps, which the web dashboards need. Make a key with Devices and Control Apps.',
     screenCodeWrong: 'That sign-in code doesn\'t work. It may have been removed or replaced in the Widgetkeeper app settings.',
+    screenCodeKey: 'This screen\'s API key lacks Control Apps. In the Widgetkeeper app settings, give the screen a new code with a new key.',
     screenCodeLocked: 'Too many wrong codes. Try again in __seconds__ s.',
     forgetKey: 'Sign out',
     signedIn: 'Signed in',
@@ -1099,6 +1100,10 @@
   const REQUEST_MS = 30000;
   /** The same for a backup's restore, which may carry many dashboards and designs to a busy Homey. */
   const RESTORE_MS = 120000;
+  /** How often a screen that couldn't reach the app, or found the web dashboards off, tries again by itself. */
+  const START_AGAIN_MS = 45e3;
+  /** How long the page waits for Homey's list of other apps' widgets before it shows without them. */
+  const FOREIGN_WAIT_MS = 4000;
   /** How long leaving an editor waits for its queued saves. */
   const SAVE_WAIT_MS = 5000;
   /** How long a step back may take to leave an editor, before the page leaves it itself. */
@@ -1536,8 +1541,8 @@
      * Homey's own API (`/api<path>`) with the key: other apps' widget lists, routes, autocompletes and strings. A 403
      * there is a permission this key lacks (`scope`), not a rejected key.
      */
-    function homeyRequest(method, path, body) {
-      return fetchJson(method, `/api${path}`, body, false);
+    function homeyRequest(method, path, body, ms = 0) {
+      return fetchJson(method, `/api${path}`, body, false, false, ms);
     }
 
     /**
@@ -1617,9 +1622,17 @@
      */
     async function loadAll() {
       // Asked at once, read once the setup (with Homey's language) is in.
-      const list = homeyRequest('GET', '/manager/dashboards/appwidget').then(all => ({ all, err: null }), err => ({ all: null, err }));
+      const list = homeyRequest('GET', '/manager/dashboards/appwidget', undefined, REQUEST_MS).then(all => ({ all, err: null }), err => ({ all: null, err }));
       await loadSetup();
-      const { all, err } = await list;
+      const answer = await Promise.race([list, new Promise(r => setTimeout(r, FOREIGN_WAIT_MS, null))]);
+      if (answer) { takeForeign(answer); return; }
+      // The page is fine without it: shown now, the list taken when it comes.
+      wd.foreign = new Map();
+      wd.foreignState = 'failed';
+      list.then((late) => { if (!late.err) takeForeign(late); });
+    }
+
+    function takeForeign({ all, err }) {
       wd.foreign = new Map();
       if (err) {
         if (err.unauthorized) throw err;
@@ -1741,20 +1754,25 @@
     /**
      * A screen's code (Web dashboards, Screens, in the app settings), from the address or typed on the key screen: the
      * app swaps it for the screen's key, and its password session while the password it was added with is set. The
-     * route is public, as the screen has no key yet. Answers null once the key is in, else why not. A code that doesn't
-     * work (removed) forgets what this browser stored, as that came from it. A screen set to open on a dashboard goes
-     * there, unless the address names a dashboard of its own.
+     * route is public, as the screen has no key yet. Answers null once the key is in, else why not, `{text, passing}`:
+     * `passing` when it may work later (the app doesn't answer, too many wrong codes). A code that doesn't work
+     * (removed, or its key can't open the page) forgets what this browser stored, as that came from it. A screen set to
+     * open on a dashboard goes there, unless the address names a dashboard of its own.
      */
     async function useCode(code) {
       let res;
+      const abort = typeof AbortController === 'function' ? new AbortController() : null;
+      const timer = abort ? setTimeout(() => abort.abort(), REQUEST_MS) : null;
       try {
         const r = await fetch(`/api/app/${APP_ID}/web/screen-code${AWAY ? '?away=1' : ''}`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }),
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }), ...(abort ? { signal: abort.signal } : {}),
         });
         res = await r.json().catch(() => null);
-        if (!r.ok) return /turned off/.test(String(res && (res.error || res.message))) ? t(AWAY ? 'offAway' : 'off') : t('loadFailed');
+        if (!r.ok) return { text: /turned off/.test(String(res && (res.error || res.message))) ? t(AWAY ? 'offAway' : 'off') : t('loadFailed'), passing: true };
       } catch (err) {
-        return t('loadFailed');
+        return { text: t('loadFailed'), passing: true };
+      } finally {
+        clearTimeout(timer);
       }
       if (res && res.ok && typeof res.key === 'string') {
         wd.key = res.key;
@@ -1766,11 +1784,11 @@
         }
         return null;
       }
-      if (res && res.reason === 'locked') return t('screenCodeLocked', { seconds: res.retryAfter || 30 });
+      if (res && res.reason === 'locked') return { text: t('screenCodeLocked', { seconds: res.retryAfter || 30 }), passing: true };
       forgetKey();
       wd.session = null;
       storageSet(SESSION_STORAGE, null);
-      return t('screenCodeWrong');
+      return { text: t(res && res.reason === 'keyApps' ? 'screenCodeKey' : 'screenCodeWrong'), passing: false };
     }
 
     /** Whether typed text is a screen's code (8 letters and digits, a dash between the fours), not an API key. */
@@ -1945,15 +1963,38 @@
       setTimeout(() => { if (location.hash === from) location.replace(hash); }, LEAVE_MS);
     }
 
-    async function start() {
+    /**
+     * The screens that say the app can't be reached, or is turned off, try again by themselves: a wall tablet that loaded
+     * the page while the Homey was starting has nobody to tap. `wd.waiting` while one shows (`clearRoot()` takes it
+     * away), with the screen's `code` when that's what didn't get through; never while something is typed there.
+     */
+    let starting = 0;
+    const typing = () => { const field = /** @type {HTMLInputElement | null} */ (root.querySelector('input')); return !!field && !!field.value; };
+    function startAgain() {
+      if (wd.waiting && !starting && !typing()) start(wd.waiting.code);
+    }
+    setInterval(startAgain, START_AGAIN_MS);
+    window.addEventListener('online', startAgain);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) startAgain(); });
+
+    async function start(lastCode) {
+      starting += 1;
+      try { await load(lastCode); } finally { starting -= 1; }
+    }
+
+    async function load(lastCode) {
       applyKiosk();
       wd.scale = pageScale();
       document.documentElement.classList.toggle('wd-scale', wd.scale !== 1);
       document.documentElement.style.setProperty('--wd-scale', String(wd.scale));
-      const code = takeCode();
-      if (code) {
-        const problem = await useCode(code);
-        if (problem) { wd.renderKey(problem); return; }
+      const code = takeCode() || (typeof lastCode === 'string' ? lastCode : null);
+      const problem = code && await useCode(code);
+      // One that may pass leaves a browser that has its key signed in.
+      if (problem && !(problem.passing && wd.key)) {
+        if (lastCode && typing()) return; // someone began to sign in while this tried again
+        wd.renderKey(problem.text);
+        if (problem.passing) wd.waiting = { code };
+        return;
       }
       if (!wd.key) { wd.renderKey(); return; }
       try {
@@ -1963,8 +2004,10 @@
         if (err.unauthorized) {
           forgetKey();
           wd.renderKey(rejected(err));
+          if (problem) wd.waiting = { code };
         } else {
           wd.renderFailed();
+          if (problem) wd.waiting = { code };
         }
       }
     }

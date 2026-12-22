@@ -1175,6 +1175,7 @@
     "keyRejected": "Homey godtog inte nyckeln.",
     "keyNoApps": "Homey avvisade nyckeln: den saknar Styr appar, som webbdashboarderna behöver. Skapa en nyckel med Enheter och Styr appar.",
     "screenCodeWrong": "Den inloggningskoden fungerar inte. Den kan ha tagits bort eller ersatts i Widgetkeepers appinställningar.",
+    "screenCodeKey": "Den här skärmens API-nyckel saknar Styr appar. Ge skärmen en ny kod med en ny nyckel i Widgetkeepers appinställningar.",
     "screenCodeLocked": "För många felaktiga koder. Försök igen om __seconds__ s.",
     "forgetKey": "Logga ut",
     "signedIn": "Inloggad",

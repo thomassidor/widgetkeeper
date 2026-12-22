@@ -1175,6 +1175,7 @@
     "keyRejected": "Homey no aceptó esta clave.",
     "keyNoApps": "Homey rechazó esta clave: le falta Controlar aplicaciones, que necesitan los paneles web. Crea una clave con Dispositivos y Controlar aplicaciones.",
     "screenCodeWrong": "Ese código de acceso no funciona. Puede que se haya quitado o sustituido en los ajustes de la app Widgetkeeper.",
+    "screenCodeKey": "A la clave API de esta pantalla le falta Controlar aplicaciones. En los ajustes de la app Widgetkeeper, dale a la pantalla un código nuevo con una clave nueva.",
     "screenCodeLocked": "Demasiados códigos erróneos. Inténtalo de nuevo en __seconds__ s.",
     "forgetKey": "Cerrar sesión",
     "signedIn": "Sesión iniciada",

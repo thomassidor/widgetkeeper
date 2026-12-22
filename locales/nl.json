@@ -1175,6 +1175,7 @@
     "keyRejected": "Homey heeft deze sleutel niet geaccepteerd.",
     "keyNoApps": "Homey wees deze sleutel af: hij mist Apps besturen, wat de webdashboards nodig hebben. Maak een sleutel met Apparaten en Apps besturen.",
     "screenCodeWrong": "Die inlogcode werkt niet. Hij is misschien verwijderd of vervangen in de Widgetkeeper-appinstellingen.",
+    "screenCodeKey": "De API-sleutel van dit scherm mist Apps besturen. Geef het scherm in de Widgetkeeper-appinstellingen een nieuwe code met een nieuwe sleutel.",
     "screenCodeLocked": "Te veel verkeerde codes. Probeer het over __seconds__ s opnieuw.",
     "forgetKey": "Uitloggen",
     "signedIn": "Ingelogd",

@@ -1175,6 +1175,7 @@
     "keyRejected": "Homey godtok ikke denne nøkkelen.",
     "keyNoApps": "Homey avviste nøkkelen: den mangler Kontroller apper, som nettdashbordene trenger. Lag en nøkkel med Enheter og Kontroller apper.",
     "screenCodeWrong": "Den påloggingskoden virker ikke. Den kan ha blitt fjernet eller erstattet i Widgetkeeper-appinnstillingene.",
+    "screenCodeKey": "API-nøkkelen til denne skjermen mangler Kontroller apper. Gi skjermen en ny kode med en ny nøkkel i Widgetkeeper-appinnstillingene.",
     "screenCodeLocked": "For mange feil koder. Prøv igjen om __seconds__ s.",
     "forgetKey": "Logg ut",
     "signedIn": "Pålogget",

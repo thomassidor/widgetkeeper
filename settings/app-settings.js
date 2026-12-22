@@ -985,9 +985,10 @@
       name.textContent = screen.name;
       const info = document.createElement('span');
       info.className = 'kp-code-digits';
-      info.textContent = screen.needsPassword ? t('webScreenNeedsPassword')
+      const needsCode = screen.needsPassword || screen.needsKey;
+      info.textContent = needsCode ? t('webScreenNeedsPassword')
         : screen.used ? t('webScreenUsed', { date: new Date(screen.used).toLocaleDateString() }) : t('webScreenNotUsed');
-      info.classList.toggle('scr-warn', !!screen.needsPassword);
+      info.classList.toggle('scr-warn', !!needsCode);
       const about = document.createElement('div');
       about.className = 'scr-info';
       about.append(name, info);

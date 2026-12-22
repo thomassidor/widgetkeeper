@@ -324,7 +324,7 @@ Each browser signs in with a code of its own, backed by its own Homey API key:
 2. In the Homey web app (**Settings → API Keys**), make a key with **Devices**, **Control Apps** (under **Apps**) and what the [API key](#api-key) table lists for your widgets, and paste it. Homey lets a key open an app's pages only with **Control Apps**: without it the page says Homey turned the key down.
 3. Type the code you get, such as `K7QM-3XPA`, on the page, or open its address or QR code on the screen (handy for one you can't type on, such as a cast Nest Hub).
 
-**Opens on** sends a screen straight to one dashboard. **Remove** stops a code; for a lost device, also delete its key in the Homey web app. You can also paste an API key on the page instead of using a code.
+**Opens on** sends a screen straight to one dashboard. **Remove** stops a code; for a lost device, also delete its key in the Homey web app. You can also paste an API key on the page instead of using a code. A screen marked **Needs a new code** can't open the page with its old key or password: tap **New code**.
 
 ### Sync with a Homey dashboard
 **Sync** in a dashboard's editor links it to a dashboard in the Homey app, or makes a new one, and keeps the two the same, both ways: on demand, when it's opened and every night (the time is in the side pane's **Web dashboard settings**).

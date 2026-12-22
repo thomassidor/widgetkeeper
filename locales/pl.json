@@ -1175,6 +1175,7 @@
     "keyRejected": "Homey nie przyjął tego klucza.",
     "keyNoApps": "Homey odrzucił ten klucz: brakuje mu uprawnienia Kontrola aplikacji, którego potrzebują pulpity web. Utwórz klucz z Urządzenia i Kontrola aplikacji.",
     "screenCodeWrong": "Ten kod logowania nie działa. Mógł zostać usunięty lub zastąpiony w ustawieniach aplikacji Widgetkeeper.",
+    "screenCodeKey": "Kluczowi API tego ekranu brakuje uprawnienia Kontrola aplikacji. W ustawieniach aplikacji Widgetkeeper nadaj ekranowi nowy kod z nowym kluczem.",
     "screenCodeLocked": "Zbyt wiele błędnych kodów. Spróbuj ponownie za __seconds__ s.",
     "forgetKey": "Wyloguj",
     "signedIn": "Zalogowano",

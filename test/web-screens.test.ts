@@ -19,6 +19,12 @@ function setup(scopes = ['homey']) {
   return { ...app, tick: (ms: number) => { at += ms; } };
 }
 
+/** The stored screens as a version before 1.6.1 kept them, with another key (a key's scopes are remembered for a minute). */
+function before161(homey: any, key: string) {
+  const secrets = Secrets.for(homey);
+  secrets.set(WEB_SCREENS_SECRET, (secrets.get(WEB_SCREENS_SECRET) as any[]).map(({ apps: _apps, ...s }) => ({ ...s, key })));
+}
+
 describe('web dashboards: screens without a keyboard', () => {
   it('adds a screen with a key Homey accepts, and shows its code only once', async () => {
     const { homey, screens } = setup();
@@ -114,7 +120,55 @@ describe('web dashboards: screens without a keyboard', () => {
     await expect(screens.redeem(code)).resolves.toEqual({ ok: true, key: KEY });
     // The right one starts the count again.
     await expect(screens.redeem('AAAA-AAAA')).resolves.toEqual({ ok: false, reason: 'wrong' });
-    expect(screens.describe()).toEqual({ screens: 1, needPassword: 0, locked: false, failures: 1 });
+    expect(screens.describe()).toEqual({ screens: 1, needPassword: 0, needKey: 0, locked: false, failures: 1 });
+  });
+
+  // Up to 1.6.0 the steps asked for Devices only, and Homey turns such a key down on every load.
+  it("says when a screen from before has a key that can't open the page, until it gets a new code", async () => {
+    const { homey, screens } = setup();
+    const { code, id } = await screens.add('Kitchen', KEY) as any;
+    const GOOD = 'good:aaaa:bbbb';
+    const WEAK = 'weak:aaaa:bbbb';
+    keyApis.set(GOOD, { sessions: { getSessionMe: async () => ({ scopes: ['homey.app.control'] }) } });
+    keyApis.set(WEAK, { sessions: { getSessionMe: async () => ({ scopes: ['homey.device'] }) } });
+    before161(homey, GOOD);
+    await expect(screens.redeem(code)).resolves.toEqual({ ok: true, key: GOOD });
+    await expect(api.getWebScreens({ homey })).resolves.toMatchObject({ screens: [{ needsKey: false }] });
+
+    before161(homey, WEAK);
+    expect(screens.list()[0].needsKey).toBe(false); // not looked at yet
+    const answer = await api.getWebScreens({ homey }) as any;
+    expect(answer.screens[0]).toMatchObject({ name: 'Kitchen', needsKey: true });
+    expect(JSON.stringify(answer)).not.toContain(WEAK);
+    await expect(screens.redeem(code)).resolves.toEqual({ ok: false, reason: 'keyApps' });
+    expect(screens.describe()).toMatchObject({ needKey: 1, failures: 0 });
+
+    keyApis.set('better:aaaa:bbbb', { sessions: { getSessionMe: async () => ({ scopes: ['homey'] }) } });
+    const renewed = await screens.renew(id, 'better:aaaa:bbbb') as any;
+    expect(renewed.screens[0].needsKey).toBe(false);
+    await expect(screens.redeem(renewed.code)).resolves.toEqual({ ok: true, key: 'better:aaaa:bbbb' });
+  });
+
+  it('lets a right code in while Homey is too busy to say what its key may do', async () => {
+    const { homey, screens } = setup();
+    const { code } = await screens.add('Kitchen', KEY) as any;
+    before161(homey, 'busy:aaaa:bbbb');
+    keyApis.set('busy:aaaa:bbbb', { sessions: { getSessionMe: async () => { throw Object.assign(new Error('Too many requests'), { statusCode: 429 }); } } });
+    await expect(screens.redeem(code)).resolves.toEqual({ ok: true, key: 'busy:aaaa:bbbb' });
+    await expect(api.getWebScreens({ homey })).resolves.toMatchObject({ screens: [{ needsKey: false }] });
+  });
+
+  it("asks a code to wait while the secrets file can't be read, without counting it as wrong", async () => {
+    const { homey, screens } = setup();
+    const { code } = await screens.add('Kitchen', KEY) as any;
+    const secrets = Secrets.for(homey);
+    const readable = vi.spyOn(secrets, 'readable', 'get').mockReturnValue(false);
+    const get = vi.spyOn(secrets, 'get').mockReturnValue(null);
+    for (let i = 0; i < 6; i++) await expect(screens.redeem(code)).resolves.toEqual({ ok: false, reason: 'locked', retryAfter: 5 });
+    readable.mockRestore();
+    get.mockRestore();
+    expect(screens.describe()).toMatchObject({ locked: false, failures: 0 });
+    await expect(screens.redeem(code)).resolves.toEqual({ ok: true, key: KEY });
   });
 
   it('stops a removed screen\'s code', async () => {

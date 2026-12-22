@@ -365,6 +365,19 @@ it('Screens and browsers: adds one with a key, shows its code and address once, 
   });
 });
 
+it("Screens and browsers: says which screen needs a new code, for its password or its key", () => {
+  const screen = (name: string, extra: object) => ({ id: name, name, created: 1, used: 0, needsPassword: false, needsKey: false, dashboard: null, ...extra });
+  loadPage((_method, path) => {
+    if (path === '/web/password') return { set: false };
+    if (path === '/web/address') return { url: 'http://192.168.1.20/app/x/settings/dashboard.html', remoteUrl: null };
+    if (path === '/web/screens') return { screens: [screen('Hall', {}), screen('Kitchen', { needsKey: true }), screen('Bath', { needsPassword: true })], dashboards: [] };
+  }, { webDashboardsEnabled: true });
+  return Promise.resolve().then(() => {
+    const flagged = [...document.querySelectorAll('#scrList li')].map(li => li.textContent!.includes('webScreenNeedsPassword'));
+    expect(flagged).toEqual([false, true, true]);
+  });
+});
+
 it("Screens and browsers: each screen's Opens on, saved on change", () => {
   let screens: any[] = [{ id: 's0', name: 'Hall', created: 1, used: 0, needsPassword: false, dashboard: 'gone' }];
   const dashboards = [{ id: 'k', name: 'Kitchen' }, { id: 'e', name: 'Energy' }];

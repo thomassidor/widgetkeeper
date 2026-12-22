@@ -1175,6 +1175,7 @@
     "keyRejected": "Homey hat diesen Schlüssel nicht akzeptiert.",
     "keyNoApps": "Homey hat diesen Schlüssel abgelehnt: Ihm fehlt Apps steuern, das die Web-Dashboards brauchen. Erstelle einen Schlüssel mit Geräte und Apps steuern.",
     "screenCodeWrong": "Dieser Anmeldecode funktioniert nicht. Er wurde vielleicht in den Widgetkeeper-App-Einstellungen entfernt oder ersetzt.",
+    "screenCodeKey": "Dem API-Schlüssel dieses Bildschirms fehlt Apps steuern. Gib dem Bildschirm in den Widgetkeeper-App-Einstellungen einen neuen Code mit einem neuen Schlüssel.",
     "screenCodeLocked": "Zu viele falsche Codes. Versuche es in __seconds__ s erneut.",
     "forgetKey": "Abmelden",
     "signedIn": "Angemeldet",
