@@ -209,7 +209,8 @@
     function temp(v) {
       const state = core.getState();
       const info = state && state.caps && state.caps.target_temperature;
-      return `${numberFmt.format(window.WidgetkeeperKit.temperatureIn(v, info ? info.units : null, state && state.temperatureUnit))}°`;
+      const { temperatureIn, noMinusZero } = window.WidgetkeeperKit;
+      return `${numberFmt.format(noMinusZero(temperatureIn(v, info ? info.units : null, state && state.temperatureUnit), 1))}°`;
     }
 
     /** What a preset tile shows: a big line, an optional coloured mode line and extra settings. */

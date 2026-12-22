@@ -52,7 +52,7 @@
     if (tile.kind === 'number' && typeof tile.number === 'number' && isFinite(tile.number)) {
       const fixed = ['0', '1', '2'].includes(tile.decimals);
       const digits = fixed ? Number(tile.decimals) : 2;
-      const text = tile.number.toLocaleString(undefined, { minimumFractionDigits: fixed ? digits : 0, maximumFractionDigits: digits });
+      const text = window.WidgetkeeperKit.noMinusZero(tile.number, digits).toLocaleString(undefined, { minimumFractionDigits: fixed ? digits : 0, maximumFractionDigits: digits });
       if (!tile.units) return text;
       return TIGHT_UNITS.test(tile.units) ? `${text}${tile.units}` : `${text} ${tile.units}`;
     }

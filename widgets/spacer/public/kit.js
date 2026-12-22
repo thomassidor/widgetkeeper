@@ -528,6 +528,11 @@
     return n === 0 || n === 1 || n === 2 ? n : null;
   }
 
+  /** `value`, or 0 for a negative one (or -0) that `digits` decimals round to zero, which would show as `-0`. */
+  function noMinusZero(value, digits) {
+    return value <= 0 && Math.abs(value) * 10 ** digits < 0.5 ? 0 : value;
+  }
+
   /**
    * A number in the device locale, to the capability's decimals (at most 4; 1 without them, none for a scaled `%`).
    * `averaged`: a value Homey didn't report (an average, a chart's point or bar, its high or low) keeps three
@@ -536,10 +541,10 @@
   function formatNumber(cap, value, averaged = false) {
     const v = scaled(cap, value);
     // A widget's Decimals setting (`decimalsSetting()`), as `digits`: always that many, an average too.
-    if (cap.digits != null) return v.toLocaleString(undefined, { minimumFractionDigits: cap.digits, maximumFractionDigits: cap.digits });
+    if (cap.digits != null) return noMinusZero(v, cap.digits).toLocaleString(undefined, { minimumFractionDigits: cap.digits, maximumFractionDigits: cap.digits });
     let digits = v !== value ? 0 : cap.decimals != null ? Math.max(0, Math.min(cap.decimals, 4)) : 1;
     if (averaged && v !== 0) digits = Math.min(digits, Math.max(0, 2 - Math.floor(Math.log10(Math.abs(v)))));
-    return v.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: digits });
+    return noMinusZero(v, digits).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: digits });
   }
 
   /**
@@ -765,16 +770,18 @@
    * When a mount reads its state again, besides its first read: every `every` ms (null: the mount has its own timer), when
    * the page is back after being hidden 30 s or more (realtime changes may have been missed meanwhile), and soon after
    * a failed read: the mount's load calls `failed()`, which tries again after 5, 15 and 30 s, so a busy Homey's error
-   * doesn't stay until the next refresh. A refresh starts the count over.
+   * doesn't stay until the next refresh. A refresh starts the count over; a mount with its own timer says so with
+   * `restart()`. `resume: false`: the mount reads by itself when the page is back.
    * @param {() => unknown} load
    * @param {number | null} [every]
+   * @param {{ resume?: boolean }} [opts]
    */
-  function wireRefresh(load, every = DEVICE_REFRESH_MS) {
-    let hiddenAt = null;
+  function wireRefresh(load, every = DEVICE_REFRESH_MS, { resume = true } = {}) {
+    let hiddenAt = document.hidden ? Date.now() : null; // a page opened in a background tab
     let tries = 0;
     let timer = null;
     if (every) setInterval(() => { tries = 0; load(); }, every);
-    document.addEventListener('visibilitychange', () => {
+    if (resume) document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         if (hiddenAt == null) hiddenAt = Date.now();
         return;
@@ -788,6 +795,7 @@
         if (timer != null || tries >= RETRY_MS.length) return;
         timer = setTimeout(() => { timer = null; load(); }, RETRY_MS[tries++]);
       },
+      restart() { tries = 0; },
     };
   }
 
@@ -979,7 +987,8 @@
    * Taps (born in Quick Actions): a touch that ends within TAP_SLOP of where it started, so a drag is left to the
    * dashboard and still scrolls it (on Android too, where the dashboard takes drags), with `click` kept for mouse and
    * keyboard. `pressing` is on the node while a touch may still be a tap. Every touch goes to `guard`, not only taps,
-   * so the click a browser still sends after a short swipe is ignored. `fn(event)`.
+   * so the click a browser still sends after a short swipe is ignored. A second finger on the node ends the first's tap
+   * and hold and starts neither (a palm, a pinch). `fn(event)`.
    * - `keys` (on): Enter and Space call it too, for a focusable non-button; off where keys inside it (a button, an
    *   input) would bubble to it, or on a `<button>`, which clicks on them itself.
    * - `stop`: the touch, click and keys stop at this node, so a button inside a row or tile doesn't press it too.
@@ -1005,6 +1014,12 @@
       node.classList.remove('pressing', 'holding');
     };
     const holds = () => !!hold && hold.when();
+    /** Whether another finger than `e`'s is on the node already (one whose end never came doesn't count). */
+    const another = (e) => {
+      const p = e.changedTouches[0];
+      if (!e.touches) return !!start;
+      return [...e.touches].some(x => x.identifier !== p.identifier && ((start && x.identifier === start.id) || node.contains(x.target)));
+    };
     const press = () => {
       held = false;
       if (!holds()) return;
@@ -1018,8 +1033,11 @@
     };
     node.addEventListener('touchstart', (e) => {
       if (stop) e.stopPropagation();
+      const second = another(e);
+      unpress();
+      if (second) return;
       const p = e.changedTouches[0];
-      start = { x: p.clientX, y: p.clientY };
+      start = { id: p.identifier, x: p.clientX, y: p.clientY };
       node.classList.add('pressing');
       press();
     }, { passive: true });
@@ -1056,8 +1074,9 @@
         if (!keys && !holding) return;
         e.preventDefault();
         if (stop) e.stopPropagation();
+        if (e.repeat) return; // a key held down acts once
         if (!holding) fn(e);
-        else if (!e.repeat && !holdTimer) press();
+        else if (!holdTimer) press();
       });
     }
     if (hold) {
@@ -1326,7 +1345,7 @@
     bar.addEventListener('touchcancel', () => end(false));
     // Mouse (and pen): pointer events with capture, ignored for touch (handled above).
     bar.addEventListener('pointerdown', (e) => {
-      if (e.pointerType === 'touch' || !can()) return;
+      if (e.pointerType === 'touch' || e.button > 0 || !can()) return; // not the right or middle button
       e.preventDefault();
       if (bar.setPointerCapture) bar.setPointerCapture(e.pointerId);
       bar.classList.add('dragging');
@@ -2115,7 +2134,7 @@
   window.WidgetkeeperKit = {
     applySurface, isWebOnly, WIDGET_MOUNTS, WIDGET_DEPS, loadWidgets,
     openVideoStream, playCameraStream, STREAM_NEXT_MS, STREAM_LAST_MS,
-    icons: ICONS, lights: LIGHTS, quick: QUICK, TIGHT_UNITS, KEY_PROBLEMS, refused, wireLoad, COLORS, scaled, formatNumber, formatValue, decimalsSetting, valueGlyph, undoTextZoom, el, setMask, tileNames, timeFormatter,
+    icons: ICONS, lights: LIGHTS, quick: QUICK, TIGHT_UNITS, KEY_PROBLEMS, refused, wireLoad, COLORS, scaled, noMinusZero, formatNumber, formatValue, decimalsSetting, valueGlyph, undoTextZoom, el, setMask, tileNames, timeFormatter,
     getTimeFormat, setTimeFormat, wireTimeFormat, takeTileShadow, wireTileShadow, uses12Hours, clockTime, hourLabel, smoothValues,
     formatSince, baseTitle, lowestSlot, parseSpan, timeSpan, isTimeSpan, sixHourLog, spanSetting, slotId, wireFrame, wireRefresh, wireHaptic, pressGuard, markOffline, getDeviceIds, wireTileNames, touchGuard, onTap, messageLine, wireDeviceState,
     onDeviceNames, temperatureIn, colorStyle, applyColors, isCustomColor, customInk, paintColor, sound, optimistic, shake, translator, heightReporter, svgIcon, wireBar, roomTiles, knownValue, okRange, okLevel, batteryLevel, batteryFill, batteryGlyph,

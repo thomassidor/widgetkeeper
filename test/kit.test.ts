@@ -45,6 +45,53 @@ describe('onTap()', () => {
     expect(fn).not.toHaveBeenCalled();
   });
 
+  /** Two fingers as browsers send them: `touches` holds every finger down, each with the element it landed on. */
+  function fingers() {
+    const down = new Map<number, Element>();
+    return (id: number, node: Element, type: string) => {
+      if (type === 'touchstart') down.set(id, node); else if (type === 'touchend') down.delete(id);
+      const point = (identifier: number, target: Element) => ({ identifier, target, clientX: identifier * 40, clientY: 0 });
+      const e = new Event(type, { bubbles: true, cancelable: true });
+      Object.assign(e, { changedTouches: [point(id, node)], touches: [...down].map(([i, n]) => point(i, n)) });
+      node.dispatchEvent(e);
+    };
+  }
+
+  it('a second finger on it ends the first one\'s tap and is none itself', () => {
+    const node = document.createElement('div');
+    const icon = node.appendChild(document.createElement('span'));
+    const fn = vi.fn();
+    kit.onTap(node, fn);
+    const finger = fingers();
+    finger(1, node, 'touchstart');
+    finger(2, icon, 'touchstart');
+    expect(node.classList.contains('pressing')).toBe(false);
+    finger(1, node, 'touchend');
+    finger(3, icon, 'touchstart'); // the second is still down
+    finger(3, icon, 'touchend');
+    finger(2, icon, 'touchend');
+    expect(fn).not.toHaveBeenCalled();
+    finger(1, node, 'touchstart');
+    finger(1, node, 'touchend');
+    expect(fn).toHaveBeenCalledOnce();
+  });
+
+  it('a finger elsewhere, or one whose end never came, doesn\'t count', () => {
+    const [node, other] = [document.createElement('div'), document.createElement('div')];
+    const fn = vi.fn();
+    kit.onTap(node, fn);
+    const finger = fingers();
+    finger(1, other, 'touchstart');
+    finger(2, node, 'touchstart');
+    finger(2, node, 'touchend');
+    expect(fn).toHaveBeenCalledTimes(1);
+    const lost = fingers();
+    lost(3, node, 'touchstart'); // its element was redrawn: no touchend here
+    finger(4, node, 'touchstart');
+    finger(4, node, 'touchend');
+    expect(fn).toHaveBeenCalledTimes(2);
+  });
+
   it('a shared guard ignores a click on another node right after a touch', () => {
     const guard = kit.touchGuard();
     const [a, b] = [document.createElement('div'), document.createElement('div')];
@@ -77,6 +124,18 @@ describe('onTap()', () => {
     }
     expect(fa).toHaveBeenCalledTimes(2);
     expect(fb).not.toHaveBeenCalled();
+  });
+
+  it('a key held down taps once', () => {
+    const node = document.createElement('div');
+    const fn = vi.fn();
+    kit.onTap(node, fn);
+    for (let i = 0; i < 5; i++) {
+      const e = new KeyboardEvent('keydown', { key: ' ', repeat: i > 0, bubbles: true, cancelable: true });
+      node.dispatchEvent(e);
+      expect(e.defaultPrevented).toBe(true); // or the page would scroll
+    }
+    expect(fn).toHaveBeenCalledTimes(1);
   });
 
   it('`stop` keeps a button\'s tap from reaching the row around it', () => {
@@ -129,6 +188,21 @@ describe('onTap()', () => {
       vi.advanceTimersByTime(0);
       expect(hold.done).toHaveBeenCalledOnce();
       node.click();
+      expect(fn).not.toHaveBeenCalled();
+    });
+
+    it('two fingers never hold, however they come down', () => {
+      const { node, fn, hold } = held();
+      const finger = fingers();
+      finger(1, node, 'touchstart');
+      vi.advanceTimersByTime(80);
+      finger(2, node, 'touchstart');
+      expect(node.classList.contains('holding')).toBe(false);
+      vi.advanceTimersByTime(80);
+      finger(1, node, 'touchend');
+      finger(2, node, 'touchend');
+      vi.advanceTimersByTime(2000);
+      expect(hold.act).not.toHaveBeenCalled();
       expect(fn).not.toHaveBeenCalled();
     });
 
@@ -519,6 +593,35 @@ describe('wireRefresh()', () => {
     expect(load).toHaveBeenCalledTimes(5);
   });
 
+  it('starts the count over with restart(), for a mount with its own timer', () => {
+    const load = vi.fn();
+    const refresh = wireRefresh(load, null);
+    for (let i = 0; i < 4; i++) { refresh.failed(); vi.advanceTimersByTime(30e3); }
+    expect(load).toHaveBeenCalledTimes(3);
+    refresh.restart();
+    refresh.failed();
+    vi.advanceTimersByTime(5e3);
+    expect(load).toHaveBeenCalledTimes(4);
+  });
+
+  it('reads when a page opened in the background is first shown', () => {
+    hidden = true;
+    const load = vi.fn();
+    wireRefresh(load, null);
+    vi.advanceTimersByTime(240e3);
+    setHidden(false);
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the page being back to a mount that reads then itself', () => {
+    const load = vi.fn();
+    wireRefresh(load, null, { resume: false });
+    setHidden(true);
+    vi.advanceTimersByTime(240e3);
+    setHidden(false);
+    expect(load).not.toHaveBeenCalled();
+  });
+
   it('asks once while a try is waiting', () => {
     const load = vi.fn();
     const refresh = wireRefresh(load, null);
@@ -745,6 +848,36 @@ describe('formatNumber()', () => {
     expect(kit.formatNumber({ units: 'm³', decimals: 3 }, 0.1374, true)).toBe(n(0.137, 3));
     expect(kit.formatNumber({ units: 'm³', decimals: 3 }, 0.01234, true)).toBe(n(0.012, 3));
     expect(kit.formatNumber(meter, 0, true)).toBe('0');
+  });
+});
+
+describe('a negative number that rounds to zero', () => {
+  it('shows without a minus', () => {
+    expect(kit.formatValue({ units: '°C', decimals: 1 }, -0.04)).toBe('0°C');
+    expect(kit.formatValue({ units: 'W', digits: 0 }, -0.3)).toBe('0 W');
+    expect(kit.formatValue({ units: 'W', digits: 0 }, -0)).toBe('0 W');
+    expect(kit.formatNumber({ units: '°C', decimals: 1 }, -0.05)).toBe((-0.1).toLocaleString());
+    expect(kit.noMinusZero(-0.5, 0)).toBe(-0.5);
+    expect(kit.noMinusZero(-3, 2)).toBe(-3);
+  });
+});
+
+describe('wireBar()', () => {
+  it('leaves the right and middle mouse buttons alone', () => {
+    const bar = document.createElement('div');
+    bar.getBoundingClientRect = () => ({ left: 0, width: 100 }) as DOMRect;
+    const commit = vi.fn();
+    kit.wireBar(bar, { id: 'a', drags: new Map(), guard: kit.touchGuard(), render: () => {}, commit });
+    const press = (button: number) => {
+      for (const type of ['pointerdown', 'pointerup']) {
+        bar.dispatchEvent(Object.assign(new Event(type, { bubbles: true, cancelable: true }), { pointerType: 'mouse', button, clientX: 20, pointerId: 1 }));
+      }
+    };
+    press(2);
+    press(1);
+    expect(commit).not.toHaveBeenCalled();
+    press(0);
+    expect(commit).toHaveBeenCalledWith('a', 0.2);
   });
 });
 

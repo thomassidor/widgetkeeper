@@ -739,7 +739,7 @@
       cache[key] = cache[key] || new Intl.NumberFormat(locale, d == null
         ? { maximumFractionDigits: 0 }
         : { minimumFractionDigits: d, maximumFractionDigits: d });
-      return cache[key].format(v);
+      return cache[key].format(window.WidgetkeeperKit.noMinusZero(v, d ?? 0));
     };
   }
 
@@ -926,8 +926,10 @@
     const widget = create(link);
     let loaded = false;
     let soon = null; // `again`'s one early load
+    let latest = 0; // only the latest of overlapping reads is shown or fails (as the kit's `wireLoad()`)
 
     async function load() {
+      const mine = ++latest;
       const q = query();
       if (q == null) {
         widget.setMessage(widget.t(need));
@@ -936,6 +938,7 @@
       }
       try {
         const res = await Homey.api('GET', `/state?${q}${link.perfParam()}`);
+        if (mine !== latest) return;
         widget.setState(...state(res));
         // The times (axes, tapped points) follow the app's time format, drawn again when it changes; asked once a
         // chart is shown (a widget without its values asks nothing).
@@ -947,6 +950,7 @@
         soon = ms ? setTimeout(load, ms) : null;
       } catch (err) {
         console.error(err);
+        if (mine !== latest) return;
         widget.setMessage(widget.t('error'), loaded);
         refresh.failed();
       }

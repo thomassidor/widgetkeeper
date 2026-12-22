@@ -67,7 +67,7 @@
     const nfCache = {};
     const nf = (v, d) => {
       nfCache[d] = nfCache[d] || new Intl.NumberFormat(opts.locale || undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
-      return nfCache[d].format(v);
+      return nfCache[d].format(window.WidgetkeeperKit.noMinusZero(v, d));
     };
     /** The short weekday in Homey's language (the midnight label). */
     const weekdays = {};

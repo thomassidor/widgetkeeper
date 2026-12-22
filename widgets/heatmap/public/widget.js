@@ -128,7 +128,7 @@
       // Small ranges keep a decimal (5.2 lx, 21.5 °C); large ones don't (1 250 W).
       const span = Math.max(Math.abs(min), Math.abs(max));
       const digits = span < 100 ? 1 : 0;
-      const n = new Intl.NumberFormat(opts.locale, { maximumFractionDigits: digits }).format(v);
+      const n = new Intl.NumberFormat(opts.locale, { maximumFractionDigits: digits }).format(window.WidgetkeeperKit.noMinusZero(v, digits));
       return cap.units ? `${n} ${cap.units}` : n;
     }
 

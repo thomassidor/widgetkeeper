@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 /* The chart module shared by the Electricity Overview, Charts and Chart · Totals (widgets/electricity/public/chart.js). */
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { fakeFrame, frameElements } from './helpers/fakeFrame.js';
 import { loadWidget } from './helpers/loadWidget.js';
 
 let C: any;
@@ -25,6 +26,11 @@ describe('helpers', () => {
 
   it('writes thousands as k, with a real minus sign', () => {
     expect([850, 1000, 1500, -1500, -200].map(v => C.compactNumber(nf, v))).toEqual(['850', '1k', '1,5k', '−1,5k', '−200']);
+  });
+
+  it('shows a negative number that rounds to zero without a minus', () => {
+    const format = C.numberFormatter('en-US');
+    expect([format(-0.3), format(-0.04, 1), format(-0.06, 1)]).toEqual(['0', '0.0', '-0.1']);
   });
 
   it('labels relative times', () => {
@@ -330,5 +336,32 @@ describe('live values', () => {
     expect(draws).toBe(before + 1); // the same row and height
     s.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
     expect(state).toEqual({ sel: null, selY: null });
+  });
+});
+
+describe('wireChart()', () => {
+  it('shows only the latest of overlapping reads, whichever answers last', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const reads: { answer: (v: unknown) => void, fail: (e: Error) => void }[] = [];
+    const Homey = fakeFrame({}, { api: (_m, path) => (path.startsWith('/state') ? new Promise((answer, fail) => { reads.push({ answer, fail }); }) : Promise.resolve({})) });
+    const { frame } = frameElements();
+    const widget = { setState: vi.fn(), setMessage: vi.fn(), t: (k: string) => k, pushChange() {}, setVisible() {} };
+    C.wireChart(Homey, { frame }, { create: () => widget, query: () => 'charts=a', need: 'x', state: (res: unknown) => [res] });
+    Homey.emit('temperatureunit:state', {});
+    reads[1].answer('new');
+    await vi.advanceTimersByTimeAsync(0);
+    reads[0].answer('old');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(widget.setState.mock.calls).toEqual([['new']]);
+    Homey.emit('temperatureunit:state', {});
+    Homey.emit('temperatureunit:state', {});
+    reads[3].answer('newer');
+    await vi.advanceTimersByTimeAsync(0);
+    reads[2].fail(new Error('busy'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(widget.setState).toHaveBeenLastCalledWith('newer');
+    expect(widget.setMessage).not.toHaveBeenCalled();
+    vi.restoreAllMocks();
   });
 });

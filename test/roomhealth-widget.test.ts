@@ -274,3 +274,8 @@ describe('Room Health widget', () => {
     expect(text('.rh-name', 1)).toBe('Niet beschikbaar');
   });
 });
+
+it('shows a temperature that rounds to zero without a minus', () => {
+  const { value } = widget([sensor('a', LIVING, { temperature: -0.04 })]);
+  expect(value()).toBe(`${num(0, 1)}°`);
+});

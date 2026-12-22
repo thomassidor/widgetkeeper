@@ -507,3 +507,9 @@ describe('the controls panel', () => {
     expect(a.isOpen()).toBe(false);
   });
 });
+
+it('shows a temperature that rounds to zero without a minus', () => {
+  const { sub } = widget({}, aircon({ target_temperature: -0.04 }));
+  expect(sub()).toContain('0°');
+  expect(sub()).not.toContain('-0');
+});

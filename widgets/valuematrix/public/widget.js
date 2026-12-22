@@ -136,7 +136,7 @@
       if (typeof value !== 'number' || !isFinite(value)) return '–';
       const digits = column.digits != null ? column.digits
         : column.decimals != null ? Math.max(0, Math.min(column.decimals, 1)) : null;
-      return value.toLocaleString(opts.locale, {
+      return window.WidgetkeeperKit.noMinusZero(value, digits ?? 1).toLocaleString(opts.locale, {
         ...(digits != null ? { minimumFractionDigits: digits, maximumFractionDigits: digits } : { maximumFractionDigits: 1 }),
         useGrouping: !many,
       });

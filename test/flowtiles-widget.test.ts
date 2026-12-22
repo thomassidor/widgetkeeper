@@ -239,3 +239,8 @@ describe('mount', () => {
     expect(root.querySelector('.vt-value')!.textContent).toBe('newer');
   });
 });
+
+it('shows a negative number that rounds to zero without a minus', () => {
+  const { text } = widget([tile('a', { kind: 'number', number: -0.4, units: 'W', decimals: '0' }), tile('b', { kind: 'number', number: -0.001 })]);
+  expect(text('.vt-value')).toEqual(['0 W', '0']);
+});

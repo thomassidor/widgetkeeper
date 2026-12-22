@@ -212,3 +212,8 @@ describe('Green when fine (1.3.0)', () => {
     expect(keys(off)).toEqual(['out', 'far']);
   });
 });
+
+it('shows a negative number that rounds to zero without a minus', () => {
+  const { cells } = widget([device('a', LIVING, { [T]: -0.04, measure_power: -0.4 })], [{ capabilityId: T }, { capabilityId: 'measure_power' }]);
+  expect(cells().map(c => c[0])).toEqual([num(0, 1), '0']);
+});

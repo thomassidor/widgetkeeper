@@ -247,7 +247,7 @@
     function formatNumber(measure, value) {
       if (typeof value !== 'number' || !isFinite(value)) return '–';
       const digits = measure === 'temperature' ? 1 : 0;
-      return value.toLocaleString(opts.locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+      return window.WidgetkeeperKit.noMinusZero(value, digits).toLocaleString(opts.locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
     }
     function formatValue(measure, value) {
       const text = formatNumber(measure, value);
