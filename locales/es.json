@@ -1481,6 +1481,7 @@
     "syncHomeyGone": "el panel de Homey se eliminó",
     "syncTooMany": "más de 60 widgets",
     "syncError": "Homey no respondió",
+    "syncPageKey": "Sincronizar con un panel de Homey requiere en este navegador una clave API con acceso total (Homey).",
     "syncKeyNeeded": "Sincronizar requiere una clave API personal con acceso completo (Homey), guardada en los ajustes de la app Widgetkeeper.",
     "syncUpdated": "Actualizado desde Homey",
     "syncSettings": "Sincronizar con paneles de Homey",

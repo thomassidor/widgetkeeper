@@ -8,7 +8,7 @@ import type TileNameService from './TileNameService.js';
 import type { default as WebDashboardService, WebDashboard } from './WebDashboardService.js';
 import { MAX_WIDGETS } from './WebDashboardService.js';
 import {
-  hasChanges, homeyView, mergeViews, toHomey, toWeb, webView,
+  currentBase, hasChanges, homeyView, mergeViews, toHomey, toWeb, webView,
   type HomeyDashboard, type HomeySyncOptions, type SyncChanges, type SyncSideName, type SyncView, type WebSyncDashboard,
 } from './dashboardSync.js';
 
@@ -26,8 +26,11 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 export type SyncSchedule = { nightly: boolean, time: string };
 const DEFAULT_SCHEDULE: SyncSchedule = { nightly: true, time: '03:00' };
 
-/** Why a sync didn't happen: the key's problems, the Homey dashboard gone, too many widgets for the web, or else. */
-type SyncProblem = 'noKey' | 'keyScope' | 'keyInvalid' | 'homeyGone' | 'webGone' | 'tooMany' | 'failed';
+/**
+ * Why a sync didn't happen: the key's problems, the Homey dashboard gone, too many widgets for the web, or else
+ * (`unlinked`: stopped, or linked to another Homey dashboard, while it ran; nobody sees that one).
+ */
+type SyncProblem = 'noKey' | 'keyScope' | 'keyInvalid' | 'homeyGone' | 'webGone' | 'tooMany' | 'unlinked' | 'failed';
 
 export type LastSync = {
   at: number,
@@ -61,7 +64,7 @@ export default class WebSyncService {
 
   private links: Record<string, Link>;
   private saved: DebouncedSetting;
-  private running = new Map<string, Promise<LastSync>>();
+  private running = new Map<string, { link: Link, sync: Promise<LastSync> }>();
   private nightlyTimer: NodeJS.Timeout | null = null;
   private onSetting = (key: string) => { if (key === WEB_SYNC_SCHEDULE_SETTING) this.planNight(); };
   private stopped = false;
@@ -229,20 +232,21 @@ export default class WebSyncService {
   // ── Syncing ───────────────────────────────────────────────────────────────────────────────────────────────────
 
   /**
-   * Syncs one web dashboard with its Homey dashboard; one at a time per dashboard (a second call joins the first).
+   * Syncs one web dashboard with its Homey dashboard; one at a time per dashboard (a second call joins the first, or
+   * runs after it when the dashboard was linked to another since).
    * `ifOlderMs`: only when the last sync is older than that (opening a dashboard), else the last result.
    */
   sync(id: string, { ifOlderMs }: { ifOlderMs?: number } = {}): Promise<LastSync> {
     const link = this.links[id];
     if (!link) return Promise.reject(new Error('Not synced'));
     const running = this.running.get(id);
-    if (running) return running;
+    if (running) return running.link === link ? running.sync : running.sync.then(() => this.sync(id));
     if (ifOlderMs !== undefined && link.lastSync && Date.now() - link.lastSync.at < ifOlderMs) return Promise.resolve(link.lastSync);
     const p = this.runSync(id, link).finally(() => {
       this.running.delete(id);
       this.emit(id);
     });
-    this.running.set(id, p);
+    this.running.set(id, { link, sync: p });
     this.emit(id);
     return p;
   }
@@ -289,22 +293,26 @@ export default class WebSyncService {
       this.unlink(id);
       throw new SyncError('webGone');
     };
+    /** After each wait, before anything is written: Stop syncing, or a new link, ends this one's run. */
+    const stillLinked = () => { if (this.links[id] !== link) throw new SyncError('unlinked'); };
     readWeb();
     const homeyDash = await key.run<HomeyDashboard>(api => api.dashboards.getDashboard({ id: link.homeyId }))
       .catch((err: unknown) => {
         if (isNotFound(err)) throw new SyncError('homeyGone');
         throw err;
       });
+    stillLinked();
     // Read after the wait, so an edit saved meanwhile is merged. From here on nothing waits until Homey's is written.
     const webDash = readWeb();
     const byHomey = new Map(Object.entries(link.idMap).map(([k, h]) => [h, k]));
     const homeyIds = new Set((homeyDash.columns ?? []).flatMap(c => (c.widgets ?? []).map(w => String(w.id))));
+    const defaults = (type: string): Record<string, unknown> | null => {
+      const def = (this.homey.manifest as any)?.widgets?.[type];
+      return def ? Object.fromEntries((def.settings ?? []).map((s: any) => [s.id, s.value ?? null])) : null;
+    };
     const opts: HomeySyncOptions = {
       appId: String((this.homey.manifest as any)?.id ?? ''),
-      settingIds: (type) => {
-        const def = (this.homey.manifest as any)?.widgets?.[type];
-        return def ? (def.settings ?? []).map((s: any) => s.id) : null;
-      },
+      settingIds: (type) => { const d = defaults(type); return d && Object.keys(d); },
       keyOf: (homeyId) => byHomey.get(homeyId) ?? homeyId,
     };
     const homeyIdOf = (k: string) => link.idMap[k] ?? (homeyIds.has(k) ? k : this.newId());
@@ -322,7 +330,8 @@ export default class WebSyncService {
     const h = homeyView(homeyDash, opts);
     withNames(w.view, webInstance);
     withNames(h.view, k => link.idMap[k] ?? k);
-    const merged = mergeViews(link.base, w.view, h.view, link.prefer, link.start ?? link.prefer);
+    const base = link.base && currentBase(link.base, h.view, { asKept: (k, widget) => web.widgetAsKept({ ...widget, id: k }), defaults });
+    const merged = mergeViews(base, w.view, h.view, link.prefer, link.start ?? link.prefer);
 
     const webCount = Object.keys(merged.web.widgets).length + w.opaque.length;
     if (webCount > MAX_WIDGETS) throw new SyncError('tooMany');
@@ -346,6 +355,7 @@ export default class WebSyncService {
     if (hasChanges(merged.changes.homey) || !link.base) {
       const { id: _id, ...body } = homeyOut;
       await key.run(api => api.dashboards.updateDashboard({ id: link.homeyId, dashboard: body }));
+      stillLinked();
     }
     link.idMap = idMap;
 

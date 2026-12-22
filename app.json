@@ -221,8 +221,8 @@
       "method": "POST",
       "path": "/web/sync"
     },
-    "getWebSyncHomey": {
-      "method": "GET",
+    "postWebSyncHomey": {
+      "method": "POST",
       "path": "/web/sync/homey"
     },
     "putWebDashboardSync": {

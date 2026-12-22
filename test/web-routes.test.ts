@@ -135,3 +135,38 @@ describe('the personal API key routes', () => {
     await expect(api.getVariablesKey({ homey })).resolves.toEqual({ set: false });
   });
 });
+
+describe("web routes: syncing with Homey's dashboards", () => {
+  // The stored key reads and writes them, so the page's own must be allowed to as well.
+  function setup() {
+    const app = webApp();
+    const webSync = {
+      homeyDashboards: vi.fn(async () => [{ id: 'h1', name: 'Hall', linked: null }]), link: vi.fn(async () => ({ link: { homeyId: 'h1' } })),
+      status: vi.fn(() => ({ linked: { homeyId: 'h0' } }) as Record<string, unknown>), setPrefer: vi.fn(() => ({ prefer: 'web' })), sync: vi.fn(async () => ({ ok: true })),
+    };
+    app.homey.app.webSync = webSync;
+    keyApis.set('weak-key', { sessions: { getSessionMe: async () => ({ scopes: ['homey.app.control', 'homey.device'] }) } });
+    keyApis.set('full-key', { sessions: { getSessionMe: async () => ({ scopes: ['homey'] }) } });
+    const put = (id: string, body: object) => api.putWebDashboardSync({ homey: app.homey, query: {}, params: { id }, body });
+    return { ...app, webSync, put };
+  }
+
+  it("lists them, and links to one, only when the page's own key may", async () => {
+    const { homey, webSync, put } = setup();
+    for (const [key, reason] of [[undefined, 'keyInvalid'], ['unknown-key', 'keyInvalid'], ['weak-key', 'keyScope']]) {
+      await expect(api.postWebSyncHomey({ homey, query: {}, body: { key } })).resolves.toEqual({ ok: false, reason, page: true });
+      for (const id of ['new', 'linked']) await expect(put(id, { homeyId: 'h1', start: 'web', key })).resolves.toEqual({ ok: false, reason, page: true });
+    }
+    expect(webSync.homeyDashboards).not.toHaveBeenCalled();
+    expect(webSync.link).not.toHaveBeenCalled();
+    await expect(api.postWebSyncHomey({ homey, query: {}, body: { key: 'full-key' } })).resolves.toMatchObject({ ok: true, dashboards: [{ id: 'h1' }] });
+    await expect(put('new', { homeyId: 'h1', start: 'web', key: 'full-key' })).resolves.toMatchObject({ ok: true, link: { homeyId: 'h1' } });
+  });
+
+  it('goes on with an existing link for every page', async () => {
+    const { homey, webSync, put } = setup();
+    await expect(put('linked', { prefer: 'web' })).resolves.toEqual({ ok: true, link: { prefer: 'web' } });
+    await api.postWebDashboardSync({ homey, query: {}, params: { id: 'linked' } });
+    expect(webSync.sync).toHaveBeenCalled();
+  });
+});

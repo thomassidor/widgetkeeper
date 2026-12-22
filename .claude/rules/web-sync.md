@@ -28,6 +28,11 @@ ways, on demand or every night at a time set in the web dashboards' Settings; a 
   pattern), and the web's `newId()` ids aren't.
 - Three-way against **each side's own base** (what that side looked like right after the last sync, read back after
   writing), so one side's normalising (the web fills defaults, Homey keeps removed settings) never reads as a change.
+  Settings are compared by id, whatever their order. A base from before an app update is first brought to this version's
+  settings (`currentBase()`, 1.6.1's review, 2026-12-22: a type's new or removed setting read as an edit of every such
+  widget, which brought back ones deleted on the other side): the web's as the app keeps a widget now
+  (`widgetAsKept()`), Homey's without ids the manifest no longer has, and with a new one's default where the widget has
+  it by now.
   Per field (title, each setting on its own, the name; the device list is combined instead, `mergeDevices()`): changed on one side → both; on both, differently →
   the preferred side's, recorded as a conflict; on neither → each side keeps its own.
 - Added on one side → added on the other after the same neighbour (first if it was first; at the end when its
@@ -47,7 +52,8 @@ ways, on demand or every night at a time set in the web dashboards' Settings; a 
   web dashboard at most.
 - `link(id, {homeyId | 'new', start, prefer})`: `new` makes a Homey dashboard named as the web one (`createDashboard`)
   and starts from the web. Then `sync()`.
-- `sync(id, {ifOlderMs})`, one at a time per dashboard (a second call joins): reads the Homey dashboard with the stored
+- `sync(id, {ifOlderMs})`, one at a time per dashboard (a second call joins; one for a new link waits for the old link's,
+  which ends as `unlinked` without writing what's left, 1.6.1): reads the Homey dashboard with the stored
   key, fills each side's tile names into its view (`web-<id>-<key>` and the Homey widget id), merges, refuses past
   `MAX_WIDGETS` (`tooMany`, nothing written), writes both sides' previous state to
   `/userdata/web-sync-backup-<id>.json` (no backup, no sync), then `updateDashboard` (only when Homey's side changed,
@@ -64,10 +70,13 @@ ways, on demand or every night at a time set in the web dashboards' Settings; a 
   a DST change skips comes an hour later), every link one after another, then the next night; `syncAll()` does nothing while web dashboards are turned off
   (the links stay, and opening a dashboard syncs it once they're back on).
 - Routes: `GET /web/sync` (`{schedule, links}`), `PUT /web/sync` (schedule), `POST /web/sync` (all now),
-  `GET /web/sync/homey` (`{ok, dashboards: [{id, name, linked}]}` or `{ok: false, reason}`),
+  `POST /web/sync/homey {key}` (`{ok, dashboards: [{id, name, linked}]}` or `{ok: false, reason}`; a GET until 1.6.1),
   `PUT /web/dashboards/:id/sync` (link; with only `{prefer}` on a linked one, changes it; anything but `web` or `homey` throws),
   `POST /web/dashboards/:id/sync?ifOlder=<s>` (the `LastSync`), `DELETE /web/dashboards/:id/sync`; deleting a web
-  dashboard unlinks it. `/web/setup` has `sync` (each link's status). Realtime `websync:state {id, link}` when a sync
+  dashboard unlinks it. **The page's own key** (1.6.1's review: any browser signed in could read and write Homey's
+  dashboards with the stored key): the list and a new link also need the page's `key` to allow `dashboards`
+  (`pageKeyProblem()`; `{ok: false, reason, page: true}` otherwise, `web.syncPageKey`). An existing link syncs, changes
+  its side and stops for every page. `/web/setup` has `sync` (each link's status). Realtime `websync:state {id, link}` when a sync
   starts and ends, and on a change of link.
 - Diagnostics' `webSync`: the schedule, each link's ids, `prefer`, widget count and last result (conflicts by field).
 
@@ -75,17 +84,20 @@ ways, on demand or every night at a time set in the web dashboards' Settings; a 
 - `wd.syncLinks` (`/web/setup`'s `sync`), kept up to date by realtime `websync:state`, which repaints every
   `[data-sync-id]` (icons, the pill) and `[data-sync-line]` (the dialog's state line).
 - The editor's bar: a Sync pill (`.wd-syncpill`, icon `sync`, accent colour while linked) before Delete and Done. Its
-  dialog (`syncDialog()`) reads `GET /web/sync/homey`: without a usable key, the reason and that it needs a full-access
-  key. Unlinked: the Homey dashboard (New Homey dashboard first; one synced with another web dashboard disabled), The
+  dialog (`syncDialog()`) reads `POST /web/sync/homey`: without a usable key, the reason and that it needs a full-access
+  key (in the app settings, or in this browser). Unlinked: the Homey dashboard (New Homey dashboard first; one synced with another web dashboard disabled), The
   first time (Homey's to here | This one to Homey; hidden for a new one), On a conflict, keep (Homey | This one), Start
   syncing (after `wd.saving`). Linked: Synced with <name> and its state, On a conflict, keep (saved at once), Sync now,
   Stop syncing (a second tap).
 - A linked dashboard's viewing bar has a sync button (`.wd-bar-sync`: its state as the title, spinning while it syncs,
   red after a failure; a tap syncs now); opening it asks `POST …/sync?ifOlder=600`. Its front-page card has the icon
   before the widget count (`.wd-dash-count.synced`, so an unlinked card's line is as before and `docs/web` renders stay).
-- A sync that changed the web side (the event going from syncing to done with `changes.web`) reloads `/web/setup` after
-  `wd.saving` and redraws the dashboard on screen, its editor too (every change there is already saved), with
-  *Updated from Homey*; on the front page, the list. A drag or resize under way ends without its change: its drop would
+- A sync that changed the web side (an event with a new `lastSync` and `changes.web`; the page needn't have seen it
+  start) reloads `/web/setup` after `wd.saving` and redraws the dashboard on screen, its editor too, with *Updated from
+  Homey*; on the front page, the list (`takeIn()`). An answer a save has overtaken is read again, and while the editor
+  holds a failed save or has a widget's settings open it waits, 3 s at a time (1.6.1's review: such an edit was drawn
+  over, and one saved from the copy before the sync undid the phone's change; the app merges that one now, *Saved from
+  an older copy* in `web-dashboards.md`). A drag or resize under way ends without its change: its drop would
   save the dashboard from before the sync (`test/web-sync-page.test.ts`).
 - The front page's Settings dialog: a *Sync with Homey dashboards* card between the backup and This browser: Sync every
   night (switch), Time (`<input type="time">`, hidden while off), Sync all now (with the count; disabled with none).

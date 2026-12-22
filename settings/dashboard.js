@@ -156,6 +156,7 @@
     syncHomeyGone: 'the Homey dashboard was deleted',
     syncTooMany: 'more than 60 widgets',
     syncError: 'Homey didn\'t answer',
+    syncPageKey: 'Syncing with a Homey dashboard needs an API key with full access (Homey) in this browser.',
     syncKeyNeeded: 'Syncing needs a personal API key with full access (Homey) saved in the Widgetkeeper app settings.',
     syncUpdated: 'Updated from Homey',
     syncSettings: 'Sync with Homey dashboards',

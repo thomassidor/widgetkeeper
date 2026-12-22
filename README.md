@@ -332,7 +332,7 @@ Each browser signs in with a code of its own, backed by its own Homey API key:
 
 - The first sync copies the side you pick. After that, changes on either side reach the other; when the same thing was changed differently on both, the side you picked wins.
 - Homey's own widgets, such as light groups and device tiles, stay on Homey and don't show on the web.
-- It needs a personal [API key](#api-key) with the **Homey** permission in the app settings.
+- It needs a personal [API key](#api-key) with the **Homey** permission in the app settings, and to set it up, in the browser too.
 
 ### Code
 Give a dashboard a [Keypad](docs/widgets/keypad.md) code (the lock in its editor), and leaving or editing it asks for the code, so a wall tablet stays on its dashboard. It guards the screen, not your Homey.

@@ -1481,6 +1481,7 @@
     "syncHomeyGone": "le tableau de bord Homey a été supprimé",
     "syncTooMany": "plus de 60 widgets",
     "syncError": "Homey n'a pas répondu",
+    "syncPageKey": "La synchro avec un tableau de bord Homey nécessite dans ce navigateur une clé API avec accès complet (Homey).",
     "syncKeyNeeded": "La synchro nécessite une clé API personnelle avec accès complet (Homey), enregistrée dans les réglages de l'app Widgetkeeper.",
     "syncUpdated": "Mis à jour depuis Homey",
     "syncSettings": "Synchroniser avec les tableaux de bord Homey",

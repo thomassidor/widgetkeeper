@@ -6,6 +6,9 @@
   window.WidgetkeeperWeb.part('sync', (wd) => {
     const { button, confirmButton, el, failed, icon, request, t, toast } = wd;
 
+    /** While the editor holds something not saved yet, what a sync changed waits this long at a time. */
+    const TAKE_IN_AGAIN_MS = 3000;
+
     /** The links by web dashboard id (`LinkStatus`: `{homeyId, prefer, lastSync, syncing}`), from `/web/setup`. */
     wd.syncLinks = {};
     /** When each dashboard's sync last brought in changes the page has taken. */
@@ -104,22 +107,36 @@
     }
 
     /**
-     * A sync that changed this side: the dashboards again from the app, and the one on screen redrawn (its editor too:
-     * every change there is saved at once, so nothing is lost; after the save under way). A drag or resize under way
-     * ends without its change (the redraw ends it): its drop would save the dashboard as it was before the sync.
+     * A sync that changed this side: the dashboards again from the app, and the one on screen redrawn, its editor too. Not
+     * while that holds something the app doesn't have (a failed save, a widget whose settings are open), and not from an
+     * answer a save has overtaken: then again a little later (a save meanwhile keeps both sides' changes, `persist()`). A
+     * drag or resize under way ends without its change, as the redraw ends it.
      */
     async function takeIn(id, at) {
       if (taken.get(id) === at) return;
       taken.set(id, at);
-      await wd.saving;
+      const busy = () => !!wd.current && wd.current.editing && wd.current.dashboard.id === id
+        && (wd.unsaved() || !!document.querySelector('dialog.wd-settings'));
       let setup;
-      try {
-        setup = await request('GET', '/web/setup');
-      } catch (err) {
-        return;
+      for (;;) {
+        const saves = wd.saving;
+        await saves;
+        if (!busy()) {
+          try {
+            setup = await request('GET', '/web/setup');
+          } catch (err) {
+            return;
+          }
+          if (wd.saving !== saves) continue;
+          if (!busy()) break;
+        }
+        await new Promise(r => setTimeout(r, TAKE_IN_AGAIN_MS));
+        if (taken.get(id) !== at) return; // a later sync's turn
       }
+      if (!setup.dashboards) return; // turned off, or signed out, meanwhile
+      const pending = wd.pendingDelete && wd.pendingDelete.id; // deleted here, with its Undo still on offer
       wd.setup = Object.assign({}, wd.setup, { dashboards: setup.dashboards, sync: setup.sync });
-      wd.dashboards = setup.dashboards || [];
+      wd.dashboards = setup.dashboards.filter(d => d.id !== pending);
       wd.syncLinks = setup.sync || {};
       const fresh = wd.dashboards.find(d => d.id === id);
       const shown = wd.current && wd.current.dashboard && wd.current.dashboard.id === id;
@@ -143,7 +160,8 @@
         else delete wd.syncLinks[data.id];
         repaint(data.id);
         const last = data.link && data.link.lastSync;
-        if (before && before.syncing && data.link && !data.link.syncing && last && last.ok && changed(last.changes && last.changes.web)) takeIn(data.id, last.at);
+        // By its time, not by having seen it start: a sync may start before a page just opened hears of it.
+        if (before && !(before.lastSync && last && before.lastSync.at === last.at) && data.link && !data.link.syncing && last && last.ok && changed(last.changes && last.changes.web)) takeIn(data.id, last.at);
       });
     }
 
@@ -182,7 +200,7 @@
         status.textContent = '';
         card.replaceChildren(el('p', 'wd-muted wd-sync-wait', '…'));
         try {
-          homeys = await request('GET', '/web/sync/homey');
+          homeys = await request('POST', '/web/sync/homey', { key: wd.key });
         } catch (err) {
           homeys = null;
         }
@@ -195,7 +213,7 @@
         for (const old of body.querySelectorAll('.wd-sync-buttons')) old.remove();
         if (homeys && !homeys.ok) {
           card.append(el('p', 'wd-error wd-sync-key', homeys.reason === 'noKey' || homeys.reason === 'keyScope' || homeys.reason === 'keyInvalid'
-            ? `${reasonLine(homeys.reason)}. ${t('syncKeyNeeded')}` : reasonLine('failed')));
+            ? `${reasonLine(homeys.reason)}. ${t(homeys.page ? 'syncPageKey' : 'syncKeyNeeded')}` : reasonLine('failed')));
           if (!link) return;
         }
         const list = (homeys && homeys.ok && homeys.dashboards) || [];
@@ -211,6 +229,7 @@
               if (res && res.link) wd.syncLinks[id] = res.link;
             } catch (err) {
               failed(err);
+              draw(); // the choice the app still has
             }
           }, false)));
           const now = button('wd-btn primary', t('syncNow'), () => syncNow(id));
@@ -255,7 +274,7 @@
           status.textContent = t('syncing');
           try {
             await wd.saving; // the dashboard as last saved
-            const res = await request('PUT', `/web/dashboards/${encodeURIComponent(id)}/sync`, { homeyId: pick.value, start, prefer });
+            const res = await request('PUT', `/web/dashboards/${encodeURIComponent(id)}/sync`, { homeyId: pick.value, start, prefer, key: wd.key });
             if (!res || !res.ok) {
               status.textContent = reasonLine(res && res.reason);
               go.disabled = false;

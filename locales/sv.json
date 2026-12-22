@@ -1481,6 +1481,7 @@
     "syncHomeyGone": "Homey-instrumentpanelen har tagits bort",
     "syncTooMany": "fler än 60 widgetar",
     "syncError": "Homey svarade inte",
+    "syncPageKey": "Synk med en Homey-instrumentpanel kräver en API-nyckel med full åtkomst (Homey) i den här webbläsaren.",
     "syncKeyNeeded": "Synk kräver en personlig API-nyckel med full åtkomst (Homey), sparad i Widgetkeepers appinställningar.",
     "syncUpdated": "Uppdaterad från Homey",
     "syncSettings": "Synka med Homey-instrumentpaneler",

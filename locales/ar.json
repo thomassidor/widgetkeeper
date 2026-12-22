@@ -1481,6 +1481,7 @@
     "syncHomeyGone": "حُذفت لوحة Homey",
     "syncTooMany": "أكثر من 60 أداة",
     "syncError": "لم يستجب Homey",
+    "syncPageKey": "تتطلب المزامنة مع لوحة Homey في هذا المتصفح مفتاح API بوصول كامل (Homey).",
     "syncKeyNeeded": "تتطلب المزامنة مفتاح API شخصيًا بوصول كامل (Homey) محفوظًا في إعدادات تطبيق Widgetkeeper.",
     "syncUpdated": "تم التحديث من Homey",
     "syncSettings": "المزامنة مع لوحات Homey",

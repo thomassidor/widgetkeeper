@@ -1481,6 +1481,7 @@
     "syncHomeyGone": "панель Homey удалена",
     "syncTooMany": "больше 60 виджетов",
     "syncError": "Homey не ответил",
+    "syncPageKey": "Для синхронизации с панелью Homey нужен в этом браузере API-ключ с полным доступом (Homey).",
     "syncKeyNeeded": "Для синхронизации нужен личный ключ API с полным доступом (Homey), сохранённый в настройках приложения Widgetkeeper.",
     "syncUpdated": "Обновлено из Homey",
     "syncSettings": "Синхронизация с панелями Homey",

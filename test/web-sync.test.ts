@@ -4,7 +4,7 @@ import { fakeApi, fakeHomey, homeyApiMock, keyApis, memoryStorage } from './help
 import PersonalApiKey, { API_KEY_SETTING } from '../lib/PersonalApiKey.js';
 import Secrets from '../lib/secrets.js';
 import TileNameService from '../lib/TileNameService.js';
-import WebDashboardService, { MAX_WIDGETS, WEB_ENABLED_SETTING } from '../lib/WebDashboardService.js';
+import WebDashboardService, { MAX_WIDGETS, revisionOf, WEB_ENABLED_SETTING } from '../lib/WebDashboardService.js';
 import WebSyncService, { nextLocalTime, WEB_SYNC_EVENT, WEB_SYNC_SCHEDULE_SETTING } from '../lib/WebSyncService.js';
 
 vi.mock('homey-api', () => homeyApiMock);
@@ -47,8 +47,8 @@ function setup({ scopes = ['homey'], dashboards = {} as Record<string, any> } = 
   const files = new Map<string, ReturnType<typeof memoryStorage>>();
   const storage = memoryStorage();
   let n = 1;
-  const make = () => new WebSyncService(
-    homey, { web, tileNames, key: PersonalApiKey.for(homey, vi.fn()) }, vi.fn(), vi.fn(), storage,
+  const make = (dashboards = web) => new WebSyncService(
+    homey, { web: dashboards, tileNames, key: PersonalApiKey.for(homey, vi.fn()) }, vi.fn(), vi.fn(), storage,
     id => files.get(id) ?? files.set(id, memoryStorage()).get(id)!, () => uuid(n++),
   );
   return { homey, web, tileNames, store, dash, files, storage, sync: make(), make };
@@ -214,6 +214,46 @@ describe('syncing', () => {
   });
 });
 
+describe('syncing after an app update', () => {
+  const NEW = { id: 'brandNew', type: 'checkbox', title: { en: 'New' }, value: true };
+  /** Linked and synced, then the app starts again with another manifest. */
+  async function updated(change: (weather: any) => void, prefer = 'homey') {
+    const s = setup({ dashboards: { h1: kitchen() } });
+    s.homey.manifest = JSON.parse(JSON.stringify(s.homey.manifest));
+    s.web.save({ id: 'web1', name: '', columns: [[]] });
+    await s.sync.link('web1', { homeyId: 'h1', start: 'homey', prefer });
+    s.sync.stop();
+    change(s.homey.manifest.widgets.weather);
+    const web = new WebDashboardService(s.homey, vi.fn(), {}, s.tileNames);
+    return { ...s, web, sync: s.make(web) };
+  }
+  const ids = (d: any) => d.columns.map((c: any) => (c.widgets ?? c).map((w: any) => w.id));
+
+  it("doesn't bring back a widget deleted on Homey because its type has a new setting", async () => {
+    const { web, sync, store } = await updated((w) => { w.settings.push(NEW); });
+    store.get('h1').columns[0].widgets.splice(1, 1);
+    expect(await sync.sync('web1')).toMatchObject({ ok: true, conflicts: [] });
+    expect(ids(store.get('h1'))).toEqual([['native'], ['w2']]);
+    expect(ids(web.list()[0])).toEqual([[], ['w2']]);
+  });
+
+  it("doesn't bring back a widget deleted on the web because its type lost a setting", async () => {
+    const { web, sync, store } = await updated((w) => { w.settings = w.settings.filter((x: any) => x.id !== 'rows'); });
+    web.save({ ...web.list()[0], columns: [[], web.list()[0].columns[1]] });
+    expect(await sync.sync('web1')).toMatchObject({ ok: true, conflicts: [] });
+    expect(ids(store.get('h1'))).toEqual([['native'], ['w2']]);
+    expect(ids(web.list()[0])).toEqual([[], ['w2']]);
+  });
+
+  it('keeps a new setting changed on Homey, also when the web side wins conflicts', async () => {
+    const { web, sync, store } = await updated((w) => { w.settings.push(NEW); }, 'web');
+    store.get('h1').columns[0].widgets[1].data.settings.brandNew = false;
+    expect(await sync.sync('web1')).toMatchObject({ ok: true, conflicts: [] });
+    expect(store.get('h1').columns[0].widgets[1].data.settings.brandNew).toBe(false);
+    expect(web.list()[0].columns[0][0].settings.brandNew).toBe(false);
+  });
+});
+
 describe('the nightly sync', () => {
   it('finds the next local time, across a DST change', () => {
     const tz = 'Europe/Copenhagen';
@@ -363,5 +403,55 @@ describe('a sync and what happens around it', () => {
     web.save({ id: 'web1', name: '', columns: [[]] });
     await sync.link('web1', { homeyId: 'h1', start: 'homey' });
     expect(webNow(web).columns[0][0].settings).toMatchObject({ span1: 'days', count1: 7, leaveOut1: false });
+  });
+
+  it("syncs a new link of its own while the old one's sync still runs, which then writes nothing", async () => {
+    const { web, sync, store, dash } = await linked({ h2: { id: 'h2', name: 'Second', columns: [{ id: 'z', widgets: [ours('q1', 'clock', {}, { title: 'Q', titleHidden: false })] }] } });
+    store.get('h1').columns[0].widgets[0].title = 'From the first';
+    dash.updateDashboard.mockClear();
+    const old = sync.sync('web1');
+    const res = await sync.link('web1', { homeyId: 'h2', start: 'homey' });
+    expect(await old).toMatchObject({ ok: false, reason: 'unlinked' });
+    expect(res.link).toMatchObject({ homeyId: 'h2', lastSync: { ok: true } });
+    expect(titles(webNow(web))).toEqual(['Q']);
+    expect(dash.updateDashboard).not.toHaveBeenCalledWith(expect.objectContaining({ id: 'h1' }));
+  });
+
+  it('writes neither side when it was stopped while the Homey dashboard was being read', async () => {
+    const { web, sync, store, dash } = await linked();
+    store.get('h1').columns[0].widgets[0].title = 'From Homey';
+    web.save({ ...webNow(web), name: 'From web' });
+    dash.updateDashboard.mockClear();
+    const running = sync.sync('web1');
+    sync.unlink('web1');
+    expect(await running).toMatchObject({ ok: false });
+    expect(titles(webNow(web))).toEqual(['A', 'B']);
+    expect(dash.updateDashboard).not.toHaveBeenCalled();
+    expect(sync.status()).toEqual({});
+  });
+
+  it("leaves a widget deleted when the other side only kept its settings in another order", async () => {
+    const { web, sync, store } = await linked();
+    const timers = store.get('h1').columns[0].widgets[1];
+    timers.data.settings = Object.fromEntries(Object.entries(timers.data.settings).reverse());
+    expect(Object.keys(timers.data.settings).length).toBeGreaterThan(1);
+    web.save({ ...webNow(web), columns: [[webNow(web).columns[0][0]]] });
+    await sync.sync('web1');
+    expect(titles(webNow(web))).toEqual(['A']);
+    expect(titles(store.get('h1'))).toEqual(['A']);
+  });
+
+  it('keeps an edit the page made on its copy from before the sync, and what came from Homey', async () => {
+    const { web, sync, store } = await linked();
+    const onScreen = webNow(web);
+    store.get('h1').columns[0].widgets[1].title = 'From Homey';
+    store.get('h1').columns[0].widgets.push(ours('new', 'clock', {}, { title: 'Added', titleHidden: false }));
+    await sync.sync('web1');
+    const edit = retitled(onScreen, 'Edited');
+    expect(web.saveEdit({ ...edit, rev: revisionOf(onScreen) })).toEqual({ stale: 'base' });
+    web.saveEdit({ ...edit, rev: revisionOf(onScreen), base: onScreen });
+    await sync.sync('web1');
+    expect(titles(webNow(web))).toEqual(['Edited', 'From Homey', 'Added']);
+    expect(titles(store.get('h1'))).toEqual(['Edited', 'From Homey', 'Added']);
   });
 });

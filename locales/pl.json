@@ -1481,6 +1481,7 @@
     "syncHomeyGone": "pulpit Homey został usunięty",
     "syncTooMany": "ponad 60 widżetów",
     "syncError": "Homey nie odpowiedział",
+    "syncPageKey": "Synchronizacja z pulpitem Homey wymaga w tej przeglądarce klucza API z pełnym dostępem (Homey).",
     "syncKeyNeeded": "Synchronizacja wymaga osobistego klucza API z pełnym dostępem (Homey), zapisanego w ustawieniach aplikacji Widgetkeeper.",
     "syncUpdated": "Zaktualizowano z Homey",
     "syncSettings": "Synchronizuj z pulpitami Homey",

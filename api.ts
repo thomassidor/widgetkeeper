@@ -416,22 +416,30 @@ const api = {
     return { results: await app.webSync.syncAll() };
   },
 
-  /** The Homey dashboards to link to (`{ok, dashboards: [{id, name, linked}]}`), or why the stored key can't read them. */
-  async getWebSyncHomey({ homey, query }: { homey: Homey, query?: Record<string, string> }) {
+  /**
+   * The Homey dashboards to link to (`{ok, dashboards: [{id, name, linked}]}`), or why not: the stored key can't read
+   * them, or (`page: true`) this page's own (`{key}`) may not.
+   */
+  async postWebSyncHomey({ homey, query, body }: { homey: Homey, query?: Record<string, string>, body?: { key?: unknown } }) {
     const app = homey.app as WidgetkeeperApp;
     assertWebSession(app, query);
+    const reason = await pageKeyProblem(app, body?.key, 'dashboards');
+    if (reason) return { ok: false, reason, page: true };
     return keyResult(app, 'Web sync dashboards', async () => ({ dashboards: await app.webSync.homeyDashboards() }));
   },
 
   /**
-   * The editor's Sync: links the dashboard (`{homeyId: <id> | 'new', start: 'web'|'homey', prefer}`) and syncs it, or
-   * for a linked one with only `{prefer}`, changes which side wins a conflict.
+   * The editor's Sync: links the dashboard (`{homeyId: <id> | 'new', start: 'web'|'homey', prefer, key}`) and syncs it, or
+   * for a linked one with only `{prefer}`, changes which side wins a conflict. A new link acts on Homey's dashboards with
+   * the stored key, so the page's own must be allowed to as well; an existing one syncs for every page.
    */
   async putWebDashboardSync({ homey, query, params, body }: { homey: Homey, query?: Record<string, string>, params: Record<string, string>, body?: any }) {
     const app = homey.app as WidgetkeeperApp;
     assertWebSession(app, query);
     const id = params?.id || '';
     if (body?.homeyId === undefined && app.webSync.status()[id]) return { ok: true, link: app.webSync.setPrefer(id, body?.prefer) };
+    const reason = await pageKeyProblem(app, body?.key, 'dashboards');
+    if (reason) return { ok: false, reason, page: true };
     return keyResult(app, 'Web sync link', () => app.webSync.link(id, body ?? {}));
   },
 

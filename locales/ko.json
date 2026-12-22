@@ -1481,6 +1481,7 @@
     "syncHomeyGone": "Homey 대시보드가 삭제됨",
     "syncTooMany": "위젯 60개 초과",
     "syncError": "Homey가 응답하지 않음",
+    "syncPageKey": "Homey 대시보드와 동기화하려면 이 브라우저에서 전체 액세스(Homey) API 키가 필요합니다.",
     "syncKeyNeeded": "동기화하려면 전체 액세스(Homey) 권한이 있는 개인 API 키를 Widgetkeeper 앱 설정에 저장해야 합니다.",
     "syncUpdated": "Homey에서 업데이트됨",
     "syncSettings": "Homey 대시보드와 동기화",

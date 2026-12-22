@@ -1481,6 +1481,7 @@
     "syncHomeyGone": "la dashboard Homey è stata eliminata",
     "syncTooMany": "più di 60 widget",
     "syncError": "Homey non ha risposto",
+    "syncPageKey": "Per sincronizzare con una dashboard Homey serve in questo browser una chiave API con accesso completo (Homey).",
     "syncKeyNeeded": "Per sincronizzare serve una chiave API personale con accesso completo (Homey), salvata nelle impostazioni dell'app Widgetkeeper.",
     "syncUpdated": "Aggiornata da Homey",
     "syncSettings": "Sincronizza con le dashboard Homey",

@@ -1481,6 +1481,7 @@
     "syncHomeyGone": "Homey-dashboardet er slettet",
     "syncTooMany": "flere end 60 widgets",
     "syncError": "Homey svarede ikke",
+    "syncPageKey": "Synkronisering med et Homey-dashboard kræver en API-nøgle med fuld adgang (Homey) i denne browser.",
     "syncKeyNeeded": "Synkronisering kræver en personlig API-nøgle med fuld adgang (Homey), gemt i Widgetkeepers appindstillinger.",
     "syncUpdated": "Opdateret fra Homey",
     "syncSettings": "Synkroniser med Homey-dashboards",

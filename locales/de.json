@@ -1481,6 +1481,7 @@
     "syncHomeyGone": "das Homey-Dashboard wurde gelöscht",
     "syncTooMany": "mehr als 60 Widgets",
     "syncError": "Homey hat nicht geantwortet",
+    "syncPageKey": "Zum Synchronisieren mit einem Homey-Dashboard braucht es in diesem Browser einen API-Schlüssel mit vollem Zugriff (Homey).",
     "syncKeyNeeded": "Zum Synchronisieren braucht es einen persönlichen API-Schlüssel mit vollem Zugriff (Homey), gespeichert in den App-Einstellungen von Widgetkeeper.",
     "syncUpdated": "Von Homey aktualisiert",
     "syncSettings": "Mit Homey-Dashboards synchronisieren",
