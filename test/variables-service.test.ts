@@ -215,6 +215,17 @@ describe('set', () => {
     expect((await service.getState(['v2']))[0]).toMatchObject({ value: 20.5 });
   });
 
+  it('keeps what an event brought before the write was answered', async () => {
+    const { service, logic, keyApi: api } = withKey();
+    await service.getState(['v2']);
+    api.logic.updateVariable.mockImplementationOnce(async () => {
+      logic.emit('variable.update', { id: 'v2', value: 20.5 });
+      logic.emit('variable.update', { id: 'v2', value: 7 }); // a Flow on it sets it again
+    });
+    await service.set('v2', 20.5);
+    expect((await service.getState(['v2']))[0]).toMatchObject({ value: 7 });
+  });
+
   it('reads the variable when it is not cached yet', async () => {
     const { service, keyApi: api } = withKey();
     await service.set('v1', true);

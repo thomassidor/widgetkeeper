@@ -65,6 +65,8 @@ export default class VariableService {
   private reading: Promise<void> | null = null;
   /** Ids changed (by an event or a write) while a full read is on its way: newer than what it brings back. */
   private changedDuringRead: Set<string> | null = null;
+  /** Per id, how many events came in: one during a write is newer than what was written. */
+  private events = new Map<string, number>();
   /** Set by `stop()`: a request still under way then doesn't connect again. */
   private stopped = false;
 
@@ -72,7 +74,7 @@ export default class VariableService {
   private onDelete = (data: any) => {
     const id = data?.id;
     if (typeof id !== 'string') return;
-    this.changedDuringRead?.add(id);
+    this.heard(id);
     this.vars.delete(id);
     if (this.requested.has(id)) this.homey.api.realtime(VARIABLES_STATE_EVENT, { id, missing: true });
   };
@@ -194,6 +196,7 @@ export default class VariableService {
       if (!v) throw new Error(`No variable ${id}`);
     }
     const checked = checkValue(v.type, value);
+    const events = this.events.get(id);
     try {
       await this.key.run(keyApi => keyApi.logic.updateVariable({ id, variable: { value: checked } }));
     } catch (err) {
@@ -202,7 +205,9 @@ export default class VariableService {
     }
     this.lastWriteError = null;
     this.debug(`Set variable ${v.name} (${id}) = ${JSON.stringify(checked)}`);
-    // The update event follows, but the next /state shouldn't show the old value until it does.
+    // The update event may still follow: the next /state shouldn't show the old value until it does. One that came in
+    // already is newer (a Flow on the variable may have set it again).
+    if (this.events.get(id) !== events) return;
     const cached = this.vars.get(id);
     if (cached) cached.value = checked;
     else if (this.changedDuringRead) this.vars.set(id, { ...v, value: checked }); // set during the first full read
@@ -291,9 +296,14 @@ export default class VariableService {
     const prev = this.vars.get(id);
     const v = toVariable({ ...prev, ...data }); // an item's properties are its own enumerable fields
     if (!v) return;
-    this.changedDuringRead?.add(id);
+    this.heard(id);
     this.vars.set(id, v);
     if (this.requested.has(id)) this.homey.api.realtime(VARIABLES_STATE_EVENT, { ...v });
+  }
+
+  private heard(id: string) {
+    this.changedDuringRead?.add(id);
+    this.events.set(id, (this.events.get(id) ?? 0) + 1);
   }
 
   private tick() {
