@@ -161,6 +161,7 @@ export default class StackService {
     const ms = Math.min(Math.max(Number(minutes) || 0, 0), MAX_SHOW_MINUTES) * 60e3;
     if (!(ms > 0)) throw new Error('The time must be above 0 minutes');
     const until = Date.now() + ms;
+    this.requests.delete(type); // to the end: the newest
     this.requests.set(type, until);
     this.homey.api.realtime(STACK_SHOW_EVENT, { type, until, now: Date.now() });
     this.debug(`Stack: bring ${type} forward for ${Math.round(ms / 1000)} s`);
@@ -173,10 +174,10 @@ export default class StackService {
     this.debug('Stack: back to rotation');
   }
 
-  /** The requests that haven't run out, newest first. */
+  /** The requests that haven't run out, newest last, as the widget reads them (its `setRequests()`). */
   activeRequests(now = Date.now()): StackRequest[] {
     for (const [type, until] of this.requests) if (until <= now) this.requests.delete(type);
-    return [...this.requests].map(([type, until]) => ({ type, until })).sort((a, b) => b.until - a.until);
+    return [...this.requests].map(([type, until]) => ({ type, until }));
   }
 
   /**

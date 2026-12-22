@@ -130,7 +130,7 @@ describe('StackService', () => {
     expect((await service.listDashboards('kitch')).map(d => d.id)).toEqual(['dash1']);
   });
 
-  it('keeps Flow requests until they run out, newest first, and ends them all on resume', () => {
+  it('keeps Flow requests until they run out, newest last, and ends them all on resume', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-10-10T12:00:00Z'));
     const { service, homey } = setup();
@@ -138,7 +138,10 @@ describe('StackService', () => {
     service.show('media', 10);
     const t0 = Date.now();
     expect(homey.api.realtime).toHaveBeenCalledWith(STACK_SHOW_EVENT, { type: 'cameras', until: t0 + 5 * 60e3, now: t0 });
-    expect(service.activeRequests()).toEqual([{ type: 'media', until: t0 + 10 * 60e3 }, { type: 'cameras', until: t0 + 5 * 60e3 }]);
+    expect(service.activeRequests()).toEqual([{ type: 'cameras', until: t0 + 5 * 60e3 }, { type: 'media', until: t0 + 10 * 60e3 }]);
+    // Asked for again, it's the newest, though it ends first.
+    service.show('cameras', 5);
+    expect(service.activeRequests().map(r => r.type)).toEqual(['media', 'cameras']);
     vi.advanceTimersByTime(6 * 60e3);
     expect(service.activeRequests().map(r => r.type)).toEqual(['media']);
     service.resume();

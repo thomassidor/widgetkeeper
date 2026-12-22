@@ -262,6 +262,15 @@
 
     // ---------------------------------------------------------------- pages
 
+    /** A slide's classes, from its widget's mount: its files may have come after the slide was made. */
+    function frameSlide(slide, type) {
+      const mount = TYPES[type] ? /** @type {any} */ (window)[TYPES[type]] : null;
+      const frameClass = (mount && mount.frameClass) || 'homey-widget-full';
+      // A widget that isn't transparent (`homey-widget`, not `homey-widget-full`) gets the card Homey would draw.
+      const card = frameClass.split(/\s+/).includes('homey-widget');
+      slide.className = `sk-slide ${frameClass}${card ? ' sk-card' : ''}`;
+    }
+
     /**
      * Builds a slide per page and returns them, for index.html to mount each page's widget into (`root`), with the
      * slide as its frame (it carries the widget's frame classes).
@@ -273,11 +282,7 @@
       dots.textContent = '';
       pages = list.map((page, i) => {
         const slide = document.createElement('div');
-        const mount = TYPES[page.type] ? /** @type {any} */ (window)[TYPES[page.type]] : null;
-        const frameClass = (mount && mount.frameClass) || 'homey-widget-full';
-        // A widget that isn't transparent (`homey-widget`, not `homey-widget-full`) gets the card Homey would draw.
-        const card = frameClass.split(/\s+/).includes('homey-widget');
-        slide.className = `sk-slide ${frameClass}${card ? ' sk-card' : ''}`;
+        frameSlide(slide, page.type);
         slide.dataset.type = page.type;
         const pageRoot = document.createElement('div');
         slide.append(pageRoot);
@@ -439,8 +444,12 @@
         }
       }, 120);
     }, { passive: true });
-    // Any touch on a page (a slider, an overlay, a button): the user is using it, so it stays.
-    track.addEventListener('pointerdown', () => { if (pages.length > 1) userMoved(); }, { passive: true });
+    // Any touch on a page (a slider, an overlay, a button): the user is using it, so it stays. The scroll that follows
+    // is the user's, also right after the stack moved by itself.
+    track.addEventListener('pointerdown', () => {
+      programmatic = 0;
+      if (pages.length > 1) userMoved();
+    }, { passive: true });
 
     // ---------------------------------------------------------------- height
 
@@ -485,16 +494,20 @@
 
     /**
      * A Flow brings this widget type forward until `until` (ms, this screen's time: mount.js corrects the Homey's
-     * clock); it moves even while the stack holds still.
+     * clock); it moves even while the stack holds still, unless the stack has no such page.
      */
     function request(type, until) {
       if (!(until > now())) return;
       requests.delete(type); // to the end: the newest request comes first
       requests.set(type, until);
-      pausedUntil = 0;
-      bringForward(type);
+      if (hasType(type)) {
+        pausedUntil = 0;
+        bringForward(type);
+      }
       paint();
     }
+
+    const hasType = type => pages.some(p => p.page.type === type);
 
     /** Shows the page of a Flow request just made, even while an earlier request's page shows; else what should. */
     function bringForward(type) {
@@ -522,9 +535,10 @@
         else requests.delete(type);
       }
       for (const type of added) requests.set(type, fresh.get(type));
-      if (added.length) {
+      const here = added.filter(hasType);
+      if (here.length) {
         pausedUntil = 0;
-        bringForward(added[added.length - 1]);
+        bringForward(here[here.length - 1]);
       } else {
         pickNow();
       }
@@ -534,6 +548,7 @@
     return {
       t,
       setPages,
+      frameSlide,
       setMessage,
       setAttention,
       request,

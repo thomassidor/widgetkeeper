@@ -2123,6 +2123,8 @@
    * `window[WIDGET_MOUNTS[type]]`, or missing.
    */
   const depsLoaded = new Map();
+  /** The widgets some of whose files didn't come: a later `loadWidgets()` asks for them all again, as one file reads another as it runs. */
+  const notLoaded = new Set();
   function loadWidgets(types, file = (id, name) => `../${id}/${name}`) {
     const load = (tag, attrs) => new Promise((resolve) => {
       const node = document.createElement(tag);
@@ -2133,16 +2135,21 @@
     });
     // All at once: scripts added with `async: false` still run in the order they were added (deps, widget.js,
     // mount.js), so no file waits for another to arrive before it's asked for.
-    const loads = [];
+    const each = [];
     for (const type of types) {
-      if (!WIDGET_MOUNTS[type] || window[WIDGET_MOUNTS[type]]) continue; // unknown, or already there (the previews load them up front)
+      if (!WIDGET_MOUNTS[type] || (window[WIDGET_MOUNTS[type]] && !notLoaded.has(type))) continue; // unknown, or already there (the previews load them up front)
+      const loads = [];
       for (const dep of WIDGET_DEPS[type] || []) {
         if (!depsLoaded.has(dep)) {
           const [id, name] = dep.split('/');
           depsLoaded.set(dep, Promise.all([
             load('link', { rel: 'stylesheet', href: file(id, `${name}.css`) }),
             load('script', { src: file(id, `${name}.js`), async: false }),
-          ]));
+          ]).then((came) => {
+            const all = came.every(Boolean);
+            if (!all) depsLoaded.delete(dep);
+            return all;
+          }));
         }
         loads.push(depsLoaded.get(dep));
       }
@@ -2151,8 +2158,12 @@
         load('script', { src: file(type, 'widget.js'), async: false }),
         load('script', { src: file(type, 'mount.js'), async: false }),
       );
+      each.push(Promise.all(loads).then((came) => {
+        if (came.every(Boolean)) notLoaded.delete(type);
+        else notLoaded.add(type);
+      }));
     }
-    return Promise.all(loads);
+    return Promise.all(each).then(() => types.filter(type => notLoaded.has(type)));
   }
 
   window.WidgetkeeperKit = {

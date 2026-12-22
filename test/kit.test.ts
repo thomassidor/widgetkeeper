@@ -985,3 +985,31 @@ describe('lights.model()', () => {
     expect(model.colorsOf([group])).toHaveLength(1); // the group's lit light, not the group itself
   });
 });
+
+describe('loadWidgets()', () => {
+  it("asks again only for a widget whose files didn't all come, the shared ones too, and says which", async () => {
+    const w = window as any;
+    let broken = ['../electricity/chart.js'];
+    const asked: string[] = [];
+    vi.spyOn(document.head, 'appendChild').mockImplementation((node: any) => {
+      const file = node.getAttribute('src') ?? node.getAttribute('href');
+      asked.push(file);
+      const came = !broken.includes(file);
+      if (came && file.endsWith('/mount.js')) w[kit.WIDGET_MOUNTS[file.split('/')[1]]] = () => {};
+      queueMicrotask(() => (came ? node.onload() : node.onerror()));
+      return node;
+    });
+    const files = (type: string) => ['widget.css', 'widget.js', 'mount.js'].map(f => `../${type}/${f}`);
+    const chart = ['../electricity/chart.css', '../electricity/chart.js'];
+    expect(await kit.loadWidgets(['timers', 'gauge'])).toEqual(['gauge']);
+    expect(asked.splice(0)).toEqual([...files('timers'), ...chart, ...files('gauge')]);
+    // gauge/widget.js ran without the chart module it reads as it runs, so it's run again after it.
+    broken = [];
+    expect(await kit.loadWidgets(['timers', 'gauge'])).toEqual([]);
+    expect(asked.splice(0)).toEqual([...chart, ...files('gauge')]);
+    expect(await kit.loadWidgets(['timers', 'gauge', 'lines'])).toEqual([]);
+    expect(asked).toEqual(files('lines'));
+    vi.restoreAllMocks();
+    for (const type of ['timers', 'gauge', 'lines']) delete w[kit.WIDGET_MOUNTS[type]];
+  });
+});

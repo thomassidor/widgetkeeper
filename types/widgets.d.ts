@@ -249,7 +249,7 @@ interface Window {
     /** The files a widget's index.html loads before its own, as `<widget>/<name>`. */
     WIDGET_DEPS: Record<string, string[]>,
     /** Loads widgets' files into this page, once per type (`file(id, name)`: where a file is). */
-    loadWidgets: (types: string[], file?: (id: string, name: string) => string) => Promise<unknown>,
+    loadWidgets: (types: string[], file?: (id: string, name: string) => string) => Promise<string[]>,
     /** Timers' beep and the popups' sounds, through one AudioContext per page. */
     sound: { names: string[], unlock: () => void, play: (name: unknown) => boolean },
   };

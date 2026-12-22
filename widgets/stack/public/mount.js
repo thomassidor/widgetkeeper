@@ -91,15 +91,32 @@ window.mountStackWidget = function (Homey, { root, frame }) {
     };
   }
 
+  /** The widget types whose files didn't all come: their pages say so, and are mounted once a later try brings them. */
+  let missing = [];
+  const late = new Set(); // those pages' ids, while they say so
   /** Each page's widget files, once per widget type (the kit's loader, shared with the Widget Builder's contexts). */
-  const loadAssets = types => window.WidgetkeeperKit.loadWidgets(types);
+  const loadAssets = async (pages) => {
+    missing = await window.WidgetkeeperKit.loadWidgets([...new Set(pages.map(p => p.type))]);
+    if (missing.length) refresh.failed(); // tried again soon
+  };
 
   /** What the pages are built from; when it changes (a widget added, a setting changed) the stack is rebuilt. */
   const signature = (pages) => JSON.stringify(pages.map(p => [p.id, p.type, p.title, p.settings, p.deviceIds]));
 
-  /** Mounts a page's widget into its slide, once; a page that fails says so there. */
+  /** Mounts a page's widget into its slide, once; a page that fails says so there, one without its files until they come. */
   function mountSlide(s) {
     if (mounted.has(s.page.id)) return;
+    const fail = () => {
+      s.root.className = 'sk-message error';
+      s.root.textContent = widget.t('pageFailed');
+      readyPages.add(s.page.id);
+    };
+    if (missing.includes(s.page.type)) { late.add(s.page.id); fail(); return; }
+    if (late.delete(s.page.id)) { // its files came at last
+      s.root.className = '';
+      s.root.textContent = '';
+      widget.frameSlide(s.frame, s.page.type);
+    }
     const mount = window[window.STACK_TYPES[s.page.type]];
     try {
       if (typeof mount !== 'function') throw new Error(`No widget for ${s.page.type}`);
@@ -107,9 +124,7 @@ window.mountStackWidget = function (Homey, { root, frame }) {
     } catch (err) {
       console.error(err);
       mounted.set(s.page.id, {});
-      s.root.className = 'sk-message error';
-      s.root.textContent = widget.t('pageFailed');
-      readyPages.add(s.page.id);
+      fail();
     }
     // A page that isn't on screen: a camera page stops its snapshots.
     const m = mounted.get(s.page.id);
@@ -118,7 +133,7 @@ window.mountStackWidget = function (Homey, { root, frame }) {
   }
 
   async function build(pages) {
-    await loadAssets([...new Set(pages.map(p => p.type))]);
+    await loadAssets(pages);
     watcher = window.createStackAttentionWatcher(pages, {
       call: (type, method, path, query) => call(type, method, path, query),
       on: (event, fn) => Homey.on(event, fn),
@@ -186,6 +201,10 @@ window.mountStackWidget = function (Homey, { root, frame }) {
         // A page was added, removed or changed on the dashboard: start again with the new pages.
         location.reload();
       } else {
+        if (missing.length) {
+          await loadAssets(pages);
+          for (const s of slides) mountSlide(s); // those that weren't
+        }
         widget.setRequests(localRequests(res.requests, res.now));
         if (watcher) watcher.refresh(SEEN_FRESH_MS);
       }

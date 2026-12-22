@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadMount, loadWidget } from './helpers/loadWidget.js';
-import { STACK_TYPES } from '../lib/StackService.js';
+import StackService, { STACK_TYPES } from '../lib/StackService.js';
+import { fakeApi, fakeHomey as fakeAppHomey } from './helpers/fakeHomey.js';
 import { touch } from './helpers/touch.js';
 
 let win: any;
@@ -279,6 +280,52 @@ describe('rotation', () => {
     expect(id()).toBe('p0');
     w.request('media', Date.now() + 60e3);
     expect(id()).toBe('p1');
+  });
+
+  it("a Flow for a widget the stack doesn't have leaves the user's hold alone", () => {
+    const { w, id } = stack();
+    w.setAttention('p1', true);
+    w.go(0);
+    w.setAttention('p2', true);
+    w.request('locks', Date.now() + 60e3);
+    expect(id()).toBe('p0');
+    w.setRequests([{ type: 'locks', until: Date.now() + 60e3 }, { type: 'weather', until: Date.now() + 60e3 }]);
+    vi.advanceTimersByTime(30e3);
+    expect(id()).toBe('p0');
+    // One it has does move it, also with a newer one it hasn't.
+    w.setRequests([{ type: 'media', until: Date.now() + 60e3 }, { type: 'price', until: Date.now() + 60e3 }]);
+    expect(id()).toBe('p1');
+  });
+
+  it('a stack that opens during two requests shows the newest, though the other lasts longer', () => {
+    const service = new StackService(fakeAppHomey(fakeApi({})), () => {});
+    service.show('media', 60);
+    vi.advanceTimersByTime(60e3);
+    service.show('cameras', 10);
+    const { w, id } = stack();
+    w.setRequests(service.activeRequests());
+    expect(id()).toBe('p2');
+  });
+
+  it('takes a swipe right after it moved by itself as the user\'s', () => {
+    const { root, id } = stack();
+    const track = root.querySelector<HTMLElement>('.sk-track')!;
+    let left = 0;
+    Object.defineProperties(track, {
+      clientWidth: { value: 300 },
+      scrollLeft: { get: () => left },
+      scrollTo: { value: (to: { left: number }) => { left = to.left; } },
+    });
+    vi.advanceTimersByTime(30.3e3);
+    expect([id(), left]).toEqual(['p1', 300]);
+    // Its own scroll isn't one.
+    track.dispatchEvent(new Event('scroll'));
+    vi.advanceTimersByTime(130);
+    track.dispatchEvent(new Event('pointerdown'));
+    left = 0;
+    track.dispatchEvent(new Event('scroll'));
+    vi.advanceTimersByTime(130);
+    expect(id()).toBe('p0');
   });
 
   it('puts the dots above and makes them large when asked', () => {
@@ -627,6 +674,40 @@ describe('mount', () => {
     await vi.advanceTimersByTimeAsync(5e3);
     load.mockRestore();
     expect(root.querySelectorAll('.sk-slide')).toHaveLength(1);
+  });
+
+  it("mounts a page whose files didn't come once they do, and says it failed until then (1.6.1's review)", async () => {
+    const Homey = fakeHomey({ dashboard: { id: 'd' } }, {
+      ok: true, pages: [page('w-values', 'values', { settings: {} }), page('w-timers', 'timers', { settings: { minutes1: 3 } })], requests: [],
+    }, { 'timers GET /state': { instance: 'w-timers', timers: [], now: Date.now() } });
+    const w = window as any;
+    const mountTimers = w.mountTimersWidget;
+    delete w.mountTimersWidget;
+    let down = true;
+    let asked = 0;
+    const append = vi.spyOn(document.head, 'appendChild').mockImplementation((node: any) => {
+      asked += 1;
+      if (!down && node.src?.endsWith('/mount.js')) w.mountTimersWidget = Object.assign((...args: any[]) => mountTimers(...args), { frameClass: 'homey-widget' });
+      setTimeout(() => (down ? node.onerror() : node.onload()), 1);
+      return node;
+    });
+    const root = mount(Homey);
+    await vi.advanceTimersByTimeAsync(3000);
+    const slide = root.querySelectorAll('.sk-slide')[1];
+    expect(slide.querySelector('.sk-message.error')!.textContent).toBe('pageFailed');
+    expect(Homey.ready).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(20e3);
+    expect(asked).toBe(9); // tried after 5 s and 15 s more
+    down = false;
+    await vi.advanceTimersByTimeAsync(5 * 60e3);
+    expect(slide.querySelector('.tm-preset')).not.toBeNull();
+    expect(slide.querySelector('.sk-message')).toBeNull();
+    expect(slide.className).toBe('sk-slide homey-widget sk-card');
+    const done = asked;
+    await vi.advanceTimersByTimeAsync(10 * 60e3);
+    expect(asked).toBe(done);
+    append.mockRestore();
+    w.mountTimersWidget = mountTimers;
   });
 
   it('shows a page whose widget fails to mount as failed, and is still ready', async () => {
