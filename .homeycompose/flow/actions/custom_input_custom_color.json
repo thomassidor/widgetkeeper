@@ -83,6 +83,7 @@
     {
       "type": "text",
       "name": "color",
+      "required": false,
       "title": {
         "en": "Colour",
         "nl": "Kleur",
