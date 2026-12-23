@@ -12,6 +12,9 @@ updates:
       # Homey's realtime speaks socket.io v2 (scripts/build-web-socket.mjs).
       - dependency-name: socket.io-client
         update-types: [version-update:semver-major]
+      # The types follow the Node that Homey runs apps on (22), not the newest one.
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
     directory: /
     schedule:
