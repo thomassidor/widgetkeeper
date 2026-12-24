@@ -180,7 +180,7 @@ describe('the kit: playCameraStream (a popup on a web dashboard)', () => {
 
   describe('a stream the camera\'s own app answers (`webrtc`, as Ring\'s)', () => {
     /** Each connection's sections as offered; `refuse` names the offers (`audio,video,data`) that get no answer. */
-    function own(streams: any[], refuse: string[] = []) {
+    function own(streams: any[], refuse: string[] = [], { why = '400 Bad Request', answer = 'v=0 answer' } = {}) {
       const connections: any[] = [];
       vi.stubGlobal('RTCPeerConnection', class {
         iceGatheringState = 'complete';
@@ -189,13 +189,14 @@ describe('the kit: playCameraStream (a popup on a web dashboard)', () => {
         closed = false;
         ontrack: any = null;
         onconnectionstatechange: any = null;
-        constructor() { connections.push(this); }
+        remote: any = null;
+        constructor(public config?: any) { connections.push(this); }
         get localDescription() { return { sdp: this.made.join() }; }
         addTransceiver(kind: string, init: any) { this.made.push(init.direction === 'recvonly' ? kind : `${kind} ${init.direction}`); }
         createDataChannel() { this.made.push('data'); }
         async createOffer() { return {}; }
         async setLocalDescription() {}
-        async setRemoteDescription() {}
+        async setRemoteDescription(d: any) { this.remote = d; }
         close() { this.closed = true; }
       });
       vi.stubGlobal('MediaStream', class { constructor(public tracks: any[]) {} });
@@ -204,8 +205,8 @@ describe('the kit: playCameraStream (a popup on a web dashboard)', () => {
       video.play = vi.fn(async () => {});
       video.pause = vi.fn();
       const post = vi.fn(async (path: string, body: any): Promise<any> => {
-        if (path === '/video/offer' && refuse.includes(body.offer)) throw new Error('400 Bad Request');
-        return { answer: 'v=0 answer', streamId: 's' };
+        if (path === '/video/offer' && refuse.includes(body.offer)) throw new Error(why);
+        return { answer, streamId: 's' };
       });
       const on = { onPlaying: vi.fn(), onEnded: vi.fn(), onStreamFailed: vi.fn() };
       (window as any).WidgetkeeperKit.playCameraStream(video, streams, post, on);
@@ -219,7 +220,9 @@ describe('the kit: playCameraStream (a popup on a web dashboard)', () => {
       expect(ring.sent()).toEqual([['ring', 'audio,video,data']]);
       ring.video.dispatchEvent(new Event('playing'));
       expect(ring.onPlaying).toHaveBeenCalledWith('ring');
-      await vi.advanceTimersByTimeAsync(10e3);
+      await vi.advanceTimersByTimeAsync(59e3); // each keep-alive can be a request to the maker's cloud
+      expect(ring.post).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1e3);
       expect(ring.post).toHaveBeenCalledWith('/video/keepalive', { videoId: 'ring', streamId: 's' });
 
       const plain = own([{ id: 'other', dataChannel: false }]);
@@ -237,10 +240,32 @@ describe('the kit: playCameraStream (a popup on a web dashboard)', () => {
         expect(sent()).toEqual([['ring', first], ['ring', second]]);
         expect(connections.map(c => c.closed)).toEqual([true, false]);
         expect(onStreamFailed).not.toHaveBeenCalled();
-        await vi.advanceTimersByTimeAsync(15e3);
-        expect(onEnded).toHaveBeenCalledWith(false, 'no video after 15 s', expect.anything());
+        await vi.advanceTimersByTimeAsync(29e3); // a battery camera wakes up first
+        expect(onEnded).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(1e3);
+        // Answered but never connected: not Homey's video server, so not "away from home".
+        expect(onEnded).toHaveBeenCalledWith(false, 'no video after 30 s', { away: false });
         expect(sent()).toHaveLength(2);
       });
+
+    it('isn\'t offered again after a timeout, which says nothing about the offer', async () => {
+      const { sent, onEnded } = own([{ id: 'ring', dataChannel: true }], ['audio,video,data'], { why: 'Timeout after 30000ms' });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(sent()).toHaveLength(1);
+      expect(onEnded).toHaveBeenCalledWith(false, 'Timeout after 30000ms', { away: false });
+    });
+
+    it('connects as Homey\'s own view: a STUN server, and an answer that sends only; any other stream as it was', async () => {
+      const answer = 'v=0\r\nm=audio 9\r\na=sendrecv\r\nm=video 9\r\na=sendrecv\r\n';
+      const ring = own([{ id: 'ring', dataChannel: true }], [], { answer });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(ring.connections[0].config.iceServers).toHaveLength(1);
+      expect(ring.connections[0].remote).toEqual({ type: 'answer', sdp: answer.replaceAll('sendrecv', 'sendonly') });
+      const rtsp = own(['sub'], [], { answer });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(rtsp.connections[0].config).toBeUndefined();
+      expect(rtsp.connections[0].remote.sdp).toBe(answer);
+    });
 
     it('refused both ways, moves on to the next stream', async () => {
       const { sent, onStreamFailed } = own([{ id: 'ring', dataChannel: true }, 'sub'], ['audio,video,data', 'audio,video']);

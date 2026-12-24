@@ -13,6 +13,8 @@ import Timings from './Timings.js';
 
 /** Several widgets (or a fast refresh) asking for the same snapshot within this share one fetch. */
 const IMAGE_REUSE = 2000;
+/** For the answer of a camera's own app (Ring's), as Homey's own view waits: a battery camera wakes up first. homey-api's default is 10 s. */
+const OWN_OFFER_TIMEOUT = 30e3;
 /**
  * Pictures a widget gets through the app (`/snapshot`, base64) instead of loading them itself: at most this many
  * characters at once, refilled per second (18 MB a minute). Each is up to 2 MB, built and sent as strings, and on the
@@ -136,12 +138,13 @@ export function h265Videos(device: any): string[] {
 
 /**
  * The videos of Homey's type `webrtc` (Ring's), whose offer goes to the camera's app instead of Homey's video server,
- * with whether that app wants a data channel in it (the SDK's `createVideoWebRTC({dataChannel})`).
+ * with whether that app wants a data channel in it (the SDK's `createVideoWebRTC({dataChannel})`, whose default is
+ * true; Homey leaves an option the app didn't set out).
  */
 function webrtcVideos(device: any): Record<string, { dataChannel: boolean }> {
   return Object.fromEntries((Array.isArray(device?.videos) ? device.videos : [])
     .filter((v: any) => v?.videoObj?.id && v.videoObj.type === 'webrtc')
-    .map((v: any) => [String(v.videoObj.id), { dataChannel: v.videoObj.options?.dataChannel === true }]));
+    .map((v: any) => [String(v.videoObj.id), { dataChannel: v.videoObj.options?.dataChannel !== false }]));
 }
 
 /** The kinds of media in an offer, in order (`audio, video, application`): all of it that may be logged. */
@@ -409,12 +412,13 @@ export default class CameraService {
     const api = await getAppApi(this.homey);
     const t0 = Date.now();
     const sections = offeredSections(offer).join(', ');
+    const own = sections.includes(','); // only a stream the camera's own app answers is offered more than the picture
     let res: any;
     try {
-      res = await api.videos.videoOffer({ id: videoId, offer });
+      res = await api.videos.videoOffer({ id: videoId, offer, ...(own ? { $timeout: OWN_OFFER_TIMEOUT } : {}) });
       if (!res || typeof res.answerSdp !== 'string') throw new Error('No answer from Homey');
     } catch (err) {
-      if (sections.includes(',')) this.log(`Camera video ${videoId}: refused an offer of ${sections}`);
+      if (own) this.log(`Camera video ${videoId}: refused an offer of ${sections}`);
       // The widget reports it and it's logged: a stream's address, which can hold the camera's password, stays out.
       const message = err instanceof Error ? err.message : String(err);
       throw message.includes('://') ? new Error(message.replace(/\S+:\/\/\S+/g, '(address)')) : err;

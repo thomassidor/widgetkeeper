@@ -15,7 +15,7 @@
  * Plain browser JS (served as-is).
  */
 (function () {
-  const { el, tileNames, timeFormatter, batteryLevel, batteryFill, batteryGlyph, svgIcon, onTap, touchGuard, messageLine, openVideoStream, playVideoTrack, playCameraStream, STREAM_NEXT_MS, STREAM_LAST_MS } = window.WidgetkeeperKit; // ../spacer/kit.js, loaded first
+  const { el, tileNames, timeFormatter, batteryLevel, batteryFill, batteryGlyph, svgIcon, onTap, touchGuard, messageLine, openVideoStream, playVideoTrack, playCameraStream, streamConnection, streamWait } = window.WidgetkeeperKit; // ../spacer/kit.js, loaded first
   'use strict';
 
   const LIVE_MAX_MS = 5 * 60e3; // the default, and for a missing or unknown `liveFor`
@@ -372,7 +372,7 @@
       for (let i = 0; i < order.length; i++) {
         const last = i === order.length - 1;
         try {
-          const src = await grabStream(d, tile, streamOf(d, order[i]), last ? STREAM_LAST_MS : STREAM_NEXT_MS);
+          const src = await grabStream(d, tile, streamOf(d, order[i]), last);
           if (src != null) streamWorked(d.id, order[i]);
           return src;
         } catch (err) {
@@ -385,7 +385,8 @@
     }
 
     /** Opens a stream just long enough to draw its first frame; resolves null when cancelled. */
-    function grabStream(d, tile, stream, timeoutMs) {
+    function grabStream(d, tile, stream, last) {
+      const timeoutMs = streamWait(stream, last);
       return new Promise((resolve, reject) => {
         if (typeof RTCPeerConnection !== 'function') { reject(new Error('no WebRTC')); return; }
         const video = tile.video;
@@ -425,7 +426,7 @@
           close(); // the one whose offer was refused
           clearTimeout(timer);
           timer = setTimeout(() => finish(new Error(`no video after ${timeoutMs / 1000} s`)), timeoutMs);
-          const conn = pc = new RTCPeerConnection();
+          const conn = pc = streamConnection(stream);
           conn.ontrack = (e) => { if (!finished && pc === conn) playVideoTrack(video, stream, e); };
           conn.onconnectionstatechange = () => {
             if (pc === conn && conn.connectionState === 'failed') finish(new Error('connection failed'));

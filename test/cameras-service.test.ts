@@ -264,15 +264,16 @@ describe('live view', () => {
     const ring = camera('ring', 'Front', {
       videos: [
         { type: 'camera', id: 'main', title: 'Live', videoObj: { id: 'vid-r', type: 'webrtc', options: { dataChannel: true } } },
-        { type: 'camera', id: 'alt', title: 'Live', videoObj: { id: 'vid-a', type: 'webrtc' } },
+        { type: 'camera', id: 'alt', title: 'Live', videoObj: { id: 'vid-a', type: 'webrtc', options: { dataChannel: false } } },
+        { type: 'camera', id: 'bare', title: 'Live', videoObj: { id: 'vid-b', type: 'webrtc', options: {} } }, // the SDK's default is true
         video('sub', 'vid-s'),
       ],
     });
     const { service } = setup([ring, kitchen()]);
     const [r, k] = await service.getState(['ring', 'kitchen']) as any[];
-    expect(r).toMatchObject({ videos: ['vid-s', 'vid-r', 'vid-a'], webrtc: { 'vid-r': { dataChannel: true }, 'vid-a': { dataChannel: false } } });
+    expect(r).toMatchObject({ videos: ['vid-s', 'vid-r', 'vid-a', 'vid-b'], webrtc: { 'vid-r': { dataChannel: true }, 'vid-a': { dataChannel: false }, 'vid-b': { dataChannel: true } } });
     expect(k).not.toHaveProperty('webrtc');
-    expect((await service.getVideos('ring')).videos).toEqual(['vid-s', { id: 'vid-r', dataChannel: true }, { id: 'vid-a', dataChannel: false }]);
+    expect((await service.getVideos('ring')).videos).toEqual(['vid-s', { id: 'vid-r', dataChannel: true }, { id: 'vid-a', dataChannel: false }, { id: 'vid-b', dataChannel: true }]);
     expect((await service.getVideos('kitchen')).videos).toEqual(['vid-ks', 'vid-km']);
   });
 
@@ -284,6 +285,7 @@ describe('live view', () => {
     api.videos.videoOffer.mockRejectedValue(new Error('400 Bad Request'));
     await expect(service.offer('vid-r', sdp)).rejects.toThrow('400 Bad Request');
     expect(log.mock.calls).toEqual([['Camera video vid-r: refused an offer of audio, video, application']]);
+    expect(api.videos.videoOffer).toHaveBeenLastCalledWith({ id: 'vid-r', offer: sdp, $timeout: 30e3 }); // a battery camera wakes up first
     api.videos.videoOffer.mockRejectedValue(new Error('streams: rtsp://admin:camera-secret@192.168.1.50:554/main: timeout'));
     await expect(service.offer('vid-ks', 'v=0\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\n')).rejects.toThrow(/^streams: \(address\) timeout$/);
     expect(log).toHaveBeenCalledTimes(1);
