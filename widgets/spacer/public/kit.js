@@ -1936,6 +1936,8 @@
   const STREAM_KEEPALIVE_MS = 10e3;
   const STREAM_NEXT_MS = 10e3; // to the first frame of a stream with another one left to try
   const STREAM_LAST_MS = 15e3; // to the first frame of the last stream, and between frames after that
+  const STREAM_OWN_MS = 30e3; // for a stream its camera's own app answers: a battery camera wakes up first (Homey's own wait)
+  const STREAM_OWN_KEEPALIVE_MS = 60e3; // as Homey's own view: each one can be a request to the maker's cloud
   const STREAM_CHECK_MS = 5000; // how often a playing stream's decoded frames are counted
 
   function waitForIce(pc) {
@@ -1952,11 +1954,23 @@
   const videoIdOf = (stream) => (typeof stream === 'string' ? stream : stream.id);
 
   /**
+   * The connection for a camera stream. One its camera's own app answers usually plays from the maker's cloud, so it
+   * asks the STUN server Homey's own view uses for this browser's public address; Homey's video server needs none.
+   */
+  const streamConnection = (stream) => (typeof stream === 'string' ? new RTCPeerConnection()
+    : new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }));
+
+  /** How long a camera stream may take to its first frame; `last`: there's no other one to try. */
+  const streamWait = (stream, last) => (typeof stream !== 'string' ? STREAM_OWN_MS : last ? STREAM_LAST_MS : STREAM_NEXT_MS);
+
+  /**
    * Homey's WebRTC offer for one camera stream: sends it through `post('/video/offer', body)` (the Cameras routes) and
    * sets the answer. `{answer, streamId}`, or null when `current()` says the stream was dropped meanwhile. `connect()`
    * makes the connection. A stream its camera's own app answers (Ring's) is offered sound too, and a data channel when
    * the camera asks for one, in the order such apps expect; refused, it's offered once more the other way round, on a
-   * new connection, as some only work with a data channel and some only without.
+   * new connection, as some only work with a data channel and some only without. Not after a timeout, which says
+   * nothing about the offer. Its answer may say `sendrecv`, which a browser that only receives refuses ("Incompatible
+   * send direction"), so that becomes `sendonly`, as in Homey's own view.
    */
   async function openVideoStream(connect, stream, post, current) {
     const own = typeof stream !== 'string';
@@ -1976,11 +1990,11 @@
     try {
       res = await offer(wantsChannel);
     } catch (err) {
-      if (!own || !current()) throw err;
+      if (!own || !current() || /time.?out/i.test(String(err && err.message))) throw err;
       res = await offer(!wantsChannel);
     }
     if (!current()) return null;
-    await pc.setRemoteDescription({ type: 'answer', sdp: res.answer });
+    await pc.setRemoteDescription({ type: 'answer', sdp: own ? res.answer.replace(/^a=sendrecv/gm, 'a=sendonly') : res.answer });
     return res;
   }
 
@@ -2008,13 +2022,14 @@
 
   /**
    * Plays a camera into `video` (Cameras' live view, a popup on a web dashboard): `streams` in turn until one gives a
-   * frame in STREAM_NEXT_MS (STREAM_LAST_MS for the last) and doesn't refuse or fail, then kept alive. Once one plays,
+   * frame in time (`streamWait()`) and doesn't refuse or fail, then kept alive. Once one plays,
    * losing it ends it, as does STREAM_LAST_MS without a new frame (a camera that drops off leaves the connection up and
    * the video frozen). `onPlaying(videoId)` at the first frame; `onStreamFailed(videoId, why, index)` as a stream makes way
    * for the next; `onKeepAliveFailed(err)` once per stream (Homey then ends it, which the frame check notices);
    * `onEnded(played, why, {away})` once, when none played or a playing one was lost, the last frame still in `video`.
    * `away`: Homey answered an offer but no connection ever came up, so its video server (go2rtc, port 8555, which Homey's
-   * cloud doesn't relay) can't be reached: away from home without a VPN. `stop()` calls none of them.
+   * cloud doesn't relay) can't be reached: away from home without a VPN. Never for a stream its camera's own app
+   * answers, which doesn't come from there. `stop()` calls none of them.
    */
   function playCameraStream(video, streams, post, { onPlaying, onEnded, onStreamFailed, onKeepAliveFailed }) {
     let pc = null;
@@ -2077,7 +2092,7 @@
     function next(why) {
       if (stopped) return;
       if (attempt >= 0) {
-        if (answered && !connected) unreached += 1;
+        if (answered && !connected && typeof streams[attempt] === 'string') unreached += 1;
         if (onStreamFailed) onStreamFailed(videoIdOf(streams[attempt]), why, attempt);
       }
       clear();
@@ -2090,12 +2105,12 @@
       const videoId = videoIdOf(stream);
       const mine = attempt;
       const current = () => !stopped && attempt === mine;
-      const wait = attempt === streams.length - 1 ? STREAM_LAST_MS : STREAM_NEXT_MS;
+      const wait = streamWait(stream, attempt === streams.length - 1);
       const connect = () => {
         close(); // the one whose offer was refused
         clearTimeout(timeout);
         timeout = setTimeout(() => { if (current()) failed(`no video after ${wait / 1000} s`); }, wait);
-        const conn = new RTCPeerConnection();
+        const conn = streamConnection(stream);
         pc = conn;
         conn.ontrack = (e) => { if (pc === conn) playVideoTrack(video, stream, e); };
         conn.onconnectionstatechange = () => {
@@ -2116,7 +2131,7 @@
             refused = true;
             if (onKeepAliveFailed) onKeepAliveFailed(err);
           });
-        }, STREAM_KEEPALIVE_MS);
+        }, typeof stream === 'string' ? STREAM_KEEPALIVE_MS : STREAM_OWN_KEEPALIVE_MS);
       }).catch((err) => { if (current()) failed(err && err.message ? err.message : String(err)); });
     }
     video.addEventListener('playing', started);
@@ -2240,7 +2255,7 @@
 
   window.WidgetkeeperKit = {
     applySurface, isWebOnly, WIDGET_MOUNTS, WIDGET_DEPS, loadWidgets,
-    openVideoStream, playVideoTrack, playCameraStream, STREAM_NEXT_MS, STREAM_LAST_MS,
+    openVideoStream, playVideoTrack, playCameraStream, streamConnection, streamWait,
     icons: ICONS, lights: LIGHTS, quick: QUICK, TIGHT_UNITS, KEY_PROBLEMS, refused, wireLoad, COLORS, scaled, noMinusZero, formatNumber, formatValue, decimalsSetting, valueGlyph, undoTextZoom, el, setMask, tileNames, timeFormatter,
     getTimeFormat, setTimeFormat, wireTimeFormat, takeTileShadow, wireTileShadow, uses12Hours, clockTime, hourLabel, smoothValues,
     formatSince, baseTitle, lowestSlot, parseSpan, timeSpan, isTimeSpan, sixHourLog, spanSetting, slotId, wireFrame, wireRefresh, wireHaptic, pressGuard, markOffline, getDeviceIds, wireTileNames, touchGuard, onTap, messageLine, wireDeviceState,

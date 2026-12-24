@@ -116,8 +116,9 @@ interface Window {
       panel: (opts: { ms: number, render: () => void, blocked: () => boolean }) => { readonly id: any, arm: () => void, close: () => void, toggle: (id: any) => void, drop: () => void },
     },
     /** Values just sent, shown until the device confirms them (`ms`, 10 s by default). */
-    STREAM_NEXT_MS: number,
-    STREAM_LAST_MS: number,
+    /** The connection for a camera stream (one its camera's own app answers with a STUN server), and how long it may take to its first frame. */
+    streamConnection: (stream: string | { id: string, dataChannel: boolean }) => RTCPeerConnection,
+    streamWait: (stream: string | { id: string, dataChannel: boolean }, last: boolean) => number,
     /** Homey's WebRTC offer for one camera stream, through the Cameras routes; null when `current()` says it was dropped. */
     openVideoStream: (connect: () => RTCPeerConnection, stream: string | { id: string, dataChannel: boolean }, post: (path: string, body: any) => Promise<any>, current: () => boolean) => Promise<any>,
     /** Plays the track a stream's connection got; only the picture of one that sends sound too. */
