@@ -2,7 +2,7 @@
 A reply in the Homey Community topic (homeyCommunityTopicId 160453) announcing 1.1.0 in the test version.
 Paste everything below this comment into the forum editor.
 
-- Images are on GitHub main: the poster docs/whats-next-1.1.0.png (`npm run whats-next`) and docs/forum/*.jpg
+- Images are on GitHub main: the poster docs/whats-next-1.1.0.webp (`npm run whats-next`) and docs/forum/*.jpg
   (`npm run forum-images`); Discourse copies them on save. Push them before posting. No transparent PNGs here:
   Discourse turns a large one into a JPEG on white.
 - Post it once build 10 (1.1.0) is released to Test, so the link opens 1.1.0. When it goes live, say so in a short
@@ -13,7 +13,7 @@ Paste everything below this comment into the forum editor.
 
 1.0.3 is live in the App Store, and the next version is in the test version now: five new widgets, popups from your Flows, and wide widgets on web dashboards. Try it here: https://homey.app/a/com.thomassidor.widgetkeeper/test/
 
-![What's new in Widgetkeeper 1.1.0|690x1249](https://raw.githubusercontent.com/thomassidor/widgetkeeper/main/docs/whats-next-1.1.0.png)
+![What's new in Widgetkeeper 1.1.0|690x1249](https://raw.githubusercontent.com/thomassidor/widgetkeeper/main/docs/whats-next-1.1.0.webp)
 
 **Five new widgets**
 

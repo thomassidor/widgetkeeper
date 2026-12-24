@@ -2,7 +2,7 @@
 A reply in the Homey Community topic (homeyCommunityTopicId 160453) announcing 1.0.0 in the test version.
 Paste everything below this comment into the forum editor.
 
-- Images are on GitHub main: the poster docs/whats-new-1.0.0.png (`npm run whats-new`) and docs/forum/*.jpg
+- Images are on GitHub main: the poster docs/whats-new-1.0.0.webp (`npm run whats-new`) and docs/forum/*.jpg
   (`npm run forum-images`); Discourse copies them on save. Push them before posting. No transparent PNGs here:
   Discourse turns a large one into a JPEG on white.
 - When 1.0.0 goes live, say so in a short reply of its own and update the first post.
@@ -12,7 +12,7 @@ Paste everything below this comment into the forum editor.
 
 Thanks for all the requests after 0.9.0: most of 1.0.0 comes from them. Try it in the test version: https://homey.app/a/com.thomassidor.widgetkeeper/test/
 
-![What's new in Widgetkeeper 1.0.0|690x1307](https://raw.githubusercontent.com/thomassidor/widgetkeeper/main/docs/whats-new-1.0.0.png)
+![What's new in Widgetkeeper 1.0.0|690x1307](https://raw.githubusercontent.com/thomassidor/widgetkeeper/main/docs/whats-new-1.0.0.webp)
 
 **Eight new widgets**
 

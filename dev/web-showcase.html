@@ -10,7 +10,7 @@
     `mountWidget` hook) with the real widget code. `?v=dashboard|front|editor|settings|preview|light|wide|popup|sync|nightly|copy|kiosk|rotate|addwidget` picks the view (settings: the editor with Flow Buttons' settings dialog open; preview: Energy's editor with a Chart · Scatter (XY)'s settings and its live preview (1.2.0); light: the Kitchen, a light dashboard, in a light browser; wide: Energy's chart across two columns; popup: Security with a Flow's question over it; sync: Energy's editor with its Sync dialog, linked with the Homey dashboard Energy; nightly: the front page's Settings with the nightly sync, Energy and the Kitchen synced; copy: Energy's editor copying its Chart · Basic to Home; kiosk: Home with `?kiosk=1` on a drawn wall tablet), `&d=<id>` the
     dashboard (default home). Serve the repo root (the page and mock-web-api.js fetch /app.json and /locales/en.json)
     and open /dev/web-showcase.html; scripts/render-web-showcase.mjs (`npm run web-showcase [-- <view>…]`) renders
-    them to docs/web/<view>.png on a transparent background. The clock is fixed (fixed-clock.js), so every render is
+    them to docs/web/<view>.webp on a transparent background. The clock is fixed (fixed-clock.js), so every render is
     the same.
   -->
   <script src="fixed-clock.js"></script>
@@ -354,7 +354,7 @@
     /* The settings view: the dialog inside the page, over a backdrop like a modal's. */
     .viewport.settings { height: 1040px; }
     .shot-backdrop { position: absolute; inset: 0; z-index: 9998; background: rgba(0, 0, 0, .5); }
-    /* The sync, nightly and copy views are cropped close to their dialog (the render script's -dialog.png): the page
+    /* The sync, nightly and copy views are cropped close to their dialog (the render script's -dialog.webp): the page
        behind dimmed more; Settings without its tabs: the nightly view only its Sync tab's section, the rotate view the
        switches of its Screen and Kiosk tabs (Dim at set times, Rotate dashboards, Go back after a while). */
     .crop .shot-backdrop { background: rgba(0, 0, 0, .7); }

@@ -3,7 +3,7 @@ A reply in the Homey Community topic (homeyCommunityTopicId 160453) announcing 0
 Paste everything below this comment into the forum editor.
 
 - Images are the README's on GitHub main (docs/clips/*.webp are animated, docs/screenshots/clock.png,
-  docs/web/*.png);
+  docs/web/*.webp);
   Discourse copies them on save. Push them before posting.
 - When 0.9.0 goes live, say so in a short reply of its own and update the first post.
 -->
@@ -42,11 +42,11 @@ Your Widgetkeeper widgets in any browser on your home network: a wall tablet, an
 
 [grid mode=carousel]
 
-![A web dashboard in a browser|690x470](https://raw.githubusercontent.com/thomassidor/widgetkeeper/main/docs/web/dashboard.png)
+![A web dashboard in a browser|690x470](https://raw.githubusercontent.com/thomassidor/widgetkeeper/main/docs/web/dashboard.webp)
 
-![The web dashboards front page|690x470](https://raw.githubusercontent.com/thomassidor/widgetkeeper/main/docs/web/front.png)
+![The web dashboards front page|690x470](https://raw.githubusercontent.com/thomassidor/widgetkeeper/main/docs/web/front.webp)
 
-![Editing a web dashboard|690x470](https://raw.githubusercontent.com/thomassidor/widgetkeeper/main/docs/web/editor.png)
+![Editing a web dashboard|690x470](https://raw.githubusercontent.com/thomassidor/widgetkeeper/main/docs/web/editor.webp)
 
 [/grid]
 
