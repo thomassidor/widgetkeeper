@@ -1,5 +1,5 @@
 /*
- * Calendar: the events of up to five iCal feeds (read by the app), each feed in its own colour. Views: a month with a
+ * Calendar: the events of up to ten iCal feeds (read by the app), each feed in its own colour. Views: a month with a
  * dot per feed on each day and the picked day's events below (`month`), a week strip and the day (`week`), the coming
  * days' events grouped by day (`list`, with day headings or the date beside), the current or next event large with two
  * more (`next`), and a wall calendar with the titles in the cells (`wall`, wide only: narrower it draws `month`). A tap
@@ -66,14 +66,17 @@
     return e.end > e.start ? e.start < x && e.end > s : e.start >= s && e.start < x;
   }
 
+  /** Each feed's colour until another is picked (the manifest's defaults); as many as a widget takes. */
+  const FEED_COLORS = ['blue', 'purple', 'orange', 'green', 'pink', 'red', 'teal', 'yellow', 'brown', 'indigo'];
+
   /** The widget's feeds from its settings: those with an address, each with its number, typed name and colour. */
   function calendarFeeds(settings) {
     const out = [];
-    for (let n = 1; n <= 5; n++) {
+    for (let n = 1; n <= FEED_COLORS.length; n++) {
       const url = settings && typeof settings[`feed${n}`] === 'string' ? settings[`feed${n}`].trim() : '';
       if (!url) continue;
       const name = typeof settings[`feed${n}Name`] === 'string' ? settings[`feed${n}Name`].trim() : '';
-      out.push({ n, url, name, color: settings[`feed${n}Color`] || ['blue', 'purple', 'orange', 'green', 'pink'][n - 1] });
+      out.push({ n, url, name, color: settings[`feed${n}Color`] || FEED_COLORS[n - 1] });
     }
     return out;
   }
