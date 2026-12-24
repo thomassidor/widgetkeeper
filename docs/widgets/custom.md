@@ -63,7 +63,7 @@ Make a [context aware widget](#context-aware-widgets).
 
 ## The editor
 
-<img src="../web/ribbon.png" alt="The Widget Builder: tools at the top, layers on the left, the design in the middle and the selected components' tools on the right" width="100%">
+<img src="../web/ribbon.webp" alt="The Widget Builder: tools at the top, layers on the left, the design in the middle and the selected components' tools on the right" width="100%">
 
 | Where | What |
 |---|---|
@@ -303,7 +303,7 @@ When a read fails, the last values read stay. The feed's card says when it was l
 
 A widget that changes with what's going on: the TV's controls while it's on, the garage door while it's open, your usual tiles the rest of the time.
 
-<img src="../web/contexts.png" alt="A context aware widget's Overview: one context for the TV and one for the garage, each with its trigger and layout, and the widget as it shows now" width="100%">
+<img src="../web/contexts.webp" alt="A context aware widget's Overview: one context for the TV and one for the garage, each with its trigger and layout, and the widget as it shows now" width="100%">
 
 1. Tap **New widget** and pick **Context aware widget**. For a widget you already have, choose **Make it context aware**: its layout becomes the Default.
 2. Tap **Add a context** and set its trigger under **When**, such as *TV · Turned on* **Is** `on`.

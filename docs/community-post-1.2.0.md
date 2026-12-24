@@ -3,7 +3,7 @@ A reply in the Homey Community topic (homeyCommunityTopicId 160453) announcing 1
 Paste everything below this comment into the forum editor.
 
 - Post it once 1.2.0 is released to Test, so the link opens 1.2.0. The full list is main's CHANGELOG.md: merge
-  v1.2.0 into main and push before posting. The teaser is docs/whats-next-1.2.0.png: upload it to the post.
+  v1.2.0 into main and push before posting. The teaser is docs/whats-next-1.2.0.webp: upload it to the post.
 -->
 
 ## :test_tube: Widgetkeeper 1.2.0 is in testing

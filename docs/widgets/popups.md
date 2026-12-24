@@ -14,7 +14,7 @@ A Flow shows a message, or asks a question with one or two buttons of your own (
 - **Size:** *full screen* fills the web dashboard's page, the picture taking all the room the text and buttons leave. A page can't turn on the browser's own full screen by itself, so to hide the browser too, tap Full screen on the dashboard first or use [kiosk mode](../../README.md#web-dashboards). The Homey app's browser window has one size.
 - **Sound:** a chime, a doorbell or an alert. Browsers only play sound on a page that has been tapped, so a wall tablet plays it once someone has used the web dashboard; on phones it may stay silent.
 
-<img src="../web/popup.png" alt="The same popup over a web dashboard in a browser window, the dashboard dimmed behind it" width="100%">
+<img src="../web/popup.webp" alt="The same popup over a web dashboard in a browser window, the dashboard dimmed behind it" width="100%">
 
 The screen is **Everywhere** or a Popups widget's name. On a [web dashboard](../../README.md#web-dashboards), the popup covers the page in every browser showing a dashboard with a Popups widget of that name (Everywhere: every web dashboard). Homey's own dashboards don't let a widget draw over them, so there the Popups widget, blank itself, opens the popup in the Homey app's built-in browser; close that window when you're done. Put one at the bottom of each dashboard that should get popups, so it doesn't push other widgets down, with the same name on every screen that should get the same ones: *Hallway* on the phones' dashboard and on the hallway tablet's web dashboard reaches both at once.
 

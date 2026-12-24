@@ -2,7 +2,7 @@
 
 Extra dashboard widgets for Homey Pro, made to sit naturally next to Homey's own with the same look and feel. Use them on Homey's dashboards, or on [web dashboards](#web-dashboards) you build yourself and open in any browser: a wall tablet, an old iPad, a computer or a TV.
 
-<img src="docs/showcase/home.png" alt="Widgetkeeper widgets on a Homey dashboard on a tablet" width="100%">
+<img src="docs/showcase/home.webp" alt="Widgetkeeper widgets on a Homey dashboard on a tablet" width="100%">
 
 **Contents:** [Widgets](#widgets) · [Web dashboards](#web-dashboards) · [Dashboard examples](#dashboard-examples) · [Colour style](#colour-style) · [Names](#names) · [Time format](#time-format) · [Temperature](#temperature) · [Appearance](#appearance) · [Tile names](#tile-names) · [API key](#api-key) · [Installation](#installation) · [Troubleshooting](#troubleshooting) · [Related projects](#related-projects)
 
@@ -276,7 +276,7 @@ Any web page, scaled to fill the widget, with buttons to switch between addresse
 Your own widget from components (values, switches, sliders, gauges and more), built on the web dashboards for any dashboard, with Flows where you choose<br clear="left"></p>
 
 ## Web dashboards
-<img src="docs/web/dashboard.png" alt="A web dashboard with Widgetkeeper widgets in a browser window, with Dashboard Shortcuts at the top as a menu" width="100%">
+<img src="docs/web/dashboard.webp" alt="A web dashboard with Widgetkeeper widgets in a browser window, with Dashboard Shortcuts at the top as a menu" width="100%">
 
 Your Widgetkeeper widgets in any browser: a wall tablet, an old iPad, a computer or a cast screen. They're the same widgets, with the same settings and live updates as on a Homey dashboard. The dashboards are kept on your Homey, so every browser shows the same ones.
 
@@ -286,7 +286,7 @@ Your Widgetkeeper widgets in any browser: a wall tablet, an old iPad, a computer
 3. On your home network, open `http://<your Homey's address>/app/com.thomassidor.widgetkeeper/settings/dashboard.html` and type the code.
 
 ### Building a dashboard
-<img src="docs/web/editor.png" alt="A web dashboard being edited in a browser window" width="100%">
+<img src="docs/web/editor.webp" alt="A web dashboard being edited in a browser window" width="100%">
 
 - One to six columns, Normal, Narrow, Wide or Fit to window. Drag widgets to move them, copy one to this or another dashboard, or drag its right edge to span several columns.
 - **Add widget** has a search and groups (Lights and control, Charts, Energy …).
@@ -300,13 +300,13 @@ Your Widgetkeeper widgets in any browser: a wall tablet, an old iPad, a computer
 - Add `?scale=0.8` to the address to draw a dashboard's widgets smaller, so more fits on the screen, or `?scale=1.25` to draw them larger (0.25 to 4; `80%` works too). With kiosk mode: `?kiosk=1&scale=0.8`. The editor stays at its usual size.
 
 ### Moving between dashboards
-<img src="docs/web/nav.png" alt="A web dashboard in a browser window with the side pane kept open on its left, listing the dashboards" width="100%">
+<img src="docs/web/nav.webp" alt="A web dashboard in a browser window with the side pane kept open on its left, listing the dashboards" width="100%">
 
 The button at the left of the bar opens a side pane with your dashboards, under the front page's sections. It floats over the widgets until you pick one or tap outside it. On a window at least 1000 px wide, **Keep open** at the bottom of the pane keeps it beside them, and it stays open as you change dashboards. **All dashboards**, the front page, is the pane's first row, and on a dashboard the home button beside the pane's button goes straight back to it.
 
 **Customize this list** at the bottom of the pane chooses what this browser lists: hide a dashboard, a whole section or All dashboards, and drag them into the order you want. Each browser has its own list, so a hallway tablet can show just three dashboards. Hidden dashboards stay on the front page, and new ones appear in the pane by themselves.
 
-<img src="docs/web/front.png" alt="The web dashboards front page in a browser window: seven dashboards as cards, and the widgets you can add" width="100%">
+<img src="docs/web/front.webp" alt="The web dashboards front page in a browser window: seven dashboards as cards, and the widgets you can add" width="100%">
 
 The front page lists the dashboards; the pen reorders, duplicates and deletes them. On a touch screen, drag a dashboard by its grip (⠿).
 
@@ -359,25 +359,25 @@ Turning web dashboards off keeps them on your Homey.
 
 ## Dashboard examples
 **Home**
-<img src="docs/showcase/home.png" alt="A home dashboard with Widgetkeeper widgets on a tablet" width="100%">
+<img src="docs/showcase/home.webp" alt="A home dashboard with Widgetkeeper widgets on a tablet" width="100%">
 
 **Energy**
-<img src="docs/showcase/energy.png" alt="An energy dashboard with Widgetkeeper widgets on a tablet" width="100%">
+<img src="docs/showcase/energy.webp" alt="An energy dashboard with Widgetkeeper widgets on a tablet" width="100%">
 
 **Security**
-<img src="docs/showcase/security.png" alt="A security dashboard with Widgetkeeper widgets on a tablet" width="100%">
+<img src="docs/showcase/security.webp" alt="A security dashboard with Widgetkeeper widgets on a tablet" width="100%">
 
 **Climate**
-<img src="docs/showcase/climate.png" alt="A climate dashboard with Widgetkeeper widgets on a tablet" width="100%">
+<img src="docs/showcase/climate.webp" alt="A climate dashboard with Widgetkeeper widgets on a tablet" width="100%">
 
 **Living room**
-<img src="docs/showcase/livingroom.png" alt="A living room dashboard with Widgetkeeper widgets on a tablet" width="100%">
+<img src="docs/showcase/livingroom.webp" alt="A living room dashboard with Widgetkeeper widgets on a tablet" width="100%">
 
 **Garden** (light mode)
-<img src="docs/showcase/garden.png" alt="A garden dashboard with Widgetkeeper widgets on a tablet, in Homey's light mode" width="100%">
+<img src="docs/showcase/garden.webp" alt="A garden dashboard with Widgetkeeper widgets on a tablet, in Homey's light mode" width="100%">
 
 **Kitchen**
-<img src="docs/showcase/kitchen.png" alt="A kitchen dashboard with Widgetkeeper widgets on a tablet" width="100%">
+<img src="docs/showcase/kitchen.webp" alt="A kitchen dashboard with Widgetkeeper widgets on a tablet" width="100%">
 
 ## Colour style
 Every widget with a coloured state has a **Colour style** setting: *Muted* is the calmer look, *Vivid* the stronger one, and a colour you pick in the widget follows it. Weather Forecast has a *Vivid* of its own, which puts the card on a gradient for the current weather.

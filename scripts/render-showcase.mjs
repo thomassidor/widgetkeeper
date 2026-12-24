@@ -1,11 +1,11 @@
-// Renders the showcase dashboards (docs/showcase/<id>.png) from dev/showcase.html with headless Edge:
+// Renders the showcase dashboards (docs/showcase/<id>.webp) from dev/showcase.html with headless Edge:
 // a made-up home's dashboards on a drawn tablet, at 2x on a transparent background.
 // Usage: `npm run showcase [-- <id>…]` (default: every dashboard in dev/showcase-data.js).
 // The Web Page widget wants an http(s) address for its made-up page, so the repo root is served while it renders.
 import { mkdirSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { downloadIcons, edge, withServer } from './headless.mjs';
 import { progress } from './progress.mjs';
+import { screenshotWebp } from './webp.mjs';
 
 const SCALE = 2;
 // The dashboard ids: the keys of `window.SHOWCASE` (each followed by its `title`).
@@ -27,8 +27,8 @@ await withServer(async (origin) => {
     if (!width || !height) throw new Error(`No size for ${id}`);
     const overflow = /data-overflow="([^"]*)"/.exec(dom)?.[1].split(',').map(Number) || [];
     overflow.forEach((px, i) => { if (px > 0) console.warn(`${id}: column ${i + 1} runs ${px} px off the screen`); });
-    const out = `docs/showcase/${id}.png`;
-    edge([`--window-size=${width},${height}`, `--force-device-scale-factor=${SCALE}`, '--default-background-color=00000000', `--screenshot=${resolve(out)}`, url]);
+    const out = `docs/showcase/${id}.webp`;
+    await screenshotWebp([`--window-size=${width},${height}`, `--force-device-scale-factor=${SCALE}`, '--default-background-color=00000000', url], out);
     wrote(out, `(${width}×${height} @${SCALE}x; columns end ${overflow.map(px => `${-px}`).join('/')} px above the bottom)`);
   }
 });
