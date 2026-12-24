@@ -1,7 +1,10 @@
 // @vitest-environment happy-dom
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MAX_FEEDS } from '../lib/CalendarService.js';
 import { loadWidget } from './helpers/loadWidget.js';
 
+const MANIFEST = JSON.parse(readFileSync('widgets/calendar/widget.compose.json', 'utf8'));
 let win: any;
 beforeAll(() => { win = loadWidget('calendar'); });
 beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date(2026, 11, 11, 14, 35)); });
@@ -47,6 +50,16 @@ describe('Calendar', () => {
     expect(win.calendarFeeds({ feed2: ' https://a ', feed2Name: 'Work', feed4: 'webcal://b', feed4Color: 'red', feed1: '' })).toEqual([
       { n: 2, url: 'https://a', name: 'Work', color: 'purple' }, { n: 4, url: 'webcal://b', name: '', color: 'red' },
     ]);
+  });
+
+  it('takes as many feeds as the settings and the app do, each in the settings\' own colour', () => {
+    const ids = MANIFEST.settings.map((s: any) => s.id).filter((id: string) => /^feed\d+$/.test(id));
+    expect(ids).toHaveLength(MAX_FEEDS);
+    const feeds = win.calendarFeeds(Object.fromEntries(ids.map((id: string) => [id, `https://${id}.example/x`])));
+    expect(feeds.map((f: any) => `feed${f.n}`)).toEqual(ids);
+    const defaults = ids.map((id: string) => MANIFEST.settings.find((s: any) => s.id === `${id}Color`).value);
+    expect(feeds.map((f: any) => f.color)).toEqual(defaults);
+    expect(new Set(defaults).size).toBe(MAX_FEEDS);
   });
 
   it('draws the month with today marked, a dot per feed, and today\'s events below', () => {

@@ -21,6 +21,7 @@ Fixes from a review of the whole app.
 - Two fingers no longer start a long press, and no value shows as *-0*.
 
 ### Calendar
+- Up to ten calendars in one widget instead of five, each in its own colour (Matthias_Konenberg's request).
 - **Fixed:** the choices of the widget's settings and of *A Calendar event starts* had no names.
 - **Fixed:** moved, cancelled, added and last occurrences of repeating events, in calendars that only name their time zone.
 - *Hide past events* also hides reminders without an end once their time has passed, and *Up next* says *Now* for a second event that's on.
