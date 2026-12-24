@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import CalendarService, { FEED_TTL, feedLabel, MAX_FEED_BYTES, titleMatches } from '../lib/CalendarService.js';
+import CalendarService, { FEED_TTL, feedLabel, MAX_FEED_BYTES, MAX_FEEDS, MAX_FETCHES, titleMatches } from '../lib/CalendarService.js';
 import { dateStart, eventsBetween, FeedError, feedUrl, plainDescription, wallToEpoch } from '../lib/calendarFeed.js';
 import { parseFeed } from '../lib/calendarParse.js';
 import { fakeApi, fakeHomey } from './helpers/fakeHomey.js';
@@ -284,6 +284,27 @@ describe('CalendarService', () => {
     const calls = fetch.mock.calls.length;
     await svc.getEvents(['https://b.example/y'], '2026-12-11', '2026-12-11');
     expect(fetch.mock.calls.length).toBe(calls);
+  });
+
+  it('reads ten feeds, at most five at once, and one that fails gives its turn on', async () => {
+    let now = 0, most = 0;
+    fetch.mockImplementation(async (url: string) => {
+      most = Math.max(most, ++now);
+      await new Promise(resolve => { setTimeout(resolve, 1000); });
+      now--;
+      if (url.includes('//f1.')) throw new Error('gone');
+      return ok();
+    });
+    const urls = Array.from({ length: MAX_FEEDS + 1 }, (_, i) => `https://f${i}.example/x`);
+    const answer = svc.getEvents(urls, '2026-12-11', '2026-12-11');
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(fetch).toHaveBeenCalledTimes(2 * MAX_FETCHES);
+    await vi.advanceTimersByTimeAsync(1000);
+    const { feeds, events } = await answer;
+    expect(feeds.map(f => f.ok)).toEqual([true, false, ...Array(8).fill(true)]); // an eleventh is left out
+    expect([...new Set(events.map(e => e.feed))].sort((a, b) => a - b)).toEqual([0, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(most).toBe(MAX_FETCHES);
+    expect((svc as any).fetching).toBe(0);
   });
 
   it('says a page that isn\'t a calendar is no feed, and refuses one that\'s too large', async () => {

@@ -4,11 +4,11 @@
 
 <img src="../variants/calendar-default.webp" alt="Calendar on a Homey dashboard: December's month with a coloured dot per calendar on each day and today marked, and today's events below: the bins as a chip, then each event with its time, the swimming lesson on now with how long is left" width="358">
 
-Your calendars from their iCal addresses: a Google or iCloud calendar's secret address, Outlook's published calendar, the school's or the bin collection's `webcal://` link. Up to five in one widget, each in its own colour, named as you like (or by its own name). The app reads them, every 15 minutes, so the address stays on your Homey and every screen shows the same. A calendar behind a login (Nextcloud, Radicale) works with the user name and password in its address: `https://user:password@…`.
+Your calendars from their iCal addresses: a Google or iCloud calendar's secret address, Outlook's published calendar, the school's or the bin collection's `webcal://` link. Up to ten in one widget, each in its own colour, named as you like (or by its own name). The app reads them, every 15 minutes, so the address stays on your Homey and every screen shows the same. A calendar behind a login (Nextcloud, Radicale) works with the user name and password in its address: `https://user:password@…`.
 
 Pick a view:
 
-- **Month**: a dot per calendar on each day with something on, today marked; tap a day for its events below. Arrows go a month back or on, *Today* comes back.
+- **Month**: a dot per calendar (up to four) on each day with something on, today marked; tap a day for its events below. Arrows go a month back or on, *Today* comes back.
 - **Week**: this week as a strip with the same dots, and the day you tap.
 - **List**: the coming days' events grouped by day, with a heading for each day or the date beside it (*List style*), for as many days ahead as you pick.
 - **Up next**: what's on now, large, with how long is left (or what's next), then two more. Small enough for a dashboard's top row.
@@ -26,7 +26,7 @@ Repeating events, moved or cancelled ones and time zones follow the calendar: an
 
 Each takes the calendar's address and, if you like, words the title must contain (`dentist`, `bins`). They're checked every minute, even with no dashboard open.
 
-**Settings:** view, days ahead (List and Up next), hide past events, show location, list style, week starts on, week numbers, [colour style](../../README.md#colour-style), and for each of five feeds its address, name and colour.
+**Settings:** view, days ahead (List and Up next), hide past events, show location, list style, week starts on, week numbers, [colour style](../../README.md#colour-style), and for each of ten feeds its address, name and colour.
 
 ## Looks
 

@@ -4212,6 +4212,1546 @@
               }
             }
           ]
+        },
+        {
+          "id": "feed6",
+          "type": "text",
+          "title": {
+            "en": "Feed 6: address",
+            "nl": "Feed 6: adres",
+            "de": "Feed 6: Adresse",
+            "fr": "Flux 6: adresse",
+            "it": "Feed 6: indirizzo",
+            "sv": "Flöde 6: adress",
+            "no": "Feed 6: adresse",
+            "es": "Feed 6: dirección",
+            "da": "Feed 6: adresse",
+            "ru": "Лента 6: адрес",
+            "pl": "Kanał 6: adres",
+            "ko": "피드 6: 주소",
+            "ar": "الموجز 6: العنوان"
+          },
+          "hint": {
+            "en": "An iCal address (.ics or webcal://), such as a Google or iCloud calendar's secret address or the bin collection's. Only the app reads it.",
+            "nl": "Een iCal-adres (.ics of webcal://), zoals het geheime adres van een Google- of iCloud-agenda of dat van de afvalophaling. Alleen de app leest het.",
+            "de": "Eine iCal-Adresse (.ics oder webcal://), etwa die geheime Adresse eines Google- oder iCloud-Kalenders oder die der Müllabfuhr. Nur die App liest sie.",
+            "fr": "Une adresse iCal (.ics ou webcal://), comme l’adresse secrète d’un agenda Google ou iCloud, ou celle de la collecte des déchets. Seule l’app la lit.",
+            "it": "Un indirizzo iCal (.ics o webcal://), come l'indirizzo segreto di un calendario Google o iCloud o quello della raccolta rifiuti. Lo legge solo l'app.",
+            "sv": "En iCal-adress (.ics eller webcal://), till exempel en Google- eller iCloud-kalenders hemliga adress eller sophämtningens. Bara appen läser den.",
+            "no": "En iCal-adresse (.ics eller webcal://), for eksempel den hemmelige adressen til en Google- eller iCloud-kalender, eller renovasjonens. Bare appen leser den.",
+            "es": "Una dirección iCal (.ics o webcal://), como la dirección secreta de un calendario de Google o iCloud o la de la recogida de basura. Solo la app la lee.",
+            "da": "En iCal-adresse (.ics eller webcal://), fx den hemmelige adresse til en Google- eller iCloud-kalender eller affaldsafhentningens. Kun appen læser den.",
+            "ru": "Адрес iCal (.ics или webcal://), например секретный адрес календаря Google или iCloud либо календарь вывоза мусора. Его читает только приложение.",
+            "pl": "Adres iCal (.ics lub webcal://), np. tajny adres kalendarza Google lub iCloud albo harmonogram wywozu śmieci. Czyta go tylko aplikacja.",
+            "ko": "iCal 주소(.ics 또는 webcal://)입니다. 예: Google 또는 iCloud 캘린더의 비공개 주소, 쓰레기 수거 일정. 앱만 읽습니다.",
+            "ar": "عنوان iCal (‏.ics أو webcal://‏)، مثل العنوان السري لتقويم Google أو iCloud أو تقويم جمع النفايات. التطبيق وحده يقرؤه."
+          },
+          "value": ""
+        },
+        {
+          "id": "feed6Name",
+          "type": "text",
+          "title": {
+            "en": "  – Name",
+            "nl": "  – Naam",
+            "de": "  – Name",
+            "fr": "  – Nom",
+            "it": "  – Nome",
+            "sv": "  – Namn",
+            "no": "  – Navn",
+            "es": "  – Nombre",
+            "da": "  – Navn",
+            "ru": "  – Название",
+            "pl": "  – Nazwa",
+            "ko": "  – 이름",
+            "ar": "  – الاسم"
+          },
+          "hint": {
+            "en": "Optional. Empty: the calendar's own name.",
+            "nl": "Optioneel. Leeg: de eigen naam van de agenda.",
+            "de": "Optional. Leer: der eigene Name des Kalenders.",
+            "fr": "Facultatif. Vide : le nom propre de l’agenda.",
+            "it": "Facoltativo. Vuoto: il nome del calendario.",
+            "sv": "Valfritt. Tomt: kalenderns eget namn.",
+            "no": "Valgfritt. Tomt: kalenderens eget navn.",
+            "es": "Opcional. Vacío: el nombre del propio calendario.",
+            "da": "Valgfrit. Tomt: kalenderens eget navn.",
+            "ru": "Необязательно. Пусто — название самого календаря.",
+            "pl": "Opcjonalnie. Puste: nazwa samego kalendarza.",
+            "ko": "선택 사항입니다. 비워 두면 캘린더 자체 이름을 씁니다.",
+            "ar": "اختياري. فارغ: اسم التقويم نفسه."
+          },
+          "value": ""
+        },
+        {
+          "id": "feed6Color",
+          "type": "dropdown",
+          "title": {
+            "en": "  – Colour",
+            "nl": "  – Kleur",
+            "de": "  – Farbe",
+            "fr": "  – Couleur",
+            "it": "  – Colore",
+            "sv": "  – Färg",
+            "no": "  – Farge",
+            "es": "  – Color",
+            "da": "  – Farve",
+            "ru": "  – Цвет",
+            "pl": "  – Kolor",
+            "ko": "  – 색상",
+            "ar": "  – اللون"
+          },
+          "value": "red",
+          "values": [
+            {
+              "id": "blue",
+              "title": {
+                "en": "Blue",
+                "nl": "Blauw",
+                "de": "Blau",
+                "fr": "Bleu",
+                "it": "Blu",
+                "sv": "Blå",
+                "no": "Blå",
+                "es": "Azul",
+                "da": "Blå",
+                "ru": "Синий",
+                "pl": "Niebieski",
+                "ko": "파랑",
+                "ar": "أزرق"
+              }
+            },
+            {
+              "id": "red",
+              "title": {
+                "en": "Red",
+                "nl": "Rood",
+                "de": "Rot",
+                "fr": "Rouge",
+                "it": "Rosso",
+                "sv": "Röd",
+                "no": "Rød",
+                "es": "Rojo",
+                "da": "Rød",
+                "ru": "Красный",
+                "pl": "Czerwony",
+                "ko": "빨강",
+                "ar": "أحمر"
+              }
+            },
+            {
+              "id": "orange",
+              "title": {
+                "en": "Orange",
+                "nl": "Oranje",
+                "de": "Orange",
+                "fr": "Orange",
+                "it": "Arancione",
+                "sv": "Orange",
+                "no": "Oransje",
+                "es": "Naranja",
+                "da": "Orange",
+                "ru": "Оранжевый",
+                "pl": "Pomarańczowy",
+                "ko": "주황",
+                "ar": "برتقالي"
+              }
+            },
+            {
+              "id": "yellow",
+              "title": {
+                "en": "Yellow",
+                "nl": "Geel",
+                "de": "Gelb",
+                "fr": "Jaune",
+                "it": "Giallo",
+                "sv": "Gul",
+                "no": "Gul",
+                "es": "Amarillo",
+                "da": "Gul",
+                "ru": "Жёлтый",
+                "pl": "Żółty",
+                "ko": "노랑",
+                "ar": "أصفر"
+              }
+            },
+            {
+              "id": "green",
+              "title": {
+                "en": "Green",
+                "nl": "Groen",
+                "de": "Grün",
+                "fr": "Vert",
+                "it": "Verde",
+                "sv": "Grön",
+                "no": "Grønn",
+                "es": "Verde",
+                "da": "Grøn",
+                "ru": "Зелёный",
+                "pl": "Zielony",
+                "ko": "초록",
+                "ar": "أخضر"
+              }
+            },
+            {
+              "id": "purple",
+              "title": {
+                "en": "Purple",
+                "nl": "Paars",
+                "de": "Lila",
+                "fr": "Violet",
+                "it": "Viola",
+                "sv": "Lila",
+                "no": "Lilla",
+                "es": "Morado",
+                "da": "Lilla",
+                "ru": "Фиолетовый",
+                "pl": "Fioletowy",
+                "ko": "보라",
+                "ar": "بنفسجي"
+              }
+            },
+            {
+              "id": "teal",
+              "title": {
+                "en": "Teal",
+                "nl": "Blauwgroen",
+                "de": "Petrol",
+                "fr": "Bleu canard",
+                "it": "Verde acqua",
+                "sv": "Blågrön",
+                "no": "Blågrønn",
+                "es": "Verde azulado",
+                "da": "Blågrøn",
+                "ru": "Бирюзовый",
+                "pl": "Morski",
+                "ko": "청록",
+                "ar": "أزرق مخضر"
+              }
+            },
+            {
+              "id": "cyan",
+              "title": {
+                "en": "Cyan",
+                "nl": "Cyaan",
+                "de": "Cyan",
+                "fr": "Cyan",
+                "it": "Ciano",
+                "sv": "Cyan",
+                "no": "Cyan",
+                "es": "Cian",
+                "da": "Cyan",
+                "ru": "Голубой",
+                "pl": "Cyjan",
+                "ko": "하늘",
+                "ar": "سماوي"
+              }
+            },
+            {
+              "id": "indigo",
+              "title": {
+                "en": "Indigo",
+                "nl": "Indigo",
+                "de": "Indigo",
+                "fr": "Indigo",
+                "it": "Indaco",
+                "sv": "Indigo",
+                "no": "Indigo",
+                "es": "Índigo",
+                "da": "Indigo",
+                "ru": "Индиго",
+                "pl": "Indygo",
+                "ko": "남색",
+                "ar": "نيلي"
+              }
+            },
+            {
+              "id": "pink",
+              "title": {
+                "en": "Pink",
+                "nl": "Roze",
+                "de": "Rosa",
+                "fr": "Rose",
+                "it": "Rosa",
+                "sv": "Rosa",
+                "no": "Rosa",
+                "es": "Rosa",
+                "da": "Lyserød",
+                "ru": "Розовый",
+                "pl": "Różowy",
+                "ko": "분홍",
+                "ar": "وردي"
+              }
+            },
+            {
+              "id": "brown",
+              "title": {
+                "en": "Brown",
+                "nl": "Bruin",
+                "de": "Braun",
+                "fr": "Marron",
+                "it": "Marrone",
+                "sv": "Brun",
+                "no": "Brun",
+                "es": "Marrón",
+                "da": "Brun",
+                "ru": "Коричневый",
+                "pl": "Brązowy",
+                "ko": "갈색",
+                "ar": "بني"
+              }
+            },
+            {
+              "id": "grey",
+              "title": {
+                "en": "Grey",
+                "nl": "Grijs",
+                "de": "Grau",
+                "fr": "Gris",
+                "it": "Grigio",
+                "sv": "Grå",
+                "no": "Grå",
+                "es": "Gris",
+                "da": "Grå",
+                "ru": "Серый",
+                "pl": "Szary",
+                "ko": "회색",
+                "ar": "رمادي"
+              }
+            }
+          ]
+        },
+        {
+          "id": "feed7",
+          "type": "text",
+          "title": {
+            "en": "Feed 7: address",
+            "nl": "Feed 7: adres",
+            "de": "Feed 7: Adresse",
+            "fr": "Flux 7: adresse",
+            "it": "Feed 7: indirizzo",
+            "sv": "Flöde 7: adress",
+            "no": "Feed 7: adresse",
+            "es": "Feed 7: dirección",
+            "da": "Feed 7: adresse",
+            "ru": "Лента 7: адрес",
+            "pl": "Kanał 7: adres",
+            "ko": "피드 7: 주소",
+            "ar": "الموجز 7: العنوان"
+          },
+          "hint": {
+            "en": "An iCal address (.ics or webcal://), such as a Google or iCloud calendar's secret address or the bin collection's. Only the app reads it.",
+            "nl": "Een iCal-adres (.ics of webcal://), zoals het geheime adres van een Google- of iCloud-agenda of dat van de afvalophaling. Alleen de app leest het.",
+            "de": "Eine iCal-Adresse (.ics oder webcal://), etwa die geheime Adresse eines Google- oder iCloud-Kalenders oder die der Müllabfuhr. Nur die App liest sie.",
+            "fr": "Une adresse iCal (.ics ou webcal://), comme l’adresse secrète d’un agenda Google ou iCloud, ou celle de la collecte des déchets. Seule l’app la lit.",
+            "it": "Un indirizzo iCal (.ics o webcal://), come l'indirizzo segreto di un calendario Google o iCloud o quello della raccolta rifiuti. Lo legge solo l'app.",
+            "sv": "En iCal-adress (.ics eller webcal://), till exempel en Google- eller iCloud-kalenders hemliga adress eller sophämtningens. Bara appen läser den.",
+            "no": "En iCal-adresse (.ics eller webcal://), for eksempel den hemmelige adressen til en Google- eller iCloud-kalender, eller renovasjonens. Bare appen leser den.",
+            "es": "Una dirección iCal (.ics o webcal://), como la dirección secreta de un calendario de Google o iCloud o la de la recogida de basura. Solo la app la lee.",
+            "da": "En iCal-adresse (.ics eller webcal://), fx den hemmelige adresse til en Google- eller iCloud-kalender eller affaldsafhentningens. Kun appen læser den.",
+            "ru": "Адрес iCal (.ics или webcal://), например секретный адрес календаря Google или iCloud либо календарь вывоза мусора. Его читает только приложение.",
+            "pl": "Adres iCal (.ics lub webcal://), np. tajny adres kalendarza Google lub iCloud albo harmonogram wywozu śmieci. Czyta go tylko aplikacja.",
+            "ko": "iCal 주소(.ics 또는 webcal://)입니다. 예: Google 또는 iCloud 캘린더의 비공개 주소, 쓰레기 수거 일정. 앱만 읽습니다.",
+            "ar": "عنوان iCal (‏.ics أو webcal://‏)، مثل العنوان السري لتقويم Google أو iCloud أو تقويم جمع النفايات. التطبيق وحده يقرؤه."
+          },
+          "value": ""
+        },
+        {
+          "id": "feed7Name",
+          "type": "text",
+          "title": {
+            "en": "  – Name",
+            "nl": "  – Naam",
+            "de": "  – Name",
+            "fr": "  – Nom",
+            "it": "  – Nome",
+            "sv": "  – Namn",
+            "no": "  – Navn",
+            "es": "  – Nombre",
+            "da": "  – Navn",
+            "ru": "  – Название",
+            "pl": "  – Nazwa",
+            "ko": "  – 이름",
+            "ar": "  – الاسم"
+          },
+          "hint": {
+            "en": "Optional. Empty: the calendar's own name.",
+            "nl": "Optioneel. Leeg: de eigen naam van de agenda.",
+            "de": "Optional. Leer: der eigene Name des Kalenders.",
+            "fr": "Facultatif. Vide : le nom propre de l’agenda.",
+            "it": "Facoltativo. Vuoto: il nome del calendario.",
+            "sv": "Valfritt. Tomt: kalenderns eget namn.",
+            "no": "Valgfritt. Tomt: kalenderens eget navn.",
+            "es": "Opcional. Vacío: el nombre del propio calendario.",
+            "da": "Valgfrit. Tomt: kalenderens eget navn.",
+            "ru": "Необязательно. Пусто — название самого календаря.",
+            "pl": "Opcjonalnie. Puste: nazwa samego kalendarza.",
+            "ko": "선택 사항입니다. 비워 두면 캘린더 자체 이름을 씁니다.",
+            "ar": "اختياري. فارغ: اسم التقويم نفسه."
+          },
+          "value": ""
+        },
+        {
+          "id": "feed7Color",
+          "type": "dropdown",
+          "title": {
+            "en": "  – Colour",
+            "nl": "  – Kleur",
+            "de": "  – Farbe",
+            "fr": "  – Couleur",
+            "it": "  – Colore",
+            "sv": "  – Färg",
+            "no": "  – Farge",
+            "es": "  – Color",
+            "da": "  – Farve",
+            "ru": "  – Цвет",
+            "pl": "  – Kolor",
+            "ko": "  – 색상",
+            "ar": "  – اللون"
+          },
+          "value": "teal",
+          "values": [
+            {
+              "id": "blue",
+              "title": {
+                "en": "Blue",
+                "nl": "Blauw",
+                "de": "Blau",
+                "fr": "Bleu",
+                "it": "Blu",
+                "sv": "Blå",
+                "no": "Blå",
+                "es": "Azul",
+                "da": "Blå",
+                "ru": "Синий",
+                "pl": "Niebieski",
+                "ko": "파랑",
+                "ar": "أزرق"
+              }
+            },
+            {
+              "id": "red",
+              "title": {
+                "en": "Red",
+                "nl": "Rood",
+                "de": "Rot",
+                "fr": "Rouge",
+                "it": "Rosso",
+                "sv": "Röd",
+                "no": "Rød",
+                "es": "Rojo",
+                "da": "Rød",
+                "ru": "Красный",
+                "pl": "Czerwony",
+                "ko": "빨강",
+                "ar": "أحمر"
+              }
+            },
+            {
+              "id": "orange",
+              "title": {
+                "en": "Orange",
+                "nl": "Oranje",
+                "de": "Orange",
+                "fr": "Orange",
+                "it": "Arancione",
+                "sv": "Orange",
+                "no": "Oransje",
+                "es": "Naranja",
+                "da": "Orange",
+                "ru": "Оранжевый",
+                "pl": "Pomarańczowy",
+                "ko": "주황",
+                "ar": "برتقالي"
+              }
+            },
+            {
+              "id": "yellow",
+              "title": {
+                "en": "Yellow",
+                "nl": "Geel",
+                "de": "Gelb",
+                "fr": "Jaune",
+                "it": "Giallo",
+                "sv": "Gul",
+                "no": "Gul",
+                "es": "Amarillo",
+                "da": "Gul",
+                "ru": "Жёлтый",
+                "pl": "Żółty",
+                "ko": "노랑",
+                "ar": "أصفر"
+              }
+            },
+            {
+              "id": "green",
+              "title": {
+                "en": "Green",
+                "nl": "Groen",
+                "de": "Grün",
+                "fr": "Vert",
+                "it": "Verde",
+                "sv": "Grön",
+                "no": "Grønn",
+                "es": "Verde",
+                "da": "Grøn",
+                "ru": "Зелёный",
+                "pl": "Zielony",
+                "ko": "초록",
+                "ar": "أخضر"
+              }
+            },
+            {
+              "id": "purple",
+              "title": {
+                "en": "Purple",
+                "nl": "Paars",
+                "de": "Lila",
+                "fr": "Violet",
+                "it": "Viola",
+                "sv": "Lila",
+                "no": "Lilla",
+                "es": "Morado",
+                "da": "Lilla",
+                "ru": "Фиолетовый",
+                "pl": "Fioletowy",
+                "ko": "보라",
+                "ar": "بنفسجي"
+              }
+            },
+            {
+              "id": "teal",
+              "title": {
+                "en": "Teal",
+                "nl": "Blauwgroen",
+                "de": "Petrol",
+                "fr": "Bleu canard",
+                "it": "Verde acqua",
+                "sv": "Blågrön",
+                "no": "Blågrønn",
+                "es": "Verde azulado",
+                "da": "Blågrøn",
+                "ru": "Бирюзовый",
+                "pl": "Morski",
+                "ko": "청록",
+                "ar": "أزرق مخضر"
+              }
+            },
+            {
+              "id": "cyan",
+              "title": {
+                "en": "Cyan",
+                "nl": "Cyaan",
+                "de": "Cyan",
+                "fr": "Cyan",
+                "it": "Ciano",
+                "sv": "Cyan",
+                "no": "Cyan",
+                "es": "Cian",
+                "da": "Cyan",
+                "ru": "Голубой",
+                "pl": "Cyjan",
+                "ko": "하늘",
+                "ar": "سماوي"
+              }
+            },
+            {
+              "id": "indigo",
+              "title": {
+                "en": "Indigo",
+                "nl": "Indigo",
+                "de": "Indigo",
+                "fr": "Indigo",
+                "it": "Indaco",
+                "sv": "Indigo",
+                "no": "Indigo",
+                "es": "Índigo",
+                "da": "Indigo",
+                "ru": "Индиго",
+                "pl": "Indygo",
+                "ko": "남색",
+                "ar": "نيلي"
+              }
+            },
+            {
+              "id": "pink",
+              "title": {
+                "en": "Pink",
+                "nl": "Roze",
+                "de": "Rosa",
+                "fr": "Rose",
+                "it": "Rosa",
+                "sv": "Rosa",
+                "no": "Rosa",
+                "es": "Rosa",
+                "da": "Lyserød",
+                "ru": "Розовый",
+                "pl": "Różowy",
+                "ko": "분홍",
+                "ar": "وردي"
+              }
+            },
+            {
+              "id": "brown",
+              "title": {
+                "en": "Brown",
+                "nl": "Bruin",
+                "de": "Braun",
+                "fr": "Marron",
+                "it": "Marrone",
+                "sv": "Brun",
+                "no": "Brun",
+                "es": "Marrón",
+                "da": "Brun",
+                "ru": "Коричневый",
+                "pl": "Brązowy",
+                "ko": "갈색",
+                "ar": "بني"
+              }
+            },
+            {
+              "id": "grey",
+              "title": {
+                "en": "Grey",
+                "nl": "Grijs",
+                "de": "Grau",
+                "fr": "Gris",
+                "it": "Grigio",
+                "sv": "Grå",
+                "no": "Grå",
+                "es": "Gris",
+                "da": "Grå",
+                "ru": "Серый",
+                "pl": "Szary",
+                "ko": "회색",
+                "ar": "رمادي"
+              }
+            }
+          ]
+        },
+        {
+          "id": "feed8",
+          "type": "text",
+          "title": {
+            "en": "Feed 8: address",
+            "nl": "Feed 8: adres",
+            "de": "Feed 8: Adresse",
+            "fr": "Flux 8: adresse",
+            "it": "Feed 8: indirizzo",
+            "sv": "Flöde 8: adress",
+            "no": "Feed 8: adresse",
+            "es": "Feed 8: dirección",
+            "da": "Feed 8: adresse",
+            "ru": "Лента 8: адрес",
+            "pl": "Kanał 8: adres",
+            "ko": "피드 8: 주소",
+            "ar": "الموجز 8: العنوان"
+          },
+          "hint": {
+            "en": "An iCal address (.ics or webcal://), such as a Google or iCloud calendar's secret address or the bin collection's. Only the app reads it.",
+            "nl": "Een iCal-adres (.ics of webcal://), zoals het geheime adres van een Google- of iCloud-agenda of dat van de afvalophaling. Alleen de app leest het.",
+            "de": "Eine iCal-Adresse (.ics oder webcal://), etwa die geheime Adresse eines Google- oder iCloud-Kalenders oder die der Müllabfuhr. Nur die App liest sie.",
+            "fr": "Une adresse iCal (.ics ou webcal://), comme l’adresse secrète d’un agenda Google ou iCloud, ou celle de la collecte des déchets. Seule l’app la lit.",
+            "it": "Un indirizzo iCal (.ics o webcal://), come l'indirizzo segreto di un calendario Google o iCloud o quello della raccolta rifiuti. Lo legge solo l'app.",
+            "sv": "En iCal-adress (.ics eller webcal://), till exempel en Google- eller iCloud-kalenders hemliga adress eller sophämtningens. Bara appen läser den.",
+            "no": "En iCal-adresse (.ics eller webcal://), for eksempel den hemmelige adressen til en Google- eller iCloud-kalender, eller renovasjonens. Bare appen leser den.",
+            "es": "Una dirección iCal (.ics o webcal://), como la dirección secreta de un calendario de Google o iCloud o la de la recogida de basura. Solo la app la lee.",
+            "da": "En iCal-adresse (.ics eller webcal://), fx den hemmelige adresse til en Google- eller iCloud-kalender eller affaldsafhentningens. Kun appen læser den.",
+            "ru": "Адрес iCal (.ics или webcal://), например секретный адрес календаря Google или iCloud либо календарь вывоза мусора. Его читает только приложение.",
+            "pl": "Adres iCal (.ics lub webcal://), np. tajny adres kalendarza Google lub iCloud albo harmonogram wywozu śmieci. Czyta go tylko aplikacja.",
+            "ko": "iCal 주소(.ics 또는 webcal://)입니다. 예: Google 또는 iCloud 캘린더의 비공개 주소, 쓰레기 수거 일정. 앱만 읽습니다.",
+            "ar": "عنوان iCal (‏.ics أو webcal://‏)، مثل العنوان السري لتقويم Google أو iCloud أو تقويم جمع النفايات. التطبيق وحده يقرؤه."
+          },
+          "value": ""
+        },
+        {
+          "id": "feed8Name",
+          "type": "text",
+          "title": {
+            "en": "  – Name",
+            "nl": "  – Naam",
+            "de": "  – Name",
+            "fr": "  – Nom",
+            "it": "  – Nome",
+            "sv": "  – Namn",
+            "no": "  – Navn",
+            "es": "  – Nombre",
+            "da": "  – Navn",
+            "ru": "  – Название",
+            "pl": "  – Nazwa",
+            "ko": "  – 이름",
+            "ar": "  – الاسم"
+          },
+          "hint": {
+            "en": "Optional. Empty: the calendar's own name.",
+            "nl": "Optioneel. Leeg: de eigen naam van de agenda.",
+            "de": "Optional. Leer: der eigene Name des Kalenders.",
+            "fr": "Facultatif. Vide : le nom propre de l’agenda.",
+            "it": "Facoltativo. Vuoto: il nome del calendario.",
+            "sv": "Valfritt. Tomt: kalenderns eget namn.",
+            "no": "Valgfritt. Tomt: kalenderens eget navn.",
+            "es": "Opcional. Vacío: el nombre del propio calendario.",
+            "da": "Valgfrit. Tomt: kalenderens eget navn.",
+            "ru": "Необязательно. Пусто — название самого календаря.",
+            "pl": "Opcjonalnie. Puste: nazwa samego kalendarza.",
+            "ko": "선택 사항입니다. 비워 두면 캘린더 자체 이름을 씁니다.",
+            "ar": "اختياري. فارغ: اسم التقويم نفسه."
+          },
+          "value": ""
+        },
+        {
+          "id": "feed8Color",
+          "type": "dropdown",
+          "title": {
+            "en": "  – Colour",
+            "nl": "  – Kleur",
+            "de": "  – Farbe",
+            "fr": "  – Couleur",
+            "it": "  – Colore",
+            "sv": "  – Färg",
+            "no": "  – Farge",
+            "es": "  – Color",
+            "da": "  – Farve",
+            "ru": "  – Цвет",
+            "pl": "  – Kolor",
+            "ko": "  – 색상",
+            "ar": "  – اللون"
+          },
+          "value": "yellow",
+          "values": [
+            {
+              "id": "blue",
+              "title": {
+                "en": "Blue",
+                "nl": "Blauw",
+                "de": "Blau",
+                "fr": "Bleu",
+                "it": "Blu",
+                "sv": "Blå",
+                "no": "Blå",
+                "es": "Azul",
+                "da": "Blå",
+                "ru": "Синий",
+                "pl": "Niebieski",
+                "ko": "파랑",
+                "ar": "أزرق"
+              }
+            },
+            {
+              "id": "red",
+              "title": {
+                "en": "Red",
+                "nl": "Rood",
+                "de": "Rot",
+                "fr": "Rouge",
+                "it": "Rosso",
+                "sv": "Röd",
+                "no": "Rød",
+                "es": "Rojo",
+                "da": "Rød",
+                "ru": "Красный",
+                "pl": "Czerwony",
+                "ko": "빨강",
+                "ar": "أحمر"
+              }
+            },
+            {
+              "id": "orange",
+              "title": {
+                "en": "Orange",
+                "nl": "Oranje",
+                "de": "Orange",
+                "fr": "Orange",
+                "it": "Arancione",
+                "sv": "Orange",
+                "no": "Oransje",
+                "es": "Naranja",
+                "da": "Orange",
+                "ru": "Оранжевый",
+                "pl": "Pomarańczowy",
+                "ko": "주황",
+                "ar": "برتقالي"
+              }
+            },
+            {
+              "id": "yellow",
+              "title": {
+                "en": "Yellow",
+                "nl": "Geel",
+                "de": "Gelb",
+                "fr": "Jaune",
+                "it": "Giallo",
+                "sv": "Gul",
+                "no": "Gul",
+                "es": "Amarillo",
+                "da": "Gul",
+                "ru": "Жёлтый",
+                "pl": "Żółty",
+                "ko": "노랑",
+                "ar": "أصفر"
+              }
+            },
+            {
+              "id": "green",
+              "title": {
+                "en": "Green",
+                "nl": "Groen",
+                "de": "Grün",
+                "fr": "Vert",
+                "it": "Verde",
+                "sv": "Grön",
+                "no": "Grønn",
+                "es": "Verde",
+                "da": "Grøn",
+                "ru": "Зелёный",
+                "pl": "Zielony",
+                "ko": "초록",
+                "ar": "أخضر"
+              }
+            },
+            {
+              "id": "purple",
+              "title": {
+                "en": "Purple",
+                "nl": "Paars",
+                "de": "Lila",
+                "fr": "Violet",
+                "it": "Viola",
+                "sv": "Lila",
+                "no": "Lilla",
+                "es": "Morado",
+                "da": "Lilla",
+                "ru": "Фиолетовый",
+                "pl": "Fioletowy",
+                "ko": "보라",
+                "ar": "بنفسجي"
+              }
+            },
+            {
+              "id": "teal",
+              "title": {
+                "en": "Teal",
+                "nl": "Blauwgroen",
+                "de": "Petrol",
+                "fr": "Bleu canard",
+                "it": "Verde acqua",
+                "sv": "Blågrön",
+                "no": "Blågrønn",
+                "es": "Verde azulado",
+                "da": "Blågrøn",
+                "ru": "Бирюзовый",
+                "pl": "Morski",
+                "ko": "청록",
+                "ar": "أزرق مخضر"
+              }
+            },
+            {
+              "id": "cyan",
+              "title": {
+                "en": "Cyan",
+                "nl": "Cyaan",
+                "de": "Cyan",
+                "fr": "Cyan",
+                "it": "Ciano",
+                "sv": "Cyan",
+                "no": "Cyan",
+                "es": "Cian",
+                "da": "Cyan",
+                "ru": "Голубой",
+                "pl": "Cyjan",
+                "ko": "하늘",
+                "ar": "سماوي"
+              }
+            },
+            {
+              "id": "indigo",
+              "title": {
+                "en": "Indigo",
+                "nl": "Indigo",
+                "de": "Indigo",
+                "fr": "Indigo",
+                "it": "Indaco",
+                "sv": "Indigo",
+                "no": "Indigo",
+                "es": "Índigo",
+                "da": "Indigo",
+                "ru": "Индиго",
+                "pl": "Indygo",
+                "ko": "남색",
+                "ar": "نيلي"
+              }
+            },
+            {
+              "id": "pink",
+              "title": {
+                "en": "Pink",
+                "nl": "Roze",
+                "de": "Rosa",
+                "fr": "Rose",
+                "it": "Rosa",
+                "sv": "Rosa",
+                "no": "Rosa",
+                "es": "Rosa",
+                "da": "Lyserød",
+                "ru": "Розовый",
+                "pl": "Różowy",
+                "ko": "분홍",
+                "ar": "وردي"
+              }
+            },
+            {
+              "id": "brown",
+              "title": {
+                "en": "Brown",
+                "nl": "Bruin",
+                "de": "Braun",
+                "fr": "Marron",
+                "it": "Marrone",
+                "sv": "Brun",
+                "no": "Brun",
+                "es": "Marrón",
+                "da": "Brun",
+                "ru": "Коричневый",
+                "pl": "Brązowy",
+                "ko": "갈색",
+                "ar": "بني"
+              }
+            },
+            {
+              "id": "grey",
+              "title": {
+                "en": "Grey",
+                "nl": "Grijs",
+                "de": "Grau",
+                "fr": "Gris",
+                "it": "Grigio",
+                "sv": "Grå",
+                "no": "Grå",
+                "es": "Gris",
+                "da": "Grå",
+                "ru": "Серый",
+                "pl": "Szary",
+                "ko": "회색",
+                "ar": "رمادي"
+              }
+            }
+          ]
+        },
+        {
+          "id": "feed9",
+          "type": "text",
+          "title": {
+            "en": "Feed 9: address",
+            "nl": "Feed 9: adres",
+            "de": "Feed 9: Adresse",
+            "fr": "Flux 9: adresse",
+            "it": "Feed 9: indirizzo",
+            "sv": "Flöde 9: adress",
+            "no": "Feed 9: adresse",
+            "es": "Feed 9: dirección",
+            "da": "Feed 9: adresse",
+            "ru": "Лента 9: адрес",
+            "pl": "Kanał 9: adres",
+            "ko": "피드 9: 주소",
+            "ar": "الموجز 9: العنوان"
+          },
+          "hint": {
+            "en": "An iCal address (.ics or webcal://), such as a Google or iCloud calendar's secret address or the bin collection's. Only the app reads it.",
+            "nl": "Een iCal-adres (.ics of webcal://), zoals het geheime adres van een Google- of iCloud-agenda of dat van de afvalophaling. Alleen de app leest het.",
+            "de": "Eine iCal-Adresse (.ics oder webcal://), etwa die geheime Adresse eines Google- oder iCloud-Kalenders oder die der Müllabfuhr. Nur die App liest sie.",
+            "fr": "Une adresse iCal (.ics ou webcal://), comme l’adresse secrète d’un agenda Google ou iCloud, ou celle de la collecte des déchets. Seule l’app la lit.",
+            "it": "Un indirizzo iCal (.ics o webcal://), come l'indirizzo segreto di un calendario Google o iCloud o quello della raccolta rifiuti. Lo legge solo l'app.",
+            "sv": "En iCal-adress (.ics eller webcal://), till exempel en Google- eller iCloud-kalenders hemliga adress eller sophämtningens. Bara appen läser den.",
+            "no": "En iCal-adresse (.ics eller webcal://), for eksempel den hemmelige adressen til en Google- eller iCloud-kalender, eller renovasjonens. Bare appen leser den.",
+            "es": "Una dirección iCal (.ics o webcal://), como la dirección secreta de un calendario de Google o iCloud o la de la recogida de basura. Solo la app la lee.",
+            "da": "En iCal-adresse (.ics eller webcal://), fx den hemmelige adresse til en Google- eller iCloud-kalender eller affaldsafhentningens. Kun appen læser den.",
+            "ru": "Адрес iCal (.ics или webcal://), например секретный адрес календаря Google или iCloud либо календарь вывоза мусора. Его читает только приложение.",
+            "pl": "Adres iCal (.ics lub webcal://), np. tajny adres kalendarza Google lub iCloud albo harmonogram wywozu śmieci. Czyta go tylko aplikacja.",
+            "ko": "iCal 주소(.ics 또는 webcal://)입니다. 예: Google 또는 iCloud 캘린더의 비공개 주소, 쓰레기 수거 일정. 앱만 읽습니다.",
+            "ar": "عنوان iCal (‏.ics أو webcal://‏)، مثل العنوان السري لتقويم Google أو iCloud أو تقويم جمع النفايات. التطبيق وحده يقرؤه."
+          },
+          "value": ""
+        },
+        {
+          "id": "feed9Name",
+          "type": "text",
+          "title": {
+            "en": "  – Name",
+            "nl": "  – Naam",
+            "de": "  – Name",
+            "fr": "  – Nom",
+            "it": "  – Nome",
+            "sv": "  – Namn",
+            "no": "  – Navn",
+            "es": "  – Nombre",
+            "da": "  – Navn",
+            "ru": "  – Название",
+            "pl": "  – Nazwa",
+            "ko": "  – 이름",
+            "ar": "  – الاسم"
+          },
+          "hint": {
+            "en": "Optional. Empty: the calendar's own name.",
+            "nl": "Optioneel. Leeg: de eigen naam van de agenda.",
+            "de": "Optional. Leer: der eigene Name des Kalenders.",
+            "fr": "Facultatif. Vide : le nom propre de l’agenda.",
+            "it": "Facoltativo. Vuoto: il nome del calendario.",
+            "sv": "Valfritt. Tomt: kalenderns eget namn.",
+            "no": "Valgfritt. Tomt: kalenderens eget navn.",
+            "es": "Opcional. Vacío: el nombre del propio calendario.",
+            "da": "Valgfrit. Tomt: kalenderens eget navn.",
+            "ru": "Необязательно. Пусто — название самого календаря.",
+            "pl": "Opcjonalnie. Puste: nazwa samego kalendarza.",
+            "ko": "선택 사항입니다. 비워 두면 캘린더 자체 이름을 씁니다.",
+            "ar": "اختياري. فارغ: اسم التقويم نفسه."
+          },
+          "value": ""
+        },
+        {
+          "id": "feed9Color",
+          "type": "dropdown",
+          "title": {
+            "en": "  – Colour",
+            "nl": "  – Kleur",
+            "de": "  – Farbe",
+            "fr": "  – Couleur",
+            "it": "  – Colore",
+            "sv": "  – Färg",
+            "no": "  – Farge",
+            "es": "  – Color",
+            "da": "  – Farve",
+            "ru": "  – Цвет",
+            "pl": "  – Kolor",
+            "ko": "  – 색상",
+            "ar": "  – اللون"
+          },
+          "value": "brown",
+          "values": [
+            {
+              "id": "blue",
+              "title": {
+                "en": "Blue",
+                "nl": "Blauw",
+                "de": "Blau",
+                "fr": "Bleu",
+                "it": "Blu",
+                "sv": "Blå",
+                "no": "Blå",
+                "es": "Azul",
+                "da": "Blå",
+                "ru": "Синий",
+                "pl": "Niebieski",
+                "ko": "파랑",
+                "ar": "أزرق"
+              }
+            },
+            {
+              "id": "red",
+              "title": {
+                "en": "Red",
+                "nl": "Rood",
+                "de": "Rot",
+                "fr": "Rouge",
+                "it": "Rosso",
+                "sv": "Röd",
+                "no": "Rød",
+                "es": "Rojo",
+                "da": "Rød",
+                "ru": "Красный",
+                "pl": "Czerwony",
+                "ko": "빨강",
+                "ar": "أحمر"
+              }
+            },
+            {
+              "id": "orange",
+              "title": {
+                "en": "Orange",
+                "nl": "Oranje",
+                "de": "Orange",
+                "fr": "Orange",
+                "it": "Arancione",
+                "sv": "Orange",
+                "no": "Oransje",
+                "es": "Naranja",
+                "da": "Orange",
+                "ru": "Оранжевый",
+                "pl": "Pomarańczowy",
+                "ko": "주황",
+                "ar": "برتقالي"
+              }
+            },
+            {
+              "id": "yellow",
+              "title": {
+                "en": "Yellow",
+                "nl": "Geel",
+                "de": "Gelb",
+                "fr": "Jaune",
+                "it": "Giallo",
+                "sv": "Gul",
+                "no": "Gul",
+                "es": "Amarillo",
+                "da": "Gul",
+                "ru": "Жёлтый",
+                "pl": "Żółty",
+                "ko": "노랑",
+                "ar": "أصفر"
+              }
+            },
+            {
+              "id": "green",
+              "title": {
+                "en": "Green",
+                "nl": "Groen",
+                "de": "Grün",
+                "fr": "Vert",
+                "it": "Verde",
+                "sv": "Grön",
+                "no": "Grønn",
+                "es": "Verde",
+                "da": "Grøn",
+                "ru": "Зелёный",
+                "pl": "Zielony",
+                "ko": "초록",
+                "ar": "أخضر"
+              }
+            },
+            {
+              "id": "purple",
+              "title": {
+                "en": "Purple",
+                "nl": "Paars",
+                "de": "Lila",
+                "fr": "Violet",
+                "it": "Viola",
+                "sv": "Lila",
+                "no": "Lilla",
+                "es": "Morado",
+                "da": "Lilla",
+                "ru": "Фиолетовый",
+                "pl": "Fioletowy",
+                "ko": "보라",
+                "ar": "بنفسجي"
+              }
+            },
+            {
+              "id": "teal",
+              "title": {
+                "en": "Teal",
+                "nl": "Blauwgroen",
+                "de": "Petrol",
+                "fr": "Bleu canard",
+                "it": "Verde acqua",
+                "sv": "Blågrön",
+                "no": "Blågrønn",
+                "es": "Verde azulado",
+                "da": "Blågrøn",
+                "ru": "Бирюзовый",
+                "pl": "Morski",
+                "ko": "청록",
+                "ar": "أزرق مخضر"
+              }
+            },
+            {
+              "id": "cyan",
+              "title": {
+                "en": "Cyan",
+                "nl": "Cyaan",
+                "de": "Cyan",
+                "fr": "Cyan",
+                "it": "Ciano",
+                "sv": "Cyan",
+                "no": "Cyan",
+                "es": "Cian",
+                "da": "Cyan",
+                "ru": "Голубой",
+                "pl": "Cyjan",
+                "ko": "하늘",
+                "ar": "سماوي"
+              }
+            },
+            {
+              "id": "indigo",
+              "title": {
+                "en": "Indigo",
+                "nl": "Indigo",
+                "de": "Indigo",
+                "fr": "Indigo",
+                "it": "Indaco",
+                "sv": "Indigo",
+                "no": "Indigo",
+                "es": "Índigo",
+                "da": "Indigo",
+                "ru": "Индиго",
+                "pl": "Indygo",
+                "ko": "남색",
+                "ar": "نيلي"
+              }
+            },
+            {
+              "id": "pink",
+              "title": {
+                "en": "Pink",
+                "nl": "Roze",
+                "de": "Rosa",
+                "fr": "Rose",
+                "it": "Rosa",
+                "sv": "Rosa",
+                "no": "Rosa",
+                "es": "Rosa",
+                "da": "Lyserød",
+                "ru": "Розовый",
+                "pl": "Różowy",
+                "ko": "분홍",
+                "ar": "وردي"
+              }
+            },
+            {
+              "id": "brown",
+              "title": {
+                "en": "Brown",
+                "nl": "Bruin",
+                "de": "Braun",
+                "fr": "Marron",
+                "it": "Marrone",
+                "sv": "Brun",
+                "no": "Brun",
+                "es": "Marrón",
+                "da": "Brun",
+                "ru": "Коричневый",
+                "pl": "Brązowy",
+                "ko": "갈색",
+                "ar": "بني"
+              }
+            },
+            {
+              "id": "grey",
+              "title": {
+                "en": "Grey",
+                "nl": "Grijs",
+                "de": "Grau",
+                "fr": "Gris",
+                "it": "Grigio",
+                "sv": "Grå",
+                "no": "Grå",
+                "es": "Gris",
+                "da": "Grå",
+                "ru": "Серый",
+                "pl": "Szary",
+                "ko": "회색",
+                "ar": "رمادي"
+              }
+            }
+          ]
+        },
+        {
+          "id": "feed10",
+          "type": "text",
+          "title": {
+            "en": "Feed 10: address",
+            "nl": "Feed 10: adres",
+            "de": "Feed 10: Adresse",
+            "fr": "Flux 10: adresse",
+            "it": "Feed 10: indirizzo",
+            "sv": "Flöde 10: adress",
+            "no": "Feed 10: adresse",
+            "es": "Feed 10: dirección",
+            "da": "Feed 10: adresse",
+            "ru": "Лента 10: адрес",
+            "pl": "Kanał 10: adres",
+            "ko": "피드 10: 주소",
+            "ar": "الموجز 10: العنوان"
+          },
+          "hint": {
+            "en": "An iCal address (.ics or webcal://), such as a Google or iCloud calendar's secret address or the bin collection's. Only the app reads it.",
+            "nl": "Een iCal-adres (.ics of webcal://), zoals het geheime adres van een Google- of iCloud-agenda of dat van de afvalophaling. Alleen de app leest het.",
+            "de": "Eine iCal-Adresse (.ics oder webcal://), etwa die geheime Adresse eines Google- oder iCloud-Kalenders oder die der Müllabfuhr. Nur die App liest sie.",
+            "fr": "Une adresse iCal (.ics ou webcal://), comme l’adresse secrète d’un agenda Google ou iCloud, ou celle de la collecte des déchets. Seule l’app la lit.",
+            "it": "Un indirizzo iCal (.ics o webcal://), come l'indirizzo segreto di un calendario Google o iCloud o quello della raccolta rifiuti. Lo legge solo l'app.",
+            "sv": "En iCal-adress (.ics eller webcal://), till exempel en Google- eller iCloud-kalenders hemliga adress eller sophämtningens. Bara appen läser den.",
+            "no": "En iCal-adresse (.ics eller webcal://), for eksempel den hemmelige adressen til en Google- eller iCloud-kalender, eller renovasjonens. Bare appen leser den.",
+            "es": "Una dirección iCal (.ics o webcal://), como la dirección secreta de un calendario de Google o iCloud o la de la recogida de basura. Solo la app la lee.",
+            "da": "En iCal-adresse (.ics eller webcal://), fx den hemmelige adresse til en Google- eller iCloud-kalender eller affaldsafhentningens. Kun appen læser den.",
+            "ru": "Адрес iCal (.ics или webcal://), например секретный адрес календаря Google или iCloud либо календарь вывоза мусора. Его читает только приложение.",
+            "pl": "Adres iCal (.ics lub webcal://), np. tajny adres kalendarza Google lub iCloud albo harmonogram wywozu śmieci. Czyta go tylko aplikacja.",
+            "ko": "iCal 주소(.ics 또는 webcal://)입니다. 예: Google 또는 iCloud 캘린더의 비공개 주소, 쓰레기 수거 일정. 앱만 읽습니다.",
+            "ar": "عنوان iCal (‏.ics أو webcal://‏)، مثل العنوان السري لتقويم Google أو iCloud أو تقويم جمع النفايات. التطبيق وحده يقرؤه."
+          },
+          "value": ""
+        },
+        {
+          "id": "feed10Name",
+          "type": "text",
+          "title": {
+            "en": "  – Name",
+            "nl": "  – Naam",
+            "de": "  – Name",
+            "fr": "  – Nom",
+            "it": "  – Nome",
+            "sv": "  – Namn",
+            "no": "  – Navn",
+            "es": "  – Nombre",
+            "da": "  – Navn",
+            "ru": "  – Название",
+            "pl": "  – Nazwa",
+            "ko": "  – 이름",
+            "ar": "  – الاسم"
+          },
+          "hint": {
+            "en": "Optional. Empty: the calendar's own name.",
+            "nl": "Optioneel. Leeg: de eigen naam van de agenda.",
+            "de": "Optional. Leer: der eigene Name des Kalenders.",
+            "fr": "Facultatif. Vide : le nom propre de l’agenda.",
+            "it": "Facoltativo. Vuoto: il nome del calendario.",
+            "sv": "Valfritt. Tomt: kalenderns eget namn.",
+            "no": "Valgfritt. Tomt: kalenderens eget navn.",
+            "es": "Opcional. Vacío: el nombre del propio calendario.",
+            "da": "Valgfrit. Tomt: kalenderens eget navn.",
+            "ru": "Необязательно. Пусто — название самого календаря.",
+            "pl": "Opcjonalnie. Puste: nazwa samego kalendarza.",
+            "ko": "선택 사항입니다. 비워 두면 캘린더 자체 이름을 씁니다.",
+            "ar": "اختياري. فارغ: اسم التقويم نفسه."
+          },
+          "value": ""
+        },
+        {
+          "id": "feed10Color",
+          "type": "dropdown",
+          "title": {
+            "en": "  – Colour",
+            "nl": "  – Kleur",
+            "de": "  – Farbe",
+            "fr": "  – Couleur",
+            "it": "  – Colore",
+            "sv": "  – Färg",
+            "no": "  – Farge",
+            "es": "  – Color",
+            "da": "  – Farve",
+            "ru": "  – Цвет",
+            "pl": "  – Kolor",
+            "ko": "  – 색상",
+            "ar": "  – اللون"
+          },
+          "value": "indigo",
+          "values": [
+            {
+              "id": "blue",
+              "title": {
+                "en": "Blue",
+                "nl": "Blauw",
+                "de": "Blau",
+                "fr": "Bleu",
+                "it": "Blu",
+                "sv": "Blå",
+                "no": "Blå",
+                "es": "Azul",
+                "da": "Blå",
+                "ru": "Синий",
+                "pl": "Niebieski",
+                "ko": "파랑",
+                "ar": "أزرق"
+              }
+            },
+            {
+              "id": "red",
+              "title": {
+                "en": "Red",
+                "nl": "Rood",
+                "de": "Rot",
+                "fr": "Rouge",
+                "it": "Rosso",
+                "sv": "Röd",
+                "no": "Rød",
+                "es": "Rojo",
+                "da": "Rød",
+                "ru": "Красный",
+                "pl": "Czerwony",
+                "ko": "빨강",
+                "ar": "أحمر"
+              }
+            },
+            {
+              "id": "orange",
+              "title": {
+                "en": "Orange",
+                "nl": "Oranje",
+                "de": "Orange",
+                "fr": "Orange",
+                "it": "Arancione",
+                "sv": "Orange",
+                "no": "Oransje",
+                "es": "Naranja",
+                "da": "Orange",
+                "ru": "Оранжевый",
+                "pl": "Pomarańczowy",
+                "ko": "주황",
+                "ar": "برتقالي"
+              }
+            },
+            {
+              "id": "yellow",
+              "title": {
+                "en": "Yellow",
+                "nl": "Geel",
+                "de": "Gelb",
+                "fr": "Jaune",
+                "it": "Giallo",
+                "sv": "Gul",
+                "no": "Gul",
+                "es": "Amarillo",
+                "da": "Gul",
+                "ru": "Жёлтый",
+                "pl": "Żółty",
+                "ko": "노랑",
+                "ar": "أصفر"
+              }
+            },
+            {
+              "id": "green",
+              "title": {
+                "en": "Green",
+                "nl": "Groen",
+                "de": "Grün",
+                "fr": "Vert",
+                "it": "Verde",
+                "sv": "Grön",
+                "no": "Grønn",
+                "es": "Verde",
+                "da": "Grøn",
+                "ru": "Зелёный",
+                "pl": "Zielony",
+                "ko": "초록",
+                "ar": "أخضر"
+              }
+            },
+            {
+              "id": "purple",
+              "title": {
+                "en": "Purple",
+                "nl": "Paars",
+                "de": "Lila",
+                "fr": "Violet",
+                "it": "Viola",
+                "sv": "Lila",
+                "no": "Lilla",
+                "es": "Morado",
+                "da": "Lilla",
+                "ru": "Фиолетовый",
+                "pl": "Fioletowy",
+                "ko": "보라",
+                "ar": "بنفسجي"
+              }
+            },
+            {
+              "id": "teal",
+              "title": {
+                "en": "Teal",
+                "nl": "Blauwgroen",
+                "de": "Petrol",
+                "fr": "Bleu canard",
+                "it": "Verde acqua",
+                "sv": "Blågrön",
+                "no": "Blågrønn",
+                "es": "Verde azulado",
+                "da": "Blågrøn",
+                "ru": "Бирюзовый",
+                "pl": "Morski",
+                "ko": "청록",
+                "ar": "أزرق مخضر"
+              }
+            },
+            {
+              "id": "cyan",
+              "title": {
+                "en": "Cyan",
+                "nl": "Cyaan",
+                "de": "Cyan",
+                "fr": "Cyan",
+                "it": "Ciano",
+                "sv": "Cyan",
+                "no": "Cyan",
+                "es": "Cian",
+                "da": "Cyan",
+                "ru": "Голубой",
+                "pl": "Cyjan",
+                "ko": "하늘",
+                "ar": "سماوي"
+              }
+            },
+            {
+              "id": "indigo",
+              "title": {
+                "en": "Indigo",
+                "nl": "Indigo",
+                "de": "Indigo",
+                "fr": "Indigo",
+                "it": "Indaco",
+                "sv": "Indigo",
+                "no": "Indigo",
+                "es": "Índigo",
+                "da": "Indigo",
+                "ru": "Индиго",
+                "pl": "Indygo",
+                "ko": "남색",
+                "ar": "نيلي"
+              }
+            },
+            {
+              "id": "pink",
+              "title": {
+                "en": "Pink",
+                "nl": "Roze",
+                "de": "Rosa",
+                "fr": "Rose",
+                "it": "Rosa",
+                "sv": "Rosa",
+                "no": "Rosa",
+                "es": "Rosa",
+                "da": "Lyserød",
+                "ru": "Розовый",
+                "pl": "Różowy",
+                "ko": "분홍",
+                "ar": "وردي"
+              }
+            },
+            {
+              "id": "brown",
+              "title": {
+                "en": "Brown",
+                "nl": "Bruin",
+                "de": "Braun",
+                "fr": "Marron",
+                "it": "Marrone",
+                "sv": "Brun",
+                "no": "Brun",
+                "es": "Marrón",
+                "da": "Brun",
+                "ru": "Коричневый",
+                "pl": "Brązowy",
+                "ko": "갈색",
+                "ar": "بني"
+              }
+            },
+            {
+              "id": "grey",
+              "title": {
+                "en": "Grey",
+                "nl": "Grijs",
+                "de": "Grau",
+                "fr": "Gris",
+                "it": "Grigio",
+                "sv": "Grå",
+                "no": "Grå",
+                "es": "Gris",
+                "da": "Grå",
+                "ru": "Серый",
+                "pl": "Szary",
+                "ko": "회색",
+                "ar": "رمادي"
+              }
+            }
+          ]
         }
       ],
       "id": "calendar"

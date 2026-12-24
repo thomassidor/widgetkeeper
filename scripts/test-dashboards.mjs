@@ -458,7 +458,7 @@ const BUILD = {
       w('calendar', 'List · 3 days', { ...two, view: 'list', days: '3' }),
       w('calendar', 'Up next · 7 days', { ...two, view: 'next' }),
       w('calendar', 'Not a calendar · not an address', { feed1: 'https://example.com/', feed2: 'not an address', feed3: DK }),
-      w('calendar', 'Every colour', { feed1: DK, feed1Color: 'teal', feed2: UK, feed2Color: 'brown', feed3: DK, feed3Color: 'grey', feed4: UK, feed4Color: 'yellow', feed5: DK, feed5Color: 'indigo' }),
+      w('calendar', 'Every colour', { feed1: DK, feed1Color: 'teal', feed2: UK, feed2Color: 'brown', feed3: DK, feed3Color: 'grey', feed4: UK, feed4Color: 'yellow', feed5: DK, feed5Color: 'indigo', feed6: UK, feed6Color: 'red', feed7: DK, feed7Color: 'cyan', feed8: UK, feed8Color: 'blue', feed9: DK, feed9Color: 'orange', feed10: UK, feed10Color: 'pink' }),
       w('calendar', 'No feeds'),
     ] };
   },

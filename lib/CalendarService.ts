@@ -24,7 +24,9 @@ const FETCH_TIMEOUT = 20e3;
  */
 export const MAX_FEED_BYTES = 3 * 1024 * 1024;
 /** At most this many feeds per widget. */
-const MAX_FEEDS = 5;
+export const MAX_FEEDS = 10;
+/** At most this many feeds are fetched and parsed at once, for the app's memory; the others wait their turn. */
+export const MAX_FETCHES = 5;
 /** The longest range a widget asks for: a month's grid is 42 days, the list 30. */
 const MAX_RANGE_DAYS = 93;
 /** A tick that comes this late (a sleeping Homey) doesn't fire everything it missed, only this far back. */
@@ -102,6 +104,9 @@ export default class CalendarService {
   /** Up to when each watched feed was checked: events whose start (or end) falls after it and up to now fire. */
   private checked = new Map<string, number>();
   private checking = false;
+  /** Fetches under way, and those waiting for one to end (`takeTurn()`). */
+  private fetching = 0;
+  private waiting: (() => void)[] = [];
 
   constructor(
     private homey: Homey.App['homey'],
@@ -145,7 +150,7 @@ export default class CalendarService {
     if (e.inflight) return e.inflight;
     if (!e.feed && e.error && now - e.failedAt < RETRY_FIRST_ERROR) return Promise.reject(e.error);
     const entry = e;
-    const promise = this.fetchFeed(url).then(({ feed, bytes }) => {
+    const promise = this.takeTurn(() => this.fetchFeed(url)).then(({ feed, bytes }) => {
       Object.assign(entry, { feed, bytes, fetchedAt: Date.now(), freshUntil: Date.now() + FEED_TTL, error: null });
       this.debug(`Calendar: read ${feedLabel(url)}, ${feed.count} events, ${Math.round(bytes / 1024)} kB`);
       return feed;
@@ -159,6 +164,19 @@ export default class CalendarService {
     }).finally(() => { entry.inflight = null; });
     e.inflight = promise;
     return promise;
+  }
+
+  /** Runs `read` once fewer than `MAX_FETCHES` others are under way, in the order asked. */
+  private async takeTurn<T>(read: () => Promise<T>): Promise<T> {
+    if (this.fetching < MAX_FETCHES) this.fetching++;
+    else await new Promise<void>(resolve => { this.waiting.push(resolve); });
+    try {
+      return await read();
+    } finally {
+      // The turn goes straight to the next one waiting.
+      const next = this.waiting.shift();
+      if (next) next(); else this.fetching--;
+    }
   }
 
   private async fetchFeed(url: string): Promise<{ feed: ParsedFeed, bytes: number }> {
@@ -183,7 +201,7 @@ export default class CalendarService {
   }
 
   /**
-   * The events of `addresses` (a widget's feeds, at most 5) from `from` through `to` (`YYYY-MM-DD`, days in `zone`:
+   * The events of `addresses` (a widget's feeds, at most `MAX_FEEDS`) from `from` through `to` (`YYYY-MM-DD`, days in `zone`:
    * the widget's own, which draws its days in it, else the Homey's). A feed that can't be read says why and the others
    * still come.
    */
