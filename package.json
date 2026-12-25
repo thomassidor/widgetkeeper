@@ -46,7 +46,7 @@
   "dependencies": {
     "homey-api": "^3.21.2",
     "ical.js": "2.2.1",
-    "node-fetch": "^2.7.0",
+    "node-fetch": "^3.3.2",
     "whatwg-url": "file:stubs/whatwg-url"
   },
   "devDependencies": {
