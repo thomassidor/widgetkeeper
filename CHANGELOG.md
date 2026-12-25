@@ -40,13 +40,14 @@ Fixes from a review of the whole app.
 - **Value Board:** presence, and a person, vehicle or pet seen by a camera, show as motion, no longer as a red alarm.
 
 ### Cameras and popups
-- **Ring cameras:** live view now offers them what cameras of that kind expect. It couldn't be tried on a real one yet, so tell us how it goes (#46).
+- **Ring cameras:** live view now asks for the video the way Homey's own camera view does, and gives a battery camera 30 seconds to wake up. It hasn't been tried on a real Ring camera, so please say in #46 whether it works.
 - **Fixed:** a camera's picture comes back by itself after the camera's app restarted.
 - **Fixed:** *Ask a question in a popup* with a slow picture could end as an error before anyone answered.
 - A picture address, calendar or JSON feed with a user name and password in it works, and the address is never logged.
 
 ### Widget Builder
 - **Brightness, volume and curtains are typed in per cent** in a Stepper, Slider or Choice.
+- A shape's opacity goes down to 0, for an invisible area to tap.
 - **Fixed:** changes could be lost when opening another design, closing the tab or after a failed save, and a design changed in another browser was overwritten. It now asks.
 - **Fixed:** a detached ready-made keeps its device, and *Make it standard* keeps a Default that shows another design.
 - **Fixed:** the Thermostat Presets ready-made in °F. If you use °F, add it again.
