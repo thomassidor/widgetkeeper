@@ -50,7 +50,7 @@
     "whatwg-url": "file:stubs/whatwg-url"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.11",
+    "@biomejs/biome": "2.6.12",
     "@tsconfig/node16": "^16.1.10",
     "@types/homey": "npm:homey-apps-sdk-v3-types@^0.3.12",
     "@types/node": "^22.20.8",
@@ -58,8 +58,8 @@
     "@vitest/coverage-v8": "5.1.2",
     "esbuild": "^0.28.2",
     "happy-dom": "^21.0.4",
-    "homey": "^4.6.3",
-    "lucide-static": "1.94.0",
+    "homey": "^4.6.6",
+    "lucide-static": "1.95.0",
     "qrcode-generator": "2.0.4",
     "sharp": "^0.35.6",
     "socket.io-client": "^2.5.0",
