@@ -21,7 +21,7 @@ describe('widget mount.js', () => {
   it.each(WIDGETS)('%s: index.html mounts it with the body and its classes', (id) => {
     const html = readFileSync(`widgets/${id}/public/index.html`, 'utf8');
     expect(html).toContain('<script src="mount.js"></script>');
-    expect(html).toContain(`${mountName(id)}(Homey, { root: document.getElementById('root'), frame: document.body });`);
+    expect(html).toContain(`WidgetkeeperKit.followPage(${mountName(id)}(Homey, { root: document.getElementById('root'), frame: document.body }));`);
     const win = loadMount(id);
     expect(win[mountName(id)].frameClass).toBe(html.match(/<body class="([^"]+)">/)![1]);
   });

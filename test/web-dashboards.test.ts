@@ -6,7 +6,7 @@ import PersonalApiKey from '../lib/PersonalApiKey.js';
 import TileNameService, { TILE_NAMES_EVENT, TILE_NAMES_SETTING, tileNameRoutes } from '../lib/TileNameService.js';
 import { timeFormatRoutes } from '../lib/timeFormat.js';
 import CustomWidgetService from '../lib/CustomWidgetService.js';
-import WebDashboardService, { MAX_DASHBOARDS, MAX_ICON_PICTURE, MAX_WIDGETS, passesDeviceFilter, revisionOf, settingSections, WEB_BACKUP_FORMAT, WEB_DASHBOARDS_SETTING, WEB_ENABLED_SETTING, WEB_FRONT_SETTING, WEB_REMOTE_SETTING } from '../lib/WebDashboardService.js';
+import WebDashboardService, { MAX_DASHBOARDS, MAX_ICON_PICTURE, MAX_PAGES, MAX_WIDGETS, passesDeviceFilter, revisionOf, settingSections, WEB_BACKUP_FORMAT, WEB_DASHBOARDS_SETTING, WEB_ENABLED_SETTING, WEB_FRONT_SETTING, WEB_REMOTE_SETTING } from '../lib/WebDashboardService.js';
 import { widgetAutocompletes } from '../lib/widgetAutocompletes.js';
 import { DEVICE_WRITES, pageKeyUse, routeKeyUse } from '../lib/widgetRoutes.js';
 import WebPassword from '../lib/WebPassword.js';
@@ -197,7 +197,7 @@ describe('web dashboards: storage', () => {
     expect(web.remove(a.id)).toEqual({ removed: true });
     expect(web.remove('missing')).toEqual({ removed: false });
     expect(web.list().map(d => d.id)).toEqual([b.id]);
-    expect(web.describe()).toEqual({ enabled: true, remote: false, dashboards: 1, widgets: 0 });
+    expect(web.describe()).toEqual({ enabled: true, remote: false, dashboards: 1, withPages: 0, widgets: 0 });
   });
 
   it('turns a chart span from before 1.2.0 into the time span settings, which the manifest no longer lists as old values', () => {
@@ -290,14 +290,14 @@ describe('web dashboards: storage', () => {
     expect(widget.title).toHaveLength(60);
     expect(widget.deviceIds).toEqual(ids.slice(0, 100));
 
-    // At most 60 widgets: one stored with more reads as its first 60, a save of more is refused.
-    const many = { id: 'big', name: 'N'.repeat(80), columns: Array.from({ length: 6 }, (_, c) => Array.from({ length: 12 }, (_x, i) => ({ id: `w${c}-${i}`, type: 'clock' }))) };
+    // At most 120 widgets: one stored with more reads as its first 120, a save of more is refused.
+    const many = { id: 'big', name: 'N'.repeat(80), columns: Array.from({ length: 6 }, (_, c) => Array.from({ length: 24 }, (_x, i) => ({ id: `w${c}-${i}`, type: 'clock' }))) };
     homey.settings.set(WEB_DASHBOARDS_SETTING, [many]);
     const big = web.list()[0];
     expect(big.name).toHaveLength(60);
-    expect(big.columns.map(c => c.length)).toEqual([12, 12, 12, 12, 12, 0]);
-    expect(() => web.save(many)).toThrow('At most 60 widgets');
-    expect(web.save(big).columns.flat()).toHaveLength(60);
+    expect(big.columns.map(c => c.length)).toEqual([24, 24, 24, 24, 24, 0]);
+    expect(() => web.save(many)).toThrow('At most 120 widgets');
+    expect(web.save(big).columns.flat()).toHaveLength(MAX_WIDGETS);
   });
 
   it('drops a stored dashboard it cannot read, and refuses one past 64', () => {
@@ -968,12 +968,12 @@ describe('web dashboards: Copy to… (one widget)', () => {
   it('refuses an unknown dashboard or widget and a full dashboard', () => {
     const { web } = setup();
     const a = web.save({ name: 'A', columns: [[{ id: 'w', type: 'clock' }]] });
-    const full = web.save({ name: 'Full', columns: Array.from({ length: 6 }, () => Array.from({ length: 10 }, () => ({ type: 'clock' }))) });
+    const full = web.save({ name: 'Full', columns: Array.from({ length: 6 }, () => Array.from({ length: MAX_WIDGETS / 6 }, () => ({ type: 'clock' }))) });
     expect(full.columns.flat()).toHaveLength(MAX_WIDGETS);
     expect(() => web.copyWidget('nope', 'w', a.id, 0)).toThrow(/No such dashboard/);
     expect(() => web.copyWidget(a.id, 'w', 'nope', 0)).toThrow(/No such dashboard/);
     expect(() => web.copyWidget(a.id, 'nope', a.id, 0)).toThrow(/No such widget/);
-    expect(() => web.copyWidget(a.id, 'w', full.id, 0)).toThrow(/At most 60 widgets/);
+    expect(() => web.copyWidget(a.id, 'w', full.id, 0)).toThrow(/At most 120 widgets/);
     expect(web.list().find(d => d.id === full.id)).toEqual(full);
   });
 
@@ -981,7 +981,7 @@ describe('web dashboards: Copy to… (one widget)', () => {
     const { homey, web } = setup();
     homey.cloud = { getLocalAddress: async () => '192.168.1.20:80', getHomeyId: async () => 'abc123' };
     const a = web.save({ name: 'A', columns: [[{ id: 'w', type: 'clock' }]] });
-    await expect(api.getWebSetup({ homey, query: {} })).resolves.toMatchObject({ maxWidgets: MAX_WIDGETS });
+    await expect(api.getWebSetup({ homey, query: {} })).resolves.toMatchObject({ maxWidgets: MAX_WIDGETS, maxPages: MAX_PAGES });
     await homey.app.webPassword.setPassword('correct horse');
     const call = (query?: Record<string, string>) => api.postWebWidgetCopy({ homey, query, params: { id: a.id, widget: 'w' }, body: { to: a.id } });
     await expect(call()).rejects.toThrow(/password required/);
@@ -1450,9 +1450,9 @@ describe('web dashboards: a save made from an older copy (saveEdit)', () => {
     expect(saved.columns[0].map((w: any) => [w.title, w.settings.brandNew])).toEqual([['Mine', true], ['', false]]);
   });
 
-  it('refuses a 61st widget instead of dropping the last', () => {
+  it('refuses a widget too many instead of dropping the last', () => {
     const { web } = setup();
-    const full = web.save({ id: 'full', name: '', columns: [Array.from({ length: 30 }, (_, i) => clock(`a${i}`)), Array.from({ length: 30 }, (_, i) => clock(`b${i}`))] });
+    const full = web.save({ id: 'full', name: '', columns: [Array.from({ length: 60 }, (_, i) => clock(`a${i}`)), Array.from({ length: 60 }, (_, i) => clock(`b${i}`))] });
     expect(() => web.saveEdit({ ...edit(full, (d) => { d.columns[0].push(clock('more')); }), rev: revisionOf(full) })).toThrow(`At most ${MAX_WIDGETS} widgets`);
     expect(web.list()).toEqual([full]);
   });
@@ -1465,5 +1465,90 @@ describe('web dashboards: a save made from an older copy (saveEdit)', () => {
     const other = edit(first, (d) => { d.columns[0][0].title = 'Bjørn ☀️'; });
     for (const d of [first, other]) expect(ofPage(JSON.parse(JSON.stringify(d)))).toBe(revisionOf(d));
     expect(revisionOf(first)).not.toBe(revisionOf(other));
+  });
+});
+
+describe('web dashboards: pages', () => {
+  const clock = (id: string, extra: Record<string, unknown> = {}) => ({ id, type: 'clock', title: '', settings: {}, deviceIds: [], ...extra });
+  const ids = (d: any) => d.columns.map((c: any[]) => c.map(w => w.id));
+
+  it('keeps every page\'s columns in one list, and each page\'s count', () => {
+    const { web } = setup();
+    const d = web.save({ id: 'd', name: 'Tablet', columns: [[clock('a')], [clock('b')], [clock('c')]], pages: [{ id: 'p1', name: ' Home ', columns: 2, extra: 1 }, { id: 'p2', name: '', columns: 1 }] });
+    expect(ids(d)).toEqual([['a'], ['b'], ['c']]);
+    expect(d.pages).toEqual([{ id: 'p1', name: 'Home', columns: 2 }, { id: 'p2', name: '', columns: 1 }]);
+    expect(web.save(d)).toEqual(d);
+  });
+
+  it('leaves a dashboard without pages, or with only one, as it always was', () => {
+    const { web } = setup();
+    const plain = web.save({ id: 'd', name: 'Hall', columns: [[clock('a', { span: 2 })], []] });
+    expect(plain).not.toHaveProperty('pages');
+    expect(web.save({ ...plain, pages: [{ id: 'p1', name: 'x', columns: 2 }] })).toEqual(plain);
+    expect(web.save({ ...plain, pages: 'x' })).toEqual(plain);
+    expect(web.save({ id: 'e', name: '', columns: Array.from({ length: 8 }, () => []) }).columns).toHaveLength(6);
+  });
+
+  it('takes six columns on each page, losing no widget to counts that do not add up', () => {
+    const { web } = setup();
+    const columns = Array.from({ length: 16 }, (_, i) => [clock(`w${i}`)]);
+    const d = web.save({ id: 'd', name: '', columns, pages: [{ id: 'p', name: '', columns: 8 }, { id: 'p', name: '', columns: 1 }] });
+    expect(d.pages!.map(p => p.columns)).toEqual([6, 6]);
+    expect(new Set(d.pages!.map(p => p.id)).size).toBe(2);
+    expect(ids(d)[5]).toEqual(['w5', 'w6', 'w7']);
+    expect(ids(d)[11]).toEqual(['w13', 'w14', 'w15']);
+    const short = web.save({ id: 'e', name: '', columns: [[clock('a')]], pages: [{ id: 'p1', name: '', columns: 0 }, { id: '!', name: '', columns: 3 }, { id: 'p3', name: '', columns: 'x' }] });
+    expect(ids(short)).toEqual([['a'], [], []]);
+    expect(short.pages!.map(p => p.id)).toEqual(['p1', 'page2', 'p3']);
+  });
+
+  it('ends a wide widget at its page\'s last column, copied to one too', () => {
+    const { web } = setup();
+    const d = web.save({ id: 'd', name: '', columns: [[], [clock('a', { span: 3, at: [1, 1] })], [], []], pages: [{ id: 'p1', name: '', columns: 3 }, { id: 'p2', name: '', columns: 1 }] });
+    expect(d.columns[1][0].span).toBe(2);
+    const from = web.save({ id: 'e', name: '', columns: [[clock('wide', { span: 3 })], [], []] });
+    const { dashboard } = web.copyWidget(from.id, 'wide', 'd', 2);
+    expect(dashboard.columns[2][0]).not.toHaveProperty('span');
+    expect(dashboard.pages).toEqual(d.pages);
+  });
+
+  it('adds a dashboard as a page, with its tile names, and leaves that one as it is', async () => {
+    const { homey, web, tileNames } = setup();
+    const to = web.save({ id: 'to', name: 'Tablet', columns: [[clock('a')], []] });
+    const from = web.save({ id: 'from', name: 'Kitchen', columns: [[clock('a'), clock('b')]] });
+    await tileNames.set('web-from-a', 'x', 'Lamp');
+    const res = await api.postWebDashboardPages({ homey, params: { id: to.id }, body: { from: from.id } });
+    expect(res.dashboard.pages).toEqual([{ id: expect.any(String), name: '', columns: 2 }, { id: res.page, name: 'Kitchen', columns: 1 }]);
+    const [a, b] = res.dashboard.columns[2];
+    expect(a.id).not.toBe('a');
+    expect(b.id).toBe('b');
+    expect(tileNames.get(`web-to-${a.id}`)).toMatchObject({ names: { x: 'Lamp' } });
+    expect(web.list().find(d => d.id === 'from')).toEqual(from);
+    // One that has pages gives them all, with their names.
+    const more = web.addPages('from', 'to');
+    expect(more.dashboard.pages!.map(p => p.name)).toEqual(['', '', 'Kitchen']);
+    expect(new Set(more.dashboard.columns.flat().map(w => w.id)).size).toBe(5);
+  });
+
+  it('refuses an unknown dashboard, too many pages and too many widgets', () => {
+    const { web } = setup();
+    web.save({ id: 'd', name: '', columns: [[]] });
+    web.save({ id: 'full', name: '', columns: [Array.from({ length: MAX_WIDGETS }, (_, i) => clock(`w${i}`))] });
+    web.save({ id: 'one', name: '', columns: [[clock('x')]] });
+    expect(() => web.addPages('d', 'no')).toThrow('No such dashboard');
+    expect(() => web.addPages('no', 'd')).toThrow('No such dashboard');
+    expect(() => web.addPages('full', 'one')).toThrow(`At most ${MAX_WIDGETS} widgets`);
+    for (let i = 1; i < MAX_PAGES; i++) web.addPages('one', 'd');
+    expect(() => web.addPages('one', 'd')).toThrow(`At most ${MAX_PAGES} pages`);
+  });
+
+  it('keeps the pages through a duplicate, a backup and a restore', () => {
+    const { web } = setup();
+    const d = web.save({ id: 'd', name: 'Tablet', columns: [[clock('a')], [clock('b')]], pages: [{ id: 'p1', name: 'Home', columns: 1 }, { id: 'p2', name: 'Energy', columns: 1 }] });
+    expect(web.duplicate('d').dashboard).toMatchObject({ pages: d.pages, columns: d.columns });
+    const file = JSON.parse(JSON.stringify(web.backup(['d'])));
+    web.remove('d');
+    web.restore(file);
+    expect(web.list().find(x => x.id === 'd')).toEqual(d);
   });
 });

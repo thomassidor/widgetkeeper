@@ -83,6 +83,9 @@
         { id: 'hall', section: 'rooms', name: 'Hallway', theme: 'auto', columns: [[W('locks'), W('cameras'), W('sensoralarms'), W('popups', { name: 'Hallway' })]] },
         // A wide widget: the cameras over two columns, the weather above it and the flows under it in the second.
         { id: 'wide', name: 'Overview', theme: 'auto', columns: [[W('clock'), { ...W('cameras'), span: 2, at: [1] }, W('values')], [W('weather'), W('flows')], [W('lights', {}, ['d1', 'd2']), W('timers'), W('locks')]] },
+        // Pages: three on one tablet, a wide widget on the second.
+        { id: 'pages', name: 'Hall tablet', theme: 'auto', columns: [[W('lights', {}, ['d1', 'd2']), W('timers')], [W('thermostat')], [W('electricity')], [{ ...W('cameras'), span: 2, at: [0] }], [W('price')], [W('weather'), W('clock')]],
+          pages: [{ id: 'p1', name: 'Home', columns: 2 }, { id: 'p2', name: 'Energy', columns: 3 }, { id: 'p3', name: '', columns: 1 }] },
         { id: 'new', name: 'Spare room', theme: 'auto', columns: [[], [], []] },
       ];
 
@@ -128,6 +131,7 @@
   <script src="../settings/dashboard-views.js"></script>
   <script src="../settings/dashboard-front.js"></script>
   <script src="../settings/dashboard-editing.js"></script>
+  <script src="../settings/dashboard-pages.js"></script>
   <script src="../settings/dashboard-settings.js"></script>
   <script src="../settings/dashboard-pickers.js"></script>
   <script src="../settings/dashboard-popups.js"></script>

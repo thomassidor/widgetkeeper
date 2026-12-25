@@ -16,6 +16,9 @@ function button(className: string, text: string | null, onClick: () => void, lab
   return b;
 }
 
+const layout: any = {};
+runFile('settings/dashboard-layout.js', { window: layout });
+
 const KEY = 'widgetkeeper.web.frontFolded';
 const DASHBOARDS = [
   { id: 'home', name: 'Home', columns: [[]] },
@@ -34,7 +37,7 @@ function mount({ sections = [{ id: 's1', name: 'Rooms' }], dashboards = DASHBOAR
     storageGet: (k: string) => localStorage.getItem(k),
     storageSet: (k: string, v: string | null) => (v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v)),
     failed: (err: unknown) => { throw err; }, DRAG_SLOP: 6, EDGE_PX: 0,
-    LAYOUT: { expand: (c: any) => c, place: (c: any[]) => c.map(() => []), spanOf: () => 1 },
+    LAYOUT: { ...layout.WidgetkeeperLayout, expand: (c: any) => c, place: (c: any[]) => c.map(() => []), spanOf: () => 1 },
     dashboards, frontPage: { widgets: false, sections }, maxSections, maxDashboards: 64, types: new Map(), saving: Promise.resolve(),
     clearRoot: () => { root.textContent = ''; }, applyTheme() {}, showsDark: () => true, syncIcon: () => null, iconNode: () => null,
     builderPromo: () => null, brand: () => el('h1'), navBlocked: () => false, navButton: () => el('button'), liveNote: () => el('span'), showNav() {},

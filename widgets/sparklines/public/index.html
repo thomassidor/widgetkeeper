@@ -14,7 +14,7 @@
   <script>
     function onHomeyReady(Homey) {
       WidgetkeeperKit.undoTextZoom();
-      mountSparklinesWidget(Homey, { root: document.getElementById('root'), frame: document.body });
+      WidgetkeeperKit.followPage(mountSparklinesWidget(Homey, { root: document.getElementById('root'), frame: document.body }));
     }
   </script>
 </body>

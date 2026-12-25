@@ -5,7 +5,7 @@ import { scopesAllow, type KeyUse } from './lib/PersonalApiKey.js';
 import { setTimeFormat, timeFormatOf } from './lib/timeFormat.js';
 import { homeyTemperatureScale, setTemperatureUnit, shownTemperatureScale, temperatureUnitOf } from './lib/temperatureUnit.js';
 import { idList, keyResult, requireId } from './lib/widgetApi.js';
-import { MAX_DASHBOARDS, MAX_SECTIONS, MAX_WIDGETS } from './lib/WebDashboardService.js';
+import { MAX_DASHBOARDS, MAX_PAGES, MAX_SECTIONS, MAX_WIDGETS } from './lib/WebDashboardService.js';
 import { autocompleteKeyUse, callWidgetRoute, pageKeyUse, type WidgetApis } from './lib/widgetRoutes.js';
 import adaptive from './widgets/adaptive/api.js';
 import battery from './widgets/battery/api.js';
@@ -329,7 +329,7 @@ const api = {
       dashboards: app.web.list(),
       front: app.web.front(),
       codes: app.keypad.listCodes(), // names and lengths, for a dashboard's code
-      maxDashboards: MAX_DASHBOARDS, maxWidgets: MAX_WIDGETS,
+      maxDashboards: MAX_DASHBOARDS, maxWidgets: MAX_WIDGETS, maxPages: MAX_PAGES,
       maxSections: MAX_SECTIONS,
       popups: app.popups.all(),
       dim: app.webDim?.state() ?? null,
@@ -498,6 +498,16 @@ const api = {
     const app = homey.app as WidgetkeeperApp;
     assertWebSession(app, query);
     return app.web.copyWidget(params?.id || '', params?.widget || '', String(body?.to ?? ''), body?.column, body?.as);
+  },
+
+  /**
+   * The editor's Add page: another dashboard's pages (`{from}`) copied after this one's; answers `{dashboard, page,
+   * dashboards}`, `page` the first one added.
+   */
+  async postWebDashboardPages({ homey, query, params, body }: { homey: Homey, query?: Record<string, string>, params: Record<string, string>, body?: any }) {
+    const app = homey.app as WidgetkeeperApp;
+    assertWebSession(app, query);
+    return app.web.addPages(params?.id || '', String(body?.from ?? ''));
   },
 
   /** The front page's edit mode: the web dashboards as one file (`WebBackup`), every one or those `?ids=a,b` names. */

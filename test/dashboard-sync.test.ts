@@ -365,3 +365,77 @@ describe('one web dashboard edited in two places (mergeEdits)', () => {
     expect(mergeEdits(start(), widened, renamed)).toEqual({ dashboard: { ...widened, name: 'House' }, conflicts: [] });
   });
 });
+
+describe('a web dashboard with pages', () => {
+  const item = (id: string, extra: Record<string, unknown> = {}) => ({ id, type: 'weather', title: '', settings: { rows: 3 }, deviceIds: [], ...extra });
+  const start = (): WebSyncDashboard => ({
+    id: 'd', name: 'Home', columns: [[item('a')], [item('b')], [item('c')]],
+    pages: [{ id: 'p1', name: 'One', columns: 2 }, { id: 'p2', name: 'Two', columns: 1 }],
+  });
+  const ids = (d: WebSyncDashboard) => d.columns.map(c => c.map(x => x.id));
+  const pagesOf = (d: WebSyncDashboard) => (d.pages as any[]).map(p => [p.id, p.name, p.columns]);
+
+  it('merges a page added in one place with a widget added in another, on its own page', () => {
+    const mine = start();
+    mine.columns.unshift([item('n')]);
+    mine.pages = [{ id: 'p0', name: 'New', columns: 1 }, ...start().pages as any[]];
+    const stored = start();
+    stored.columns[2].push(item('m'));
+    stored.columns[0].unshift(item('l'));
+    const { dashboard, conflicts } = mergeEdits(start(), mine, stored);
+    expect(conflicts).toEqual([]);
+    expect(ids(dashboard)).toEqual([['n'], ['l', 'a'], ['b'], ['c', 'm']]);
+    expect(pagesOf(dashboard)).toEqual([['p0', 'New', 1], ['p1', 'One', 2], ['p2', 'Two', 1]]);
+  });
+
+  it("merges the pages' names one by one, and says when both renamed one", () => {
+    const rename = (names: string[]) => { const d = start(); (d.pages as any[]).forEach((p, i) => { p.name = names[i]; }); return d; };
+    const both2 = mergeEdits(start(), rename(['Mine', 'Two']), rename(['One', 'Theirs']));
+    expect(both2.conflicts).toEqual([]);
+    expect(pagesOf(both2.dashboard)).toEqual([['p1', 'Mine', 2], ['p2', 'Theirs', 1]]);
+    const clash = mergeEdits(start(), rename(['Mine', 'Two']), rename(['Theirs', 'Two']));
+    expect(clash.conflicts).toEqual(['pages']);
+    expect(pagesOf(clash.dashboard)[0][1]).toBe('Mine');
+  });
+
+  it('keeps an added page and a removed one: the dashboard ends without pages when one is left', () => {
+    const { pages: _, ...rest } = start();
+    const one = { ...rest, columns: start().columns.slice(0, 2) } as WebSyncDashboard;
+    expect(mergeEdits(start(), one, { ...start(), name: 'House' }).dashboard).toEqual({ ...one, name: 'House' });
+    expect(mergeEdits(one, start(), { ...one, name: 'House' }).dashboard).toEqual({ ...start(), name: 'House' });
+  });
+
+  it('is a change of the layout when only a column went to the other page', () => {
+    const mine = start();
+    mine.pages = [{ id: 'p1', name: 'One', columns: 1 }, { id: 'p2', name: 'Two', columns: 2 }];
+    expect(pagesOf(mergeEdits(start(), mine, { ...start(), name: 'House' }).dashboard)).toEqual([['p1', 'One', 1], ['p2', 'Two', 2]]);
+  });
+
+  describe('synced with a Homey dashboard, whose columns have no pages', () => {
+    const back = (change: (v: SyncView) => void) => {
+      const d = start();
+      const { view: v, opaque } = webView(d);
+      expect(v).not.toHaveProperty('pageOf');
+      change(v);
+      return toWeb(d, v, opaque);
+    };
+    it('keeps them while there are as many columns', () => {
+      expect(back((v) => { v.columns[1].push('n'); v.widgets.n = w('weather'); })).toMatchObject({ pages: start().pages });
+    });
+    it('puts an added column on the page it is next to, and drops a page whose columns went', () => {
+      const added = back((v) => { v.columns.splice(1, 0, []); });
+      expect(ids(added)).toEqual([['a'], [], ['b'], ['c']]);
+      expect(pagesOf(added)).toEqual([['p1', 'One', 3], ['p2', 'Two', 1]]);
+      const last = back((v) => { v.columns.push(['n']); v.widgets.n = w('weather'); });
+      expect(pagesOf(last)).toEqual([['p1', 'One', 2], ['p2', 'Two', 2]]);
+      const gone = back((v) => { v.columns.pop(); });
+      expect(gone).not.toHaveProperty('pages');
+      expect(ids(gone)).toEqual([['a'], ['b']]);
+    });
+    it('folds only what is past six columns on a page', () => {
+      const wide = back((v) => { v.columns.push(...Array.from({ length: 6 }, (_, i) => [`n${i}`])); for (let i = 0; i < 6; i++) v.widgets[`n${i}`] = w('weather'); });
+      expect(pagesOf(wide)).toEqual([['p1', 'One', 2], ['p2', 'Two', 6]]);
+      expect(ids(wide)[7]).toEqual(['n4', 'n5']);
+    });
+  });
+});

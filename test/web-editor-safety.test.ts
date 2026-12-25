@@ -22,6 +22,8 @@ function button(className: string, text: string | null, onClick: () => void) {
   b.addEventListener('click', onClick);
   return b;
 }
+const layout: any = {};
+runFile('settings/dashboard-layout.js', { window: layout });
 const flush = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
 
 function runPart(file: string, wd: Record<string, any>) {
@@ -34,7 +36,7 @@ function base(extra: Record<string, any> = {}) {
   return {
     el, button, t: (s: string) => s, icon: () => el('i'), clone: (v: unknown) => JSON.parse(JSON.stringify(v)),
     frames: new Set(), opts: { mountWidget: () => {} }, appWidget: () => null, about: () => '', preview: () => el('img'),
-    CONFIRM_MS: 3000, LAYOUT: { spanOf: () => 1 }, saving: Promise.resolve(), toast: vi.fn(), persist: vi.fn(), failed: vi.fn(),
+    CONFIRM_MS: 3000, LAYOUT: { ...layout.WidgetkeeperLayout, spanOf: () => 1 }, saving: Promise.resolve(), toast: vi.fn(), persist: vi.fn(), failed: vi.fn(),
     ...extra,
   } as Record<string, any>;
 }

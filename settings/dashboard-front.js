@@ -1027,7 +1027,8 @@
       if (d.background && d.background !== 'default') art.style.setProperty('--wd-bg', wd.backdrop(d.background, dark));
       // A grid of the columns, a row per widget: the first three rows, a wide widget across the columns it covers
       // (placed as on the dashboard, every widget one row high), an empty column dashed.
-      const columns = LAYOUT.expand(d.columns.length ? d.columns : [[]]);
+      const pages = LAYOUT.pagesOf(d);
+      const columns = LAYOUT.expand(pages[0].columns); // its first page's
       art.style.setProperty('--cols', String(columns.length));
       LAYOUT.place(columns, () => 1, 0).forEach((placed, c) => {
         if (!columns[c].length) art.append(thumbAt(el('span', 'wd-dash-thumb empty'), c, 0, 1));
@@ -1041,7 +1042,7 @@
       if (!editing) link.href = `#/d/${d.id}`;
       const count = d.columns.reduce((n, c) => n + c.length, 0);
       const info = el('span', 'wd-dash-info');
-      const countLine = el('span', 'wd-muted wd-dash-count', t('widgetCount', { count }));
+      const countLine = el('span', 'wd-muted wd-dash-count', `${pages.length > 1 ? `${t('pageCount', { count: pages.length })} · ` : ''}${t('widgetCount', { count })}`);
       const synced = wd.syncIcon(d.id, 'wd-sync wd-dash-sync'); // synced with a Homey dashboard
       if (synced) { countLine.prepend(synced); countLine.classList.add('synced'); }
       const cardName = el('span', 'wd-dash-name', d.name || t('untitled'));

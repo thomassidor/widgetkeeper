@@ -44,7 +44,7 @@
   function isGoBackView(target, hash) {
     if (target === '#/') return !hash || hash === '#' || hash === '#/';
     const m = /^#\/d\/([A-Za-z0-9_-]+)/.exec(hash || '');
-    return !!m && `#/d/${m[1]}` === target;
+    return !!m && `#/d/${m[1]}` === target && !/^#\/d\/[^/]+\/p\//.test(hash); // another of its pages: back to the first
   }
 
   /** When it goes back: `minutes` after this view came up or the last touch, whichever is later. */
@@ -175,7 +175,7 @@
 
     /** Kiosk mode comes and goes on a dashboard and the front page, not in an editor or under a dialog. */
     function kioskTapsAllowed() {
-      return !!wd.key && !wd.kioskLocked && /^(#(\/(d\/[A-Za-z0-9_-]+)?)?)?$/.test(location.hash)
+      return !!wd.key && !wd.kioskLocked && /^(#(\/(d\/[A-Za-z0-9_-]+(\/p\/[A-Za-z0-9_-]+)?)?)?)?$/.test(location.hash)
         && !!wd.root.querySelector(':scope > .wd-grid, :scope > .wd-home') && !document.querySelector('dialog[open]')
         && !(wd.nav && wd.nav.customizing);
     }
@@ -245,7 +245,7 @@
       if (isGoBackView(target, location.hash) || now < goBackDue(shownAt, touchedAt, config.minutes)) return;
       const m = /^#\/d\/([A-Za-z0-9_-]+)/.exec(location.hash);
       const here = m && (wd.dashboards || []).find(d => d.id === m[1]);
-      if (here && wd.lockOf && wd.lockOf(here)) return; // leaving it takes the code
+      if (here && target !== `#/d/${here.id}` && wd.lockOf && wd.lockOf(here)) return; // leaving it takes the code
       shownAt = now;
       location.hash = target;
     }

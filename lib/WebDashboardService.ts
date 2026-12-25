@@ -15,7 +15,7 @@ import { autocompleteItem, foreignWidget, plainSettings as foreignSettings } fro
 import { valueCaps } from './ValueService.js';
 import type { AutocompleteListener, SettingItem } from './widgetAutocompletes.js';
 import { withOldSpans } from './oldSpans.js';
-import { mergeEdits, type WebSyncDashboard } from './dashboardSync.js';
+import { columnPages, mergeEdits, type WebPage, type WebSyncDashboard } from './dashboardSync.js';
 
 /** The app setting with the web dashboards (`WebDashboard[]`). */
 export const WEB_DASHBOARDS_SETTING = 'webDashboards';
@@ -62,8 +62,9 @@ const LANGUAGES = ['en', 'nl', 'de', 'fr', 'it', 'sv', 'no', 'es', 'da', 'ru', '
 
 export const MAX_DASHBOARDS = 64;
 export const MAX_SECTIONS = 20;
-const MAX_COLUMNS = 6;
-export const MAX_WIDGETS = 60; // per dashboard
+const MAX_COLUMNS = 6; // per page
+export const MAX_WIDGETS = 120; // per dashboard, its pages together (60 before it could have pages, 1.7.0)
+export const MAX_PAGES = 10; // per dashboard
 const MAX_DEVICES = 100; // per widget
 const MAX_TEXT = 2000;
 /**
@@ -143,10 +144,14 @@ function iconOf(value: unknown): string | null {
  * A web dashboard: columns of widgets, top to bottom; `section`: the front page's section it's under; `columnWidth`: its
  * columns' width when not `normal`; `code`: a Keypad code (one, or `any`) its editor and the way back to the front page
  * take, as the page asks it (one that was removed, or Any code while there's none, no longer does).
+ *
+ * `pages` (1.7.0; only with two or more): `columns` holds every page's, one page after another, and each page says how many
+ * are its. So whatever reads the widgets (tile names, backups, designs, the sync, where Homey's own dashboards also swipe
+ * from column to column) needn't know about pages.
  */
 export type WebDashboard = {
   id: string, name: string, theme: WebTheme, background: WebBackground, surface?: number, columns: WebWidget[][], section?: string, icon?: string,
-  columnWidth?: Exclude<WebColumnWidth, 'normal'>, code?: { id: string, name: string },
+  columnWidth?: Exclude<WebColumnWidth, 'normal'>, code?: { id: string, name: string }, pages?: WebPage[],
 };
 
 /** What a web dashboards backup file is (`format`, `version`), as the web dashboards page downloads it. */
@@ -630,7 +635,7 @@ export default class WebDashboardService {
       const n = Number(column);
       const k = Number.isInteger(n) ? Math.min(Math.max(n, 0), to.columns.length - 1) : Math.min(c, to.columns.length - 1);
       delete copy.at;
-      const span = copy.span ? Math.min(copy.span, to.columns.length - k) : 1;
+      const span = copy.span ? Math.min(copy.span, pageEnd(to, k) - k) : 1;
       if (span > 1) {
         copy.span = span;
         copy.at = Array.from({ length: span - 1 }, (_, j) => to.columns[k + 1 + j].length);
@@ -642,6 +647,46 @@ export default class WebDashboardService {
     this.homey.settings.set(WEB_DASHBOARDS_SETTING, all);
     this.tileNames?.copy(`web-${from.id}-${original.id}`, `web-${dashboard.id}-${id}`);
     return { dashboard, widget: id, dashboards: all };
+  }
+
+  /**
+   * Adds dashboard `fromId`'s pages after `id`'s (Add page in the editor): a copy of its widgets with their tile names, the
+   * other dashboard left as it is. A widget id already here gets a new one. A dashboard of one page gives a page of its
+   * name. `page`: the first page added. Running timers stay with the original.
+   */
+  addPages(id: string, fromId: string): { dashboard: WebDashboard, page: string, dashboards: WebDashboard[] } {
+    const all = this.list();
+    const t = all.findIndex(d => d.id === id);
+    const from = all.find(d => d.id === fromId);
+    if (t < 0 || !from) throw new Error('No such dashboard');
+    const to = structuredClone(all[t]);
+    const count = (d: WebDashboard) => d.columns.reduce((n, col) => n + col.length, 0);
+    if (count(to) + count(from) > MAX_WIDGETS) throw new Error(`At most ${MAX_WIDGETS} widgets`);
+    const pages = to.pages ?? [{ id: newId(), name: '', columns: to.columns.length }];
+    const added = from.pages ?? [{ id: '', name: from.name.slice(0, MAX_PAGE_NAME), columns: from.columns.length }];
+    if (pages.length + added.length > MAX_PAGES) throw new Error(`At most ${MAX_PAGES} pages`);
+    const used = new Set(to.columns.flat().map(w => w.id));
+    const renamed = new Map<string, string>(); // the widget's id there → here
+    const columns = structuredClone(from.columns);
+    for (const w of columns.flat()) {
+      let own = w.id;
+      while (used.has(own)) own = newId();
+      used.add(own);
+      renamed.set(w.id, own);
+      w.id = own;
+    }
+    const pageIds = new Set(pages.map(p => p.id));
+    const fresh = added.map((p) => {
+      let own = newId();
+      while (pageIds.has(own)) own = newId();
+      pageIds.add(own);
+      return { ...p, id: own };
+    });
+    const dashboard = this.normalize({ ...to, columns: [...to.columns, ...columns], pages: [...pages, ...fresh] });
+    all[t] = dashboard;
+    this.homey.settings.set(WEB_DASHBOARDS_SETTING, all);
+    for (const [was, is] of renamed) this.tileNames?.copy(`web-${fromId}-${was}`, `web-${id}-${is}`);
+    return { dashboard, page: fresh[0].id, dashboards: all };
   }
 
   /** The web dashboards as one file (`WebBackup`): every one, or only those `ids` names (in their stored order). */
@@ -886,6 +931,7 @@ export default class WebDashboardService {
       enabled: this.enabled,
       remote: this.remote,
       dashboards: all.length,
+      withPages: all.filter(d => d.pages).length,
       widgets: all.reduce((n, d) => n + d.columns.reduce((m, c) => m + c.length, 0), 0),
     };
   }
@@ -908,7 +954,7 @@ export default class WebDashboardService {
     // How much of a widget's own fill shows over the backdrop, in steps of 5; 100 (as before there was one) isn't stored.
     const surface = typeof d.surface === 'number' && d.surface >= 0 ? Math.min(Math.round(d.surface / 5) * 5, 100) : 100;
     const width: WebColumnWidth = (WEB_COLUMN_WIDTHS as readonly unknown[]).includes(d.columnWidth) ? d.columnWidth : 'normal';
-    const columnsIn: unknown[] = Array.isArray(d.columns) ? d.columns.slice(0, MAX_COLUMNS) : [];
+    const { columns: columnsIn, pages } = pagesIn(d);
     const ids = new Set<string>();
     const given = new Map<WebWidget, Record<string, any>>();
     let count = 0;
@@ -925,11 +971,10 @@ export default class WebDashboardService {
       }
       return widgets;
     });
-    if (!columns.length) columns.push([]);
-    // A wide widget's columns, now that every column's widgets are known: no further than the last column.
+    // A wide widget's columns, now that every column's widgets are known: no further than its page's last column.
     columns.forEach((col, c) => col.forEach((widget, i) => {
       const w = given.get(widget)!;
-      const span = Number.isFinite(w.span) ? Math.min(Math.max(Math.round(w.span), 1), columns.length - c) : 1;
+      const span = Number.isFinite(w.span) ? Math.min(Math.max(Math.round(w.span), 1), pageEnd({ columns, pages }, c) - c) : 1;
       if (span < 2) return;
       const at = Array.isArray(w.at) ? w.at : [];
       widget.span = span;
@@ -945,7 +990,7 @@ export default class WebDashboardService {
     return {
       id, name, theme, background, ...(surface < 100 ? { surface } : {}), columns,
       ...(section ? { section } : {}), ...(width !== 'normal' ? { columnWidth: width } : {}), ...(code ? { code } : {}),
-      ...(icon ? { icon } : {}),
+      ...(icon ? { icon } : {}), ...(pages ? { pages } : {}),
     };
   }
 
@@ -1026,6 +1071,42 @@ function settingValue(def: any, value: unknown): unknown {
     default:
       return undefined;
   }
+}
+
+const MAX_PAGE_NAME = 40;
+
+/** Where column `c`'s page ends (the index after its last column); without pages, the dashboard. */
+function pageEnd(d: { columns: unknown[], pages?: WebPage[] | null }, c: number): number {
+  const of = columnPages(d);
+  return of.lastIndexOf(of[c]) + 1;
+}
+
+/**
+ * A dashboard's columns and pages as kept: at least one column on a page and at most six, those past them folded into the
+ * sixth, so no widget is lost (without pages, as before there were any, the first six). Columns no page counts are the
+ * last page's; fewer than two pages is a dashboard without.
+ */
+function pagesIn(d: Record<string, any>): { columns: unknown[], pages: WebPage[] | null } {
+  const all: unknown[] = Array.isArray(d.columns) ? d.columns : [];
+  const given: Record<string, any>[] = (Array.isArray(d.pages) ? d.pages : []).filter((p: unknown) => p && typeof p === 'object').slice(0, MAX_PAGES);
+  if (given.length < 2) return { columns: all.length ? all.slice(0, MAX_COLUMNS) : [[]], pages: null };
+  const columns: unknown[] = [];
+  const pages: WebPage[] = [];
+  let next = 0;
+  given.forEach((p, i) => {
+    const n = Number.isInteger(p.columns) && p.columns > 0 ? p.columns as number : 1;
+    const own = i === given.length - 1 ? all.slice(next) : all.slice(next, next + n);
+    next += n;
+    const kept = own.length > MAX_COLUMNS
+      ? [...own.slice(0, MAX_COLUMNS - 1), own.slice(MAX_COLUMNS - 1).flatMap(col => (Array.isArray(col) ? col : []))] : own;
+    if (!kept.length) kept.push([]);
+    columns.push(...kept);
+    // An id that can't be kept is made from the page's place: every read of the same data gives the same one.
+    let id = typeof p.id === 'string' && ID.test(p.id) ? p.id : `page${i + 1}`;
+    while (pages.some(x => x.id === id)) id = `${id.slice(0, 36)}-${i + 1}`;
+    pages.push({ id, name: typeof p.name === 'string' ? p.name.trim().slice(0, MAX_PAGE_NAME) : '', columns: kept.length });
+  });
+  return { columns, pages };
 }
 
 /** The dashboards' widget instances, as the page names their frames (`web-<dashboard>-<widget>`). */

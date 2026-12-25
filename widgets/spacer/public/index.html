@@ -14,7 +14,7 @@
   <script>
     function onHomeyReady(Homey) {
       WidgetkeeperKit.undoTextZoom();
-      mountSpacerWidget(Homey, { root: document.getElementById('root'), frame: document.body });
+      WidgetkeeperKit.followPage(mountSpacerWidget(Homey, { root: document.getElementById('root'), frame: document.body }));
     }
   </script>
 </body>

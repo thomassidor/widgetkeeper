@@ -23,6 +23,7 @@ window.mountStackWidget = function (Homey, { root, frame }) {
   let loaded = null; // what the pages were built from: a change rebuilds the stack
   let built = false; // pages are mounted: from then on, any other set of pages reloads the frame
   const mounted = new Map(); // page id → what its mount returned
+  let onPage = true; // a web dashboard's page with this stack on is on screen (the kit's `followPage()`)
   let slides = []; // the pages' slides, once built
   let watcher = null;
 
@@ -41,7 +42,7 @@ window.mountStackWidget = function (Homey, { root, frame }) {
       const s = visible ? slides.find(x => x.page.id === page.id) : null;
       if (s) mountSlide(s);
       const m = mounted.get(page.id);
-      if (m && typeof m.setVisible === 'function') m.setVisible(visible);
+      if (m && typeof m.setVisible === 'function') m.setVisible(visible && onPage);
       if (visible) checkFirstPage();
     },
     onHeight: link.setHeight,
@@ -129,7 +130,7 @@ window.mountStackWidget = function (Homey, { root, frame }) {
     // A page that isn't on screen: a camera page stops its snapshots.
     const m = mounted.get(s.page.id);
     const current = widget.current();
-    if (typeof m.setVisible === 'function') m.setVisible(!!current && current.id === s.page.id);
+    if (typeof m.setVisible === 'function') m.setVisible(onPage && !!current && current.id === s.page.id);
   }
 
   async function build(pages) {
@@ -223,6 +224,16 @@ window.mountStackWidget = function (Homey, { root, frame }) {
 
   const refresh = window.WidgetkeeperKit.wireRefresh(load, REFRESH_MS);
   load();
+
+  return {
+    /** Its web dashboard's page came on screen or went: so did the page of the stack that shows. */
+    setVisible(visible) {
+      onPage = visible;
+      const current = widget.current();
+      const m = current && mounted.get(current.id);
+      if (m && typeof m.setVisible === 'function') m.setVisible(visible);
+    },
+  };
 };
 /** The classes index.html puts on its body. */
 window.mountStackWidget.frameClass = 'homey-widget-full';

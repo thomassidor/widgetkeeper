@@ -82,8 +82,8 @@
     /** Whether a popup belongs on the view now open. */
     function popupHere(p) {
       if (!wd.setup || wd.setup.disabled || wd.setup.passwordRequired || !wd.key) return false;
-      const m = location.hash.match(/^#\/d\/([A-Za-z0-9_-]+)(\/edit)?$/);
-      if (m) return !m[2] && (p.target === 'all' || p.target === `web:${m[1]}` || screenNamesOf(m[1]).has(p.target));
+      const at = wd.parseView(location.hash);
+      if (at) return !at.editing && (p.target === 'all' || p.target === `web:${at.id}` || screenNamesOf(at.id).has(p.target));
       return p.target === 'all' && location.hash !== '#/edit';
     }
 

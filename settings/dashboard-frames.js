@@ -340,7 +340,7 @@
 
     function reloadFrames() {
       if (!wd.current) return;
-      wd.current.widgets.clear();
+      for (const view of wd.current.views.values()) view.widgets.clear();
       wd.syncGrid();
     }
 

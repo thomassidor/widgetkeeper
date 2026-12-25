@@ -319,7 +319,7 @@ function mockWebApi({ lang = 'en', dashboards = [], front: frontIn = {}, zones =
       });
       return {
         appId: 'com.thomassidor.widgetkeeper', homeyId: 'preview', language: lang, strings, widgets, dashboards, front,
-        maxDashboards: 64, maxWidgets: 60, maxSections: 20, popups: { popups, now: Date.now() }, dim: { flows: {}, now: Date.now() },
+        maxDashboards: 64, maxWidgets: 120, maxPages: 10, maxSections: 20, popups: { popups, now: Date.now() }, dim: { flows: {}, now: Date.now() },
         codes: codes.map(({ id, name, digits }) => ({ id, name, digits: digits.length })),
         sync: syncLinks,
         designs,
@@ -557,6 +557,20 @@ function mockWebApi({ lang = 'en', dashboards = [], front: frontIn = {}, zones =
       dashboards.splice(i + 1, 0, dashboard);
       return { dashboard, dashboards };
     }
+    // Add page (the app's `addPages()`).
+    const pagesOf = p.match(/^\/web\/dashboards\/([^/]+)\/pages$/);
+    if (pagesOf && method === 'POST') {
+      const t = dashboards.findIndex(d => d.id === decodeURIComponent(pagesOf[1]));
+      const from = JSON.parse(JSON.stringify(dashboards.find(d => d.id === body.from) || null));
+      if (t < 0 || !from) throw new Error('No such dashboard');
+      const to = JSON.parse(JSON.stringify(dashboards[t]));
+      const newId = () => Math.random().toString(36).slice(2, 10);
+      const fresh = (from.pages || [{ name: from.name, columns: from.columns.length }]).map(x => ({ ...x, id: newId() }));
+      to.pages = [...(to.pages || [{ id: newId(), name: '', columns: to.columns.length }]), ...fresh];
+      to.columns.push(...from.columns.map(col => col.map(w => ({ ...w, id: newId() }))));
+      dashboards[t] = to;
+      return { dashboard: to, page: fresh[0].id, dashboards };
+    }
     // Copy to… (the app's `copyWidget()` in lib/WebDashboardService.ts, simplified: on another dashboard a wide widget's copy is one column wide).
     const widgetCopy = p.match(/^\/web\/dashboards\/([^/]+)\/widgets\/([^/]+)\/copy$/);
     if (widgetCopy && method === 'POST') {
@@ -568,7 +582,7 @@ function mockWebApi({ lang = 'en', dashboards = [], front: frontIn = {}, zones =
       if (c < 0) throw new Error('No such widget');
       const i = from.columns[c].findIndex(w => w.id === wid);
       const to = JSON.parse(JSON.stringify(dashboards[t]));
-      if (to.columns.flat().length >= 60) throw new Error('At most 60 widgets');
+      if (to.columns.flat().length >= 120) throw new Error('At most 120 widgets');
       const ids = new Set(to.columns.flat().map(w => w.id));
       const free = x => typeof x === 'string' && x && !ids.has(x);
       let id = free(body.as) ? body.as : free(wid) ? wid : Math.random().toString(36).slice(2, 10);

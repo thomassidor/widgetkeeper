@@ -24,7 +24,11 @@ export type SyncWidget = {
   type: string, title: string, settings: Record<string, unknown>, deviceIds: string[], tileNames?: Record<string, string>,
 };
 
-export type SyncView = { name: string, columns: string[][], widgets: Record<string, SyncWidget> };
+/**
+ * `pageOf`: each column's page, only where the pages are part of the merge (two edits of one web dashboard, `mergeEdits()`;
+ * Homey's dashboards have only columns).
+ */
+export type SyncView = { name: string, columns: string[][], widgets: Record<string, SyncWidget>, pageOf?: string[] };
 
 /** What one side had that the other can't hold: put back in its column, after the item it followed (null: first). */
 export type Opaque<T> = { item: T, column: number, after: string | null };
@@ -41,7 +45,17 @@ export type MergeResult = {
   changes: { web: SyncChanges, homey: SyncChanges },
 };
 
-const MAX_WEB_COLUMNS = 6;
+const MAX_WEB_COLUMNS = 6; // on a page
+
+/** A page of a web dashboard: the next `columns` of its columns. */
+export type WebPage = { id: string, name: string, columns: number };
+
+/** Each column's page id, '' for a dashboard without pages. */
+export function columnPages(d: { columns: unknown[], pages?: unknown }): string[] {
+  const pages = Array.isArray(d.pages) && d.pages.length ? d.pages as WebPage[] : [{ id: '', name: '', columns: d.columns.length }];
+  const of = pages.flatMap(p => Array.from({ length: p.columns }, () => p.id));
+  return d.columns.map((_, c) => of[c] ?? pages[pages.length - 1].id);
+}
 
 /** A value as text with its objects' keys in one order: the same settings saved in another order aren't a change. */
 const textOf = (v: unknown) => JSON.stringify(v ?? null, (_key, x) => (x && typeof x === 'object' && !Array.isArray(x)
@@ -134,7 +148,7 @@ export function mergeViews(
   const webMoved = moved(base.web, web);
   const homeyMoved = moved(base.homey, homey);
   let source: { web: SyncView, homey: SyncView };
-  if (webMoved && homeyMoved && !same(web.columns, homey.columns)) {
+  if (webMoved && homeyMoved && !(same(web.columns, homey.columns) && same(web.pageOf, homey.pageOf))) {
     conflicts.push({ key: null, field: 'layout', kept: prefer });
     const v = prefer === 'web' ? web : homey;
     source = { web: v, homey: v };
@@ -142,7 +156,9 @@ export function mergeViews(
   else if (homeyMoved) source = { web: homey, homey };
   else source = { web, homey };
   for (const side of ['web', 'homey'] as const) {
-    out[side].columns = placeMissing(source[side].columns.map(col => col.filter(k => kept.has(k))), kept, [source[side], web, homey]);
+    const { pageOf } = source[side];
+    out[side].columns = placeMissing(source[side].columns.map(col => col.filter(k => kept.has(k))), kept, [source[side], web, homey], pageOf);
+    if (pageOf) out[side].pageOf = [...pageOf];
   }
 
   return { ...out, conflicts, changes: { web: changesOf(web, out.web), homey: changesOf(homey, out.homey) } };
@@ -167,22 +183,28 @@ function mergeDevices(w: string[], h: string[], bw: string[], bh: string[], pref
 
 /** Whether a side moved its widgets (or changed its columns) since its base, its additions and deletions aside. */
 function moved(base: SyncView, now: SyncView): boolean {
-  if (base.columns.length !== now.columns.length) return true;
+  if (base.columns.length !== now.columns.length || !same(base.pageOf, now.pageOf)) return true;
   const common = (k: string) => k in base.widgets && k in now.widgets;
   return !same(base.columns.map(c => c.filter(common)), now.columns.map(c => c.filter(common)));
 }
 
 /**
  * The kept widgets a layout lacks, put in from the side that has them: the same column (or the last), after the nearest
- * widget before them there that the layout has; first if they were first, else last (their neighbours moved away).
+ * widget before them there that the layout has; first if they were first, else last (their neighbours moved away). With
+ * pages, the same column of the same page, while the layout has that page.
  */
-function placeMissing(columns: string[][], kept: Set<string>, from: SyncView[]): string[][] {
+function placeMissing(columns: string[][], kept: Set<string>, from: SyncView[], pageOf?: string[]): string[][] {
   const out = columns.length ? columns.map(c => [...c]) : [[]];
+  const targetOf = (view: SyncView, c: number) => {
+    const page = pageOf && view.pageOf ? pageOf.indexOf(view.pageOf[c]) : -1;
+    if (page < 0) return Math.min(c, out.length - 1);
+    return Math.min(page + c - view.pageOf!.indexOf(view.pageOf![c]), pageOf!.lastIndexOf(view.pageOf![c]));
+  };
   const placed = new Set(out.flat());
   for (const view of from) {
     view.columns.forEach((col, c) => col.forEach((key, i) => {
       if (!kept.has(key) || placed.has(key)) return;
-      const target = out[Math.min(c, out.length - 1)];
+      const target = out[targetOf(view, c)];
       let at = i ? target.length : 0;
       for (let j = i - 1; j >= 0; j--) {
         const k = target.indexOf(col[j]);
@@ -292,7 +314,8 @@ export function webView(d: WebSyncDashboard): { view: SyncView, opaque: Opaque<W
 
 /**
  * The web dashboard after a merge: its own choices (theme, backdrop, section, code …) and each widget's web-only fields
- * (`span`, `trusted` …) kept, at most six columns (the rest folded into the sixth), the opaque widgets put back.
+ * (`span`, `trusted` …) kept, at most six columns on a page (the rest folded into the sixth), the opaque widgets put back.
+ * Homey has no pages, so there they're one run of columns; the columns that come back go to their pages (`regroup()`).
  */
 export function toWeb(d: WebSyncDashboard, view: SyncView, opaque: Opaque<WebSyncWidget>[]): WebSyncDashboard {
   const before = new Map(d.columns.flat().map(w => [w.id, w]));
@@ -300,11 +323,40 @@ export function toWeb(d: WebSyncDashboard, view: SyncView, opaque: Opaque<WebSyn
     const w = view.widgets[key];
     return { ...(before.get(key) ?? {}), id: key, type: w.type, title: w.title, settings: clone(w.settings), deviceIds: [...w.deviceIds] };
   };
-  let columns = view.columns.map(c => c.map(widget));
-  if (columns.length > MAX_WEB_COLUMNS) {
-    columns = [...columns.slice(0, MAX_WEB_COLUMNS - 1), columns.slice(MAX_WEB_COLUMNS - 1).flat()];
+  const named = Array.isArray(d.pages) ? d.pages as WebPage[] : [];
+  const pageOf = regroup(d, view.columns);
+  const columns: WebSyncWidget[][] = [];
+  const pages: WebPage[] = [];
+  for (const id of new Set(pageOf)) {
+    let own = view.columns.filter((_, c) => pageOf[c] === id).map(c => c.map(widget));
+    if (own.length > MAX_WEB_COLUMNS) own = [...own.slice(0, MAX_WEB_COLUMNS - 1), own.slice(MAX_WEB_COLUMNS - 1).flat()];
+    columns.push(...own);
+    pages.push({ id, name: named.find(p => p.id === id)?.name ?? '', columns: own.length });
   }
-  return { ...d, name: view.name, columns: putBack(columns, opaque, w => w.id) };
+  const { pages: _, ...rest } = d;
+  return { ...rest, name: view.name, columns: putBack(columns, opaque, w => w.id), ...(pages.length > 1 ? { pages } : {}) };
+}
+
+/**
+ * The page of each column that came back from a merge, in the pages' order: by place while there are as many columns as
+ * before, else the page most of its widgets were on. A column without any goes by its place, between its neighbours'.
+ */
+function regroup(d: WebSyncDashboard, columns: string[][]): string[] {
+  const was = columnPages(d);
+  if (columns.length === was.length) return was;
+  const ids = [...new Set(was)];
+  const pageOfWidget = new Map(d.columns.flatMap((col, c) => col.map(w => [w.id, ids.indexOf(was[c])] as const)));
+  const votes = columns.map((col) => {
+    const n = ids.map((_, p) => col.filter(key => pageOfWidget.get(key) === p).length);
+    const most = Math.max(...n);
+    return most ? n.indexOf(most) : null;
+  });
+  let at = 0;
+  return votes.map((vote, c) => {
+    const next = votes.slice(c + 1).find(v => v !== null) ?? ids.length - 1;
+    at = Math.max(at, vote ?? Math.min(ids.indexOf(was[Math.min(c, was.length - 1)]), next));
+    return ids[at];
+  });
 }
 
 // ── The Homey side ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -404,7 +456,8 @@ const coverKey = (id: string, j: number) => `${id}\u0000${j}`;
 /** A web dashboard with everything its editor changes, a wide widget's covers placed in the columns they're in. */
 function editorView(d: WebSyncDashboard): SyncView {
   const widgets: Record<string, SyncWidget> = {};
-  const spanOf = (w: WebSyncWidget, c: number) => (typeof w.span === 'number' && w.span > 1 ? Math.min(w.span, d.columns.length - c) : 1);
+  const pageOf = columnPages(d);
+  const spanOf = (w: WebSyncWidget, c: number) => (typeof w.span === 'number' && w.span > 1 ? Math.min(w.span, pageOf.lastIndexOf(pageOf[c]) + 1 - c) : 1);
   for (const w of d.columns.flat()) {
     const fields = Object.fromEntries(WEB_FIELDS.filter(f => w[f] !== undefined).map(f => [fieldKey(f), w[f]]));
     widgets[w.id] = { type: w.type, title: w.title, settings: { ...clone(w.settings ?? {}), ...fields }, deviceIds: [...(w.deviceIds ?? [])] };
@@ -428,7 +481,7 @@ function editorView(d: WebSyncDashboard): SyncView {
       ...covers.filter(x => x.at >= column.length).map(x => x.key),
     ]);
   });
-  return { name: d.name, columns, widgets };
+  return { name: d.name, columns, widgets, pageOf };
 }
 
 /**
@@ -442,6 +495,8 @@ export function mergeEdits(base: WebSyncDashboard, mine: WebSyncDashboard, store
   const view = merged.web;
   const conflicts = merged.conflicts.map(c => c.field.replace(fieldKey(''), ''));
 
+  const pageOf = view.pageOf!;
+
   const real = view.columns.map(col => col.filter(key => view.widgets[key].type !== 'cover'));
   const columns = real.map((col, c) => col.map((id): WebSyncWidget => {
     const { type, title, settings, deviceIds } = view.widgets[id];
@@ -450,7 +505,7 @@ export function mergeEdits(base: WebSyncDashboard, mine: WebSyncDashboard, store
       if (settings[fieldKey(f)] !== undefined) fields[f] = settings[fieldKey(f)];
       delete settings[fieldKey(f)];
     }
-    const span = typeof fields.span === 'number' ? Math.min(fields.span, view.columns.length - c) : 1;
+    const span = typeof fields.span === 'number' ? Math.min(fields.span, pageOf.lastIndexOf(pageOf[c]) + 1 - c) : 1;
     if (span > 1) {
       fields.at = Array.from({ length: span - 1 }, (_, j) => {
         const inColumn = view.columns[c + 1 + j];
@@ -464,11 +519,23 @@ export function mergeEdits(base: WebSyncDashboard, mine: WebSyncDashboard, store
   // The dashboard's own choices, one by one (its theme, backdrop, code, icon, section …).
   const out: WebSyncDashboard = { id: stored.id, name: view.name, columns };
   for (const field of new Set([base, mine, stored].flatMap(d => Object.keys(d)))) {
-    if (field in out) continue;
+    if (field in out || field === 'pages') continue;
     const mineChanged = !same(mine[field], base[field]);
     if (mineChanged && !same(stored[field], base[field]) && !same(mine[field], stored[field])) conflicts.push(field);
     const value = mineChanged ? mine[field] : stored[field];
     if (value !== undefined) out[field] = clone(value);
+  }
+
+  // The pages and their columns came with the layout; their names one by one.
+  const ids = [...new Set(pageOf)];
+  const nameIn = (d: WebSyncDashboard, id: string) => (Array.isArray(d.pages) ? (d.pages as WebPage[]).find(p => p.id === id)?.name : undefined);
+  if (ids.length > 1) {
+    out.pages = ids.map((id): WebPage => {
+      const [was, own, theirs] = [nameIn(base, id), nameIn(mine, id), nameIn(stored, id)];
+      const ownChanged = own !== undefined && own !== was;
+      if (ownChanged && theirs !== undefined && theirs !== was && own !== theirs) conflicts.push('pages');
+      return { id, name: (ownChanged ? own : theirs ?? own) ?? '', columns: pageOf.filter(p => p === id).length };
+    });
   }
   return { dashboard: out, conflicts };
 }

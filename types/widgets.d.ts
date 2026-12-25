@@ -32,6 +32,8 @@ interface Window {
     expand: (columns: any[][]) => any[][],
     collapse: (columns: any[][]) => any[][],
     place: (columns: any[][], heightOf: (entry: any) => number, gap: number) => { entry: any, top: number, margin: number, height: number, hidden: boolean }[][],
+    pagesOf: (dashboard: any) => { id: string, name: string, columns: any[][] }[],
+    widgetCount: (dashboard: any) => number,
   };
   /** The Widget Builder's built-in ready-mades (settings/dashboard-readymades.js). */
   WidgetkeeperReadyMades: {
@@ -246,6 +248,9 @@ interface Window {
     /** A Flow's colour on `data-<attr>`: a palette name, or `custom` with `--wk-custom`, `--wk-on-custom` and `--wk-on-custom-muted` inline. */
     paintColor: (node: HTMLElement, color: unknown, attr?: string) => string | null,
     applySurface: () => void,
+    /** A web dashboard's page (settings/dashboard-pages.js): what the mount returned, told when its page shows or goes. */
+    followPage: (mounted: void | { setVisible?: (visible: boolean) => void }) => void,
+    pageShown: () => void,
     /** Whether a widget a Widget Builder context shows only works on web dashboards. */
     isWebOnly: (type: unknown) => boolean,
     /** The widgets another of ours can host, by type: their mount function's name on `window`. */

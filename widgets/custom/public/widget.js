@@ -2155,6 +2155,11 @@
       g.appendChild(e.host);
     }
     /** A canvas's widget no longer shown there: told it's hidden, and let go where it can be (another app's frame). */
+    let onPage = true; // its web dashboard's page is on screen (the kit's `followPage()`)
+    function setVisible(visible) {
+      onPage = visible;
+      for (const e of embeds.values()) if (e.visible && e.ctl && typeof e.ctl.setVisible === 'function') e.ctl.setVisible(visible);
+    }
     function dropEmbed(e) {
       e.dropped = true; // one still loading is let go once it has
       if (!e.ctl) return;
@@ -2172,14 +2177,14 @@
             e.ctl = ctl || {};
             if (e.dropped) { dropEmbed(e); return; }
             // Its canvas went while it was loading.
-            if (e.visible === false && typeof e.ctl.setVisible === 'function') e.ctl.setVisible(false);
+            if ((e.visible === false || !onPage) && typeof e.ctl.setVisible === 'function') e.ctl.setVisible(false);
             changed();
           }, (err) => {
             console.error(err);
             e.root.textContent = t('error');
           });
         }
-        if (e.ctl && typeof e.ctl.setVisible === 'function' && e.visible !== on) e.ctl.setVisible(on);
+        if (e.ctl && typeof e.ctl.setVisible === 'function' && e.visible !== on) e.ctl.setVisible(on && onPage);
         e.visible = on;
         if (on) measureEmbed(id);
       }
@@ -2490,6 +2495,7 @@
 
     return {
       t,
+      setVisible,
       /** Whether its last `/state` read a JSON feed (`feedIds`): a change to it reads again. */
       readsFeed(feed) { return !!(state && Array.isArray(state.feedIds) && state.feedIds.includes(feed)); },
       /** `/state`'s answer: a design and its values. */
