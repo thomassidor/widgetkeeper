@@ -1147,6 +1147,7 @@
     "screenNew": "Nytt skjermnavn",
     "noPicture": "Ikke noe bilde",
     "pictureUrl": "Bilde fra denne adressen",
+    "pictureLive": "kan vise direktevideo",
     "dashboardMissing": "Fant ikke dashbordet",
     "empty": "Ingenting å vise: ingen tekst eller bilde",
     "pictureTooLarge": "Bildet er større enn 3 MB",

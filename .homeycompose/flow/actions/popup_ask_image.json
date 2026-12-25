@@ -31,19 +31,19 @@
     "ar": "اسأل [[question]] مع [[droptoken]] على [[screen]]، الأزرار: [[button1]] و[[button2]]، وانتظر [[seconds]] ثانية على الأكثر، الصوت: [[sound]]، الحجم: [[size]]"
   },
   "hint": {
-    "en": "As Ask a question in a popup, with an image tag (or a text tag with a picture address) dropped on this card. On web dashboards, the popup can fill the screen.",
-    "nl": "Zoals Een vraag stellen in een pop-up, met een afbeeldingstag (of een teksttag met een afbeeldingsadres) op deze kaart. Op webdashboards kan de popup het hele scherm vullen.",
-    "de": "Wie Eine Frage in einem Popup stellen, mit einem Bild-Tag (oder einem Text-Tag mit einer Bildadresse) auf dieser Karte. Auf Web-Dashboards kann das Popup den Bildschirm füllen.",
-    "fr": "Comme Poser une question dans une pop-up, avec un tag image (ou un tag texte avec l'adresse d'une image) déposé sur cette carte. Sur les tableaux de bord web, le popup peut remplir l'écran.",
-    "it": "Come Fai una domanda in un popup, con un tag immagine (o un tag di testo con l'indirizzo di un'immagine) su questa scheda. Nelle dashboard web, il popup può riempire lo schermo.",
-    "sv": "Som Ställ en fråga i ett popup-fönster, med en bildtagg (eller en texttagg med en bildadress) på kortet. På webbinstrumentpaneler kan popupen fylla skärmen.",
-    "no": "Som Still et spørsmål i et popup-vindu, med en bildetagg (eller en teksttagg med en bildeadresse) på kortet. På nettdashbord kan popupen fylle skjermen.",
-    "es": "Como Hacer una pregunta en una ventana emergente, con una etiqueta de imagen (o una etiqueta de texto con la dirección de una imagen) en esta tarjeta. En los paneles web, la ventana puede llenar la pantalla.",
-    "da": "Som Stil et spørgsmål i en popup, med et billedtag (eller et teksttag med en billedadresse) på kortet. På webdashboards kan popuppen fylde skærmen.",
-    "ru": "Как «Задать вопрос во всплывающем окне», но с тегом изображения (или текстовым тегом с адресом изображения) на этой карточке. На веб-панелях всплывающее окно может занять весь экран.",
-    "pl": "Jak Zadaj pytanie w oknie wyskakującym, z tagiem obrazu (albo tagiem tekstowym z adresem obrazu) na tej karcie. Na pulpitach internetowych okno może wypełnić ekran.",
-    "ko": "팝업으로 질문하기와 같으며, 이 카드에 이미지 태그(또는 사진 주소가 담긴 텍스트 태그)를 놓습니다. 웹 대시보드에서는 팝업이 화면을 가득 채울 수 있습니다.",
-    "ar": "مثل طرح سؤال في نافذة منبثقة، مع وسم صورة (أو وسم نصي فيه عنوان صورة) على هذه البطاقة. على لوحات الويب، يمكن للنافذة أن تملأ الشاشة."
+    "en": "As Ask a question in a popup, with an image tag (or a text tag with a picture address) dropped on this card. On web dashboards, the popup can be large or fill the screen. For a camera's live video, use \"Ask a question in a popup\".",
+    "nl": "Zoals Een vraag stellen in een pop-up, met een afbeeldingstag (of een teksttag met een afbeeldingsadres) op deze kaart. Op webdashboards kan de pop-up groot zijn of het hele scherm vullen. Gebruik voor live video van een camera 'Een vraag stellen in een pop-up'.",
+    "de": "Wie Eine Frage in einem Popup stellen, mit einem Bild-Tag (oder einem Text-Tag mit einer Bildadresse) auf dieser Karte. Auf Web-Dashboards kann das Popup groß sein oder den Bildschirm füllen. Für das Live-Video einer Kamera nimm „Eine Frage in einem Popup stellen“.",
+    "fr": "Comme Poser une question dans une pop-up, avec un tag image (ou un tag texte avec l'adresse d'une image) déposé sur cette carte. Sur les tableaux de bord web, la pop-up peut être grande ou remplir l'écran. Pour la vidéo en direct d'une caméra, utilisez « Poser une question dans une pop-up ».",
+    "it": "Come Fai una domanda in un popup, con un tag immagine (o un tag di testo con l'indirizzo di un'immagine) su questa scheda. Nelle dashboard web, il popup può essere grande o riempire lo schermo. Per il video in diretta di una telecamera, usa «Fai una domanda in un popup».",
+    "sv": "Som Ställ en fråga i ett popup-fönster, med en bildtagg (eller en texttagg med en bildadress) på kortet. På webbinstrumentpaneler kan popup-fönstret vara stort eller fylla skärmen. Använd ”Ställ en fråga i ett popup-fönster” för en kameras livevideo.",
+    "no": "Som Still et spørsmål i et popup-vindu, med en bildetagg (eller en teksttagg med en bildeadresse) på kortet. På nettdashbord kan popup-vinduet være stort eller fylle skjermen. Bruk «Still et spørsmål i et popup-vindu» for direktevideo fra et kamera.",
+    "es": "Como Hacer una pregunta en una ventana emergente, con una etiqueta de imagen (o una etiqueta de texto con la dirección de una imagen) en esta tarjeta. En los paneles web, la ventana puede ser grande o llenar la pantalla. Para el vídeo en directo de una cámara, usa «Hacer una pregunta en una ventana emergente».",
+    "da": "Som Stil et spørgsmål i en popup, med et billedtag (eller et teksttag med en billedadresse) på kortet. På webdashboards kan popuppen være stor eller fylde skærmen. Brug ”Stil et spørgsmål i en popup” til live-video fra et kamera.",
+    "ru": "Как «Задать вопрос во всплывающем окне», но с тегом изображения (или текстовым тегом с адресом изображения) на этой карточке. На веб-панелях окно может быть большим или занимать весь экран. Для видео вживую с камеры используйте «Задать вопрос во всплывающем окне».",
+    "pl": "Jak Zadaj pytanie w oknie wyskakującym, z tagiem obrazu (albo tagiem tekstowym z adresem obrazu) na tej karcie. Na pulpitach webowych okno może być duże lub wypełnić ekran. Aby pokazać wideo na żywo z kamery, użyj „Zadaj pytanie w oknie wyskakującym”.",
+    "ko": "팝업으로 질문하기와 같으며, 이 카드에 이미지 태그(또는 사진 주소가 담긴 텍스트 태그)를 놓습니다. 웹 대시보드에서는 팝업을 크게 하거나 화면에 가득 채울 수 있습니다. 카메라의 실시간 영상은 '팝업으로 질문하기' 카드를 사용하세요.",
+    "ar": "مثل طرح سؤال في نافذة منبثقة، مع وسم صورة (أو وسم نصي فيه عنوان صورة) على هذه البطاقة. على لوحات الويب، يمكن للنافذة أن تكون كبيرة أو تملأ الشاشة. للفيديو المباشر من كاميرا، استخدم «طرح سؤال في نافذة منبثقة»."
   },
   "droptoken": [
     "image",
@@ -430,6 +430,24 @@
             "pl": "normalny",
             "ko": "보통",
             "ar": "عادي"
+          }
+        },
+        {
+          "id": "large",
+          "title": {
+            "en": "large",
+            "nl": "groot",
+            "de": "groß",
+            "fr": "grande",
+            "it": "grande",
+            "sv": "stor",
+            "no": "stor",
+            "es": "grande",
+            "da": "stor",
+            "ru": "большой",
+            "pl": "duży",
+            "ko": "크게",
+            "ar": "كبير"
           }
         },
         {

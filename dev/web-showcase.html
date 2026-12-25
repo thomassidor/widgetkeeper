@@ -7,7 +7,7 @@
   <!--
     The web dashboards page (settings/dashboard.js) with the made-up home of showcase-data.js, in a drawn desktop
     browser window: the showcase dashboards as web dashboards, their widgets mounted in place of the iframes (the
-    `mountWidget` hook) with the real widget code. `?v=dashboard|front|editor|settings|preview|light|wide|popup|sync|nightly|copy|kiosk|rotate|addwidget` picks the view (settings: the editor with Flow Buttons' settings dialog open; preview: Energy's editor with a Chart · Scatter (XY)'s settings and its live preview (1.2.0); light: the Kitchen, a light dashboard, in a light browser; wide: Energy's chart across two columns; popup: Security with a Flow's question over it; sync: Energy's editor with its Sync dialog, linked with the Homey dashboard Energy; nightly: the front page's Settings with the nightly sync, Energy and the Kitchen synced; copy: Energy's editor copying its Chart · Basic to Home; kiosk: Home with `?kiosk=1` on a drawn wall tablet), `&d=<id>` the
+    `mountWidget` hook) with the real widget code. `?v=dashboard|front|editor|settings|preview|light|wide|popup|sync|nightly|copy|kiosk|rotate|addwidget` picks the view (settings: the editor with Flow Buttons' settings dialog open; preview: Energy's editor with a Chart · Scatter (XY)'s settings and its live preview (1.2.0); light: the Kitchen, a light dashboard, in a light browser; wide: Energy's chart across two columns; popup: Security with a Flow's question over it; popuplarge: the same camera in a large popup; sync: Energy's editor with its Sync dialog, linked with the Homey dashboard Energy; nightly: the front page's Settings with the nightly sync, Energy and the Kitchen synced; copy: Energy's editor copying its Chart · Basic to Home; kiosk: Home with `?kiosk=1` on a drawn wall tablet), `&d=<id>` the
     dashboard (default home). Serve the repo root (the page and mock-web-api.js fetch /app.json and /locales/en.json)
     and open /dev/web-showcase.html; scripts/render-web-showcase.mjs (`npm run web-showcase [-- <view>…]`) renders
     them to docs/web/<view>.webp on a transparent background. The clock is fixed (fixed-clock.js), so every render is
@@ -161,7 +161,7 @@
     const DASH_ICONS = { home: 'home', energy: 'bolt', security: 'shield', climate: 'thermometer', livingroom: 'armchair', garden: 'flower', kitchen: 'cookingpot' };
     // Since 2026-11-12 (the user's ask: the showcase shows the new designs) every view has them, and the full-page views
     // the side pane kept open (PANE_VIEWS); the cropped dialogs and the kiosk tablet don't.
-    const PANE_VIEWS = ['dashboard', 'front', 'editor', 'settings', 'preview', 'light', 'wide', 'popup', 'nav', 'brand', 'blend', 'sections'];
+    const PANE_VIEWS = ['dashboard', 'front', 'editor', 'settings', 'preview', 'light', 'wide', 'popup', 'popuplarge', 'nav', 'brand', 'blend', 'sections'];
     for (const b of BOARDS) b.icon = DASH_ICONS[b.id];
     // The blend view (not on a poster): Home on a colour of its own with its widgets blended in, the pane open with the icons.
     if (VIEW === 'blend') Object.assign(BOARDS.find(b => b.id === 'home'), { background: '#17414a', surface: 35 });
@@ -173,6 +173,7 @@
     // The popup view: Security with a Flow's question over it, the hallway camera's made-up picture (cameras/door.webp)
     // as its picture.
     const POPUP_BOARD = 'security';
+    const POPUP_VIEW = VIEW === 'popup' || VIEW === 'popuplarge';
     // The preview view (1.2.0's live preview): Energy in the editor with a Chart · Scatter (XY) on top of its last column,
     // the heat pump's power against the outdoor temperature over 7 days (mock-scatter.js, as in the README screenshot),
     // its settings open beside its preview.
@@ -199,7 +200,7 @@
     const ADD_SEARCH = 'chart';
     const ADD_GROUP = 'Charts';
     if (VIEW === 'kiosk' && !params.has('kiosk')) history.replaceState(null, '', `${location.pathname}${location.search}&kiosk=1${location.hash}`);
-    const BOARD = VIEW === 'light' || VIEW === 'background' ? LIGHT_BOARD : VIEW === 'wide' ? WIDE_BOARD : VIEW === 'popup' ? POPUP_BOARD
+    const BOARD = VIEW === 'light' || VIEW === 'background' ? LIGHT_BOARD : VIEW === 'wide' ? WIDE_BOARD : POPUP_VIEW ? POPUP_BOARD
       : VIEW === 'preview' ? PREVIEW_BOARD : VIEW === 'sync' || VIEW === 'copy' || VIEW === 'addwidget' ? SYNC_BOARD : params.get('d') || 'home';
     // The builder view (1.4.0's teaser): the Widget Builder on mock-custom.js' living room design.
     const BUILDER_DESIGN = 'd-living';
@@ -228,7 +229,7 @@
       localStorage.setItem('widgetkeeper.web.rotate', JSON.stringify({ ids: ['home', 'energy', 'security'], seconds: 45 }));
       localStorage.setItem('widgetkeeper.web.dimSchedule', JSON.stringify({ from: '22:00', to: '07:00', level: 60 }));
     }
-    if (['settings', 'preview', 'popup', 'sync', 'nightly', 'copy', 'rotate', 'addwidget'].includes(VIEW)) {
+    if (['settings', 'preview', 'popup', 'popuplarge', 'sync', 'nightly', 'copy', 'rotate', 'addwidget'].includes(VIEW)) {
       HTMLDialogElement.prototype.showModal = function () {
         this.show();
         const viewport = document.querySelector('.viewport');
@@ -249,9 +250,10 @@
         flows: buttons.map(([name], i) => ({ id: `flow:${i + 1}`, name, enabled: true, triggerable: true, advanced: false })),
       });
     }
-    const popups = VIEW !== 'popup' ? [] : [{
+    const popups = !POPUP_VIEW ? [] : [{
       id: 'p1', token: 'showcase', target: 'all', createdAt: Date.now(), until: Date.now() + 60e3,
       kind: 'ask', text: 'Someone is at the front door. Unlock it?', buttons: ['Unlock', 'Not now'], picture: { source: 'camera' },
+      ...(VIEW === 'popuplarge' ? { kind: 'message', text: 'Someone is at the front door', buttons: null, size: 'large' } : {}),
       image: fetch('cameras/door.webp').then(r => r.arrayBuffer()).then((buf) => {
         let bin = '';
         for (const b of new Uint8Array(buf)) bin += String.fromCharCode(b);
@@ -378,6 +380,8 @@
     .window.tablet .tabs, .window.tablet .toolbar { display: none; }
     .window.tablet .viewport { height: 900px; border-radius: 14px; }
     .window.tablet .viewport > .wd { min-height: 900px; }
+    /* 85 % of the drawn browser's page, where vw and dvh are the whole render's. */
+    .viewport > .wd-dialog.wd-popup.large { width: 85%; --wd-popup-height: 730px; }
     .viewport > .wd-popup :focus-visible { outline: none; }
   </style>
 </head>

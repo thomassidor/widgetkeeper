@@ -1147,6 +1147,7 @@
     "screenNew": "Nytt skärmnamn",
     "noPicture": "Ingen bild",
     "pictureUrl": "Bild från den här adressen",
+    "pictureLive": "kan visa livevideo",
     "dashboardMissing": "Instrumentpanelen hittades inte",
     "empty": "Inget att visa: ingen text eller bild",
     "pictureTooLarge": "Bilden är större än 3 MB",
