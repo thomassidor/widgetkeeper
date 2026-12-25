@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeApi, fakeHomey, homeyApiMock } from './helpers/fakeHomey.js';
 import PopupService, {
@@ -9,8 +10,8 @@ vi.mock('homey-api', () => homeyApiMock);
 beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date('2026-10-22T12:00:00Z')); });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
-function setup() {
-  const homey = fakeHomey(fakeApi({}));
+function setup(opts: Parameters<typeof fakeApi>[0] = {}) {
+  const homey = fakeHomey(fakeApi(opts));
   const cameras = { getSnapshot: vi.fn(async (id: string) => ({ type: 'image/jpeg', data: `snap-${id}` })) };
   const web = {
     list: () => [{ id: 'kitchen', name: 'Kitchen', columns: [[]] }],
@@ -288,13 +289,23 @@ describe('pictures', () => {
     expect(PopupService.liveArg(undefined)).toBe(false);
   });
 
-  it('sends the size to the screens, the usual one unless the Flow says full screen', async () => {
+  it('sends the size to the screens, the usual one for a card saved without it', async () => {
     const { service, events } = setup();
-    await service.show({ target: 'all', text: 'A', seconds: 5, fullScreen: PopupService.fullScreenArg('full') });
-    await service.show({ target: 'all', text: 'B', seconds: 5, fullScreen: PopupService.fullScreenArg('normal') });
-    await service.show({ target: 'all', text: 'C', seconds: 5, fullScreen: PopupService.fullScreenArg(undefined) });
-    expect(events(POPUP_SHOW_EVENT).map((e: any) => e.fullScreen)).toEqual([true, false, false]);
-    expect(service.describe().open.map(o => o.fullScreen)).toEqual([true, false, false]);
+    for (const size of ['full', 'large', 'normal', undefined, 'huge']) await service.show({ target: 'all', text: 'A', seconds: 5, size: PopupService.sizeArg(size) });
+    const sizes = ['full', 'large', 'normal', 'normal', 'normal'];
+    expect(events(POPUP_SHOW_EVENT).map((e: any) => e.size)).toEqual(sizes);
+    expect(service.describe().open.map(o => o.size)).toEqual(sizes);
+    // For a page still running 1.6's script (in the browser's full screen it can't reload itself).
+    expect(events(POPUP_SHOW_EVENT).map((e: any) => e.fullScreen)).toEqual([true, false, false, false, false]);
+  });
+
+  it("offers the sizes the page draws, on every Show and Ask card", () => {
+    for (const id of ['popup_show', 'popup_ask', 'popup_show_image', 'popup_ask_image']) {
+      const card = JSON.parse(readFileSync(`.homeycompose/flow/actions/${id}.json`, 'utf8'));
+      const size = card.args.find((a: any) => a.name === 'size');
+      expect(size.required, id).toBe(false); // Flows saved before it had one keep working
+      expect(size.values.map((v: any) => PopupService.sizeArg(v.id)), id).toEqual(['normal', 'large', 'full']);
+    }
   });
 
   it('fetches a picture address once, and only an image', async () => {
@@ -382,6 +393,20 @@ describe('pictures', () => {
     expect((await service.pictureItems('https://a.test/x.jpg')).map(i => i.id)).toEqual(['none', 'url:https://a.test/x.jpg']);
     expect((await service.pictureItems('')).map(i => i.id)).toEqual(['none']);
   });
+
+  it('says which cameras can play live video, where one is picked', async () => {
+    const images = [{ type: 'camera', id: 'snapshot', imageObj: { id: 'i', url: '/api/image/i' } }];
+    const video = (title: string) => ({ type: 'camera', id: 'main', title, videoObj: { id: `v-${title}`, type: 'rtsp' } });
+    const devices = [
+      { id: 'a', name: 'A live', zone: 'z', images, videos: [video('Camera (main - h264)')] },
+      { id: 'b', name: 'B snapshots', zone: 'z', images, videos: [] },
+      { id: 'c', name: 'C H.265 only', zone: 'z', images, videos: [video('Camera (main - h265)')] },
+    ];
+    const { service } = setup({ devices, zones: { z: { name: 'Hall' } } } as any);
+    expect((await service.pictureItems('')).slice(1).map(i => [i.id, i.description])).toEqual([
+      ['camera:a', 'Hall · can play live video'], ['camera:b', 'Hall'], ['camera:c', 'Hall'],
+    ]);
+  });
 });
 
 describe('describe', () => {
@@ -391,6 +416,6 @@ describe('describe', () => {
     service.forScreen('Hall');
     const report = JSON.stringify(service.describe());
     expect(report).not.toContain('Secret');
-    expect(service.describe()).toEqual({ open: [{ kind: 'message', target: 'name', picture: null, sound: null, fullScreen: false, live: false, secondsLeft: 30 }], recentlyClosed: [], screens: ['Hall'], pictureSize: 0 });
+    expect(service.describe()).toEqual({ open: [{ kind: 'message', target: 'name', picture: null, sound: null, size: 'normal', live: false, secondsLeft: 30 }], recentlyClosed: [], screens: ['Hall'], pictureSize: 0 });
   });
 });

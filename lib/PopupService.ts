@@ -1,7 +1,7 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import type Homey from 'homey';
 import { listDevicesWhere, matches, nameOrder, type AutocompleteItem } from './autocomplete.js';
-import { cameraImage, type CameraVideos, type Snapshot } from './CameraService.js';
+import { cameraImage, cameraVideos, h265Videos, type CameraVideos, type Snapshot } from './CameraService.js';
 import type CameraService from './CameraService.js';
 import { chunksOf, type HttpResponse } from './httpFetch.js';
 import { DebouncedSetting, nameKey } from './storedSetting.js';
@@ -28,6 +28,10 @@ const MAX_SHOW_SECONDS = 24 * 3600;
 /** The sounds a popup can open with, the cards' `sound` dropdown (drawn by the kit's `sound`, widgets/spacer/public/kit.js). */
 const POPUP_SOUNDS = ['chime', 'doorbell', 'alert'] as const;
 export type PopupSound = typeof POPUP_SOUNDS[number];
+
+/** How much of a web dashboard's page a popup takes: a card, about 85 % with the dashboard around it, or all of it. */
+const POPUP_SIZES = ['normal', 'large', 'full'] as const;
+export type PopupSize = typeof POPUP_SIZES[number];
 
 const MAX_OPEN = 20;
 const MAX_TEXT = 500;
@@ -67,8 +71,8 @@ type Popup = {
   buttons: string[] | null,
   picture: Picture | null,
   sound: PopupSound | null,
-  /** Fills a web dashboard's page (the prompt page on phones has one size). */
-  fullScreen: boolean,
+  /** How much of a web dashboard's page it takes (the prompt page on phones has one size). */
+  size: PopupSize,
   /** A camera picture plays live on a web dashboard, if the Flow asked (otherwise, and on phones, images). */
   live: boolean,
   createdAt: number,
@@ -85,7 +89,7 @@ type Closed = {
  * What a Flow card gives: the screen, the text, the picture, the sound (`soundArg()`) and a question's button texts
  * (none given: Yes and No).
  */
-type PopupInput = { target: unknown, text: unknown, picture?: PictureInput, sound?: unknown, buttons?: unknown[], fullScreen?: unknown, live?: unknown };
+type PopupInput = { target: unknown, text: unknown, picture?: PictureInput, sound?: unknown, buttons?: unknown[], size?: PopupSize, live?: unknown };
 
 /** The Ask card's tags: `answer` is yes for the first button, `button` its text (`''` when nobody answered). */
 export type AskResult = { answer: boolean, answered: boolean, button: string };
@@ -99,7 +103,8 @@ export type AnswerResult =
  */
 export type PopupView = {
   id: string, target: string, kind: PopupKind, text: string, buttons: string[] | null,
-  picture: { source: 'camera' | 'stored' } | null, sound: PopupSound | null, fullScreen: boolean, live: boolean, createdAt: number, until: number,
+  picture: { source: 'camera' | 'stored' } | null, sound: PopupSound | null, size: PopupSize, fullScreen: boolean, live: boolean,
+  createdAt: number, until: number,
 };
 
 /** What was given as an address and isn't one, for the Flow's error: without what may be a password or a key in it. */
@@ -270,8 +275,17 @@ export default class PopupService {
       items.push({ id: `url:${q}`, name: q.length > 80 ? `${q.slice(0, 79)}…` : q, description: this.homey.__('popups.pictureUrl') || 'Picture from this address' });
       return items;
     }
-    const cameras = await listDevicesWhere(this.homey, q, d => !!cameraImage(d));
-    return items.concat(cameras.map(c => ({ ...c, id: `camera:${c.id}` })));
+    const withVideo = new Set<string>();
+    const cameras = await listDevicesWhere(this.homey, q, (d) => {
+      if (!cameraImage(d)) return false;
+      if (cameraVideos(d).length > h265Videos(d).length) withVideo.add(d.id);
+      return true;
+    });
+    // Says so where the camera is picked: the choice itself is another field of the card, easily missed (EdP, 1.7.0).
+    const live = this.homey.__('popups.pictureLive') || 'can play live video';
+    return items.concat(cameras.map(c => ({
+      ...c, id: `camera:${c.id}`, description: withVideo.has(c.id) ? [c.description, live].filter(Boolean).join(' · ') : c.description,
+    })));
   }
 
   /** The picture argument's choice (`none`, `camera:<id>`, `url:<address>`) as `show()`/`ask()` take it. */
@@ -287,9 +301,9 @@ export default class PopupService {
     return (POPUP_SOUNDS as readonly unknown[]).includes(value) ? value as PopupSound : null;
   }
 
-  /** The size dropdown's choice: only `full` is full screen (a card saved before it had one is the usual size). */
-  static fullScreenArg(value: unknown): boolean {
-    return value === 'full';
+  /** The size dropdown's choice; anything else (a card saved before it had one) is the usual size. */
+  static sizeArg(value: unknown): PopupSize {
+    return (POPUP_SIZES as readonly unknown[]).includes(value) ? value as PopupSize : 'normal';
   }
 
   /** The camera dropdown's choice: only `live` plays a stream (a card saved before it had one shows images). */
@@ -313,7 +327,7 @@ export default class PopupService {
         target: p.target === 'all' ? 'all' : p.target.split(':')[0],
         picture: p.picture ? p.picture.source : null,
         sound: p.sound,
-        fullScreen: p.fullScreen,
+        size: p.size,
         live: p.live,
         secondsLeft: Math.round((p.until - now) / 1000),
       })),
@@ -409,7 +423,7 @@ export default class PopupService {
       buttons: kind === 'ask' ? this.buttons(input.buttons) : null,
       picture,
       sound: PopupService.soundArg(input.sound),
-      fullScreen: input.fullScreen === true,
+      size: PopupService.sizeArg(input.size),
       live: input.live === true && picture?.source === 'camera',
       createdAt: now,
       until: now + ms,
@@ -437,10 +451,12 @@ export default class PopupService {
     this.homey.api.realtime(POPUP_CLOSE_EVENT, { id, answer, button, reason });
   }
 
+  /** `fullScreen` is for a page from before 1.7.0: one in the browser's full screen can't reload itself after the update. */
   private view(p: Popup): PopupView {
     return {
       id: p.id, target: p.target, kind: p.kind, text: p.text, buttons: p.buttons,
-      picture: p.picture ? { source: p.picture.source } : null, sound: p.sound, fullScreen: p.fullScreen, live: p.live, createdAt: p.createdAt, until: p.until,
+      picture: p.picture ? { source: p.picture.source } : null, sound: p.sound,
+      size: p.size, fullScreen: p.size === 'full', live: p.live, createdAt: p.createdAt, until: p.until,
     };
   }
 

@@ -1147,6 +1147,7 @@
     "screenNew": "Nouveau nom d'écran",
     "noPicture": "Pas d'image",
     "pictureUrl": "Image à cette adresse",
+    "pictureLive": "vidéo en direct possible",
     "dashboardMissing": "Tableau de bord introuvable",
     "empty": "Rien à afficher : ni texte ni image",
     "pictureTooLarge": "L'image dépasse 3 Mo",

@@ -16,34 +16,34 @@
     "ar": "إظهار نافذة منبثقة"
   },
   "titleFormatted": {
-    "en": "Show [[text]] on [[screen]] for [[duration]] [[unit]], picture: [[picture]], sound: [[sound]], size: [[size]], camera: [[cameraView]]",
-    "nl": "Toon [[text]] op [[screen]] gedurende [[duration]] [[unit]], afbeelding: [[picture]], geluid: [[sound]], grootte: [[size]], camera: [[cameraView]]",
-    "de": "[[text]] auf [[screen]] für [[duration]] [[unit]] zeigen, Bild: [[picture]], Ton: [[sound]], Größe: [[size]], Kamera: [[cameraView]]",
-    "fr": "Afficher [[text]] sur [[screen]] pendant [[duration]] [[unit]], image : [[picture]], son : [[sound]], taille : [[size]], caméra : [[cameraView]]",
-    "it": "Mostra [[text]] su [[screen]] per [[duration]] [[unit]], immagine: [[picture]], suono: [[sound]], dimensione: [[size]], telecamera: [[cameraView]]",
-    "sv": "Visa [[text]] på [[screen]] i [[duration]] [[unit]], bild: [[picture]], ljud: [[sound]], storlek: [[size]], kamera: [[cameraView]]",
-    "no": "Vis [[text]] på [[screen]] i [[duration]] [[unit]], bilde: [[picture]], lyd: [[sound]], størrelse: [[size]], kamera: [[cameraView]]",
-    "es": "Mostrar [[text]] en [[screen]] durante [[duration]] [[unit]], imagen: [[picture]], sonido: [[sound]], tamaño: [[size]], cámara: [[cameraView]]",
-    "da": "Vis [[text]] på [[screen]] i [[duration]] [[unit]], billede: [[picture]], lyd: [[sound]], størrelse: [[size]], kamera: [[cameraView]]",
-    "ru": "Показать [[text]] на [[screen]] на [[duration]] [[unit]], изображение: [[picture]], звук: [[sound]], размер: [[size]], камера: [[cameraView]]",
-    "pl": "Pokaż [[text]] na [[screen]] przez [[duration]] [[unit]], obraz: [[picture]], dźwięk: [[sound]], rozmiar: [[size]], kamera: [[cameraView]]",
-    "ko": "[[screen]]에 [[text]]을(를) [[duration]] [[unit]] 동안 표시, 사진: [[picture]], 소리: [[sound]], 크기: [[size]], 카메라: [[cameraView]]",
-    "ar": "إظهار [[text]] على [[screen]] لمدة [[duration]] [[unit]]، الصورة: [[picture]]، الصوت: [[sound]]، الحجم: [[size]]، الكاميرا: [[cameraView]]"
+    "en": "Show [[text]] on [[screen]] for [[duration]] [[unit]], picture: [[picture]], camera: [[cameraView]], sound: [[sound]], size: [[size]]",
+    "nl": "Toon [[text]] op [[screen]] gedurende [[duration]] [[unit]], afbeelding: [[picture]], camera: [[cameraView]], geluid: [[sound]], grootte: [[size]]",
+    "de": "[[text]] auf [[screen]] für [[duration]] [[unit]] zeigen, Bild: [[picture]], Kamera: [[cameraView]], Ton: [[sound]], Größe: [[size]]",
+    "fr": "Afficher [[text]] sur [[screen]] pendant [[duration]] [[unit]], image : [[picture]], caméra : [[cameraView]], son : [[sound]], taille : [[size]]",
+    "it": "Mostra [[text]] su [[screen]] per [[duration]] [[unit]], immagine: [[picture]], telecamera: [[cameraView]], suono: [[sound]], dimensione: [[size]]",
+    "sv": "Visa [[text]] på [[screen]] i [[duration]] [[unit]], bild: [[picture]], kamera: [[cameraView]], ljud: [[sound]], storlek: [[size]]",
+    "no": "Vis [[text]] på [[screen]] i [[duration]] [[unit]], bilde: [[picture]], kamera: [[cameraView]], lyd: [[sound]], størrelse: [[size]]",
+    "es": "Mostrar [[text]] en [[screen]] durante [[duration]] [[unit]], imagen: [[picture]], cámara: [[cameraView]], sonido: [[sound]], tamaño: [[size]]",
+    "da": "Vis [[text]] på [[screen]] i [[duration]] [[unit]], billede: [[picture]], kamera: [[cameraView]], lyd: [[sound]], størrelse: [[size]]",
+    "ru": "Показать [[text]] на [[screen]] на [[duration]] [[unit]], изображение: [[picture]], камера: [[cameraView]], звук: [[sound]], размер: [[size]]",
+    "pl": "Pokaż [[text]] na [[screen]] przez [[duration]] [[unit]], obraz: [[picture]], kamera: [[cameraView]], dźwięk: [[sound]], rozmiar: [[size]]",
+    "ko": "[[screen]]에 [[text]]을(를) [[duration]] [[unit]] 동안 표시, 사진: [[picture]], 카메라: [[cameraView]], 소리: [[sound]], 크기: [[size]]",
+    "ar": "إظهار [[text]] على [[screen]] لمدة [[duration]] [[unit]]، الصورة: [[picture]]، الكاميرا: [[cameraView]]، الصوت: [[sound]]، الحجم: [[size]]"
   },
   "hint": {
-    "en": "In front of everything on the web dashboards and on the phones and tablets with a Popups widget of that screen name. A tap closes it on that screen. On web dashboards, the popup can fill the screen, and a camera can play live video instead of images.",
-    "nl": "Voor alles op de webdashboards en op de telefoons en tablets met een Pop-ups-widget met die schermnaam. Een tik sluit hem op dat scherm. Op webdashboards kan de popup het hele scherm vullen, en kan een camera live video tonen in plaats van afbeeldingen.",
-    "de": "Vor allem anderen auf den Web-Dashboards und auf den Handys und Tablets mit einem Popups-Widget mit diesem Bildschirmnamen. Ein Tippen schließt es auf diesem Bildschirm. Auf Web-Dashboards kann das Popup den Bildschirm füllen, und eine Kamera kann Live-Video statt Bildern zeigen.",
-    "fr": "Au premier plan sur les tableaux de bord web et sur les téléphones et tablettes avec un widget Pop-ups de ce nom d'écran. Un appui la ferme sur cet écran. Sur les tableaux de bord web, le popup peut remplir l'écran, et une caméra peut afficher la vidéo en direct au lieu d'images.",
-    "it": "In primo piano sulle dashboard web e su telefoni e tablet con un widget Popup con quel nome di schermo. Un tocco lo chiude su quello schermo. Nelle dashboard web, il popup può riempire lo schermo e una telecamera può mostrare il video in diretta invece delle immagini.",
-    "sv": "Framför allt annat på webbinstrumentpanelerna och på telefoner och surfplattor med en Popup-fönster-widget med det skärmnamnet. Ett tryck stänger det på den skärmen. På webbinstrumentpaneler kan popupen fylla skärmen, och en kamera kan visa livevideo i stället för bilder.",
-    "no": "Foran alt annet på nettdashbordene og på telefoner og nettbrett med en Popup-vinduer-widget med det skjermnavnet. Et trykk lukker det på den skjermen. På nettdashbord kan popupen fylle skjermen, og et kamera kan vise direktevideo i stedet for bilder.",
-    "es": "Delante de todo en los paneles web y en los teléfonos y tabletas con un widget Ventanas emergentes con ese nombre de pantalla. Un toque la cierra en esa pantalla. En los paneles web, la ventana puede llenar la pantalla y una cámara puede mostrar vídeo en directo en lugar de imágenes.",
-    "da": "Foran alt andet på webdashboards og på telefoner og tablets med en Popups-widget med det skærmnavn. Et tryk lukker den på den skærm. På webdashboards kan popuppen fylde skærmen, og et kamera kan vise live-video i stedet for billeder.",
-    "ru": "Поверх всего на веб-панелях и на телефонах и планшетах с виджетом «Всплывающие окна» с этим именем экрана. Касание закрывает его на этом экране. На веб-панелях всплывающее окно может занять весь экран, а камера может показывать видео вживую вместо изображений.",
-    "pl": "Na wierzchu na pulpitach webowych oraz na telefonach i tabletach z widżetem Okna wyskakujące o tej nazwie ekranu. Dotknięcie zamyka je na tym ekranie. Na pulpitach internetowych okno może wypełnić ekran, a kamera może pokazywać wideo na żywo zamiast obrazów.",
-    "ko": "웹 대시보드와 그 화면 이름의 팝업 위젯이 있는 휴대폰과 태블릿에서 모든 것 위에 표시됩니다. 탭하면 그 화면에서 닫힙니다. 웹 대시보드에서는 팝업이 화면을 가득 채울 수 있고, 카메라는 이미지 대신 실시간 영상을 보여 줄 수 있습니다.",
-    "ar": "فوق كل شيء على لوحات الويب وعلى الهواتف والأجهزة اللوحية التي فيها أداة النوافذ المنبثقة باسم الشاشة هذا. النقر يغلقها على تلك الشاشة. على لوحات الويب، يمكن للنافذة أن تملأ الشاشة، ويمكن للكاميرا عرض فيديو مباشر بدلًا من الصور."
+    "en": "In front of everything on the web dashboards and on the phones and tablets with a Popups widget of that screen name. A tap closes it on that screen. On web dashboards, a camera picked as the picture plays live when you choose live video, and the popup can be large or fill the screen.",
+    "nl": "Voor alles op de webdashboards en op de telefoons en tablets met een Pop-ups-widget met die schermnaam. Een tik sluit hem op dat scherm. Op webdashboards speelt een camera die je als afbeelding kiest live af als je live video kiest, en kan de pop-up groot zijn of het hele scherm vullen.",
+    "de": "Vor allem anderen auf den Web-Dashboards und auf den Handys und Tablets mit einem Popups-Widget mit diesem Bildschirmnamen. Ein Tippen schließt es auf diesem Bildschirm. Auf Web-Dashboards läuft eine als Bild gewählte Kamera live, wenn du Live-Video wählst, und das Popup kann groß sein oder den Bildschirm füllen.",
+    "fr": "Au premier plan sur les tableaux de bord web et sur les téléphones et tablettes avec un widget Pop-ups de ce nom d'écran. Un appui la ferme sur cet écran. Sur les tableaux de bord web, une caméra choisie comme image s'affiche en direct si vous choisissez vidéo en direct, et la pop-up peut être grande ou remplir l'écran.",
+    "it": "In primo piano sulle dashboard web e su telefoni e tablet con un widget Popup con quel nome di schermo. Un tocco lo chiude su quello schermo. Nelle dashboard web, una telecamera scelta come immagine va in diretta se scegli video in diretta, e il popup può essere grande o riempire lo schermo.",
+    "sv": "Framför allt annat på webbinstrumentpanelerna och på telefoner och surfplattor med en Popup-fönster-widget med det skärmnamnet. Ett tryck stänger det på den skärmen. På webbinstrumentpaneler spelas en kamera som du valt som bild live om du väljer livevideo, och popup-fönstret kan vara stort eller fylla skärmen.",
+    "no": "Foran alt annet på nettdashbordene og på telefoner og nettbrett med en Popup-vinduer-widget med det skjermnavnet. Et trykk lukker det på den skjermen. På nettdashbord vises et kamera du har valgt som bilde direkte når du velger direktevideo, og popup-vinduet kan være stort eller fylle skjermen.",
+    "es": "Delante de todo en los paneles web y en los teléfonos y tabletas con un widget Ventanas emergentes con ese nombre de pantalla. Un toque la cierra en esa pantalla. En los paneles web, una cámara elegida como imagen se ve en directo si eliges vídeo en directo, y la ventana puede ser grande o llenar la pantalla.",
+    "da": "Foran alt andet på webdashboards og på telefoner og tablets med en Popups-widget med det skærmnavn. Et tryk lukker den på den skærm. På webdashboards vises et kamera, du har valgt som billede, live, når du vælger live-video, og popuppen kan være stor eller fylde skærmen.",
+    "ru": "Поверх всего на веб-панелях и на телефонах и планшетах с виджетом «Всплывающие окна» с этим именем экрана. Касание закрывает его на этом экране. На веб-панелях камера, выбранная как изображение, показывает видео вживую, если выбрать «видео вживую», а окно может быть большим или занимать весь экран.",
+    "pl": "Na wierzchu na pulpitach webowych oraz na telefonach i tabletach z widżetem Okna wyskakujące o tej nazwie ekranu. Dotknięcie zamyka je na tym ekranie. Na pulpitach webowych kamera wybrana jako obraz pokazuje wideo na żywo, gdy wybierzesz wideo na żywo, a okno może być duże lub wypełnić ekran.",
+    "ko": "웹 대시보드와 그 화면 이름의 팝업 위젯이 있는 휴대폰과 태블릿에서 모든 것 위에 표시됩니다. 탭하면 그 화면에서 닫힙니다. 웹 대시보드에서는 사진으로 고른 카메라가 실시간 영상을 선택하면 실시간으로 재생되고, 팝업을 크게 하거나 화면에 가득 채울 수 있습니다.",
+    "ar": "فوق كل شيء على لوحات الويب وعلى الهواتف والأجهزة اللوحية التي فيها أداة النوافذ المنبثقة باسم الشاشة هذا. النقر يغلقها على تلك الشاشة. على لوحات الويب، تعرض الكاميرا المختارة كصورة بثًا مباشرًا عند اختيار فيديو مباشر، ويمكن للنافذة أن تكون كبيرة أو تملأ الشاشة."
   },
   "args": [
     {
@@ -374,6 +374,24 @@
           }
         },
         {
+          "id": "large",
+          "title": {
+            "en": "large",
+            "nl": "groot",
+            "de": "groß",
+            "fr": "grande",
+            "it": "grande",
+            "sv": "stor",
+            "no": "stor",
+            "es": "grande",
+            "da": "stor",
+            "ru": "большой",
+            "pl": "duży",
+            "ko": "크게",
+            "ar": "كبير"
+          }
+        },
+        {
           "id": "full",
           "title": {
             "en": "full screen",
@@ -398,19 +416,19 @@
       "name": "cameraView",
       "required": false,
       "title": {
-        "en": "Camera shows",
-        "nl": "Camera toont",
-        "de": "Kamera zeigt",
-        "fr": "La caméra affiche",
-        "it": "La telecamera mostra",
-        "sv": "Kameran visar",
-        "no": "Kameraet viser",
-        "es": "La cámara muestra",
-        "da": "Kameraet viser",
-        "ru": "Камера показывает",
-        "pl": "Kamera pokazuje",
-        "ko": "카메라 표시",
-        "ar": "تعرض الكاميرا"
+        "en": "Images or live video",
+        "nl": "Afbeeldingen of live video",
+        "de": "Bilder oder Live-Video",
+        "fr": "Images ou vidéo en direct",
+        "it": "Immagini o video in diretta",
+        "sv": "Bilder eller livevideo",
+        "no": "Bilder eller direktevideo",
+        "es": "Imágenes o vídeo en directo",
+        "da": "Billeder eller live-video",
+        "ru": "Изображения или видео вживую",
+        "pl": "Obrazy lub wideo na żywo",
+        "ko": "이미지 또는 실시간 영상",
+        "ar": "صور أو فيديو مباشر"
       },
       "values": [
         {

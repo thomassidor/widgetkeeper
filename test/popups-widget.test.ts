@@ -366,10 +366,10 @@ describe("sounds (the kit's `sound`)", () => {
 describe('popups on a web dashboard (settings/dashboard-popups.js)', () => {
   const PICTURE = '/web/popups/p1/image';
   const VIDEOS = '/web/popups/p1/videos';
-  function show(live: boolean, videos: () => Promise<unknown> = async () => ({ videos: [] })) {
+  function show(live: boolean, videos: () => Promise<unknown> = async () => ({ videos: [] }), extra: { popup?: object, image?: () => Promise<unknown> } = {}) {
     (HTMLDialogElement.prototype as any).showModal ??= function (this: HTMLDialogElement) { this.open = true; };
     vi.stubGlobal('RTCPeerConnection', class {});
-    const play = vi.fn(() => ({ stop: vi.fn() }));
+    const play = vi.fn((..._args: any[]) => ({ stop: vi.fn() }));
     (window as any).WidgetkeeperKit = { playCameraStream: play, sound: { play: vi.fn(), unlock: vi.fn() } };
     location.hash = '#/';
     const el = (tag: string, className?: string | null, text?: string) => {
@@ -381,14 +381,15 @@ describe('popups on a web dashboard (settings/dashboard-popups.js)', () => {
     const asked: string[] = [];
     const wd: any = {
       el, button: (c: string, text: string) => el('button', c, text), t: (s: string) => s, key: 'k', setup: {}, dashboards: [], listeners: new Map(), listenerKey: (u: string, e: string) => u + e,
-      request: vi.fn(async (_method: string, path: string) => { asked.push(path); return path === VIDEOS ? videos() : { type: 'image/jpeg', data: 'AA==' }; }),
+      request: vi.fn(async (_method: string, path: string) => { asked.push(path); return path === VIDEOS ? videos() : extra.image ? extra.image() : { type: 'image/jpeg', data: 'AA==' }; }),
     };
     (window as any).WidgetkeeperWeb = { part: (_name: string, fn: (wd: any) => void) => fn(wd) };
     runFile('settings/dashboard-popups.js');
     const at = Date.now();
-    wd.setPopups([{ id: 'p1', target: 'all', kind: 'message', text: 'Door', picture: { source: 'camera' }, live, createdAt: at, until: at + 3600e3 }], at);
+    wd.setPopups([{ id: 'p1', target: 'all', kind: 'message', text: 'Door', picture: { source: 'camera' }, live, createdAt: at, until: at + 3600e3, ...extra.popup }], at);
     const during = async (path: string, ms: number) => { asked.length = 0; await vi.advanceTimersByTimeAsync(ms); return asked.filter(p => p === path).length; };
-    return { play, asked, during };
+    const dialog = [...document.querySelectorAll('dialog')].at(-1)!;
+    return { play, asked, during, dialog, frame: dialog.querySelector('.wd-popup-picture') as HTMLElement };
   }
 
   it('reads a camera picture less often the longer the popup shows', async () => {
@@ -397,6 +398,38 @@ describe('popups on a web dashboard (settings/dashboard-popups.js)', () => {
     expect(await during(PICTURE, 60e3)).toBe(20);
     expect(await during(PICTURE, 540e3)).toBe(54);
     expect(await during(PICTURE, 600e3)).toBe(20);
+  });
+
+  it('is a card, large or the whole page, by the size the Flow chose', () => {
+    const classes = (popup: object) => { const { dialog } = show(false, undefined, { popup }); return ['large', 'full'].filter(c => dialog.classList.contains(c)); };
+    expect(classes({ size: 'normal' })).toEqual([]);
+    expect(classes({})).toEqual([]);
+    expect(classes({ size: 'large' })).toEqual(['large']);
+    expect(classes({ size: 'full' })).toEqual(['full']);
+    // Every size has its rules, and a large one is never smaller than the usual.
+    const css = readFileSync('settings/dashboard.css', 'utf8');
+    expect(css).toMatch(/\.wd-popup\.large \{ width: max\(85vw, min\(640px, 100vw - 32px\)\)/);
+    expect(css).toMatch(/\.wd-popup\.full \{ width: 100vw/);
+  });
+
+  it("gives the picture the live video's shape, also for a camera without a snapshot (it was 0 px high)", async () => {
+    const { play, frame, during } = show(true, async () => ({ videos: ['sub'] }), { image: async () => { throw new Error('no snapshot'); } });
+    await during(VIDEOS, 0);
+    expect(frame.className).toBe('wd-popup-picture failed');
+    const [video, , , { onPlaying, onEnded }] = play.mock.calls[0];
+    Object.defineProperty(video, 'videoWidth', { value: 960, configurable: true });
+    Object.defineProperty(video, 'videoHeight', { value: 1280, configurable: true });
+    onPlaying();
+    expect(frame.classList.contains('live')).toBe(true);
+    expect(frame.style.getPropertyValue('--wd-ratio')).toBe('960 / 1280');
+    Object.defineProperty(video, 'videoWidth', { value: 1280 });
+    Object.defineProperty(video, 'videoHeight', { value: 720 });
+    video.dispatchEvent(new Event('resize'));
+    expect(frame.style.getPropertyValue('--wd-ratio')).toBe('1280 / 720');
+    onEnded(true, 'lost');
+    expect(frame.className).toBe('wd-popup-picture failed'); // still no snapshot to go back to: it says so
+    // `.live` keeps a height of its own: an image without a source has none.
+    expect(readFileSync('settings/dashboard.css', 'utf8')).toMatch(/\.wd-popup-picture\.live \{ aspect-ratio: var\(--wd-ratio, 16 \/ 9\)/);
   });
 
   it("asks for the camera's streams again after a failure, but not once there are none", async () => {

@@ -566,21 +566,21 @@ export default class WidgetkeeperApp extends Homey.App {
     }
     this.homey.flow.getActionCard(POPUP_SHOW_CARD)
       .registerRunListener(async (args: Shown & { picture?: { id?: string }, cameraView?: string }) => this.popups.show({
-        target: args.screen?.id, text: args.text, seconds: seconds(args), picture: PopupService.pictureArg(args.picture), sound: args.sound, fullScreen: PopupService.fullScreenArg(args.size), live: PopupService.liveArg(args.cameraView),
+        target: args.screen?.id, text: args.text, seconds: seconds(args), picture: PopupService.pictureArg(args.picture), sound: args.sound, size: PopupService.sizeArg(args.size), live: PopupService.liveArg(args.cameraView),
       }));
     this.homey.flow.getActionCard(POPUP_SHOW_IMAGE_CARD)
       .registerRunListener(async (args: Shown & { droptoken?: unknown }) => this.popups.show({
-        target: args.screen?.id, text: args.text, seconds: seconds(args), picture: PopupService.droptokenArg(args.droptoken), sound: args.sound, fullScreen: PopupService.fullScreenArg(args.size),
+        target: args.screen?.id, text: args.text, seconds: seconds(args), picture: PopupService.droptokenArg(args.droptoken), sound: args.sound, size: PopupService.sizeArg(args.size),
       }));
     this.homey.flow.getActionCard(POPUP_ASK_CARD)
       .registerRunListener(async (args: Asked & { picture?: { id?: string }, cameraView?: string }) => this.popups.ask({
         target: args.screen?.id, text: args.question, buttons: [args.button1, args.button2], seconds: args.seconds,
-        picture: PopupService.pictureArg(args.picture), sound: args.sound, fullScreen: PopupService.fullScreenArg(args.size), live: PopupService.liveArg(args.cameraView),
+        picture: PopupService.pictureArg(args.picture), sound: args.sound, size: PopupService.sizeArg(args.size), live: PopupService.liveArg(args.cameraView),
       }));
     this.homey.flow.getActionCard(POPUP_ASK_IMAGE_CARD)
       .registerRunListener(async (args: Asked & { droptoken?: unknown }) => this.popups.ask({
         target: args.screen?.id, text: args.question, buttons: [args.button1, args.button2], seconds: args.seconds,
-        picture: PopupService.droptokenArg(args.droptoken), sound: args.sound, fullScreen: PopupService.fullScreenArg(args.size),
+        picture: PopupService.droptokenArg(args.droptoken), sound: args.sound, size: PopupService.sizeArg(args.size),
       }));
     this.homey.flow.getActionCard(POPUP_CLOSE_CARD)
       .registerRunListener(async (args: Screen) => this.popups.close(args.screen?.id));

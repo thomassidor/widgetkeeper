@@ -1147,6 +1147,7 @@
     "screenNew": "Nyt skærmnavn",
     "noPicture": "Intet billede",
     "pictureUrl": "Billede fra denne adresse",
+    "pictureLive": "kan vise live-video",
     "dashboardMissing": "Dashboardet blev ikke fundet",
     "empty": "Intet at vise: ingen tekst eller billede",
     "pictureTooLarge": "Billedet er større end 3 MB",
