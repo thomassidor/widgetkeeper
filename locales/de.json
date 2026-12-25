@@ -1147,6 +1147,7 @@
     "screenNew": "Neuer Bildschirmname",
     "noPicture": "Kein Bild",
     "pictureUrl": "Bild von dieser Adresse",
+    "pictureLive": "kann Live-Video zeigen",
     "dashboardMissing": "Dashboard nicht gefunden",
     "empty": "Nichts zu zeigen: kein Text und kein Bild",
     "pictureTooLarge": "Das Bild ist größer als 3 MB",

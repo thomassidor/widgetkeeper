@@ -1147,6 +1147,7 @@
     "screenNew": "Nieuwe schermnaam",
     "noPicture": "Geen afbeelding",
     "pictureUrl": "Afbeelding van dit adres",
+    "pictureLive": "kan live video tonen",
     "dashboardMissing": "Dashboard niet gevonden",
     "empty": "Niets te tonen: geen tekst of afbeelding",
     "pictureTooLarge": "De afbeelding is groter dan 3 MB",

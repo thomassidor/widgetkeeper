@@ -1147,6 +1147,7 @@
     "screenNew": "Nuevo nombre de pantalla",
     "noPicture": "Sin imagen",
     "pictureUrl": "Imagen de esta dirección",
+    "pictureLive": "puede mostrar vídeo en directo",
     "dashboardMissing": "Panel no encontrado",
     "empty": "Nada que mostrar: ni texto ni imagen",
     "pictureTooLarge": "La imagen supera 3 MB",

@@ -1147,6 +1147,7 @@
     "screenNew": "새 화면 이름",
     "noPicture": "사진 없음",
     "pictureUrl": "이 주소의 사진",
+    "pictureLive": "실시간 영상 가능",
     "dashboardMissing": "대시보드를 찾을 수 없음",
     "empty": "표시할 내용 없음: 텍스트나 사진이 없습니다",
     "pictureTooLarge": "사진이 3MB보다 큽니다",

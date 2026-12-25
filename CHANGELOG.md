@@ -2,6 +2,13 @@
 
 All notable changes to Widgetkeeper. The version numbers match the Homey app version.
 
+## 1.7.0
+
+### Popups: a large size, and live video that's easier to find
+- **Large:** the *Show* and *Ask* cards have a new size between normal and full screen: about 85% of a web dashboard's page, with the dashboard still in sight around it (EdP's request). Your Flows keep working as they are.
+- **Live video** was easy to miss: the choice between images and live video now comes right after the picture, and the picture list says which cameras can play it.
+- **Fixed:** at the normal size, live video stayed invisible when the camera had no snapshot, or until its first one arrived.
+
 ## 1.6.1
 
 Fixes from a review of the whole app.

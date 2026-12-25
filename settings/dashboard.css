@@ -716,8 +716,11 @@ textarea.wd-input { width: 100%; resize: vertical; }
 .wd-popup-box { display: flex; flex-direction: column; gap: 16px; padding: 24px; }
 .wd-popup-picture { display: flex; justify-content: center; border-radius: var(--wd-radius); background: var(--wd-raised); overflow: hidden; }
 .wd-popup-picture img { display: block; width: 100%; max-height: 60vh; object-fit: contain; }
-.wd-popup-picture.loading, .wd-popup-picture.failed { aspect-ratio: 16 / 9; align-items: center; }
-.wd-popup-picture.loading img, .wd-popup-picture.failed img { display: none; }
+/* Without an image in it (none yet, none at all, or live video over it), the picture's place keeps its shape by itself:
+   the video's (`--wd-ratio`, dashboard-popups.js), 16:9 until that's known. */
+.wd-popup-picture.loading, .wd-popup-picture.failed, .wd-popup-picture.live { aspect-ratio: var(--wd-ratio, 16 / 9); max-height: 60vh; align-items: center; }
+.wd-popup-picture.loading img, .wd-popup-picture.failed img, .wd-popup-picture.live img { display: none; }
+.wd-popup-picture:not(.failed) .wd-muted { display: none; }
 /* A camera's live video lies over its snapshot, unseen until it plays. */
 .wd-popup-picture { position: relative; }
 .wd-popup-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; pointer-events: none; }
@@ -728,7 +731,6 @@ textarea.wd-input { width: 100%; resize: vertical; }
 .wd-popup-picture.live { background: #000; }
 .wd-popup-picture.live .wd-popup-video { opacity: 1; }
 .wd-popup-picture.live .wd-popup-live { display: block; }
-.wd-popup-picture.live img { visibility: hidden; }
 .wd-popup-picture.live .wd-muted { display: none; }
 .wd-popup-text {
   margin: 0; font-size: var(--homey-font-size-xlarge, 24px); line-height: var(--homey-line-height-xlarge, 32px); font-weight: 700;
@@ -750,9 +752,20 @@ textarea.wd-input { width: 100%; resize: vertical; }
 .wd-popup.full:not(.no-picture) .wd-popup-box { padding: 0 0 16px; }
 .wd-popup.full:not(.no-picture) .wd-popup-text, .wd-popup.full:not(.no-picture) .wd-popup-actions, .wd-popup.full:not(.no-picture) .wd-popup-status { margin-inline: 24px; }
 .wd-popup.full:not(.no-picture) .wd-popup-bar { margin-inline: 24px; flex: none; }
-.wd-popup.full .wd-popup-picture { flex: 1 1 0; min-height: 0; border-radius: 0; background: #000; }
+.wd-popup.full .wd-popup-picture { flex: 1 1 0; min-height: 0; max-height: none; aspect-ratio: auto; border-radius: 0; background: #000; }
 .wd-popup.full .wd-popup-picture img { height: 100%; max-height: none; }
-.wd-popup.full .wd-popup-picture.loading, .wd-popup.full .wd-popup-picture.failed { aspect-ratio: auto; }
+/* Large (1.7.0): about 85 % of the page, the dashboard in sight around it, and never smaller than the usual size (a
+   phone). A picture is as wide as the popup and as high as its shape makes it, or as the text and buttons leave. */
+.wd-popup.large { --wd-popup-height: max(85vh, min(480px, 100vh - 32px)); }
+@supports (height: 1dvh) { .wd-popup.large { --wd-popup-height: max(85dvh, min(480px, 100dvh - 32px)); } }
+.wd-dialog.wd-popup.large { width: max(85vw, min(640px, 100vw - 32px)); max-width: none; max-height: var(--wd-popup-height); }
+.wd-popup.large .wd-popup-box { box-sizing: border-box; }
+.wd-popup.large.no-picture .wd-popup-box { min-height: var(--wd-popup-height); justify-content: center; }
+.wd-popup.large:not(.no-picture) .wd-popup-box { max-height: var(--wd-popup-height); padding: 0 0 16px; }
+.wd-popup.large:not(.no-picture) .wd-popup-text, .wd-popup.large:not(.no-picture) .wd-popup-actions, .wd-popup.large:not(.no-picture) .wd-popup-status { margin-inline: 24px; }
+.wd-popup.large:not(.no-picture) .wd-popup-bar { margin-inline: 24px; flex: none; }
+.wd-popup.large .wd-popup-picture { flex: 0 1 auto; min-height: 0; max-height: none; aspect-ratio: var(--wd-ratio, 16 / 9); border-radius: 0; background: #000; }
+.wd-popup.large .wd-popup-picture img { height: 100%; max-height: none; }
 .wd-dialog.wide { width: min(920px, calc(100vw - 32px)); }
 .wd-dialog.wide .wd-types { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 @media (max-width: 860px) { .wd-dialog.wide .wd-types { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }

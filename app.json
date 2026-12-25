@@ -58150,34 +58150,34 @@
           "ar": "طرح سؤال في نافذة منبثقة"
         },
         "titleFormatted": {
-          "en": "Ask [[question]] on [[screen]], buttons: [[button1]] and [[button2]], picture: [[picture]], wait up to [[seconds]] seconds, sound: [[sound]], size: [[size]], camera: [[cameraView]]",
-          "nl": "Vraag [[question]] op [[screen]], knoppen: [[button1]] en [[button2]], afbeelding: [[picture]], wacht maximaal [[seconds]] seconden, geluid: [[sound]], grootte: [[size]], camera: [[cameraView]]",
-          "de": "[[question]] auf [[screen]] fragen, Tasten: [[button1]] und [[button2]], Bild: [[picture]], höchstens [[seconds]] Sekunden warten, Ton: [[sound]], Größe: [[size]], Kamera: [[cameraView]]",
-          "fr": "Demander [[question]] sur [[screen]], boutons : [[button1]] et [[button2]], image : [[picture]], attendre au plus [[seconds]] secondes, son : [[sound]], taille : [[size]], caméra : [[cameraView]]",
-          "it": "Chiedi [[question]] su [[screen]], pulsanti: [[button1]] e [[button2]], immagine: [[picture]], attendi al massimo [[seconds]] secondi, suono: [[sound]], dimensione: [[size]], telecamera: [[cameraView]]",
-          "sv": "Fråga [[question]] på [[screen]], knappar: [[button1]] och [[button2]], bild: [[picture]], vänta högst [[seconds]] sekunder, ljud: [[sound]], storlek: [[size]], kamera: [[cameraView]]",
-          "no": "Spør [[question]] på [[screen]], knapper: [[button1]] og [[button2]], bilde: [[picture]], vent høyst [[seconds]] sekunder, lyd: [[sound]], størrelse: [[size]], kamera: [[cameraView]]",
-          "es": "Preguntar [[question]] en [[screen]], botones: [[button1]] y [[button2]], imagen: [[picture]], esperar como máximo [[seconds]] segundos, sonido: [[sound]], tamaño: [[size]], cámara: [[cameraView]]",
-          "da": "Spørg [[question]] på [[screen]], knapper: [[button1]] og [[button2]], billede: [[picture]], vent højst [[seconds]] sekunder, lyd: [[sound]], størrelse: [[size]], kamera: [[cameraView]]",
-          "ru": "Спросить [[question]] на [[screen]], кнопки: [[button1]] и [[button2]], изображение: [[picture]], ждать не дольше [[seconds]] с, звук: [[sound]], размер: [[size]], камера: [[cameraView]]",
-          "pl": "Zapytaj [[question]] na [[screen]], przyciski: [[button1]] i [[button2]], obraz: [[picture]], czekaj najwyżej [[seconds]] s, dźwięk: [[sound]], rozmiar: [[size]], kamera: [[cameraView]]",
-          "ko": "[[screen]]에서 [[question]] 묻기, 버튼: [[button1]], [[button2]], 사진: [[picture]], 최대 [[seconds]]초 대기, 소리: [[sound]], 크기: [[size]], 카메라: [[cameraView]]",
-          "ar": "اسأل [[question]] على [[screen]]، الأزرار: [[button1]] و[[button2]]، الصورة: [[picture]]، وانتظر [[seconds]] ثانية على الأكثر، الصوت: [[sound]]، الحجم: [[size]]، الكاميرا: [[cameraView]]"
+          "en": "Ask [[question]] on [[screen]], buttons: [[button1]] and [[button2]], picture: [[picture]], camera: [[cameraView]], wait up to [[seconds]] seconds, sound: [[sound]], size: [[size]]",
+          "nl": "Vraag [[question]] op [[screen]], knoppen: [[button1]] en [[button2]], afbeelding: [[picture]], camera: [[cameraView]], wacht maximaal [[seconds]] seconden, geluid: [[sound]], grootte: [[size]]",
+          "de": "[[question]] auf [[screen]] fragen, Tasten: [[button1]] und [[button2]], Bild: [[picture]], Kamera: [[cameraView]], höchstens [[seconds]] Sekunden warten, Ton: [[sound]], Größe: [[size]]",
+          "fr": "Demander [[question]] sur [[screen]], boutons : [[button1]] et [[button2]], image : [[picture]], caméra : [[cameraView]], attendre au plus [[seconds]] secondes, son : [[sound]], taille : [[size]]",
+          "it": "Chiedi [[question]] su [[screen]], pulsanti: [[button1]] e [[button2]], immagine: [[picture]], telecamera: [[cameraView]], attendi al massimo [[seconds]] secondi, suono: [[sound]], dimensione: [[size]]",
+          "sv": "Fråga [[question]] på [[screen]], knappar: [[button1]] och [[button2]], bild: [[picture]], kamera: [[cameraView]], vänta högst [[seconds]] sekunder, ljud: [[sound]], storlek: [[size]]",
+          "no": "Spør [[question]] på [[screen]], knapper: [[button1]] og [[button2]], bilde: [[picture]], kamera: [[cameraView]], vent høyst [[seconds]] sekunder, lyd: [[sound]], størrelse: [[size]]",
+          "es": "Preguntar [[question]] en [[screen]], botones: [[button1]] y [[button2]], imagen: [[picture]], cámara: [[cameraView]], esperar como máximo [[seconds]] segundos, sonido: [[sound]], tamaño: [[size]]",
+          "da": "Spørg [[question]] på [[screen]], knapper: [[button1]] og [[button2]], billede: [[picture]], kamera: [[cameraView]], vent højst [[seconds]] sekunder, lyd: [[sound]], størrelse: [[size]]",
+          "ru": "Спросить [[question]] на [[screen]], кнопки: [[button1]] и [[button2]], изображение: [[picture]], камера: [[cameraView]], ждать не дольше [[seconds]] с, звук: [[sound]], размер: [[size]]",
+          "pl": "Zapytaj [[question]] na [[screen]], przyciski: [[button1]] i [[button2]], obraz: [[picture]], kamera: [[cameraView]], czekaj najwyżej [[seconds]] s, dźwięk: [[sound]], rozmiar: [[size]]",
+          "ko": "[[screen]]에서 [[question]] 묻기, 버튼: [[button1]], [[button2]], 사진: [[picture]], 카메라: [[cameraView]], 최대 [[seconds]]초 대기, 소리: [[sound]], 크기: [[size]]",
+          "ar": "اسأل [[question]] على [[screen]]، الأزرار: [[button1]] و[[button2]]، الصورة: [[picture]]، الكاميرا: [[cameraView]]، وانتظر [[seconds]] ثانية على الأكثر، الصوت: [[sound]]، الحجم: [[size]]"
         },
         "hint": {
-          "en": "Shows the question with your buttons: Yes and No when both are empty, one button when only one is filled in. The first answer from any screen closes it everywhere. Answer is yes for the first button and no for the second, Button is its text, and Answered is no when nobody answered in time. Use it in an Advanced Flow to act on the tags. On web dashboards, the popup can fill the screen, and a camera can play live video instead of images.",
-          "nl": "Toont de vraag met jouw knoppen: Ja en Nee als beide leeg zijn, één knop als er maar één is ingevuld. Het eerste antwoord van een scherm sluit hem overal. Antwoord is ja voor de eerste knop en nee voor de tweede, Knop is de tekst ervan, en Beantwoord is nee als niemand op tijd antwoordde. Gebruik hem in een Advanced Flow om op de tags te reageren. Op webdashboards kan de popup het hele scherm vullen, en kan een camera live video tonen in plaats van afbeeldingen.",
-          "de": "Zeigt die Frage mit deinen Tasten: Ja und Nein, wenn beide leer sind, eine Taste, wenn nur eine ausgefüllt ist. Die erste Antwort eines Bildschirms schließt sie überall. Antwort ist Ja bei der ersten Taste und Nein bei der zweiten, Taste ist ihr Text, und Beantwortet ist Nein, wenn niemand rechtzeitig antwortete. In einem Advanced Flow kannst du auf die Tags reagieren. Auf Web-Dashboards kann das Popup den Bildschirm füllen, und eine Kamera kann Live-Video statt Bildern zeigen.",
-          "fr": "Affiche la question avec vos boutons : Oui et Non si les deux sont vides, un seul bouton si un seul est rempli. La première réponse d'un écran la ferme partout. Réponse vaut oui pour le premier bouton et non pour le second, Bouton est son texte, et Répondu vaut non si personne n'a répondu à temps. Utilisez-la dans un Advanced Flow pour agir selon les tags. Sur les tableaux de bord web, le popup peut remplir l'écran, et une caméra peut afficher la vidéo en direct au lieu d'images.",
-          "it": "Mostra la domanda con i tuoi pulsanti: Sì e No se entrambi sono vuoti, un solo pulsante se ne compili uno. La prima risposta da uno schermo lo chiude ovunque. Risposta è sì per il primo pulsante e no per il secondo, Pulsante è il suo testo, e Risposto è no se nessuno ha risposto in tempo. Usalo in un Advanced Flow per agire sui tag. Nelle dashboard web, il popup può riempire lo schermo e una telecamera può mostrare il video in diretta invece delle immagini.",
-          "sv": "Visar frågan med dina knappar: Ja och Nej om båda är tomma, en knapp om bara en är ifylld. Det första svaret från en skärm stänger den överallt. Svar är ja för den första knappen och nej för den andra, Knapp är dess text, och Besvarad är nej om ingen svarade i tid. Använd den i ett Advanced Flow för att agera på taggarna. På webbinstrumentpaneler kan popupen fylla skärmen, och en kamera kan visa livevideo i stället för bilder.",
-          "no": "Viser spørsmålet med knappene dine: Ja og Nei hvis begge er tomme, én knapp hvis bare én er fylt ut. Det første svaret fra en skjerm lukker det overalt. Svar er ja for den første knappen og nei for den andre, Knapp er teksten på den, og Besvart er nei hvis ingen svarte i tide. Bruk det i en Advanced Flow for å handle på taggene. På nettdashbord kan popupen fylle skjermen, og et kamera kan vise direktevideo i stedet for bilder.",
-          "es": "Muestra la pregunta con tus botones: Sí y No si ambos están vacíos, un solo botón si solo rellenas uno. La primera respuesta de una pantalla la cierra en todas. Respuesta es sí para el primer botón y no para el segundo, Botón es su texto, y Respondida es no si nadie respondió a tiempo. Úsala en un Advanced Flow para actuar según las etiquetas. En los paneles web, la ventana puede llenar la pantalla y una cámara puede mostrar vídeo en directo en lugar de imágenes.",
-          "da": "Viser spørgsmålet med dine knapper: Ja og Nej, hvis begge er tomme, én knap, hvis kun én er udfyldt. Det første svar fra en skærm lukker det overalt. Svar er ja for den første knap og nej for den anden, Knap er dens tekst, og Besvaret er nej, hvis ingen svarede i tide. Brug det i et Advanced Flow til at handle på tags. På webdashboards kan popuppen fylde skærmen, og et kamera kan vise live-video i stedet for billeder.",
-          "ru": "Показывает вопрос с вашими кнопками: Да и Нет, если обе пусты, одна кнопка, если заполнена только одна. Первый ответ с любого экрана закрывает его везде. «Ответ» — да для первой кнопки и нет для второй, «Кнопка» — её текст, «Отвечено» — нет, если никто не ответил вовремя. Используйте в Advanced Flow, чтобы действовать по тегам. На веб-панелях всплывающее окно может занять весь экран, а камера может показывать видео вживую вместо изображений.",
-          "pl": "Pokazuje pytanie z twoimi przyciskami: Tak i Nie, gdy oba są puste, jeden przycisk, gdy wypełnisz tylko jeden. Pierwsza odpowiedź z dowolnego ekranu zamyka je wszędzie. Odpowiedź to tak dla pierwszego przycisku i nie dla drugiego, Przycisk to jego tekst, a Odpowiedziano to nie, gdy nikt nie odpowiedział na czas. Użyj w Advanced Flow, aby działać według tagów. Na pulpitach internetowych okno może wypełnić ekran, a kamera może pokazywać wideo na żywo zamiast obrazów.",
-          "ko": "질문을 지정한 버튼과 함께 표시합니다. 둘 다 비우면 예와 아니요, 하나만 채우면 버튼 하나입니다. 어느 화면에서든 첫 답변이 모든 곳에서 닫습니다. 답변은 첫 번째 버튼이면 예, 두 번째면 아니요이고, 버튼은 그 텍스트이며, 아무도 제때 답하지 않으면 응답됨은 아니요입니다. 태그로 동작하려면 Advanced Flow에서 사용하세요. 웹 대시보드에서는 팝업이 화면을 가득 채울 수 있고, 카메라는 이미지 대신 실시간 영상을 보여 줄 수 있습니다.",
-          "ar": "تعرض السؤال مع أزرارك: نعم ولا إذا تُرك الاثنان فارغين، وزر واحد إذا مُلئ واحد فقط. أول إجابة من أي شاشة تغلقه في كل مكان. الإجابة نعم للزر الأول ولا للثاني، والزر هو نصه، وتمت الإجابة تكون لا إذا لم يجب أحد في الوقت. استخدمها في Advanced Flow للتصرف حسب الوسوم. على لوحات الويب، يمكن للنافذة أن تملأ الشاشة، ويمكن للكاميرا عرض فيديو مباشر بدلًا من الصور."
+          "en": "Shows the question with your buttons: Yes and No when both are empty, one button when only one is filled in. The first answer from any screen closes it everywhere. Answer is yes for the first button and no for the second, Button is its text, and Answered is no when nobody answered in time. Use it in an Advanced Flow to act on the tags. On web dashboards, a camera picked as the picture plays live when you choose live video, and the popup can be large or fill the screen.",
+          "nl": "Toont de vraag met jouw knoppen: Ja en Nee als beide leeg zijn, één knop als er maar één is ingevuld. Het eerste antwoord van een scherm sluit hem overal. Antwoord is ja voor de eerste knop en nee voor de tweede, Knop is de tekst ervan, en Beantwoord is nee als niemand op tijd antwoordde. Gebruik hem in een Advanced Flow om op de tags te reageren. Op webdashboards speelt een camera die je als afbeelding kiest live af als je live video kiest, en kan de pop-up groot zijn of het hele scherm vullen.",
+          "de": "Zeigt die Frage mit deinen Tasten: Ja und Nein, wenn beide leer sind, eine Taste, wenn nur eine ausgefüllt ist. Die erste Antwort eines Bildschirms schließt sie überall. Antwort ist Ja bei der ersten Taste und Nein bei der zweiten, Taste ist ihr Text, und Beantwortet ist Nein, wenn niemand rechtzeitig antwortete. In einem Advanced Flow kannst du auf die Tags reagieren. Auf Web-Dashboards läuft eine als Bild gewählte Kamera live, wenn du Live-Video wählst, und das Popup kann groß sein oder den Bildschirm füllen.",
+          "fr": "Affiche la question avec vos boutons : Oui et Non si les deux sont vides, un seul bouton si un seul est rempli. La première réponse d'un écran la ferme partout. Réponse vaut oui pour le premier bouton et non pour le second, Bouton est son texte, et Répondu vaut non si personne n'a répondu à temps. Utilisez-la dans un Advanced Flow pour agir selon les tags. Sur les tableaux de bord web, une caméra choisie comme image s'affiche en direct si vous choisissez vidéo en direct, et la pop-up peut être grande ou remplir l'écran.",
+          "it": "Mostra la domanda con i tuoi pulsanti: Sì e No se entrambi sono vuoti, un solo pulsante se ne compili uno. La prima risposta da uno schermo lo chiude ovunque. Risposta è sì per il primo pulsante e no per il secondo, Pulsante è il suo testo, e Risposto è no se nessuno ha risposto in tempo. Usalo in un Advanced Flow per agire sui tag. Nelle dashboard web, una telecamera scelta come immagine va in diretta se scegli video in diretta, e il popup può essere grande o riempire lo schermo.",
+          "sv": "Visar frågan med dina knappar: Ja och Nej om båda är tomma, en knapp om bara en är ifylld. Det första svaret från en skärm stänger den överallt. Svar är ja för den första knappen och nej för den andra, Knapp är dess text, och Besvarad är nej om ingen svarade i tid. Använd den i ett Advanced Flow för att agera på taggarna. På webbinstrumentpaneler spelas en kamera som du valt som bild live om du väljer livevideo, och popup-fönstret kan vara stort eller fylla skärmen.",
+          "no": "Viser spørsmålet med knappene dine: Ja og Nei hvis begge er tomme, én knapp hvis bare én er fylt ut. Det første svaret fra en skjerm lukker det overalt. Svar er ja for den første knappen og nei for den andre, Knapp er teksten på den, og Besvart er nei hvis ingen svarte i tide. Bruk det i en Advanced Flow for å handle på taggene. På nettdashbord vises et kamera du har valgt som bilde direkte når du velger direktevideo, og popup-vinduet kan være stort eller fylle skjermen.",
+          "es": "Muestra la pregunta con tus botones: Sí y No si ambos están vacíos, un solo botón si solo rellenas uno. La primera respuesta de una pantalla la cierra en todas. Respuesta es sí para el primer botón y no para el segundo, Botón es su texto, y Respondida es no si nadie respondió a tiempo. Úsala en un Advanced Flow para actuar según las etiquetas. En los paneles web, una cámara elegida como imagen se ve en directo si eliges vídeo en directo, y la ventana puede ser grande o llenar la pantalla.",
+          "da": "Viser spørgsmålet med dine knapper: Ja og Nej, hvis begge er tomme, én knap, hvis kun én er udfyldt. Det første svar fra en skærm lukker det overalt. Svar er ja for den første knap og nej for den anden, Knap er dens tekst, og Besvaret er nej, hvis ingen svarede i tide. Brug det i et Advanced Flow til at handle på tags. På webdashboards vises et kamera, du har valgt som billede, live, når du vælger live-video, og popuppen kan være stor eller fylde skærmen.",
+          "ru": "Показывает вопрос с вашими кнопками: Да и Нет, если обе пусты, одна кнопка, если заполнена только одна. Первый ответ с любого экрана закрывает его везде. «Ответ» — да для первой кнопки и нет для второй, «Кнопка» — её текст, «Отвечено» — нет, если никто не ответил вовремя. Используйте в Advanced Flow, чтобы действовать по тегам. На веб-панелях камера, выбранная как изображение, показывает видео вживую, если выбрать «видео вживую», а окно может быть большим или занимать весь экран.",
+          "pl": "Pokazuje pytanie z twoimi przyciskami: Tak i Nie, gdy oba są puste, jeden przycisk, gdy wypełnisz tylko jeden. Pierwsza odpowiedź z dowolnego ekranu zamyka je wszędzie. Odpowiedź to tak dla pierwszego przycisku i nie dla drugiego, Przycisk to jego tekst, a Odpowiedziano to nie, gdy nikt nie odpowiedział na czas. Użyj w Advanced Flow, aby działać według tagów. Na pulpitach webowych kamera wybrana jako obraz pokazuje wideo na żywo, gdy wybierzesz wideo na żywo, a okno może być duże lub wypełnić ekran.",
+          "ko": "질문을 지정한 버튼과 함께 표시합니다. 둘 다 비우면 예와 아니요, 하나만 채우면 버튼 하나입니다. 어느 화면에서든 첫 답변이 모든 곳에서 닫습니다. 답변은 첫 번째 버튼이면 예, 두 번째면 아니요이고, 버튼은 그 텍스트이며, 아무도 제때 답하지 않으면 응답됨은 아니요입니다. 태그로 동작하려면 Advanced Flow에서 사용하세요. 웹 대시보드에서는 사진으로 고른 카메라가 실시간 영상을 선택하면 실시간으로 재생되고, 팝업을 크게 하거나 화면에 가득 채울 수 있습니다.",
+          "ar": "تعرض السؤال مع أزرارك: نعم ولا إذا تُرك الاثنان فارغين، وزر واحد إذا مُلئ واحد فقط. أول إجابة من أي شاشة تغلقه في كل مكان. الإجابة نعم للزر الأول ولا للثاني، والزر هو نصه، وتمت الإجابة تكون لا إذا لم يجب أحد في الوقت. استخدمها في Advanced Flow للتصرف حسب الوسوم. على لوحات الويب، تعرض الكاميرا المختارة كصورة بثًا مباشرًا عند اختيار فيديو مباشر، ويمكن للنافذة أن تكون كبيرة أو تملأ الشاشة."
         },
         "tokens": [
           {
@@ -58597,6 +58597,24 @@
                 }
               },
               {
+                "id": "large",
+                "title": {
+                  "en": "large",
+                  "nl": "groot",
+                  "de": "groß",
+                  "fr": "grande",
+                  "it": "grande",
+                  "sv": "stor",
+                  "no": "stor",
+                  "es": "grande",
+                  "da": "stor",
+                  "ru": "большой",
+                  "pl": "duży",
+                  "ko": "크게",
+                  "ar": "كبير"
+                }
+              },
+              {
                 "id": "full",
                 "title": {
                   "en": "full screen",
@@ -58621,19 +58639,19 @@
             "name": "cameraView",
             "required": false,
             "title": {
-              "en": "Camera shows",
-              "nl": "Camera toont",
-              "de": "Kamera zeigt",
-              "fr": "La caméra affiche",
-              "it": "La telecamera mostra",
-              "sv": "Kameran visar",
-              "no": "Kameraet viser",
-              "es": "La cámara muestra",
-              "da": "Kameraet viser",
-              "ru": "Камера показывает",
-              "pl": "Kamera pokazuje",
-              "ko": "카메라 표시",
-              "ar": "تعرض الكاميرا"
+              "en": "Images or live video",
+              "nl": "Afbeeldingen of live video",
+              "de": "Bilder oder Live-Video",
+              "fr": "Images ou vidéo en direct",
+              "it": "Immagini o video in diretta",
+              "sv": "Bilder eller livevideo",
+              "no": "Bilder eller direktevideo",
+              "es": "Imágenes o vídeo en directo",
+              "da": "Billeder eller live-video",
+              "ru": "Изображения или видео вживую",
+              "pl": "Obrazy lub wideo na żywo",
+              "ko": "이미지 또는 실시간 영상",
+              "ar": "صور أو فيديو مباشر"
             },
             "values": [
               {
@@ -58709,19 +58727,19 @@
           "ar": "اسأل [[question]] مع [[droptoken]] على [[screen]]، الأزرار: [[button1]] و[[button2]]، وانتظر [[seconds]] ثانية على الأكثر، الصوت: [[sound]]، الحجم: [[size]]"
         },
         "hint": {
-          "en": "As Ask a question in a popup, with an image tag (or a text tag with a picture address) dropped on this card. On web dashboards, the popup can fill the screen.",
-          "nl": "Zoals Een vraag stellen in een pop-up, met een afbeeldingstag (of een teksttag met een afbeeldingsadres) op deze kaart. Op webdashboards kan de popup het hele scherm vullen.",
-          "de": "Wie Eine Frage in einem Popup stellen, mit einem Bild-Tag (oder einem Text-Tag mit einer Bildadresse) auf dieser Karte. Auf Web-Dashboards kann das Popup den Bildschirm füllen.",
-          "fr": "Comme Poser une question dans une pop-up, avec un tag image (ou un tag texte avec l'adresse d'une image) déposé sur cette carte. Sur les tableaux de bord web, le popup peut remplir l'écran.",
-          "it": "Come Fai una domanda in un popup, con un tag immagine (o un tag di testo con l'indirizzo di un'immagine) su questa scheda. Nelle dashboard web, il popup può riempire lo schermo.",
-          "sv": "Som Ställ en fråga i ett popup-fönster, med en bildtagg (eller en texttagg med en bildadress) på kortet. På webbinstrumentpaneler kan popupen fylla skärmen.",
-          "no": "Som Still et spørsmål i et popup-vindu, med en bildetagg (eller en teksttagg med en bildeadresse) på kortet. På nettdashbord kan popupen fylle skjermen.",
-          "es": "Como Hacer una pregunta en una ventana emergente, con una etiqueta de imagen (o una etiqueta de texto con la dirección de una imagen) en esta tarjeta. En los paneles web, la ventana puede llenar la pantalla.",
-          "da": "Som Stil et spørgsmål i en popup, med et billedtag (eller et teksttag med en billedadresse) på kortet. På webdashboards kan popuppen fylde skærmen.",
-          "ru": "Как «Задать вопрос во всплывающем окне», но с тегом изображения (или текстовым тегом с адресом изображения) на этой карточке. На веб-панелях всплывающее окно может занять весь экран.",
-          "pl": "Jak Zadaj pytanie w oknie wyskakującym, z tagiem obrazu (albo tagiem tekstowym z adresem obrazu) na tej karcie. Na pulpitach internetowych okno może wypełnić ekran.",
-          "ko": "팝업으로 질문하기와 같으며, 이 카드에 이미지 태그(또는 사진 주소가 담긴 텍스트 태그)를 놓습니다. 웹 대시보드에서는 팝업이 화면을 가득 채울 수 있습니다.",
-          "ar": "مثل طرح سؤال في نافذة منبثقة، مع وسم صورة (أو وسم نصي فيه عنوان صورة) على هذه البطاقة. على لوحات الويب، يمكن للنافذة أن تملأ الشاشة."
+          "en": "As Ask a question in a popup, with an image tag (or a text tag with a picture address) dropped on this card. On web dashboards, the popup can be large or fill the screen. For a camera's live video, use \"Ask a question in a popup\".",
+          "nl": "Zoals Een vraag stellen in een pop-up, met een afbeeldingstag (of een teksttag met een afbeeldingsadres) op deze kaart. Op webdashboards kan de pop-up groot zijn of het hele scherm vullen. Gebruik voor live video van een camera 'Een vraag stellen in een pop-up'.",
+          "de": "Wie Eine Frage in einem Popup stellen, mit einem Bild-Tag (oder einem Text-Tag mit einer Bildadresse) auf dieser Karte. Auf Web-Dashboards kann das Popup groß sein oder den Bildschirm füllen. Für das Live-Video einer Kamera nimm „Eine Frage in einem Popup stellen“.",
+          "fr": "Comme Poser une question dans une pop-up, avec un tag image (ou un tag texte avec l'adresse d'une image) déposé sur cette carte. Sur les tableaux de bord web, la pop-up peut être grande ou remplir l'écran. Pour la vidéo en direct d'une caméra, utilisez « Poser une question dans une pop-up ».",
+          "it": "Come Fai una domanda in un popup, con un tag immagine (o un tag di testo con l'indirizzo di un'immagine) su questa scheda. Nelle dashboard web, il popup può essere grande o riempire lo schermo. Per il video in diretta di una telecamera, usa «Fai una domanda in un popup».",
+          "sv": "Som Ställ en fråga i ett popup-fönster, med en bildtagg (eller en texttagg med en bildadress) på kortet. På webbinstrumentpaneler kan popup-fönstret vara stort eller fylla skärmen. Använd ”Ställ en fråga i ett popup-fönster” för en kameras livevideo.",
+          "no": "Som Still et spørsmål i et popup-vindu, med en bildetagg (eller en teksttagg med en bildeadresse) på kortet. På nettdashbord kan popup-vinduet være stort eller fylle skjermen. Bruk «Still et spørsmål i et popup-vindu» for direktevideo fra et kamera.",
+          "es": "Como Hacer una pregunta en una ventana emergente, con una etiqueta de imagen (o una etiqueta de texto con la dirección de una imagen) en esta tarjeta. En los paneles web, la ventana puede ser grande o llenar la pantalla. Para el vídeo en directo de una cámara, usa «Hacer una pregunta en una ventana emergente».",
+          "da": "Som Stil et spørgsmål i en popup, med et billedtag (eller et teksttag med en billedadresse) på kortet. På webdashboards kan popuppen være stor eller fylde skærmen. Brug ”Stil et spørgsmål i en popup” til live-video fra et kamera.",
+          "ru": "Как «Задать вопрос во всплывающем окне», но с тегом изображения (или текстовым тегом с адресом изображения) на этой карточке. На веб-панелях окно может быть большим или занимать весь экран. Для видео вживую с камеры используйте «Задать вопрос во всплывающем окне».",
+          "pl": "Jak Zadaj pytanie w oknie wyskakującym, z tagiem obrazu (albo tagiem tekstowym z adresem obrazu) na tej karcie. Na pulpitach webowych okno może być duże lub wypełnić ekran. Aby pokazać wideo na żywo z kamery, użyj „Zadaj pytanie w oknie wyskakującym”.",
+          "ko": "팝업으로 질문하기와 같으며, 이 카드에 이미지 태그(또는 사진 주소가 담긴 텍스트 태그)를 놓습니다. 웹 대시보드에서는 팝업을 크게 하거나 화면에 가득 채울 수 있습니다. 카메라의 실시간 영상은 '팝업으로 질문하기' 카드를 사용하세요.",
+          "ar": "مثل طرح سؤال في نافذة منبثقة، مع وسم صورة (أو وسم نصي فيه عنوان صورة) على هذه البطاقة. على لوحات الويب، يمكن للنافذة أن تكون كبيرة أو تملأ الشاشة. للفيديو المباشر من كاميرا، استخدم «طرح سؤال في نافذة منبثقة»."
         },
         "droptoken": [
           "image",
@@ -59108,6 +59126,24 @@
                   "pl": "normalny",
                   "ko": "보통",
                   "ar": "عادي"
+                }
+              },
+              {
+                "id": "large",
+                "title": {
+                  "en": "large",
+                  "nl": "groot",
+                  "de": "groß",
+                  "fr": "grande",
+                  "it": "grande",
+                  "sv": "stor",
+                  "no": "stor",
+                  "es": "grande",
+                  "da": "stor",
+                  "ru": "большой",
+                  "pl": "duży",
+                  "ko": "크게",
+                  "ar": "كبير"
                 }
               },
               {
@@ -59234,34 +59270,34 @@
           "ar": "إظهار نافذة منبثقة"
         },
         "titleFormatted": {
-          "en": "Show [[text]] on [[screen]] for [[duration]] [[unit]], picture: [[picture]], sound: [[sound]], size: [[size]], camera: [[cameraView]]",
-          "nl": "Toon [[text]] op [[screen]] gedurende [[duration]] [[unit]], afbeelding: [[picture]], geluid: [[sound]], grootte: [[size]], camera: [[cameraView]]",
-          "de": "[[text]] auf [[screen]] für [[duration]] [[unit]] zeigen, Bild: [[picture]], Ton: [[sound]], Größe: [[size]], Kamera: [[cameraView]]",
-          "fr": "Afficher [[text]] sur [[screen]] pendant [[duration]] [[unit]], image : [[picture]], son : [[sound]], taille : [[size]], caméra : [[cameraView]]",
-          "it": "Mostra [[text]] su [[screen]] per [[duration]] [[unit]], immagine: [[picture]], suono: [[sound]], dimensione: [[size]], telecamera: [[cameraView]]",
-          "sv": "Visa [[text]] på [[screen]] i [[duration]] [[unit]], bild: [[picture]], ljud: [[sound]], storlek: [[size]], kamera: [[cameraView]]",
-          "no": "Vis [[text]] på [[screen]] i [[duration]] [[unit]], bilde: [[picture]], lyd: [[sound]], størrelse: [[size]], kamera: [[cameraView]]",
-          "es": "Mostrar [[text]] en [[screen]] durante [[duration]] [[unit]], imagen: [[picture]], sonido: [[sound]], tamaño: [[size]], cámara: [[cameraView]]",
-          "da": "Vis [[text]] på [[screen]] i [[duration]] [[unit]], billede: [[picture]], lyd: [[sound]], størrelse: [[size]], kamera: [[cameraView]]",
-          "ru": "Показать [[text]] на [[screen]] на [[duration]] [[unit]], изображение: [[picture]], звук: [[sound]], размер: [[size]], камера: [[cameraView]]",
-          "pl": "Pokaż [[text]] na [[screen]] przez [[duration]] [[unit]], obraz: [[picture]], dźwięk: [[sound]], rozmiar: [[size]], kamera: [[cameraView]]",
-          "ko": "[[screen]]에 [[text]]을(를) [[duration]] [[unit]] 동안 표시, 사진: [[picture]], 소리: [[sound]], 크기: [[size]], 카메라: [[cameraView]]",
-          "ar": "إظهار [[text]] على [[screen]] لمدة [[duration]] [[unit]]، الصورة: [[picture]]، الصوت: [[sound]]، الحجم: [[size]]، الكاميرا: [[cameraView]]"
+          "en": "Show [[text]] on [[screen]] for [[duration]] [[unit]], picture: [[picture]], camera: [[cameraView]], sound: [[sound]], size: [[size]]",
+          "nl": "Toon [[text]] op [[screen]] gedurende [[duration]] [[unit]], afbeelding: [[picture]], camera: [[cameraView]], geluid: [[sound]], grootte: [[size]]",
+          "de": "[[text]] auf [[screen]] für [[duration]] [[unit]] zeigen, Bild: [[picture]], Kamera: [[cameraView]], Ton: [[sound]], Größe: [[size]]",
+          "fr": "Afficher [[text]] sur [[screen]] pendant [[duration]] [[unit]], image : [[picture]], caméra : [[cameraView]], son : [[sound]], taille : [[size]]",
+          "it": "Mostra [[text]] su [[screen]] per [[duration]] [[unit]], immagine: [[picture]], telecamera: [[cameraView]], suono: [[sound]], dimensione: [[size]]",
+          "sv": "Visa [[text]] på [[screen]] i [[duration]] [[unit]], bild: [[picture]], kamera: [[cameraView]], ljud: [[sound]], storlek: [[size]]",
+          "no": "Vis [[text]] på [[screen]] i [[duration]] [[unit]], bilde: [[picture]], kamera: [[cameraView]], lyd: [[sound]], størrelse: [[size]]",
+          "es": "Mostrar [[text]] en [[screen]] durante [[duration]] [[unit]], imagen: [[picture]], cámara: [[cameraView]], sonido: [[sound]], tamaño: [[size]]",
+          "da": "Vis [[text]] på [[screen]] i [[duration]] [[unit]], billede: [[picture]], kamera: [[cameraView]], lyd: [[sound]], størrelse: [[size]]",
+          "ru": "Показать [[text]] на [[screen]] на [[duration]] [[unit]], изображение: [[picture]], камера: [[cameraView]], звук: [[sound]], размер: [[size]]",
+          "pl": "Pokaż [[text]] na [[screen]] przez [[duration]] [[unit]], obraz: [[picture]], kamera: [[cameraView]], dźwięk: [[sound]], rozmiar: [[size]]",
+          "ko": "[[screen]]에 [[text]]을(를) [[duration]] [[unit]] 동안 표시, 사진: [[picture]], 카메라: [[cameraView]], 소리: [[sound]], 크기: [[size]]",
+          "ar": "إظهار [[text]] على [[screen]] لمدة [[duration]] [[unit]]، الصورة: [[picture]]، الكاميرا: [[cameraView]]، الصوت: [[sound]]، الحجم: [[size]]"
         },
         "hint": {
-          "en": "In front of everything on the web dashboards and on the phones and tablets with a Popups widget of that screen name. A tap closes it on that screen. On web dashboards, the popup can fill the screen, and a camera can play live video instead of images.",
-          "nl": "Voor alles op de webdashboards en op de telefoons en tablets met een Pop-ups-widget met die schermnaam. Een tik sluit hem op dat scherm. Op webdashboards kan de popup het hele scherm vullen, en kan een camera live video tonen in plaats van afbeeldingen.",
-          "de": "Vor allem anderen auf den Web-Dashboards und auf den Handys und Tablets mit einem Popups-Widget mit diesem Bildschirmnamen. Ein Tippen schließt es auf diesem Bildschirm. Auf Web-Dashboards kann das Popup den Bildschirm füllen, und eine Kamera kann Live-Video statt Bildern zeigen.",
-          "fr": "Au premier plan sur les tableaux de bord web et sur les téléphones et tablettes avec un widget Pop-ups de ce nom d'écran. Un appui la ferme sur cet écran. Sur les tableaux de bord web, le popup peut remplir l'écran, et une caméra peut afficher la vidéo en direct au lieu d'images.",
-          "it": "In primo piano sulle dashboard web e su telefoni e tablet con un widget Popup con quel nome di schermo. Un tocco lo chiude su quello schermo. Nelle dashboard web, il popup può riempire lo schermo e una telecamera può mostrare il video in diretta invece delle immagini.",
-          "sv": "Framför allt annat på webbinstrumentpanelerna och på telefoner och surfplattor med en Popup-fönster-widget med det skärmnamnet. Ett tryck stänger det på den skärmen. På webbinstrumentpaneler kan popupen fylla skärmen, och en kamera kan visa livevideo i stället för bilder.",
-          "no": "Foran alt annet på nettdashbordene og på telefoner og nettbrett med en Popup-vinduer-widget med det skjermnavnet. Et trykk lukker det på den skjermen. På nettdashbord kan popupen fylle skjermen, og et kamera kan vise direktevideo i stedet for bilder.",
-          "es": "Delante de todo en los paneles web y en los teléfonos y tabletas con un widget Ventanas emergentes con ese nombre de pantalla. Un toque la cierra en esa pantalla. En los paneles web, la ventana puede llenar la pantalla y una cámara puede mostrar vídeo en directo en lugar de imágenes.",
-          "da": "Foran alt andet på webdashboards og på telefoner og tablets med en Popups-widget med det skærmnavn. Et tryk lukker den på den skærm. På webdashboards kan popuppen fylde skærmen, og et kamera kan vise live-video i stedet for billeder.",
-          "ru": "Поверх всего на веб-панелях и на телефонах и планшетах с виджетом «Всплывающие окна» с этим именем экрана. Касание закрывает его на этом экране. На веб-панелях всплывающее окно может занять весь экран, а камера может показывать видео вживую вместо изображений.",
-          "pl": "Na wierzchu na pulpitach webowych oraz na telefonach i tabletach z widżetem Okna wyskakujące o tej nazwie ekranu. Dotknięcie zamyka je na tym ekranie. Na pulpitach internetowych okno może wypełnić ekran, a kamera może pokazywać wideo na żywo zamiast obrazów.",
-          "ko": "웹 대시보드와 그 화면 이름의 팝업 위젯이 있는 휴대폰과 태블릿에서 모든 것 위에 표시됩니다. 탭하면 그 화면에서 닫힙니다. 웹 대시보드에서는 팝업이 화면을 가득 채울 수 있고, 카메라는 이미지 대신 실시간 영상을 보여 줄 수 있습니다.",
-          "ar": "فوق كل شيء على لوحات الويب وعلى الهواتف والأجهزة اللوحية التي فيها أداة النوافذ المنبثقة باسم الشاشة هذا. النقر يغلقها على تلك الشاشة. على لوحات الويب، يمكن للنافذة أن تملأ الشاشة، ويمكن للكاميرا عرض فيديو مباشر بدلًا من الصور."
+          "en": "In front of everything on the web dashboards and on the phones and tablets with a Popups widget of that screen name. A tap closes it on that screen. On web dashboards, a camera picked as the picture plays live when you choose live video, and the popup can be large or fill the screen.",
+          "nl": "Voor alles op de webdashboards en op de telefoons en tablets met een Pop-ups-widget met die schermnaam. Een tik sluit hem op dat scherm. Op webdashboards speelt een camera die je als afbeelding kiest live af als je live video kiest, en kan de pop-up groot zijn of het hele scherm vullen.",
+          "de": "Vor allem anderen auf den Web-Dashboards und auf den Handys und Tablets mit einem Popups-Widget mit diesem Bildschirmnamen. Ein Tippen schließt es auf diesem Bildschirm. Auf Web-Dashboards läuft eine als Bild gewählte Kamera live, wenn du Live-Video wählst, und das Popup kann groß sein oder den Bildschirm füllen.",
+          "fr": "Au premier plan sur les tableaux de bord web et sur les téléphones et tablettes avec un widget Pop-ups de ce nom d'écran. Un appui la ferme sur cet écran. Sur les tableaux de bord web, une caméra choisie comme image s'affiche en direct si vous choisissez vidéo en direct, et la pop-up peut être grande ou remplir l'écran.",
+          "it": "In primo piano sulle dashboard web e su telefoni e tablet con un widget Popup con quel nome di schermo. Un tocco lo chiude su quello schermo. Nelle dashboard web, una telecamera scelta come immagine va in diretta se scegli video in diretta, e il popup può essere grande o riempire lo schermo.",
+          "sv": "Framför allt annat på webbinstrumentpanelerna och på telefoner och surfplattor med en Popup-fönster-widget med det skärmnamnet. Ett tryck stänger det på den skärmen. På webbinstrumentpaneler spelas en kamera som du valt som bild live om du väljer livevideo, och popup-fönstret kan vara stort eller fylla skärmen.",
+          "no": "Foran alt annet på nettdashbordene og på telefoner og nettbrett med en Popup-vinduer-widget med det skjermnavnet. Et trykk lukker det på den skjermen. På nettdashbord vises et kamera du har valgt som bilde direkte når du velger direktevideo, og popup-vinduet kan være stort eller fylle skjermen.",
+          "es": "Delante de todo en los paneles web y en los teléfonos y tabletas con un widget Ventanas emergentes con ese nombre de pantalla. Un toque la cierra en esa pantalla. En los paneles web, una cámara elegida como imagen se ve en directo si eliges vídeo en directo, y la ventana puede ser grande o llenar la pantalla.",
+          "da": "Foran alt andet på webdashboards og på telefoner og tablets med en Popups-widget med det skærmnavn. Et tryk lukker den på den skærm. På webdashboards vises et kamera, du har valgt som billede, live, når du vælger live-video, og popuppen kan være stor eller fylde skærmen.",
+          "ru": "Поверх всего на веб-панелях и на телефонах и планшетах с виджетом «Всплывающие окна» с этим именем экрана. Касание закрывает его на этом экране. На веб-панелях камера, выбранная как изображение, показывает видео вживую, если выбрать «видео вживую», а окно может быть большим или занимать весь экран.",
+          "pl": "Na wierzchu na pulpitach webowych oraz na telefonach i tabletach z widżetem Okna wyskakujące o tej nazwie ekranu. Dotknięcie zamyka je na tym ekranie. Na pulpitach webowych kamera wybrana jako obraz pokazuje wideo na żywo, gdy wybierzesz wideo na żywo, a okno może być duże lub wypełnić ekran.",
+          "ko": "웹 대시보드와 그 화면 이름의 팝업 위젯이 있는 휴대폰과 태블릿에서 모든 것 위에 표시됩니다. 탭하면 그 화면에서 닫힙니다. 웹 대시보드에서는 사진으로 고른 카메라가 실시간 영상을 선택하면 실시간으로 재생되고, 팝업을 크게 하거나 화면에 가득 채울 수 있습니다.",
+          "ar": "فوق كل شيء على لوحات الويب وعلى الهواتف والأجهزة اللوحية التي فيها أداة النوافذ المنبثقة باسم الشاشة هذا. النقر يغلقها على تلك الشاشة. على لوحات الويب، تعرض الكاميرا المختارة كصورة بثًا مباشرًا عند اختيار فيديو مباشر، ويمكن للنافذة أن تكون كبيرة أو تملأ الشاشة."
         },
         "args": [
           {
@@ -59592,6 +59628,24 @@
                 }
               },
               {
+                "id": "large",
+                "title": {
+                  "en": "large",
+                  "nl": "groot",
+                  "de": "groß",
+                  "fr": "grande",
+                  "it": "grande",
+                  "sv": "stor",
+                  "no": "stor",
+                  "es": "grande",
+                  "da": "stor",
+                  "ru": "большой",
+                  "pl": "duży",
+                  "ko": "크게",
+                  "ar": "كبير"
+                }
+              },
+              {
                 "id": "full",
                 "title": {
                   "en": "full screen",
@@ -59616,19 +59670,19 @@
             "name": "cameraView",
             "required": false,
             "title": {
-              "en": "Camera shows",
-              "nl": "Camera toont",
-              "de": "Kamera zeigt",
-              "fr": "La caméra affiche",
-              "it": "La telecamera mostra",
-              "sv": "Kameran visar",
-              "no": "Kameraet viser",
-              "es": "La cámara muestra",
-              "da": "Kameraet viser",
-              "ru": "Камера показывает",
-              "pl": "Kamera pokazuje",
-              "ko": "카메라 표시",
-              "ar": "تعرض الكاميرا"
+              "en": "Images or live video",
+              "nl": "Afbeeldingen of live video",
+              "de": "Bilder oder Live-Video",
+              "fr": "Images ou vidéo en direct",
+              "it": "Immagini o video in diretta",
+              "sv": "Bilder eller livevideo",
+              "no": "Bilder eller direktevideo",
+              "es": "Imágenes o vídeo en directo",
+              "da": "Billeder eller live-video",
+              "ru": "Изображения или видео вживую",
+              "pl": "Obrazy lub wideo na żywo",
+              "ko": "이미지 또는 실시간 영상",
+              "ar": "صور أو فيديو مباشر"
             },
             "values": [
               {
@@ -59704,19 +59758,19 @@
           "ar": "إظهار [[text]] مع [[droptoken]] على [[screen]] لمدة [[duration]] [[unit]]، الصوت: [[sound]]، الحجم: [[size]]"
         },
         "hint": {
-          "en": "Drop an image tag (a doorbell's or camera's snapshot) or a text tag with a picture address on this card. The picture is taken when the Flow runs. On web dashboards, the popup can fill the screen.",
-          "nl": "Sleep een afbeeldingstag (de snapshot van een deurbel of camera) of een teksttag met een afbeeldingsadres op deze kaart. De afbeelding wordt genomen wanneer de Flow draait. Op webdashboards kan de popup het hele scherm vullen.",
-          "de": "Zieh ein Bild-Tag (den Schnappschuss einer Türklingel oder Kamera) oder ein Text-Tag mit einer Bildadresse auf diese Karte. Das Bild wird genommen, wenn der Flow läuft. Auf Web-Dashboards kann das Popup den Bildschirm füllen.",
-          "fr": "Déposez sur cette carte un tag image (l'instantané d'une sonnette ou d'une caméra) ou un tag texte avec l'adresse d'une image. L'image est prise quand le Flow s'exécute. Sur les tableaux de bord web, le popup peut remplir l'écran.",
-          "it": "Trascina su questa scheda un tag immagine (l'istantanea di un campanello o di una telecamera) o un tag di testo con l'indirizzo di un'immagine. L'immagine viene presa quando parte il Flow. Nelle dashboard web, il popup può riempire lo schermo.",
-          "sv": "Dra en bildtagg (en ögonblicksbild från en dörrklocka eller kamera) eller en texttagg med en bildadress till kortet. Bilden tas när flödet körs. På webbinstrumentpaneler kan popupen fylla skärmen.",
-          "no": "Dra en bildetagg (et øyeblikksbilde fra en dørklokke eller et kamera) eller en teksttagg med en bildeadresse til kortet. Bildet tas når Flowen kjører. På nettdashbord kan popupen fylle skjermen.",
-          "es": "Arrastra a esta tarjeta una etiqueta de imagen (la instantánea de un timbre o una cámara) o una etiqueta de texto con la dirección de una imagen. La imagen se toma cuando se ejecuta el Flow. En los paneles web, la ventana puede llenar la pantalla.",
-          "da": "Træk et billedtag (et øjebliksbillede fra en dørklokke eller et kamera) eller et teksttag med en billedadresse over på kortet. Billedet tages, når Flowet kører. På webdashboards kan popuppen fylde skærmen.",
-          "ru": "Перетащите на эту карточку тег изображения (снимок дверного звонка или камеры) или текстовый тег с адресом изображения. Изображение берётся в момент запуска Flow. На веб-панелях всплывающее окно может занять весь экран.",
-          "pl": "Przeciągnij na tę kartę tag obrazu (zdjęcie z dzwonka lub kamery) albo tag tekstowy z adresem obrazu. Obraz jest pobierany, gdy Flow się uruchamia. Na pulpitach internetowych okno może wypełnić ekran.",
-          "ko": "이미지 태그(초인종이나 카메라의 스냅샷) 또는 사진 주소가 담긴 텍스트 태그를 이 카드에 놓으세요. 사진은 Flow가 실행될 때 가져옵니다. 웹 대시보드에서는 팝업이 화면을 가득 채울 수 있습니다.",
-          "ar": "اسحب إلى هذه البطاقة وسم صورة (لقطة من جرس الباب أو كاميرا) أو وسمًا نصيًا فيه عنوان صورة. تؤخذ الصورة عند تشغيل الـ Flow. على لوحات الويب، يمكن للنافذة أن تملأ الشاشة."
+          "en": "Drop an image tag (a doorbell's or camera's snapshot) or a text tag with a picture address on this card. The picture is taken when the Flow runs. On web dashboards, the popup can be large or fill the screen. For a camera's live video, use \"Show a popup\".",
+          "nl": "Sleep een afbeeldingstag (de snapshot van een deurbel of camera) of een teksttag met een afbeeldingsadres op deze kaart. De afbeelding wordt genomen wanneer de Flow draait. Op webdashboards kan de pop-up groot zijn of het hele scherm vullen. Gebruik voor live video van een camera 'Een pop-up tonen'.",
+          "de": "Zieh ein Bild-Tag (den Schnappschuss einer Türklingel oder Kamera) oder ein Text-Tag mit einer Bildadresse auf diese Karte. Das Bild wird genommen, wenn der Flow läuft. Auf Web-Dashboards kann das Popup groß sein oder den Bildschirm füllen. Für das Live-Video einer Kamera nimm „Ein Popup zeigen“.",
+          "fr": "Déposez sur cette carte un tag image (l'instantané d'une sonnette ou d'une caméra) ou un tag texte avec l'adresse d'une image. L'image est prise quand le Flow s'exécute. Sur les tableaux de bord web, la pop-up peut être grande ou remplir l'écran. Pour la vidéo en direct d'une caméra, utilisez « Afficher une pop-up ».",
+          "it": "Trascina su questa scheda un tag immagine (l'istantanea di un campanello o di una telecamera) o un tag di testo con l'indirizzo di un'immagine. L'immagine viene presa quando parte il Flow. Nelle dashboard web, il popup può essere grande o riempire lo schermo. Per il video in diretta di una telecamera, usa «Mostra un popup».",
+          "sv": "Dra en bildtagg (en ögonblicksbild från en dörrklocka eller kamera) eller en texttagg med en bildadress till kortet. Bilden tas när flödet körs. På webbinstrumentpaneler kan popup-fönstret vara stort eller fylla skärmen. Använd ”Visa ett popup-fönster” för en kameras livevideo.",
+          "no": "Dra en bildetagg (et øyeblikksbilde fra en dørklokke eller et kamera) eller en teksttagg med en bildeadresse til kortet. Bildet tas når Flowen kjører. På nettdashbord kan popup-vinduet være stort eller fylle skjermen. Bruk «Vis et popup-vindu» for direktevideo fra et kamera.",
+          "es": "Arrastra a esta tarjeta una etiqueta de imagen (la instantánea de un timbre o una cámara) o una etiqueta de texto con la dirección de una imagen. La imagen se toma cuando se ejecuta el Flow. En los paneles web, la ventana puede ser grande o llenar la pantalla. Para el vídeo en directo de una cámara, usa «Mostrar una ventana emergente».",
+          "da": "Træk et billedtag (et øjebliksbillede fra en dørklokke eller et kamera) eller et teksttag med en billedadresse over på kortet. Billedet tages, når Flowet kører. På webdashboards kan popuppen være stor eller fylde skærmen. Brug ”Vis en popup” til live-video fra et kamera.",
+          "ru": "Перетащите на эту карточку тег изображения (снимок дверного звонка или камеры) или текстовый тег с адресом изображения. Изображение берётся в момент запуска Flow. На веб-панелях окно может быть большим или занимать весь экран. Для видео вживую с камеры используйте «Показать всплывающее окно».",
+          "pl": "Przeciągnij na tę kartę tag obrazu (zdjęcie z dzwonka lub kamery) albo tag tekstowy z adresem obrazu. Obraz jest pobierany, gdy Flow się uruchamia. Na pulpitach webowych okno może być duże lub wypełnić ekran. Aby pokazać wideo na żywo z kamery, użyj „Pokaż okno wyskakujące”.",
+          "ko": "이미지 태그(초인종이나 카메라의 스냅샷) 또는 사진 주소가 담긴 텍스트 태그를 이 카드에 놓으세요. 사진은 Flow가 실행될 때 가져옵니다. 웹 대시보드에서는 팝업을 크게 하거나 화면에 가득 채울 수 있습니다. 카메라의 실시간 영상은 '팝업 표시' 카드를 사용하세요.",
+          "ar": "اسحب إلى هذه البطاقة وسم صورة (لقطة من جرس الباب أو كاميرا) أو وسمًا نصيًا فيه عنوان صورة. تؤخذ الصورة عند تشغيل الـ Flow. على لوحات الويب، يمكن للنافذة أن تكون كبيرة أو تملأ الشاشة. للفيديو المباشر من كاميرا، استخدم «إظهار نافذة منبثقة»."
         },
         "droptoken": [
           "image",
@@ -60014,6 +60068,24 @@
                   "pl": "normalny",
                   "ko": "보통",
                   "ar": "عادي"
+                }
+              },
+              {
+                "id": "large",
+                "title": {
+                  "en": "large",
+                  "nl": "groot",
+                  "de": "groß",
+                  "fr": "grande",
+                  "it": "grande",
+                  "sv": "stor",
+                  "no": "stor",
+                  "es": "grande",
+                  "da": "stor",
+                  "ru": "большой",
+                  "pl": "duży",
+                  "ko": "크게",
+                  "ar": "كبير"
                 }
               },
               {

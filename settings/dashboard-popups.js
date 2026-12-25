@@ -116,6 +116,11 @@
       }
     }
 
+    /** Gives a popup's picture its shape (`--wd-ratio`), which its place follows; without a size it keeps the last. */
+    function shapeTo(frame, width, height) {
+      if (width > 0 && height > 0) frame.style.setProperty('--wd-ratio', `${width} / ${height}`);
+    }
+
     /**
      * The live video of a camera popup whose Flow asked for it, over its snapshots, which go on until it plays and take over when it can't: a camera
      * without streams, one only H.265 or out of reach (Homey's video server isn't on its cloud: away from home), or a
@@ -150,7 +155,10 @@
         if (isClosed() || document.hidden) return;
         if (!videos.length) { gaveUp = true; return; }
         stream = playCameraStream(video, videos, post, {
-          onPlaying() { frame.classList.remove('loading', 'failed'); frame.classList.add('live'); },
+          onPlaying() {
+            frame.classList.add('live');
+            shapeTo(frame, video.videoWidth, video.videoHeight);
+          },
           onEnded(played, why) {
             stream = null;
             frame.classList.remove('live');
@@ -160,6 +168,8 @@
           },
         });
       };
+      // The picture's place has the video's shape while it plays, also where no snapshot gave it one.
+      video.addEventListener('resize', () => { if (frame.classList.contains('live')) shapeTo(frame, video.videoWidth, video.videoHeight); });
       const stopStream = () => {
         clearTimeout(retry);
         if (stream) stream.stop();
@@ -178,7 +188,8 @@
     function showPopup(p) {
       const d = el('dialog', 'wd-dialog wd-popup');
       d.classList.toggle('ask', p.kind === 'ask');
-      d.classList.toggle('full', p.fullScreen === true);
+      d.classList.toggle('full', p.size === 'full');
+      d.classList.toggle('large', p.size === 'large');
       d.classList.toggle('no-picture', !p.picture);
       const box = el('div', 'wd-popup-box');
       d.append(box);
@@ -192,6 +203,7 @@
         const frame = el('div', 'wd-popup-picture loading');
         const img = el('img');
         img.alt = '';
+        img.addEventListener('load', () => { if (!frame.classList.contains('live')) shapeTo(frame, img.naturalWidth, img.naturalHeight); });
         frame.append(img);
         box.append(frame);
         const openedAt = Date.now();

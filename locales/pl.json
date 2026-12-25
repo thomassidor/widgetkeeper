@@ -1147,6 +1147,7 @@
     "screenNew": "Nowa nazwa ekranu",
     "noPicture": "Bez obrazu",
     "pictureUrl": "Obraz z tego adresu",
+    "pictureLive": "może pokazywać wideo na żywo",
     "dashboardMissing": "Nie znaleziono pulpitu",
     "empty": "Nic do pokazania: brak tekstu i obrazu",
     "pictureTooLarge": "Obraz jest większy niż 3 MB",
