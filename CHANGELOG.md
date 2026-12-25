@@ -4,6 +4,12 @@ All notable changes to Widgetkeeper. The version numbers match the Homey app ver
 
 ## 1.7.0
 
+### Web dashboards: several pages in one dashboard
+- **Pages:** a web dashboard can now hold several pages, such as Home, Energy and Cameras on a wall tablet, and you switch between them with the tabs at the top or a swipe. Nothing loads again: a page you come back to is there at once, with its values up to date (EdP's request).
+- Add, name, order and remove pages under the bar in the editor. A page can start empty or as a copy of another dashboard, and a widget can move to another page. The dashboards you have stay as they are.
+- Each page has its own address, and backup, restore, duplicate and the sync with a Homey dashboard keep the pages.
+- A web dashboard can hold 120 widgets, up from 60.
+
 ### Popups: a large size, and live video that's easier to find
 - **Large:** the *Show* and *Ask* cards have a new size between normal and full screen: about 85% of a web dashboard's page, with the dashboard still in sight around it (EdP's request). Your Flows keep working as they are.
 - **Live video** was easy to miss: the choice between images and live video now comes right after the picture, and the picture list says which cameras can play it.

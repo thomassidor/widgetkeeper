@@ -208,6 +208,13 @@
         if (isFloating()) closePane();
         return;
       }
+      // The dashboard on screen: back to its first page, which is no leaving it.
+      if (here && !wd.current.editing && hash === `#/d/${here.id}`) {
+        e.preventDefault();
+        if (isFloating()) closePane();
+        wd.showPage('');
+        return;
+      }
       if (!here || !wd.lockOf(here)) return;
       e.preventDefault();
       wd.askCode(here, () => { storageSet(STAY_STORAGE, null); location.hash = hash; }, 'enterCodeLeave');

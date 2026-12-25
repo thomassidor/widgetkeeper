@@ -70,4 +70,13 @@ describe('porting a Homey dashboard', () => {
       ],
     });
   });
+
+  it("keeps the web dashboard's pages while Homey's columns still add up to them", () => {
+    const col = (id: string) => [{ id, type: 'lights', title: '', settings: {}, deviceIds: [] }];
+    const ported = (n: number) => ({ id: 'd', name: 'Hall', theme: 'auto', background: 'default', columns: Array.from({ length: n }, (_, i) => col(`w${i}`)) });
+    const pages = [{ id: 'p1', name: 'Home', columns: 2 }, { id: 'p2', name: 'Energy', columns: 1 }];
+    const before = { ...ported(3), pages };
+    expect(keepWebOnly(ported(3), before).pages).toEqual(pages);
+    expect(keepWebOnly(ported(4), before)).not.toHaveProperty('pages');
+  });
 });

@@ -15,7 +15,7 @@
   <script>
     function onHomeyReady(Homey) {
       WidgetkeeperKit.undoTextZoom();
-      mountKeypadWidget(Homey, { root: document.getElementById('root'), frame: document.body });
+      WidgetkeeperKit.followPage(mountKeypadWidget(Homey, { root: document.getElementById('root'), frame: document.body }));
     }
   </script>
 </body>

@@ -179,6 +179,7 @@ describe('Go back after a while', () => {
     expect(page.isGoBackView('#/', '#/edit')).toBe(false);
     expect(page.isGoBackView('#/d/a', '#/d/a')).toBe(true);
     expect(page.isGoBackView('#/d/a', '#/d/ab')).toBe(false);
+    expect(page.isGoBackView('#/d/a', '#/d/a/p/p2')).toBe(false); // another page of it: back to the first
     expect(page.goBackDue(0, 120000, 5)).toBe(420000);
   });
 });

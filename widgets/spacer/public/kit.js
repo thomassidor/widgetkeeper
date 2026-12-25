@@ -2160,6 +2160,25 @@
   if (typeof document !== 'undefined') applySurface(); // the service tests load the kit without a page
 
   /**
+   * A web dashboard's page that isn't on screen keeps its widgets' frames running, marked `data-wk-hidden`
+   * (settings/dashboard-pages.js): the widget is told as a Smart Stack's page is (its mount's `setVisible()`), so a camera
+   * stops its pictures meanwhile. `followPage()` takes what a widget's mount returned; the page calls `pageShown()`.
+   */
+  let onPage = null;
+  let pageHidden = false;
+  function followPage(mounted) {
+    onPage = mounted || null;
+    pageShown();
+  }
+  function pageShown() {
+    let hidden = false;
+    try { hidden = !!window.frameElement && /** @type {HTMLElement} */ (window.frameElement).dataset.wkHidden === '1'; } catch (e) { /* another origin's frame */ }
+    if (!onPage || hidden === pageHidden) return;
+    pageHidden = hidden;
+    if (typeof onPage.setVisible === 'function') onPage.setVisible(!hidden);
+  }
+
+  /**
    * The widgets another of ours can host (the Smart Stack's pages, a Widget Builder context), each by its mount
    * function's name on `window` (its `mount.js`). lib/customDesigns.ts' EMBED_TYPES are the same (a test checks); the
    * app only gives a stack its STACK_TYPES, without the last seven.
@@ -2254,7 +2273,7 @@
   }
 
   window.WidgetkeeperKit = {
-    applySurface, isWebOnly, WIDGET_MOUNTS, WIDGET_DEPS, loadWidgets,
+    applySurface, followPage, pageShown, isWebOnly, WIDGET_MOUNTS, WIDGET_DEPS, loadWidgets,
     openVideoStream, playVideoTrack, playCameraStream, streamConnection, streamWait,
     icons: ICONS, lights: LIGHTS, quick: QUICK, TIGHT_UNITS, KEY_PROBLEMS, refused, wireLoad, COLORS, scaled, noMinusZero, formatNumber, formatValue, decimalsSetting, valueGlyph, undoTextZoom, el, setMask, tileNames, timeFormatter,
     getTimeFormat, setTimeFormat, wireTimeFormat, takeTileShadow, wireTileShadow, uses12Hours, clockTime, hourLabel, smoothValues,

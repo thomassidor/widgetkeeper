@@ -198,6 +198,7 @@ window.mountCustomWidget = function (Homey, { root, frame }) {
   const refresh = window.WidgetkeeperKit.wireRefresh(load, REFRESH_MS);
   onDeviceNames(Homey, load);
   load();
+  return { setVisible: widget.setVisible };
 };
 /** The classes index.html puts on its body. */
 window.mountCustomWidget.frameClass = 'homey-widget-full';

@@ -14,7 +14,7 @@
   <script>
     function onHomeyReady(Homey) {
       WidgetkeeperKit.undoTextZoom();
-      mountPriceWidget(Homey, { root: document.getElementById('root'), frame: document.body });
+      WidgetkeeperKit.followPage(mountPriceWidget(Homey, { root: document.getElementById('root'), frame: document.body }));
     }
   </script>
 </body>

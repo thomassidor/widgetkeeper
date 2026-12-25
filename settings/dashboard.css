@@ -31,7 +31,7 @@ html { background-color: var(--wd-bg); font-family: Roboto, -apple-system, syste
 body { margin: 0; color: var(--wd-text); font-size: var(--homey-font-size-default, 17px); -webkit-text-size-adjust: 100%; }
 [hidden] { display: none !important; }
 
-.wd { min-height: 100vh; }
+.wd { position: relative; min-height: 100vh; }
 
 /* The bar: the dashboard's name and its buttons; in the editor its settings. */
 .wd-bar {
@@ -49,8 +49,8 @@ body { margin: 0; color: var(--wd-text); font-size: var(--homey-font-size-defaul
 .wd-kiosk:not(.wd-kiosk-nav) .wd-nav-toggle, .wd-kiosk:not(.wd-kiosk-nav) .wd-nav-group, .wd-kiosk .wd-bar-view .wd-bar-title, .wd-kiosk .wd-bar-view .wd-bar-edit,
 .wd-kiosk .wd-bar-view .wd-full-toggle { display: none; }
 .wd-kiosk .wd-bar-view { position: static; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
-.wd-kiosk.wd-online:not(.wd-kiosk-nav) .wd-bar-view { display: none; }
-.wd-kiosk .wd-bar-view + .wd-grid { padding-top: 16px; }
+.wd-kiosk.wd-online:not(.wd-kiosk-nav) .wd-bar-view:not(.paged) { display: none; } /* a dashboard with pages keeps its tabs */
+.wd-kiosk .wd-bar-view:not(.paged) ~ .wd-grid { padding-top: 16px; }
 /* `?scale=`: a dashboard's widgets drawn larger or smaller, but not in the editor. A transform, as `zoom` leaves the
    frames' content alone in some browsers: the grid is laid out in the page's width divided by the scale, so its columns
    fill the page. `fitScale()` (dashboard-editing.js) sets the margin under it, which the flow root keeps inside. */
@@ -171,6 +171,33 @@ a.wd-nav-row:hover, button.wd-nav-row:hover { background: color-mix(in srgb, var
 .wd-bar-front .wd-live, .wd-bar-view .wd-live { flex: none; white-space: nowrap; }
 @media (max-width: 480px) { .wd-bar-view .wd-live, .wd-bar-front .wd-live { width: 8px; overflow: hidden; } } /* its dot alone, so the name has the room */
 @media (max-width: 520px) { .wd-bar-front .wd-logo:not(.own) { display: none; } .wd-bar-front .wd-brand { font-size: var(--homey-font-size-default, 17px); line-height: 24px; } }
+/* The pages of a dashboard as tabs, a row that scrolls: after the title, and on a phone under it. */
+.wd-pages { flex: 0 1 auto; min-width: 0; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.wd-pages::-webkit-scrollbar { display: none; }
+.wd-page-tab {
+  -webkit-appearance: none; appearance: none; flex: none; max-width: 220px; height: 36px; margin: 0; padding: 0 14px; border: 0; border-radius: 18px; cursor: pointer;
+  background: transparent; color: var(--wd-muted); font-family: inherit; font-size: 15px; line-height: 20px; font-weight: 500;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.wd-page-tab:hover { color: var(--wd-text); }
+.wd-page-tab.on { color: var(--wd-text); background: color-mix(in srgb, var(--wd-text) 12%, transparent); }
+.wd-page-tab:focus-visible { outline: 2px solid var(--wd-accent); outline-offset: -2px; }
+.wd-bar-view.paged > .wd-bar-title { flex: 0 1 auto; margin-right: 8px; }
+.wd-bar-view.paged > .wd-pages { flex: 0 1 auto; }
+@media (max-width: 720px) {
+  .wd-bar-view.paged { flex-wrap: wrap; }
+  .wd-bar-view.paged > .wd-bar-title { flex: 1 1 0; }
+  .wd-bar-view.paged > .wd-spacer { flex: 0 0 0; }
+  .wd-bar-view.paged > .wd-pages { order: 1; flex: 1 0 100%; }
+}
+/* The editor's row of pages, under its other controls. */
+.wd-pagestrip { order: 1; flex: 1 0 100%; min-width: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wd-page-tools { display: inline-flex; align-items: center; gap: 4px; }
+.wd-page-tools .wd-icon:disabled { opacity: .3; cursor: default; }
+.wd-bar .wd-page-name { width: 160px; min-height: 36px; padding: 6px 12px; border-radius: 18px; font-size: 16px; line-height: 22px; }
+.wd-page-add svg { width: 16px; height: 16px; margin-right: 6px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+@media (max-width: 720px) { .wd-pagestrip.paged .wd-page-add .wd-bar-label { display: none; } .wd-pagestrip.paged .wd-page-add svg { margin-right: 0; } }
+.wd-page-list { display: flex; flex-direction: column; gap: 8px; }
 /* The front page's title: the app icon (the logomark in white on the brand colour, #2A1958, as Homey shows the app)
    and the name. */
 .wd-brand { display: flex; align-items: center; gap: 12px; min-width: 0; margin: 0; font-size: 20px; line-height: 28px; font-weight: 700; }
@@ -551,6 +578,12 @@ textarea.wd-input { width: 100%; resize: vertical; }
   .wd-dashicon-pick, .wd-bar .wd-name, .wd-bar-end { order: -1; }
   .wd-bar .wd-name { flex: 1 1 calc(100% - 228px); }
   .wd-bar-rule { display: none; }
+}
+/* A page that isn't on screen (settings/dashboard-pages.js): where it was in the document, as its frames would reload if
+   moved, and as wide, so its widgets keep their heights; not `display: none`, which gives a frame no width to measure in. */
+.wd-grid.off {
+  position: absolute; top: 0; left: 0; right: 0; height: 0; margin: 0; padding-top: 0; padding-bottom: 0; overflow: hidden;
+  visibility: hidden; pointer-events: none;
 }
 .wd-col { display: flex; flex-direction: column; gap: var(--wd-gap); min-width: 0; }
 .wd-widget { min-width: 0; }
@@ -1927,6 +1960,7 @@ html:not(.homey-dark-mode) .wdb-src.gone { color: #A85700; }
   .wd-nav-group-rule { background: rgb(var(--wd-text-rgb) / .14); }
   .wd-nav-row[aria-current="page"], .wd-nav-row[aria-current="page"]:hover, .wd-iconpick-item[aria-current], .wd-iconpick-dialog .wd-btn[aria-current],
   .wd-tab.on, .wd-tab.on:hover { background: rgb(var(--wd-accent-rgb) / .16); }
+  .wd-page-tab.on { background: rgb(var(--wd-text-rgb) / .12); }
   .wd-nav-tinted .wd-nav-row[aria-current="page"], .wd-nav-tinted .wd-nav-row[aria-current="page"]:hover { background: rgb(var(--wd-text-rgb) / .14); }
   .wd-icon:hover, .wd-icon:focus-visible, .wd-step:hover:not(:disabled), .wd-tool:hover:not(:disabled), .wd-tool:focus-visible { background: rgb(var(--wd-text-rgb) / .1); }
   .wd-btn.armed { background: linear-gradient(rgb(var(--wd-red-rgb) / .18), rgb(var(--wd-red-rgb) / .18)), var(--wd-raised); }

@@ -17,7 +17,7 @@
   <script>
     function onHomeyReady(Homey) {
       WidgetkeeperKit.undoTextZoom();
-      mountFlowTilesWidget(Homey, { root: document.getElementById('root'), frame: document.body });
+      WidgetkeeperKit.followPage(mountFlowTilesWidget(Homey, { root: document.getElementById('root'), frame: document.body }));
     }
   </script>
 </body>

@@ -26,7 +26,7 @@
    * mountWebDashboards() runs them. A part registers itself with `WidgetkeeperWeb.part(name, fn)`; `fn(wd)` is
    * the code that was once in mountWebDashboards() itself, sharing the page's state and functions through `wd`.
    */
-  const PARTS = ['realtime', 'frames', 'views', 'front', 'editing', 'settings', 'pickers', 'popups', 'sync', 'screen', 'icons', 'app', 'builder', 'nav'];
+  const PARTS = ['realtime', 'frames', 'views', 'front', 'editing', 'pages', 'settings', 'pickers', 'popups', 'sync', 'screen', 'icons', 'app', 'builder', 'nav'];
   window.WidgetkeeperWeb = {
     /** @type {Map<string, (wd: any) => void>} */
     parts: new Map(),
@@ -120,6 +120,21 @@
     duplicate: 'Duplicate',
     copyName: '__name__ (copy)',
     tooManyDashboards: 'At most __max__ dashboards.',
+    pages: 'Pages',
+    page: 'Page',
+    pageNumber: 'Page __n__',
+    pageCount: '__count__ pages',
+    pageName: 'Page name',
+    pageLeft: 'Move the page left',
+    pageRight: 'Move the page right',
+    addPage: 'Add page',
+    addPageHint: 'A dashboard\'s widgets are copied onto the new page; the dashboard itself stays.',
+    emptyPage: 'Empty page',
+    pageAdded: '__name__ added as a page',
+    pageRemoved: 'Page removed',
+    removePage: 'Remove page',
+    moveToPage: 'Move to page',
+    pageNoRoom: 'Doesn\'t fit',
     copyWidget: 'Copy to…',
     copyTitle: 'Copy to dashboard',
     copy: 'Copy',
@@ -1199,6 +1214,7 @@
     left: 'M15 5l-7 7 7 7',
     right: 'M9 5l7 7-7 7',
     check: 'M5 12.5l4.5 4.5L19 7.5',
+    page: 'M5 5h9v14H5zM17 7.5h2.5v9H17',
     grip: 'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01',
     close: 'M6 6l12 12M18 6L6 18',
     home: 'M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z',
@@ -1527,11 +1543,12 @@
     const wd = {};
     wd.key = storageGet(KEY_STORAGE);
     wd.session = storageGet(SESSION_STORAGE);
-    wd.setup = null; // `/web/setup`: {appId, homeyId, language, strings, widgets, dashboards, front, maxDashboards, maxWidgets, maxSections, popups}
+    wd.setup = null; // `/web/setup`: {appId, homeyId, language, strings, widgets, dashboards, front, maxDashboards, maxWidgets, maxPages, maxSections, popups}
     // The most dashboards, widgets on one and front page sections the app keeps (`/web/setup`'s, from lib/WebDashboardService.ts).
     wd.maxDashboards = 64;
     wd.maxSections = 20;
-    wd.maxWidgets = 60; // per dashboard
+    wd.maxWidgets = 120; // per dashboard, its pages together
+    wd.maxPages = 10;
     wd.types = new Map(); // widget id → its type (name, settings, devices …)
     wd.foreign = new Map(); // another app's widget (`homey:app:<appId>:<id>`) → its type, from Homey's list
     wd.foreignState = null; // that list: 'ok', 'noScope' (this key may not read it) or 'failed'
@@ -1635,6 +1652,7 @@
       if (wd.setup.maxDashboards > 0) wd.maxDashboards = wd.setup.maxDashboards;
       if (wd.setup.maxSections > 0) wd.maxSections = wd.setup.maxSections;
       if (wd.setup.maxWidgets > 0) wd.maxWidgets = wd.setup.maxWidgets;
+      if (wd.setup.maxPages > 0) wd.maxPages = wd.setup.maxPages;
       if (wd.setup.language) document.documentElement.lang = wd.setup.language;
       if (wd.setup.disabled || wd.setup.passwordRequired) return; // turned off, or the password first: `route()` says so
       wd.setPopups(wd.setup.popups && wd.setup.popups.popups, wd.setup.popups && wd.setup.popups.now);
@@ -1953,19 +1971,26 @@
       return node;
     }
 
+    /** `#/d/<id>`, one of its pages `#/d/<id>/p/<page>`, its editor `#/d/<id>/edit`: `{id, page, editing}`, else null. */
+    function parseView(hash) {
+      const m = /^#\/d\/([A-Za-z0-9_-]+)(?:\/(edit)|\/p\/([A-Za-z0-9_-]+))?$/.exec(hash || '');
+      return m && { id: m[1], page: m[3] || '', editing: !!m[2] };
+    }
+    const viewHash = (id, page) => `#/d/${id}${page ? `/p/${page}` : ''}`;
+
     // ---- The parts (settings/dashboard-<part>.js), each run once with `wd` ------------------------------------------
     Object.assign(wd, { rejected, APP_ID, AWAY, RESTORE_MS, SANDBOX, leaveEditor, applyDim, appWidget, AWAKE_STORAGE, BACKGROUNDS, CUSTOM_BACKGROUND, hardToRead, surfaceColours, bracketQuery, button, clone, CONFIRM_MS,
       confirmButton, darkQuery, DEFAULT_STRINGS, deleted, DIM_CHANGED_STORAGE, dimChoices, dimFlowHolds, DIM_SCHEDULE_STORAGE, DIM_STORAGE, dimLevel, dimScheduleOf, dimWanted, DRAG_SLOP, EDGE_PX, el, failed,
       frames, HOMEY_WIDTH, homeyRequest, icon, isScreenCode, keepAwake, KEY_STORAGE, LAYOUT, saveProblemText, listeners, loadAll, loadSetup, MAX_DIM,
-      newId, opts, persist, request, root, route, SESSION_STORAGE, start, STAY_STORAGE, storageGet, storageSet,
-      stringsOf, t, THEME_STORAGE, toast, toggleKiosk, typeOf, unlocked, useCode });
+      newId, opts, parseView, persist, request, root, route, SESSION_STORAGE, start, STAY_STORAGE, storageGet, storageSet,
+      stringsOf, t, THEME_STORAGE, toast, toggleKiosk, typeOf, unlocked, useCode, viewHash });
     for (const name of PARTS) {
       const part = window.WidgetkeeperWeb.parts.get(name);
       if (!part) throw new Error(`settings/dashboard-${name}.js isn't loaded`);
       part(wd);
     }
 
-    // ---- Routing: #/ the list, #/d/<id> a dashboard, #/d/<id>/edit editing it, #/builder/<id> a Widget Builder design ----
+    // ---- Routing: #/ the list, #/d/<id> a dashboard (#/d/<id>/p/<page> one of its pages), #/d/<id>/edit editing it, #/builder/<id> a Widget Builder design ----
 
     function route() {
       queueMicrotask(wd.syncPopups); // once this view is drawn: its popups show, another view's close
@@ -1974,11 +1999,11 @@
       if (!wd.setup) { start(); return; }
       if (wd.setup.disabled) { wd.renderOff(); return; }
       if (wd.setup.passwordRequired) { wd.renderPassword(); return; }
-      const m = location.hash.match(/^#\/d\/([A-Za-z0-9_-]+)(\/edit)?$/);
+      const at = parseView(location.hash);
       // A browser on a dashboard with a code stays there: the dashboards, and its editor, take the code first.
       const stay = wd.dashboards.find(d => d.id === storageGet(STAY_STORAGE) && wd.lockOf(d));
       if (!stay && storageGet(STAY_STORAGE)) storageSet(STAY_STORAGE, null);
-      if (!m && stay) {
+      if (!at && stay) {
         // Asked only for the dashboards themselves: a page opened without an address just shows its dashboard.
         const to = ['#/', '#/edit'].includes(location.hash) ? location.hash : null;
         history.replaceState(null, '', `#/d/${stay.id}`);
@@ -1991,21 +2016,21 @@
       if (location.hash === '#/builder/edit') { wd.renderBuilderHome(true); return; }
       const design = location.hash.match(/^#\/builder\/([A-Za-z0-9_-]+)$/);
       if (design) { wd.renderBuilder(design[1]); return; }
-      if (!m) { wd.renderList(); return; }
-      const dashboard = wd.dashboards.find(d => d.id === m[1]);
+      if (!at) { wd.renderList(); return; }
+      const dashboard = wd.dashboards.find(d => d.id === at.id);
       if (!dashboard) { wd.renderMissing(); return; }
-      if (m[2] && wd.lockOf(dashboard) && !unlocked.has(dashboard.id)) {
+      if (at.editing && wd.lockOf(dashboard) && !unlocked.has(dashboard.id)) {
         history.replaceState(null, '', `#/d/${dashboard.id}`);
         storageSet(STAY_STORAGE, dashboard.id);
         wd.renderDashboard(dashboard, false);
         wd.askCode(dashboard, () => { unlocked.add(dashboard.id); location.hash = `#/d/${dashboard.id}/edit`; });
         return;
       }
-      if (!m[2]) {
+      if (!at.editing) {
         unlocked.delete(dashboard.id); // leaving its editor: the next time takes the code again
         if (wd.lockOf(dashboard)) storageSet(STAY_STORAGE, dashboard.id);
       }
-      wd.renderDashboard(dashboard, !!m[2]);
+      wd.renderDashboard(dashboard, at.editing);
     }
 
     /**
@@ -2014,7 +2039,8 @@
      * (Done did nothing, once per step), so a page still here a moment later goes there itself.
      */
     function leaveEditor(hash) {
-      if (wd.cameFrom !== hash) { location.replace(hash); return; }
+      // Any page of the dashboard is the view it was opened from.
+      if (wd.cameFrom !== hash && !String(wd.cameFrom).startsWith(`${hash}/p/`)) { location.replace(hash); return; }
       const from = location.hash;
       history.back();
       setTimeout(() => { if (location.hash === from) location.replace(hash); }, LEAVE_MS);
@@ -2078,6 +2104,7 @@
       // Leaving the editor: wait for the last save, so the view shows what was saved (not for ever: a save that
       // hangs mustn't keep the page in the editor, as happened leaving one with a Widget Builder widget).
       await wd.saved();
+      if (wd.showAddress()) return; // only another page of the dashboard on screen
       route();
     });
     keepAwake.set(storageGet(AWAKE_STORAGE) === '1');

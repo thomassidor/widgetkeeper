@@ -380,7 +380,7 @@ describe('popups on a web dashboard (settings/dashboard-popups.js)', () => {
     };
     const asked: string[] = [];
     const wd: any = {
-      el, button: (c: string, text: string) => el('button', c, text), t: (s: string) => s, key: 'k', setup: {}, dashboards: [], listeners: new Map(), listenerKey: (u: string, e: string) => u + e,
+      el, button: (c: string, text: string) => el('button', c, text), t: (s: string) => s, key: 'k', setup: {}, dashboards: [], parseView: () => null, listeners: new Map(), listenerKey: (u: string, e: string) => u + e,
       request: vi.fn(async (_method: string, path: string) => { asked.push(path); return path === VIDEOS ? videos() : extra.image ? extra.image() : { type: 'image/jpeg', data: 'AA==' }; }),
     };
     (window as any).WidgetkeeperWeb = { part: (_name: string, fn: (wd: any) => void) => fn(wd) };

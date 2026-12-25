@@ -74,7 +74,7 @@
      */
     function chooseWidget(column) {
       // A full dashboard: the app takes no more.
-      if (typeof column === 'number' && wd.current.dashboard.columns.flat().filter(w => !w.cover).length >= wd.maxWidgets) {
+      if (typeof column === 'number' && LAYOUT.widgetCount(wd.current.dashboard) >= wd.maxWidgets) {
         wd.toast(t('tooManyWidgets', { max: wd.maxWidgets }));
         return;
       }

@@ -10,7 +10,7 @@
 
   window.WidgetkeeperWeb.part('views', (wd) => {
     const { appWidget, BACKGROUNDS, frames, button, clone, confirmButton, CUSTOM_BACKGROUND, hardToRead, surfaceColours, darkQuery, DEFAULT_STRINGS, el, failed, HOMEY_WIDTH,
-      icon, isScreenCode, KEY_STORAGE, LAYOUT, loadAll, persist, request, root, route, SESSION_STORAGE, start,
+      icon, isScreenCode, KEY_STORAGE, LAYOUT, loadAll, parseView, persist, request, root, route, SESSION_STORAGE, start,
       STAY_STORAGE, storageSet, t, THEME_STORAGE, unlocked, useCode } = wd;
 
     /** The app's logomark (assets/icon.svg): three rounded squares and a sparkle, stroked and filled in currentColor. */
@@ -311,15 +311,23 @@
     const signature = (w) => JSON.stringify([w.type, w.title, w.settings, w.deviceIds, w.trusted === true, w.scaled === true, wd.isDark()]);
 
     function renderDashboard(dashboard, editing) {
+      const before = wd.current;
+      const at = parseView(location.hash);
+      // Into the editor and out of it, or drawn again: the page that was showing; else the address's (or the first).
+      const page = before && before.dashboard.id === dashboard.id ? before.page : at && at.id === dashboard.id ? at.page : '';
       clearRoot();
       setTitle(dashboard);
       applyTheme(dashboard.theme, dashboard.background, dashboard.surface);
-      wd.current = { dashboard: editable(dashboard), base: dashboard, editing, widgets: new Map(), covers: new Map(), grid: el('main', 'wd-grid') };
+      // `views`: a grid per page, by its id ('' without pages); `grid`, `widgets` and `covers` are the one's on screen.
+      wd.current = { dashboard: editable(dashboard), base: dashboard, editing, views: new Map(), page, index: 0 };
       root.classList.toggle('editing', editing);
-      root.append(editing ? editBar() : viewBar(), wd.current.grid);
+      wd.syncViews(); // the bar shows which page it is
+      root.prepend(editing ? editBar() : viewBar());
       wd.showNav({ inactive: editing }); // before the grid is laid out, so it's laid out once, at its width
-      wd.sizes.observe(wd.current.grid);
       syncGrid();
+      wd.syncAddress();
+      wd.drawPages();
+      wd.drawAhead();
       if (!editing) wd.onSyncOpen(dashboard.id);
     }
 
@@ -335,8 +343,12 @@
         setTitle(dashboard);
         applyTheme(dashboard.theme, dashboard.background, dashboard.surface);
         const old = root.querySelector('.wd-bar');
+        wd.syncViews();
         if (old) old.replaceWith(viewBar());
         syncGrid();
+        wd.syncAddress();
+        wd.drawPages();
+        wd.drawAhead();
         wd.showNav(); // and the new bar's button says whether it's open
       } else wd.redrawNav();
     }
@@ -349,10 +361,17 @@
       if (barToo) {
         setTitle(dashboard);
         applyTheme(dashboard.theme, dashboard.background, dashboard.surface);
-        const old = root.querySelector('.wd-bar');
-        if (old) old.replaceWith(editBar());
+        drawEditBar();
       }
       syncGrid();
+    }
+
+    /** The editor's bar again, as the dashboard now is. */
+    function drawEditBar() {
+      const old = root.querySelector('.wd-bar');
+      wd.syncViews();
+      if (old) old.replaceWith(editBar());
+      wd.drawPages();
     }
 
     /** Whether the open editor holds what the app hasn't taken: a save that failed, a widget not saved yet. */
@@ -362,18 +381,26 @@
 
     /**
      * A dashboard as the page edits it: a cover (`{cover: <id>}`) in each column a wide widget covers, where it sits in
-     * that column (`settings/dashboard-layout.js`), so moving, adding and removing widgets carries them along.
+     * that column (`settings/dashboard-layout.js`), so moving, adding and removing widgets carries them along. With
+     * pages each has its own columns, and `columns` is those of the page on screen (`syncViews()`): the same arrays, so
+     * what changes a widget needn't know about pages.
      */
     function editable(d) {
       const copy = clone(d);
-      copy.columns = LAYOUT.expand(copy.columns);
+      if (copy.pages) {
+        copy.pages = LAYOUT.pagesOf(copy).map(p => ({ ...p, columns: LAYOUT.expand(p.columns) }));
+        copy.columns = copy.pages[0].columns;
+      } else copy.columns = LAYOUT.expand(copy.columns);
       return copy;
     }
 
-    /** And as it's stored: each wide widget's place in the columns it covers as its `at`. */
+    /** And as it's stored: each wide widget's place in the columns it covers as its `at`, the pages' columns in one list. */
     function stored(d) {
       const copy = clone(d);
-      copy.columns = LAYOUT.collapse(copy.columns);
+      if (copy.pages) {
+        copy.columns = copy.pages.flatMap(p => LAYOUT.collapse(p.columns));
+        copy.pages = copy.pages.map(p => ({ ...p, columns: p.columns.length }));
+      } else copy.columns = LAYOUT.collapse(copy.columns);
       return copy;
     }
 
@@ -523,7 +550,8 @@
       const title = el('span', 'wd-bar-title', d.name || t('untitled'));
       const mark = wd.iconNode(d.icon);
       if (mark) title.prepend(mark);
-      const items = [wd.navGroup(), title, el('span', 'wd-spacer'), liveNote()];
+      const paged = LAYOUT.pagesOf(d).length > 1;
+      const items = [wd.navGroup(), title, ...(paged ? [wd.pageTabs()] : []), el('span', 'wd-spacer'), liveNote()];
       // Safari on an iPad only has the webkit-prefixed calls.
       const doc = /** @type {any} */ (document.documentElement);
       const page = /** @type {any} */ (document);
@@ -553,6 +581,7 @@
       items.push(edit);
       const node = bar(...items);
       node.classList.add('wd-bar-view');
+      node.classList.toggle('paged', paged);
       return node;
     }
 
@@ -738,7 +767,7 @@
       const remove = confirmButton('wd-icon wd-bar-delete', icon('trash'), () => wd.deleteDashboard(d.id, () => { location.hash = '#/'; }), t('tapAgain'), t('deleteDashboard'));
 
       const done = el('a', 'wd-btn primary', t('done'));
-      done.href = `#/d/${d.id}`;
+      done.href = `#/d/${d.id}`; // the page shown here is kept (`renderDashboard()`)
       // Once the queued saves are in (at most 5 s: a save that doesn't answer mustn't keep the page here, its failure
       // shows later as a toast), and only if they worked: a failed one stays here with its message. The tap shows at once.
       done.addEventListener('click', (e) => {
@@ -755,7 +784,7 @@
       // The end of the bar stays together when a narrow window wraps it.
       const end = el('span', 'wd-bar-end');
       end.append(remove, done);
-      const b = bar(iconPick, name, el('span', 'wd-bar-rule'), cols, widthPick, themePick, bgPick, codePick, wd.syncPill(d), end);
+      const b = bar(iconPick, name, el('span', 'wd-bar-rule'), cols, widthPick, themePick, bgPick, codePick, wd.syncPill(d), end, wd.pageStrip());
       stepColumns(b);
       return b;
     }
@@ -796,17 +825,27 @@
       if (!wd.current) return;
       if (wd.drag) wd.endDrag(false); // its widget may be rebuilt
       if (wd.resizing) wd.endResize(false);
-      tidyCovers();
+      wd.syncViews();
+      for (const page of LAYOUT.pagesOf(wd.current.dashboard)) tidyCovers(page.columns);
       stepColumns(root);
-      const { dashboard, grid, widgets, covers, editing } = wd.current;
-      const count = dashboard.columns.length;
+      for (const [page, view] of wd.builtPages()) syncPage(page.columns, view);
+      wd.sweepFrames();
+      wd.stampPages();
+      wd.layoutWide();
+    }
+
+    /** One page's grid in line with its columns. */
+    function syncPage(columns, { grid, widgets, covers }) {
+      const { dashboard, editing } = wd.current;
+      const count = columns.length;
+      const hidden = grid !== wd.current.grid;
       grid.style.setProperty('--cols', String(count));
       grid.style.setProperty('--wd-col-max', COLUMN_WIDTHS[dashboard.columnWidth] || COLUMN_WIDTHS.normal);
       while (grid.children.length < count) grid.append(el('section', 'wd-col'));
       while (grid.children.length > count) grid.lastChild.remove();
       const seen = new Set();
       const coversSeen = new Set();
-      dashboard.columns.forEach((column, c) => {
+      columns.forEach((column, c) => {
         const col = grid.children[c];
         const nodes = column.map((w, i) => {
           if (w.cover) {
@@ -821,7 +860,7 @@
           let entry = widgets.get(w.id);
           if (!entry || entry.sig !== sig) {
             if (entry) { entry.el.remove(); wd.sizes.unobserve(entry.el); }
-            entry = { el: wd.widgetElement(w), sig };
+            entry = { el: wd.widgetElement(w, hidden), sig };
             widgets.set(w.id, entry);
             wd.sizes.observe(entry.el);
           }
@@ -829,7 +868,7 @@
           entry.el.classList.toggle('wide', span > 1);
           if (span > 1) entry.el.style.setProperty('--span', String(span));
           else entry.el.style.removeProperty('--span');
-          wd.setTools(entry.el, w, c, i, column.length);
+          wd.setTools(entry.el, w, c, i, column.length, count);
           return entry.el;
         });
         if (editing) {
@@ -852,16 +891,13 @@
         widgets.delete(id);
       }
       for (const key of covers.keys()) if (!coversSeen.has(key)) covers.delete(key);
-      wd.sweepFrames();
-      wd.layoutWide();
     }
 
     /**
-     * Keeps the covers in line with the widgets: a span no further than the last column, one cover in each column a
+     * Keeps the covers in line with the widgets: a span no further than the page's last column, one cover in each column a
      * wide widget covers (a missing one at the column's end), none elsewhere.
      */
-    function tidyCovers() {
-      const columns = wd.current.dashboard.columns;
+    function tidyCovers(columns) {
       const wide = new Map();
       columns.forEach((column, c) => column.forEach((w) => {
         if (w.cover) return;
@@ -882,8 +918,8 @@
       });
     }
 
-    Object.assign(wd, { about, applyTheme, askCode, bar, brand, brandChanged, clearRoot, editable, liveNote, lockOf, preview,
-      renderDashboard, renderFailed, renderKey, renderMissing, renderOff, renderPassword, signOut, stored, syncGrid, takeSaved, unsaved, updateDashboard,
+    Object.assign(wd, { about, applyTheme, askCode, bar, brand, brandChanged, clearRoot, drawEditBar, editable, liveNote, lockOf, preview,
+      renderDashboard, renderFailed, renderKey, renderMissing, renderOff, renderPassword, signOut, stepColumns, stored, syncGrid, takeSaved, unsaved, updateDashboard,
       widgetFolder });
   });
 })();

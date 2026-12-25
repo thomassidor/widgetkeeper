@@ -38,14 +38,18 @@
      */
     function layoutWide() {
       if (!wd.current) return;
-      const { dashboard, grid, widgets, covers, editing } = wd.current;
+      // A page not on screen too: it has its width, so its widgets their heights, and it comes up laid out.
+      for (const [page, view] of wd.builtPages()) layoutPage(page.columns, view);
+    }
+
+    function layoutPage(columns, { grid, widgets, covers }) {
       const cols = [...grid.children];
-      fitScale(grid, editing);
+      if (grid === wd.current.grid) fitScale(grid, wd.current.editing);
       const stacked = cols.length < 2 || /** @type {HTMLElement} */ (cols[1]).offsetLeft === /** @type {HTMLElement} */ (cols[0]).offsetLeft;
-      const any = dashboard.columns.some((col, c) => col.some(w => !w.cover && LAYOUT.spanOf(w, c, cols.length) > 1));
+      const any = columns.some((col, c) => col.some(w => !w.cover && LAYOUT.spanOf(w, c, cols.length) > 1));
       const nodeOf = (e, k) => (e.cover ? covers.get(`${e.cover}@${k}`) : widgets.get(e.id) && widgets.get(e.id).el);
       if (stacked || !any) {
-        dashboard.columns.forEach((col, k) => col.forEach((e) => {
+        columns.forEach((col, k) => col.forEach((e) => {
           const node = nodeOf(e, k);
           if (!node) return;
           node.style.marginTop = '';
@@ -54,7 +58,7 @@
         return;
       }
       const gap = parseFloat(getComputedStyle(cols[0]).rowGap) || 0;
-      const placed = LAYOUT.place(dashboard.columns, (e) => { const node = nodeOf(e, 0); return node ? node.offsetHeight : 0; }, gap);
+      const placed = LAYOUT.place(columns, (e) => { const node = nodeOf(e, 0); return node ? node.offsetHeight : 0; }, gap);
       placed.forEach((col, k) => col.forEach(({ entry, margin, height, hidden }) => {
         const node = nodeOf(entry, k);
         if (!node) return;
@@ -96,7 +100,8 @@
     /** A widget's top on screen (where its covers line up). */
     const topOf = (id) => wd.current.widgets.get(id).el.getBoundingClientRect().top;
 
-    function widgetElement(w) {
+    /** A widget with its frame; `hidden`: on a page not on screen, so it isn't waited with until it's scrolled to. */
+    function widgetElement(w, hidden = false) {
       const app = appWidget(w.type);
       // Another app's widget still shows when this key can't read Homey's list (its defaults then: a card, no height).
       const def = typeOf(w.type) || (app && wd.foreignState !== 'ok' ? { name: app.widgetId, height: null, transparent: false } : null);
@@ -124,14 +129,14 @@
       else iframe.style.height = `${def.height || 120}px`;
       iframe.setAttribute('allow', 'autoplay; fullscreen');
       // A frame far below the window loads when it's scrolled near, so the ones on screen get the Homey to themselves.
-      iframe.loading = 'lazy';
+      iframe.loading = hidden ? 'eager' : 'lazy';
       // The dashboard and widget ids: a Timers widget keeps its own timer, a Media widget its speaker choice.
       const instance = `web-${wd.current.dashboard.id}-${w.id}`;
       // Another app's widget is sandboxed (no `allow-same-origin`: it can't read the key) unless the user trusts it.
       const sandboxed = !!app && w.trusted !== true;
       if (sandboxed) iframe.setAttribute('sandbox', SANDBOX);
       // Keep screen on's refused video retries on a tap in the widget too (each load is a new window).
-      else iframe.addEventListener('load', () => { try { keepAwake.watch(iframe.contentWindow); wd.watchTouches(iframe.contentWindow); wd.watchTaps(iframe.contentWindow); } catch (e) { /* not ours */ } });
+      else iframe.addEventListener('load', () => { try { keepAwake.watch(iframe.contentWindow); wd.watchTouches(iframe.contentWindow); wd.watchTaps(iframe.contentWindow); wd.watchSwipes(iframe.contentWindow); } catch (e) { /* not ours */ } });
       iframe.src = `${wd.widgetFolder(w.type)}/index.html?widgetInstanceId=${encodeURIComponent(instance)}`;
       wrap.append(iframe);
       node.append(wrap);
@@ -143,11 +148,10 @@
     }
 
     /** The edit tools over a widget: its name, settings, moves and remove. */
-    function setTools(node, w, c, i, n) {
+    function setTools(node, w, c, i, n, cols = wd.current.dashboard.columns.length) {
       const tools = node.querySelector(':scope > .wd-tools');
       if (!tools) return;
       const def = typeOf(w.type);
-      const cols = wd.current.dashboard.columns.length;
       tools.textContent = '';
       const grip = el('span', 'wd-grip');
       grip.title = t('drag');
@@ -168,6 +172,7 @@
         tool('right', 'wd-move', () => withUndo('widgetMoved', () => move(w.id, 1, 0)), t('moveRight')),
         el('span', 'wd-tools-rule'),
         tool('sliders', 'wd-tool-settings', () => wd.editWidget(w.id), t('settings')),
+        ...(wd.current.dashboard.pages ? [tool('page', 'wd-tool-page', () => wd.moveToPage(w.id), t('moveToPage'))] : []),
         tool('copy', 'wd-tool-copy', () => copyTo(w.id), t('copyWidget')),
         confirmButton('wd-tool danger', icon('close'), () => withUndo('widgetRemoved', () => removeWidget(w.id)), t('tapAgain'), t('remove')),
       );
@@ -233,13 +238,15 @@
       saveProblem = null;
     }
 
-    /** Runs `change` on the open dashboard's widgets; if it changed them, a toast (`message`) offers to put them back. */
+    /** Runs `change` on the open dashboard's widgets or pages; if it changed them, a toast (`message`) offers to put them back. */
     function withUndo(message, change) {
       const { dashboard } = wd.current;
       const { id } = dashboard;
-      const before = JSON.stringify(dashboard.columns);
+      const { page } = wd.current;
+      const layout = () => JSON.stringify([dashboard.columns, dashboard.pages]);
+      const before = layout();
       change();
-      if (JSON.stringify(dashboard.columns) === before) return;
+      if (layout() === before) return;
       dismissUndo();
       undoNode = toast(t(message), {
         label: t('undo'),
@@ -248,9 +255,17 @@
           dismissUndo();
           // By id: persist() puts the app's copy in the dashboard's place when the app corrected something.
           if (!wd.current || !wd.current.editing || wd.current.dashboard.id !== id) return;
-          wd.current.dashboard.columns = JSON.parse(before);
+          const dash = wd.current.dashboard;
+          const [columns, pages] = JSON.parse(before);
+          const idsOf = list => (list || []).map(p => p.id).join();
+          const pagesBack = idsOf(dash.pages) !== idsOf(pages);
+          dash.columns = columns;
+          if (pages) dash.pages = pages; else delete dash.pages;
+          if (pages) wd.current.page = page; // the page it was done on
           persist({ undo: true });
           wd.syncGrid();
+          if (pagesBack) wd.drawEditBar();
+          else if (pages) wd.drawPages();
         },
       });
     }
@@ -516,14 +531,9 @@
 
     // ---- Copy to…: one widget to this dashboard or another ----------------------------------------------------
 
-    /** The widgets a dashboard has (the open one as the editor has it, covers left out). */
-    function widgetCount(d) {
-      return d.columns.reduce((n, column) => n + column.filter(e => e && !e.cover).length, 0);
-    }
-
     /**
      * Copy to…: a dialog of the dashboards (this one first, then the front page's order), a full one disabled, and for
-     * another one with columns the column it goes in (this one's, or its last). On this dashboard the copy goes right
+     * another one the page, if it has several, and the column it goes in (this one's, or its last). On this dashboard the copy goes right
      * after the widget at once; on another at the end of that column. The app copies it (after the saves already
      * queued, so with this widget as it's shown) with its tile names. A dashboard locked by another code than this
      * one's asks it first, or copying would go round its editor's code.
@@ -546,19 +556,23 @@
       const list = el('div', 'wd-backup-list wd-copy-list');
       list.setAttribute('role', 'radiogroup');
       let chosen = null;
+      let page = 0;
       let column = at.c;
+      const pageRow = el('div', 'wd-copy-column');
       const columnRow = el('div', 'wd-copy-column');
+      const pagesThere = () => (chosen && chosen.id !== here.id ? LAYOUT.pagesOf(chosen) : []);
       const go = button('wd-btn primary', t('copy'), () => {
         if (!chosen) return;
         const target = chosen;
+        const to = pagesThere().slice(0, page).reduce((n, p) => n + p.columns.length, column); // among all its pages' columns
         d.close();
         const sameLock = here.code && target.code && here.code.id === target.code.id;
-        if (target.id === here.id || sameLock || unlocked.has(target.id)) copyWidget(id, target, column);
-        else wd.askCode(target, () => copyWidget(id, target, column));
+        if (target.id === here.id || sameLock || unlocked.has(target.id)) copyWidget(id, target, to);
+        else wd.askCode(target, () => copyWidget(id, target, to));
       });
       go.disabled = true;
       for (const { dash, tag } of items) {
-        const count = dash.id === here.id ? widgetCount(here) : widgetCount(dash);
+        const count = LAYOUT.widgetCount(dash);
         const full = count >= max;
         const label = el('label', 'wd-backup-item');
         const input = el('input');
@@ -567,8 +581,9 @@
         input.disabled = full;
         input.addEventListener('change', () => {
           chosen = dash;
-          column = dash.id === here.id ? at.c : Math.min(at.c, dash.columns.length - 1);
+          page = 0;
           go.disabled = false;
+          drawPage();
           drawColumn();
         });
         const text = el('span', 'wd-backup-item-text');
@@ -584,20 +599,35 @@
         if (full) label.classList.add('off');
         list.append(label);
       }
-      /** The column choice: only for another dashboard with more than one. */
+      /** The page choice: only for another dashboard with several. */
+      function drawPage() {
+        pageRow.textContent = '';
+        const there = pagesThere();
+        pageRow.hidden = there.length < 2;
+        if (there.length < 2) return;
+        const pick = el('select', 'wd-input');
+        pick.setAttribute('aria-label', t('page'));
+        there.forEach((p, i) => { const o = el('option', null, wd.pageName(p, i)); o.value = String(i); pick.append(o); });
+        pick.addEventListener('change', () => { page = Number(pick.value); drawColumn(); });
+        pageRow.append(el('span', 'wd-copy-column-name', t('page')), pick);
+      }
+      /** The column choice: only where there's more than one. */
       function drawColumn() {
         columnRow.textContent = '';
-        const n = chosen && chosen.id !== here.id ? chosen.columns.length : 0;
+        const there = pagesThere()[page];
+        const n = there ? there.columns.length : 0;
+        column = there ? Math.min(at.c, n - 1) : at.c;
         columnRow.hidden = n < 2;
         if (n < 2) return;
         const values = Array.from({ length: n }, (_, i) => ({ id: String(i), title: String(i + 1) }));
         columnRow.append(el('span', 'wd-copy-column-name', t('copyColumn')),
           wd.choiceGroup(values, String(column), (v) => { column = Number(v); }));
       }
+      drawPage();
       drawColumn();
       const actions = el('div', 'wd-actions');
       actions.append(button('wd-btn quiet', t('cancel'), () => d.close()), go);
-      body.append(list, columnRow, actions);
+      body.append(list, pageRow, columnRow, actions);
       d.showModal();
     }
 
@@ -612,7 +642,7 @@
       let as = '';
       if (target.id === here.id) {
         // At once, right after it (its covers after its own): the saves that follow have it.
-        const ids = new Set(here.columns.flat().map(e => e && e.id).filter(Boolean));
+        const ids = new Set(LAYOUT.pagesOf(here).flatMap(p => p.columns.flat()).map(e => e && e.id).filter(Boolean));
         do as = newId(); while (ids.has(as));
         const columns = here.columns;
         columns[at.c].splice(at.i + 1, 0, { ...clone(at.widget), id: as });

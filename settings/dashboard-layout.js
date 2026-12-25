@@ -6,6 +6,9 @@
  * The page edits columns with a cover `{cover: <id>}` in each column a wide widget covers (`expand()`), so moving,
  * adding and removing widgets carries the covers along; it stores them as `at` again (`collapse()`). `place()` is where
  * every entry goes: tops from the widgets' heights.
+ *
+ * A dashboard with pages keeps every page's columns in one list, `pages` saying how many are each one's
+ * (lib/WebDashboardService.ts); while it's edited each page has its columns itself (`pagesOf()` reads both).
  */
 (function () {
   'use strict';
@@ -119,5 +122,21 @@
     function covers(o, k) { return k > o.c && k < o.c + o.span; }
   }
 
-  window.WidgetkeeperLayout = { spanOf, expand, collapse, place };
+  /** A dashboard's pages, `{id, name, columns: [[…]]}`; without pages, one without an id. */
+  function pagesOf(d) {
+    const columns = d.columns && d.columns.length ? d.columns : [[]];
+    if (!Array.isArray(d.pages) || d.pages.length < 2) return [{ id: '', name: '', columns }];
+    if (Array.isArray(d.pages[0].columns)) return d.pages; // being edited
+    let from = 0;
+    return d.pages.map((p, i) => {
+      const own = columns.slice(from, i === d.pages.length - 1 ? undefined : from + p.columns);
+      from += p.columns;
+      return { id: p.id, name: p.name || '', columns: own.length ? own : [[]] };
+    });
+  }
+
+  /** The widgets on all of a dashboard's pages (covers left out). */
+  const widgetCount = d => pagesOf(d).reduce((n, p) => n + p.columns.reduce((m, col) => m + col.filter(e => e && !e.cover).length, 0), 0);
+
+  window.WidgetkeeperLayout = { spanOf, expand, collapse, place, pagesOf, widgetCount };
 }());
