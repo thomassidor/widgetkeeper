@@ -17,7 +17,7 @@ import { APP_ID, WEB_SETTING, DASHBOARDS, TILE_NAMES, MAX_WEB_DASHBOARDS, connec
 
 /** The web dashboards' limits (lib/WebDashboardService.ts). */
 const MAX_COLUMNS = 6;
-const MAX_WIDGETS = 60;
+const MAX_WIDGETS = 120;
 /** Widgets only the web dashboards have (`WEB_ONLY_TYPES` in lib/dashboardSync.ts). */
 const WEB_ONLY = new Set(['shortcuts']);
 
@@ -78,7 +78,10 @@ export function keepWebOnly(ported, before) {
     const after = i ? target.findIndex(x => x.id === col[i - 1].id) : -1;
     target.splice(i && after < 0 ? target.length : after + 1, 0, w);
   }));
-  return { ...ported, ...before, name: ported.name, columns };
+  const next = { ...ported, ...before, name: ported.name, columns };
+  // Its pages are counts of columns: with another number of columns on Homey they no longer say which are whose.
+  if (next.pages && next.pages.reduce((n, p) => n + p.columns, 0) !== columns.length) delete next.pages;
+  return next;
 }
 
 async function main() {

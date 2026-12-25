@@ -723,6 +723,32 @@ describe('wireLoad()', () => {
   });
 });
 
+describe("followPage() (a web dashboard's page)", () => {
+  it('tells the widget when its page goes and comes back, once each', () => {
+    const { followPage, pageShown } = (window as any).WidgetkeeperKit;
+    const frame = document.createElement('iframe');
+    const own = Object.getOwnPropertyDescriptor(window, 'frameElement');
+    Object.defineProperty(window, 'frameElement', { configurable: true, value: frame });
+    try {
+      const setVisible = vi.fn();
+      followPage({ setVisible });
+      pageShown();
+      expect(setVisible).not.toHaveBeenCalled(); // shown from the start
+      frame.dataset.wkHidden = '1';
+      pageShown();
+      pageShown();
+      delete frame.dataset.wkHidden;
+      pageShown();
+      expect(setVisible.mock.calls).toEqual([[false], [true]]);
+      followPage(undefined); // most mounts return nothing
+      frame.dataset.wkHidden = '1';
+      expect(pageShown).not.toThrow();
+    } finally {
+      if (own) Object.defineProperty(window, 'frameElement', own); else delete (window as any).frameElement;
+    }
+  });
+});
+
 describe('undoTextZoom()', () => {
   /** A WebView that zooms all text by `zoom` (Android's font scale), with Homey's tokens on the body. */
   function zoomed(zoom: number) {
